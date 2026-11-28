@@ -1850,10 +1850,19 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
     }
 
+    /// <summary>规则刷新防重入标记（防御纵深：钩子与定时器叠加触发时跳过重叠请求）。</summary>
+    private int _rulesRefreshInFlight;
+
     private async Task RefreshRulesAsync(bool useProvidersRefresh)
     {
         if (_mainWindow is not { IsVisible: true, IsRulesTabSelected: true }
             || _processManager?.IsRunning != true)
+        {
+            return;
+        }
+
+        // 防重入：tab 激活即刷 / API 转健康即刷 / 20s 定时器三源叠加时只保留一次在途请求
+        if (System.Threading.Interlocked.CompareExchange(ref _rulesRefreshInFlight, 1, 0) != 0)
         {
             return;
         }
@@ -1875,6 +1884,10 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 _lastRulesRefreshError = fingerprint;
                 _mainWindow?.AppendLog(L("log.rules.board_refresh_failed", error.Message));
             }
+        }
+        finally
+        {
+            System.Threading.Volatile.Write(ref _rulesRefreshInFlight, 0);
         }
     }
 
