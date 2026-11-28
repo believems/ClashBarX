@@ -63,7 +63,17 @@ public partial class MainWindow : Window
             Source = new System.Uri("pack://application:,,,/Themes/TrayMenu.xaml", System.UriKind.Absolute),
         });
         InitializeComponent();
-        MainTabs.SelectionChanged += (_, _) => TabSelectionChanged?.Invoke(this, EventArgs.Empty);
+        // 只认 TabControl 自身的选择变化：ComboBox/ListBox 的 SelectionChanged 是路由事件，
+        // 会沿视觉树冒泡到这里的订阅者——若一并视作切页，会与规则页刷新形成自续回环
+        // （刷新→重建策略下拉/规则列表→其选择变化冒泡→又当作切页→又刷新，真机实测每秒约
+        // 120 次、调度队列积压数万操作致 UI 假死），页内选择一律忽略。
+        MainTabs.SelectionChanged += (_, e) =>
+        {
+            if (ReferenceEquals(e.OriginalSource, MainTabs))
+            {
+                TabSelectionChanged?.Invoke(this, EventArgs.Empty);
+            }
+        };
         ConfigFilesBox.SelectionChanged += (_, _) => RefreshSubscriptionActionState();
         SubscriptionUrlBox.TextChanged += (_, _) => RefreshImportActionState();
         RefreshImportActionState();
