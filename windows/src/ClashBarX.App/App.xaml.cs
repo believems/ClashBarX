@@ -79,6 +79,13 @@ public partial class App : Application
     private RulesPageViewModel? _rulesPage;
     private RuleOverrideService? _ruleOverride;
     private RuleOverrideViewModel? _ruleOverridePage;
+
+    // ---- 订阅合并管道（Issue #3，源：macOS AppViewModel+SubscriptionMerge） ----
+
+    private SubscriptionMergeService? _mergeService;
+    private SubscriptionMergeViewModel? _mergeEditor;
+    /// <summary>最近一次组装链是否产出合并版（内核异常退出时归因用；mihomo -t 前置校验的 Windows 对应语义）。</summary>
+    private bool _lastLaunchMergePipelined;
     private CorpProxySectionViewModel? _corpProxy;
     private SettingsPageViewModel? _settingsPage;
     private bool _coreSettingsLoaded;
@@ -155,7 +162,17 @@ public partial class App : Application
         _processManager = new MihomoProcessManager();
         _processManager.OnLog += line => Dispatcher.BeginInvoke(() =>
             _logsPage?.QueueMihomoLog(MihomoLogDecoder.NormalizeLevel(line), line));
-        _processManager.OnTermination += _ => Dispatcher.BeginInvoke(RefreshPresentationState);
+        // Windows 侧无 mihomo -t 前置校验（Mac 的 handleConfigValidationFailure 归因点）：
+        // 非预期退出时若最近一次启动用过合并产物，归因提示指向订阅合并管道
+        _processManager.OnTermination += exitCode => Dispatcher.BeginInvoke(() =>
+        {
+            if (_lastLaunchMergePipelined)
+            {
+                _mainWindow?.AppendLog(L("log.merge.core_exit_hint", exitCode));
+            }
+
+            RefreshPresentationState();
+        });
 
         _subscriptions = new SubscriptionService(
             Path.Combine(ClashBarXPaths.AppDataRoot(), "configs"),
@@ -174,6 +191,10 @@ public partial class App : Application
                 : null;
         };
 
+        // 订阅合并管道服务（Issue #3）：必须在 StartCoreAtStartupAsync 之前就绪——启动组装链链首要用
+        _mergeService = new SubscriptionMergeService(
+            ClashBarXPaths.MergeOverridesDirectory(), ClashBarXPaths.MergedRuntimeDirectory());
+
         _mainWindow = new MainWindow();
         _mainWindow.SubscriptionImportRequested += OnSubscriptionImportRequested;
         _mainWindow.LocalImportRequested += OnLocalImportRequested;
@@ -184,6 +205,8 @@ public partial class App : Application
         _mainWindow.CoreRestartRequested += () => _ = RestartCoreManualAsync();
         _mainWindow.SubscriptionRefreshRequested += OnSubscriptionRefreshRequested;
         _mainWindow.SubscriptionRefreshAllRequested += OnSubscriptionRefreshAllRequested;
+        _mainWindow.ConfigPersonalizeRequested += name => Dispatcher.BeginInvoke(
+            new Action(() => OpenSubscriptionMergeEditor(name)));
         _mainWindow.CopyProxyCommandRequested += shell => _ = OnCopyProxyCommandRequestedAsync(shell);
         _mainWindow.MachineTargetSwitchRequested += machineId => _ = SwitchMachineTargetAsync(machineId);
         _mainWindow.ManageMachinesRequested += OpenRemoteMachineManager;
@@ -241,6 +264,7 @@ public partial class App : Application
         SetupTunSection();
         SetupSsidStrategy();
         SetupRulesPage();
+        SetupSubscriptionMerge();
         SetupConnectionsPage();
         SetupLogsPage();
         SetupProxyGuard();
@@ -888,6 +912,10 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         bool isRemote = _remoteStore?.IsRemoteTarget == true;
         _mainWindow?.SetRemoteReadonly(isRemote);
         _tray?.SetRemoteDisabled(isRemote);   // 定稿：远程目标下托盘内核操作组整组置灰
+        if (_mergeEditor is not null)
+        {
+            _mergeEditor.IsRemote = isRemote;   // 远程目标下覆写保存禁用（源：isRemoteTarget guard）
+        }
     }
 
     /// <summary>
@@ -1757,24 +1785,110 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
     }
 
+    // ---- 订阅合并管道（Issue #3：编辑窗装配与失败归因，源 AppViewModel+SubscriptionMerge） ----
+
+    private void SetupSubscriptionMerge()
+    {
+        _mergeEditor = new SubscriptionMergeViewModel(
+            _mergeService!,
+            ConfigPathForName,
+            () => _processManager?.IsRunning == true && _remoteStore?.IsRemoteTarget != true,
+            ApplySelectedConfigAsync,
+            message => Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(message)))
+        {
+            IsRemote = _remoteStore?.IsRemoteTarget == true,
+        };
+        // 覆写文件落盘后刷新订阅列表个性化徽标
+        _mergeEditor.OverrideFileChanged += () => Dispatcher.BeginInvoke(RefreshConfigList);
+    }
+
+    /// <summary>配置名 → 配置文件路径（configs 目录内查找，源：configPath(forConfigName:)）。</summary>
+    private string? ConfigPathForName(string configName)
+    {
+        if (_subscriptions?.ListConfigFiles().Contains(configName) != true)
+        {
+            return null;
+        }
+
+        return Path.Combine(ClashBarXPaths.AppDataRoot(), "configs", configName);
+    }
+
+    /// <summary>打开订阅个性化编辑窗（网络页订阅列表入口；源：openSubscriptionMergeEditor——
+    /// 独立无模态窗口，沿用 AboutWindow 的每次实例化模式）。</summary>
+    private void OpenSubscriptionMergeEditor(string configName)
+    {
+        if (_mergeEditor is not { } editor || !editor.OpenFor(configName))
+        {
+            return;
+        }
+
+        var window = new SubscriptionMergeEditorWindow(editor, _mainWindow!);
+        // 用户关窗时同步清理编辑草稿（源：windowWillClose → closeSubscriptionMergeEditor）
+        window.Closed += (_, _) => editor.Close();
+        window.Show();
+        window.Activate();
+    }
+
+    /// <summary>合并失败归因：状态行 + 错误日志（源：markSubscriptionMergeFailed）。</summary>
+    private void MarkSubscriptionMergeFailed(string message) => Dispatcher.BeginInvoke(() =>
+        _mergeEditor?.MarkFailed(message));
+
     /// <summary>
-    /// 启动/手动启动/重启/热重载共用的配置组装链（源：prepareCoreLaunchConfig）：覆写启用且
-    /// 内容非空时生成 runtime 配置（沿用原文件名），工作目录保持原配置目录（相对路径资源解析
-    /// 一致）。末段统一过内网前置代理注入（Issue #2）：启用时在覆写产物之上再生成 state/corp
-    /// 注入版——所有调用方共用同一条组装链，任一生效路径都不会漏注入。
-    /// 覆写生成失败抛错不回退（源语义：避免用户误以为覆写已生效）；注入失败降级原配置不阻塞。
+    /// 启动/手动启动/重启/热重载共用的配置组装链（源：prepareCoreLaunchConfig）：链首过订阅
+    /// 合并管道（Issue #3）——模板订阅 + merge-overrides 覆写层生成 state/merged 产物；覆写启用且
+    /// 内容非空时生成 runtime 配置（沿用原文件名）；末段统一过内网前置代理注入（Issue #2）：
+    /// 启用时在覆写产物之上再生成 state/corp 注入版——所有调用方共用同一条组装链，任一生效路径
+    /// 都不会漏注入。覆写生成失败抛错不回退（源语义：避免用户误以为覆写已生效）；注入失败降级
+    /// 原配置不阻塞。
+    /// 合并失败语义与 corp 的静默降级刻意不同（静默会让个性化「看似生效实则丢失」）：
+    /// 内核在跑（热重载路径）抛错阻断——PUT 不发、内核保持旧运行态；冷启动降级裸模板并告警。
     /// </summary>
     private (string LaunchPath, string? WorkingDirectory) ResolveCoreLaunchConfig(string configPath)
     {
         string launchPath = configPath;
         string? workingDirectory = null;
+
+        // 链首：订阅合并管道（源：applySubscriptionMergeToLaunch）
+        _lastLaunchMergePipelined = false;
+        if (_mergeService?.HasOverride(configPath) == true)
+        {
+            try
+            {
+                string? mergedPath = _mergeService.WriteRuntimeConfig(configPath);
+                if (mergedPath is not null)
+                {
+                    launchPath = mergedPath;
+                    workingDirectory = Path.GetDirectoryName(Path.GetFullPath(configPath));
+                    _lastLaunchMergePipelined = true;
+                    string configName = Path.GetFileName(configPath);
+                    string runtimeName = Path.GetFileName(mergedPath);
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        _mergeEditor?.MarkApplied(configName);
+                        _mainWindow?.AppendLog(L("log.merge.applied", runtimeName));
+                    });
+                }
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                MarkSubscriptionMergeFailed(error.Message);
+                if (_processManager?.IsRunning == true)
+                {
+                    throw;   // 热重载路径：阻断（PUT 不发、内核保持旧运行态）
+                }
+
+                // 冷启动：降级裸模板 + 告警（launchPath 保持原配置，起比不起好）
+            }
+        }
+
         if (_settingsStore.Load().RuleOverrideEnabled)
         {
             RuleOverrideContent content = _ruleOverride!.LoadContent();
             if (!content.Counts.IsEmpty)
             {
-                launchPath = _ruleOverride.WriteRuntimeConfig(configPath, content);
-                workingDirectory = Path.GetDirectoryName(Path.GetFullPath(configPath));
+                // 段输入串联合并产物（Mac 侧实证：读原路径会丢合并结果）
+                launchPath = _ruleOverride.WriteRuntimeConfig(launchPath, content);
+                workingDirectory ??= Path.GetDirectoryName(Path.GetFullPath(configPath));
                 RuleOverrideCounts counts = content.Counts;
                 Dispatcher.BeginInvoke(() =>
                 {
@@ -2314,7 +2428,22 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
 
         IReadOnlyList<string> files = _subscriptions.ListConfigFiles();
         string? selected = _subscriptions.GetSelectedFileName();
-        _mainWindow.SetConfigFiles(files, selected);
+
+        // 个性化徽标 = merge-overrides 覆写文件存在性（源：hasSubscriptionMergeOverride）
+        var personalized = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (_mergeService is not null)
+        {
+            string configsDirectory = Path.Combine(ClashBarXPaths.AppDataRoot(), "configs");
+            foreach (string name in files)
+            {
+                if (_mergeService.HasOverride(Path.Combine(configsDirectory, name)))
+                {
+                    personalized.Add(name);
+                }
+            }
+        }
+
+        _mainWindow.SetConfigFiles(files, selected, personalized);
     }
 
     /// <summary>内核是否已放置（no-core 策略：%APPDATA%\ClashBarX\core\mihomo.exe）。</summary>
@@ -2933,6 +3062,24 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
     }
 
+    /// <summary>热重载成功文案按产物目录归因：merged / runtime / corp 三段产物各用对应 key。</summary>
+    private static string HotReloadedProductKey(string launchPath)
+    {
+        string separator = Path.DirectorySeparatorChar.ToString();
+        string normalized = Path.GetFullPath(launchPath);
+        if (normalized.Contains($"{separator}merged{separator}", StringComparison.OrdinalIgnoreCase))
+        {
+            return "log.config.hot_reloaded_merge";
+        }
+
+        if (normalized.Contains($"{separator}runtime{separator}", StringComparison.OrdinalIgnoreCase))
+        {
+            return "log.config.hot_reloaded_override";
+        }
+
+        return "log.config.hot_reloaded_corp";
+    }
+
     private async Task ApplySelectedConfigAsync()
     {
         string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
@@ -2941,17 +3088,17 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
             if (_processManager is { IsRunning: true })
             {
-                // 生成版配置（覆写或前置代理注入）必须推 payload 全文，否则内核按原配置重载丢注入（源：isGenerated 统一判定）
+                // 生成版配置（合并 / 覆写 / 前置代理注入）必须推 payload 全文，否则内核按原配置重载丢注入（源：isGenerated 统一判定）
                 bool generated = !string.Equals(launchPath, configPath, StringComparison.OrdinalIgnoreCase);
                 if (generated)
                 {
                     string payload = await File.ReadAllTextAsync(launchPath);
                     await _apiClient!.RequestNoResponseAsync(
                         MihomoEndpoint.PutConfigs(force: false, path: launchPath, payload: payload));
+                    // 成功文案按产物目录归因（链路各段产物各归其目录；此前只按 override/corp 两态二选一，
+                    // merge 生效时会误报「前置代理注入配置」——真机 E2E 实证）
                     _mainWindow?.AppendLog(L(
-                        _settingsStore.Load().RuleOverrideEnabled
-                            ? "log.config.hot_reloaded_override"
-                            : "log.config.hot_reloaded_corp",
+                        HotReloadedProductKey(launchPath),
                         Path.GetFileName(launchPath)));
                 }
                 else

@@ -28,6 +28,14 @@
     <sys:String x:Key="NetworkSubscriptionEmptyHint">尚未导入订阅：在上方粘贴订阅链接后点「导入」，或点「导入本地文件」选择 YAML 配置</sys:String>
     <sys:String x:Key="NetworkSubscriptionEnable">启用</sys:String>
     <sys:String x:Key="NetworkSubscriptionRemove">删除</sys:String>
+    <!-- 订阅合并管道（Issue #3）：订阅列表项右键入口 + 个性化编辑窗 -->
+    <sys:String x:Key="NetworkSubscriptionPersonalize">个性化…</sys:String>
+    <sys:String x:Key="MergeEditorWindowTitle">订阅个性化</sys:String>
+    <sys:String x:Key="MergeEditorTitle">订阅个性化覆写</sys:String>
+    <sys:String x:Key="MergeEditorUnsaved">未保存</sys:String>
+    <sys:String x:Key="MergeEditorRevert">恢复</sys:String>
+    <sys:String x:Key="MergeEditorSave">保存并重载</sys:String>
+    <sys:String x:Key="MergeEditorClose">关闭</sys:String>
 
     <sys:String x:Key="SettingsAppearanceTitle">外观</sys:String>
     <sys:String x:Key="SettingsLanguageTitle">语言</sys:String>
