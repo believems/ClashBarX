@@ -128,11 +128,13 @@
          （PasswordBox 不继承 TextBoxBase——TargetType 写 TextBoxBase 会在首渲染抛
          ValidateTemplatedParent 异常致布局无限重试、UI 线程空转，真机实测设置页假死） -->
     <ControlTemplate x:Key="FieldTemplate" TargetType="Control">
+        <!-- Border 上不绑 Padding：Control.Padding 可继承，PART_ContentHost 的
+             ScrollContentPresenter 会再吃一遍同值 Padding（Margin 通路），绑两次则
+             每个输入框 +4dp（网络页六个叠行溢出成整页滚动条的真凶）；Aero2 模板同理不绑 -->
         <Border x:Name="Bd"
                 Background="{TemplateBinding Background}"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}"
-                Padding="{TemplateBinding Padding}"
                 SnapsToDevicePixels="True">
             <ScrollViewer x:Name="PART_ContentHost" />
         </Border>
@@ -201,6 +203,19 @@
                                   Stretch="None" Width="8" Height="4"
                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
+                        <!-- 鼠标开合靠这个覆盖全控件的透明 ToggleButton（Aero2 同构）：
+                             缺它则真鼠标点不开下拉（程序化 ExpandPattern 不受影响，易漏测） -->
+                        <ToggleButton x:Name="ToggleSite"
+                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                      Focusable="False"
+                                      IsTabStop="False"
+                                      ClickMode="Press">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border Background="Transparent" />
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
                         <Popup x:Name="PART_Popup"
                                IsOpen="{TemplateBinding IsDropDownOpen}"
                                Placement="Bottom"
@@ -288,8 +303,8 @@
                             BorderBrush="Transparent"
                             BorderThickness="1,1,1,0"
                             CornerRadius="3,3,0,0"
-                            Padding="12,5"
-                            Margin="0,3,3,0">
+                            Padding="12,3"
+                            Margin="0,0,3,0">
                         <ContentPresenter ContentSource="Header"
                                           VerticalAlignment="Center"
                                           RecognizesAccessKey="True" />
