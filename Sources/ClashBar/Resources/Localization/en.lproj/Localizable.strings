@@ -100,6 +100,16 @@
 "ui.quick.remote.filename_placeholder" = "Leave empty to infer automatically";
 "ui.quick.remote.refreshing" = "Refreshing";
 "ui.quick.remote.refresh_failed" = "Refresh Failed";
+"ui.merge.badge" = "Personalized";
+"ui.merge.editor.open" = "Personalize…";
+"ui.merge.editor.window_title" = "Subscription Personalization";
+"ui.merge.editor.title" = "Subscription Merge Override";
+"ui.merge.editor.unsaved" = "Unsaved";
+"ui.merge.editor.revert" = "Revert";
+"ui.merge.editor.save" = "Save & Reload";
+"ui.merge.editor.close" = "Close";
+"ui.merge.status.applied" = "Merged: %1$@ (%2$@)";
+"ui.merge.status.failed" = "Merge failed: %@";
 "ui.quick.ssid.bound_label" = "Bound Wi-Fi: %@";
 "ui.quick.ssid.bind_current_named" = "Bind Current Wi-Fi: %@";
 "ui.quick.ssid.unbind_current_named" = "Unbind Current Wi-Fi: %@";
@@ -487,6 +497,8 @@
 "log.corpproxy.failed" = "Forward proxy injection failed: %1$@";
 "log.corpproxy.unreadable" = "Forward proxy injection failed: configuration unreadable";
 "log.corpproxy.reload_failed" = "Reload after forward proxy change failed: %1$@";
+"log.merge.applied" = "Subscription merge applied: %1$@";
+"log.merge.failed" = "Subscription merge failed: %1$@";
 "ui.settings.proxy_guard_enabled" = "Switch to a usable node automatically";
 "ui.settings.proxy_guard_interval" = "Probe interval (seconds)";
 "ui.action.proxy_guard_check_running" = "Checking…";

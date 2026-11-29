@@ -34,5 +34,8 @@ let package = Package(
         .testTarget(
             name: "ClashBarTests",
             dependencies: ["ClashBar"],
-            path: "Tests/ClashBarTests"),
+            path: "Tests/ClashBarTests",
+            resources: [
+                .copy("Fixtures"),
+            ]),
     ])

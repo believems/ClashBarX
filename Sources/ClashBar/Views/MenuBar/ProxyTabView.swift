@@ -209,6 +209,9 @@ struct ProxyTabView: TranslatingView {
             ssidBadgeText: context.ssidBadgeText,
             ssidBadgeTint: self.configMenuSSIDBadgeTint(for: context),
             ssidBadgeHelpText: context.ssidBadgeHelpText,
+            mergeBadgeText: self.appViewModel.hasSubscriptionMergeOverride(forConfigName: context.name)
+                ? self.tr("ui.merge.badge")
+                : nil,
             refreshPhase: context.isRemote ? context.remoteState.phase : nil,
             refreshHelpText: [self.tr("ui.action.refresh"), context.remoteSubtitle]
                 .compactMap { $0?.trimmedNonEmpty }
@@ -255,6 +258,13 @@ struct ProxyTabView: TranslatingView {
             if context.showsSSIDActions || context.showsRemoteCopyAction {
                 Divider()
             }
+
+            Button(self.tr("ui.merge.editor.open")) {
+                dismiss()
+                self.appViewModel.openSubscriptionMergeEditor(named: context.name)
+            }
+
+            Divider()
             Button(role: .destructive) {
                 Task { await self.appViewModel.deleteConfigFile(named: context.name) }
             } label: {
@@ -831,6 +841,8 @@ private struct ConfigMenuItemView: View {
     let ssidBadgeText: String?
     let ssidBadgeTint: Color
     let ssidBadgeHelpText: String?
+    /// 订阅合并个性化徽标（Issue #3）：配置有覆写文件时显示。
+    var mergeBadgeText: String?
     let refreshPhase: RemoteConfigRefreshPhase?
     let refreshHelpText: String
     let refreshingAccessibilityLabel: String
@@ -882,6 +894,14 @@ private struct ConfigMenuItemView: View {
                                 tint: self.ssidBadgeTint,
                                 isHovered: self.isHovered)
                                 .help(self.ssidBadgeHelpText ?? ssidBadgeText)
+                        }
+
+                        if let mergeBadgeText {
+                            ConfigSSIDBadge(
+                                text: mergeBadgeText,
+                                tint: self.nativeSecondaryLabel,
+                                isHovered: self.isHovered)
+                                .help(mergeBadgeText)
                         }
                     }
 

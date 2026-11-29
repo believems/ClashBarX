@@ -1,12 +1,15 @@
 import AppKit
 import Foundation
 
-/// 交给 mihomo 的实际配置：覆写生效时是 state/runtime/ 下的生成文件，
-/// 内网前置代理启用时是 state/corp/ 下的注入文件，工作目录仍取原配置的。
+/// 交给 mihomo 的实际配置：订阅合并生效时是 state/merged/ 下的产物，
+/// 覆写生效时是 state/runtime/ 下的生成文件，内网前置代理启用时是 state/corp/
+/// 下的注入文件，工作目录仍取原配置的。
 struct CoreLaunchConfig {
     let path: String
     let workingDirectory: URL?
     let overrideContent: RuleOverrideContent?
+    /// 订阅合并管道产物（Issue #3）。
+    var isMergePipelined = false
     /// 前置代理注入版（Issue #2）。
     var isCorpInjected = false
 
@@ -14,11 +17,11 @@ struct CoreLaunchConfig {
         self.overrideContent?.counts.isEmpty == false
     }
 
-    /// path 指向生成文件（覆写或前置代理注入）而非用户配置文件：
+    /// path 指向生成文件（合并 / 覆写 / 前置代理注入）而非用户配置文件：
     /// PUT /configs 重载必须推送内容而不是路径——配置目录可由用户自选，
     /// state 下的生成文件不在 mihomo 的 -d 之内，按路径加载会被拒绝。
     var isGenerated: Bool {
-        self.isOverridden || self.isCorpInjected
+        self.isOverridden || self.isCorpInjected || self.isMergePipelined
     }
 }
 
@@ -30,26 +33,33 @@ extension AppViewModel {
 
     // MARK: - Launch / reload integration
 
-    /// 覆写开启且有内容时生成运行时配置，否则原样返回。生成失败会抛出，调用方按启动失败处理——
-    /// 不悄悄退回原配置，免得用户以为规则已经生效。
+    /// 链首过订阅合并管道（Issue #3）：模板订阅 + 覆写层生成 state/merged/ 产物，
+    /// 规则覆写与前置代理注入在其上叠加。覆写开启且有内容时生成运行时配置，否则原样返回。
+    /// 生成失败会抛出，调用方按启动失败处理——不悄悄退回原配置，免得用户以为规则已经生效。
     /// 末段统一过内网前置代理注入（Issue #2）：启用时在覆写产物之上再生成注入版。
     func prepareCoreLaunchConfig(configPath: String) throws -> CoreLaunchConfig {
         let original = CoreLaunchConfig(path: configPath, workingDirectory: nil, overrideContent: nil)
         guard !self.isRemoteTarget else { return original }
-        var launch = original
+        var launch = try self.applySubscriptionMergeToLaunch(original)
         if self.ruleOverrideStore.isEnabled {
             do {
                 let service = self.ruleOverrideService
                 let content = try service.loadContent()
                 self.ruleOverrideStore.counts = content.counts
                 if content.counts.isEmpty {
-                    launch = CoreLaunchConfig(path: configPath, workingDirectory: nil, overrideContent: content)
+                    launch = CoreLaunchConfig(
+                        path: launch.path,
+                        workingDirectory: launch.workingDirectory,
+                        overrideContent: content,
+                        isMergePipelined: launch.isMergePipelined)
                 } else {
-                    let runtimeURL = try service.writeRuntimeConfig(originalConfigPath: configPath, content: content)
+                    let runtimeURL = try service.writeRuntimeConfig(originalConfigPath: launch.path, content: content)
                     launch = CoreLaunchConfig(
                         path: runtimeURL.path,
-                        workingDirectory: MihomoProcessManager.resolveWorkingDirectoryURL(configPath: configPath),
-                        overrideContent: content)
+                        workingDirectory: launch.workingDirectory
+                            ?? MihomoProcessManager.resolveWorkingDirectoryURL(configPath: configPath),
+                        overrideContent: content,
+                        isMergePipelined: launch.isMergePipelined)
                 }
             } catch {
                 self.markRuleOverrideFailed(error.localizedDescription)
@@ -69,6 +79,10 @@ extension AppViewModel {
 
         if launch.isOverridden {
             self.markRuleOverrideFailed(details)
+        }
+        if launch.isMergePipelined {
+            // mihomo -t 对合并产物的报错（悬空引用 / 非法字段），归因到合并管道。
+            self.markSubscriptionMergeFailed(details)
         }
         self.handleConfigValidationFailure(configPath: launch.path, details: details)
         return false
@@ -134,8 +148,8 @@ extension AppViewModel {
     /// 核心在本机运行时重载配置让覆写生效；没运行时只刷新条数，下次启动再生成。
     func applyRuleOverridesIfRunning(force: Bool = false, afterWake: Bool = false) async {
         self.refreshRuleOverrideCounts()
-        guard !self.isRemoteTarget, self.processManager.isRunning else { return }
-        guard force || self.ruleOverrideStore.isEnabled else { return }
+        guard !self.isRemoteTarget, self.processManager.isRunning,
+              force || self.ruleOverrideStore.isEnabled else { return }
         // 启动 / 重启本身会重新生成运行时配置，这时再 PUT 只会和它抢。
         guard !self.isCoreActionProcessing else { return }
         // 重载进行中又保存了一次：记下来，等这一轮结束再补一次，而不是丢掉这次修改。
@@ -291,9 +305,11 @@ extension AppViewModel {
         store.wakeRecoveryTask = Task { [weak self] in
             defer { self?.ruleOverrideStore.wakeRecoveryTask = nil }
             for _ in 0..<60 {
-                guard (try? await Task.sleep(for: .milliseconds(500))) != nil, let self else { return }
-                guard !self.isRemoteTarget, self.ruleOverrideStore.isEnabled else { return }
-                if self.isCoreActionProcessing || self.shouldResumeCoreAfterNetworkRecovery { continue }
+                guard await (try? Task.sleep(for: .milliseconds(500))) != nil, let self, !self.isRemoteTarget,
+                      self.ruleOverrideStore.isEnabled else { return }
+                if self.isCoreActionProcessing || self.shouldResumeCoreAfterNetworkRecovery {
+                    continue
+                }
                 guard self.processManager.isRunning else { return }
                 if self.ruleOverrideStore.isApplying || self.isTunSyncing || self.settingsSyncingKey != nil
                     || self.networkReachabilityStatus == .offline
@@ -308,9 +324,9 @@ extension AppViewModel {
 
     private func reloadRuleOverridesAfterWake() async {
         guard self.ruleOverrideStore.lastContent?.counts.isEmpty == false
-            || !self.ruleOverrideStore.counts.isEmpty else { return }
-        guard let configPath = await self.resolveSelectedConfigPath(),
-              !self.isRemoteTarget, self.processManager.isRunning, !self.isCoreActionProcessing
+            || !self.ruleOverrideStore.counts.isEmpty,
+            let configPath = await self.resolveSelectedConfigPath(),
+            !self.isRemoteTarget, self.processManager.isRunning, !self.isCoreActionProcessing
         else { return }
 
         let coreStatus = self.processManager.status
@@ -354,7 +370,7 @@ extension AppViewModel {
                     self.markRuleOverrideFailed(error.localizedDescription)
                     break
                 }
-                guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                guard await (try? Task.sleep(for: .seconds(1))) != nil else { return }
             }
         }
 
@@ -369,10 +385,13 @@ extension AppViewModel {
                 guard attempt < 3, MihomoAPIService.shouldRetry(error: error) else {
                     self.appendLog(
                         level: "error",
-                        message: self.tr("log.action.failed", self.tr("log.action_name.reload_config"), error.localizedDescription))
+                        message: self.tr(
+                            "log.action.failed",
+                            self.tr("log.action_name.reload_config"),
+                            error.localizedDescription))
                     return
                 }
-                guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                guard await (try? Task.sleep(for: .seconds(1))) != nil else { return }
             }
         }
     }
