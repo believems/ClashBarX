@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using ClashBarX.App.Core;
 using ClashBarX.Core.L10n;
@@ -12,6 +13,12 @@ public partial class CoreSetupGuideWindow : Window
 {
     /// <summary>mihomo 官方发布页（Windows 取文件名含 mihomo-windows-amd64 的 zip）。</summary>
     public const string MihomoReleasesUrl = "https://github.com/MetaCubeX/mihomo/releases";
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        AppearanceManager.ApplyCaptionDarkMode(this);
+    }
 
     public CoreSetupGuideWindow(string coreDirectory, Window owner)
     {

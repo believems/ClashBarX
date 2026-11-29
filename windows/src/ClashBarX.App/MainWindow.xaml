@@ -12,6 +12,7 @@
         ResizeMode="CanMinimize"
         WindowStyle="None"
         Background="{DynamicResource ThemeWindowBrush}"
+        Foreground="{DynamicResource ThemeTextBrush}"
         WindowStartupLocation="CenterScreen">
     <!-- 面板类应用固定尺寸：Min=Max + CanMinimize（禁最大化/缩放，仅保留最小化）——
          自由缩放会让各页布局变形（代理端口框、日志过滤栏、维护卡等）；
@@ -48,7 +49,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#14000000" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeTitleHoverBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -63,7 +64,7 @@
         <!-- 代理端口输入框：按端口上限 65535（5 位）固定宽度，不随内容（尤其是空值）收缩
              （源：Mac SystemTabView.settingsPortFieldWidth 的固定宽度设计）；纵向居中，
              不被网格行高拉伸（否则五个框上下贴在一起） -->
-        <Style x:Key="PortFieldStyle" TargetType="TextBox">
+        <Style x:Key="PortFieldStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="Width" Value="80" />
             <Setter Property="MaxLength" Value="5" />
             <Setter Property="Padding" Value="4,1" />
@@ -100,7 +101,7 @@
             </Setter>
         </Style>
         <!-- 日志过滤项：WPF 原生 ToggleButton 外观（不自绘胶囊），仅统一字号/内边距/间距 -->
-        <Style x:Key="LogFilterToggleStyle" TargetType="ToggleButton">
+        <Style x:Key="LogFilterToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="Padding" Value="8,1" />
             <Setter Property="Margin" Value="0,0,4,0" />
@@ -164,10 +165,10 @@
             </StatusBarItem>
             <Separator />
             <StatusBarItem>
-                <TextBlock x:Name="StatusStripRate" FontSize="11" Foreground="#5E6B78" Text="—" />
+                <TextBlock x:Name="StatusStripRate" FontSize="11" Foreground="{DynamicResource ThemeSecondaryTextBrush}" Text="—" />
             </StatusBarItem>
             <StatusBarItem HorizontalAlignment="Right">
-                <TextBlock x:Name="StatusStripMisc" FontSize="11" Foreground="#5E6B78" />
+                <TextBlock x:Name="StatusStripMisc" FontSize="11" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
             </StatusBarItem>
         </StatusBar>
 
@@ -177,7 +178,7 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Ellipse x:Name="MachineStatusDot"
                          Width="8" Height="8"
-                         Fill="#B0B7C0"
+                         Fill="{DynamicResource ThemeMutedTextBrush}"
                          VerticalAlignment="Center"
                          Margin="0,0,6,0"
                          ToolTip="{DynamicResource MachineTooltipUnknown}" />
@@ -205,7 +206,7 @@
                 <!-- 内核状态点（绿=运行+API 正常 / 黄=运行但 API 未就绪 / 灰=未运行；详情悬停） -->
                 <Ellipse x:Name="CoreStatusDot"
                          Width="10" Height="10"
-                         Fill="#B0B7C0"
+                         Fill="{DynamicResource ThemeMutedTextBrush}"
                          Margin="10,0,0,0"
                          VerticalAlignment="Center"
                          ToolTip="{DynamicResource CoreStatusDefault}" />
@@ -247,7 +248,7 @@
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{DynamicResource ProxyCopyCommand}"
                                        FontSize="11"
-                                       Foreground="#5E6B78"
+                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                        VerticalAlignment="Center"
                                        Margin="0,0,6,0" />
                             <Button Content="CMD"
@@ -304,7 +305,7 @@
                                       SelectedItem="{Binding SelectedStackOption}"
                                       IsEnabled="{Binding IsTunToggleEnabled}">
                                 <ComboBox.ItemContainerStyle>
-                                    <Style TargetType="ComboBoxItem">
+                                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsAvailable}" Value="False">
                                                 <Setter Property="IsEnabled" Value="False" />
@@ -330,7 +331,7 @@
                              行：节点数/更新时间/到期（<15 天警示）/配额条/healthcheck/刷新） -->
                         <StackPanel x:Name="ProxyProvidersRoot" Margin="2,0,2,4">
                             <StackPanel.Resources>
-                                <Style x:Key="ProviderActionStyle" TargetType="Button">
+                                <Style x:Key="ProviderActionStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Setter Property="FontSize" Value="11" />
                                     <Setter Property="Padding" Value="6,1" />
                                     <Setter Property="Margin" Value="4,0,0,0" />
@@ -359,8 +360,8 @@
                                           Visibility="{Binding IsCollapsed, Converter={StaticResource InverseBoolToVis}}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="#DDD" BorderThickness="1" CornerRadius="4"
-                                                Background="#FAFAFA" Margin="0,0,0,4" Padding="8,4">
+                                        <Border BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="4"
+                                                Background="{DynamicResource ThemeSurfaceBrush}" Margin="0,0,0,4" Padding="8,4">
                                             <StackPanel>
                                                 <DockPanel>
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -379,7 +380,7 @@
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" />
                                                         <TextBlock FontSize="11"
-                                                                   Foreground="#5E6B78"
+                                                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                                                    Margin="8,0,0,0"
                                                                    VerticalAlignment="Center">
                                                             <Run Text="{Binding NodeCount, Mode=OneWay}" />
@@ -387,7 +388,7 @@
                                                         </TextBlock>
                                                         <TextBlock Text="{Binding UpdatedText}"
                                                                    FontSize="11"
-                                                                   Foreground="#8A93A0"
+                                                                   Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                                    Margin="10,0,0,0"
                                                                    VerticalAlignment="Center" />
                                                     </StackPanel>
@@ -398,17 +399,17 @@
                                                         <TextBlock DockPanel.Dock="Right"
                                                                    Text="{Binding QuotaText}"
                                                                    FontSize="11"
-                                                                   Foreground="#5E6B78"
+                                                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                                                    VerticalAlignment="Center" />
                                                         <TextBlock Text="{Binding ExpireText}"
                                                                    FontSize="11"
                                                                    VerticalAlignment="Center">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
-                                                                    <Setter Property="Foreground" Value="#5E6B78" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryTextBrush}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding ExpiresSoon}" Value="True">
-                                                                            <Setter Property="Foreground" Value="#B45309" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource ThemeWarningBrush}" />
                                                                             <Setter Property="FontWeight" Value="SemiBold" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
@@ -423,14 +424,14 @@
                                                                  Minimum="0"
                                                                  Value="{Binding UsedRatio, Mode=OneWay, TargetNullValue=0}">
                                                         <ProgressBar.Style>
-                                                            <Style TargetType="ProgressBar">
-                                                                <Setter Property="Foreground" Value="#5E6B78" />
+                                                            <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+                                                                <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryTextBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding QuotaLevel}" Value="warn">
-                                                                        <Setter Property="Foreground" Value="#B45309" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource ThemeWarningBrush}" />
                                                                     </DataTrigger>
                                                                     <DataTrigger Binding="{Binding QuotaLevel}" Value="critical">
-                                                                        <Setter Property="Foreground" Value="#C0392B" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource ThemeErrorBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -495,7 +496,7 @@
                                 <DataTemplate>
                                     <Expander Margin="2,4,2,0"
                                               Padding="4,2"
-                                              BorderBrush="#DDD"
+                                              BorderBrush="{DynamicResource ThemeBorderBrush}"
                                               BorderThickness="1"
                                               IsExpanded="{Binding IsExpanded}">
                                         <Expander.Header>
@@ -509,13 +510,13 @@
                                                         CommandParameter="{Binding}" />
                                                 <TextBlock DockPanel.Dock="Right"
                                                            Text="{Binding DelayText}"
-                                                           Foreground="#5E6B78"
+                                                           Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                                            FontSize="11"
                                                            Margin="8,0,0,0"
                                                            VerticalAlignment="Center" />
                                                 <TextBlock DockPanel.Dock="Right"
                                                            Text="{Binding CurrentNode}"
-                                                           Foreground="#5E6B78"
+                                                           Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                                            FontSize="11"
                                                            Margin="10,0,0,0"
                                                            TextTrimming="CharacterEllipsis"
@@ -569,7 +570,7 @@
                                                         </ItemsControl>
                                                         <TextBlock DockPanel.Dock="Right"
                                                                    Text="{Binding DelayText}"
-                                                                   Foreground="#5E6B78"
+                                                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                                                    FontSize="11"
                                                                    MinWidth="52"
                                                                    TextAlignment="Right"
@@ -577,7 +578,7 @@
                                                                    VerticalAlignment="Center" />
                                                         <TextBlock DockPanel.Dock="Left"
                                                                    Text="{Binding NodeType}"
-                                                                   Foreground="#8A93A0"
+                                                                   Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                                    FontSize="10"
                                                                    MinWidth="72"
                                                                    TextTrimming="CharacterEllipsis"
@@ -598,7 +599,7 @@
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                                             <Setter Property="FontWeight" Value="Bold" />
-                                                                            <Setter Property="Foreground" Value="#0B6BCB" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource ThemeAccentBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -666,7 +667,7 @@
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Top"
                                Text="{Binding CountText}"
-                               Foreground="#5E6B78"
+                               Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                FontSize="11"
                                Margin="0,0,0,4" />
                     <!-- 规则覆写（M4-1b：内嵌卡片——「列表是查看，覆写是操作」；源 OverrideTabView） -->
@@ -674,10 +675,10 @@
                             x:Name="OverrideCardRoot"
                             Margin="0,6,0,0"
                             Padding="8"
-                            BorderBrush="#DDD"
+                            BorderBrush="{DynamicResource ThemeBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="4"
-                            Background="#FAFAFA">
+                            Background="{DynamicResource ThemeSurfaceBrush}">
                         <StackPanel>
                             <DockPanel>
                                 <CheckBox DockPanel.Dock="Right"
@@ -690,7 +691,7 @@
                                            VerticalAlignment="Center" />
                             </DockPanel>
                             <TextBlock Text="{Binding DisabledHint}"
-                                       Foreground="#5E6B78"
+                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                        FontSize="10"
                                        Margin="0,4,0,0"
                                        TextWrapping="Wrap">
@@ -717,7 +718,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="↑" FontSize="12" VerticalAlignment="Center" />
                                         <TextBlock Text="{DynamicResource OverridePrependHint}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                        <TextBlock Foreground="#5E6B78" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center"><Run Text="{Binding Counts.Prepend, Mode=OneWay}" /><Run Text="{DynamicResource OverrideCountEntries}" /></TextBlock>
+                                        <TextBlock Foreground="{DynamicResource ThemeSecondaryTextBrush}" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center"><Run Text="{Binding Counts.Prepend, Mode=OneWay}" /><Run Text="{DynamicResource OverrideCountEntries}" /></TextBlock>
                                     </StackPanel>
                                 </Button>
                                 <Button Command="{Binding ToggleFileCommand}"
@@ -729,7 +730,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="↓" FontSize="12" VerticalAlignment="Center" />
                                         <TextBlock Text="{DynamicResource OverrideAppendHint}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                        <TextBlock Foreground="#5E6B78" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center"><Run Text="{Binding Counts.Append, Mode=OneWay}" /><Run Text="{DynamicResource OverrideCountEntries}" /></TextBlock>
+                                        <TextBlock Foreground="{DynamicResource ThemeSecondaryTextBrush}" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center"><Run Text="{Binding Counts.Append, Mode=OneWay}" /><Run Text="{DynamicResource OverrideCountEntries}" /></TextBlock>
                                     </StackPanel>
                                 </Button>
                                 <Button Command="{Binding ToggleFileCommand}"
@@ -741,7 +742,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="≡" FontSize="12" VerticalAlignment="Center" />
                                         <TextBlock Text="{DynamicResource OverrideRuleSetsHint}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                        <TextBlock Foreground="#5E6B78" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center"><Run Text="{Binding Counts.RuleProviders, Mode=OneWay}" /><Run Text="{DynamicResource OverrideCountSets}" /></TextBlock>
+                                        <TextBlock Foreground="{DynamicResource ThemeSecondaryTextBrush}" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center"><Run Text="{Binding Counts.RuleProviders, Mode=OneWay}" /><Run Text="{DynamicResource OverrideCountSets}" /></TextBlock>
                                     </StackPanel>
                                 </Button>
                                 <!-- 编辑器（展开时显示，固定高 180；源：PlainTextEditor editorHeight） -->
@@ -759,8 +760,8 @@
                                              FontFamily="Consolas, Microsoft YaHei UI"
                                              FontSize="12"
                                              Height="180"
-                                             Background="White"
-                                             BorderBrush="#CCC" />
+                                             Background="{DynamicResource ThemeEditorBrush}"
+                                             BorderBrush="{DynamicResource ThemeControlBorderBrush}" />
                                     <StackPanel Grid.Row="1"
                                                 Orientation="Horizontal"
                                                 HorizontalAlignment="Right"
@@ -786,13 +787,13 @@
                                            Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="#1B7F3B" />
+                                            <Setter Property="Foreground" Value="{DynamicResource ThemeSuccessBrush}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding StatusLevel}" Value="error">
-                                                    <Setter Property="Foreground" Value="#C0392B" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource ThemeErrorBrush}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding StatusLevel}" Value="info">
-                                                    <Setter Property="Foreground" Value="#5E6B78" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryTextBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -806,7 +807,7 @@
                                             HorizontalAlignment="Left"
                                             Command="{Binding ApplyNowCommand}">
                                         <Button.Style>
-                                            <Style TargetType="Button">
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Content" Value="{DynamicResource OverrideApplyNow}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsApplying}" Value="True">
@@ -838,18 +839,18 @@
                                             Margin="0,4,0,2">
                                         <DockPanel>
                                             <TextBlock DockPanel.Dock="Right"
-                                                       Foreground="#5E6B78"
+                                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                                        FontSize="11"
                                                        VerticalAlignment="Center" />
                                             <TextBlock VerticalAlignment="Center">
                                                 <Run Text="{Binding Policy, Mode=OneWay}" FontWeight="SemiBold" />
-                                                <Run Text="· " Foreground="#5E6B78" /><Run Text="{Binding Count, Mode=OneWay}" Foreground="#5E6B78" /><Run Text="{DynamicResource OverrideCountEntries}" Foreground="#5E6B78" />
+                                                <Run Text="· " Foreground="{DynamicResource ThemeSecondaryTextBrush}" /><Run Text="{Binding Count, Mode=OneWay}" Foreground="{DynamicResource ThemeSecondaryTextBrush}" /><Run Text="{DynamicResource OverrideCountEntries}" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
                                             </TextBlock>
                                         </DockPanel>
                                     </Button>
                                 </DataTemplate>
                                 <DataTemplate DataType="{x:Type core:RuleRowViewModel}">
-                                    <Border Padding="2,4" BorderBrush="#EAEAEA" BorderThickness="0,0,0,1">
+                                    <Border Padding="2,4" BorderBrush="{DynamicResource ThemeRowBorderBrush}" BorderThickness="0,0,0,1">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="200" />
@@ -862,20 +863,20 @@
                                                            FontSize="12"
                                                            TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Text="{Binding TypeText}"
-                                                           Foreground="#8A93A0"
+                                                           Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                            FontSize="10"
                                                            TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                             <TextBlock Grid.Column="1"
                                                        Text="{Binding PolicyText}"
                                                        FontSize="11"
-                                                       Foreground="#5E6B78"
+                                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                                        VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Grid.Column="2"
                                                        Text="{Binding StatsText}"
                                                        FontSize="11"
-                                                       Foreground="#8A93A0"
+                                                       Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                        VerticalAlignment="Center"
                                                        TextAlignment="Right" />
                                         </Grid>
@@ -915,7 +916,7 @@
                                   SelectedValue="{Binding StatisticsDimension}"
                                   Visibility="{Binding ShowsStatistics, Converter={StaticResource BoolToVis}}" />
                         <TextBlock Text="{Binding StatisticsHint}"
-                                   Foreground="#8A93A0"
+                                   Foreground="{DynamicResource ThemeMutedTextBrush}"
                                    FontSize="10"
                                    Margin="12,0,0,0"
                                    VerticalAlignment="Center"
@@ -924,10 +925,10 @@
                     </StackPanel>
                     <Border Grid.Row="1"
                             Visibility="{Binding ShowsList, Converter={StaticResource BoolToVis}}"
-                            BorderBrush="#DDD"
+                            BorderBrush="{DynamicResource ThemeBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="4"
-                            Background="#FAFAFA"
+                            Background="{DynamicResource ThemeSurfaceBrush}"
                             Padding="8">
                     <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
@@ -939,7 +940,7 @@
                                 Command="{Binding CloseAllConnectionsCommand}" />
                         <TextBlock DockPanel.Dock="Right"
                                    Text="{Binding SummaryText}"
-                                   Foreground="#5E6B78"
+                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                    FontSize="11"
                                    Margin="10,0,0,0"
                                    VerticalAlignment="Center" />
@@ -971,7 +972,7 @@
                         <ItemsControl x:Name="ConnectionsList" ItemsSource="{Binding Connections}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Padding="4,5" BorderBrush="#EAEAEA" BorderThickness="0,0,0,1">
+                                    <Border Padding="4,5" BorderBrush="{DynamicResource ThemeRowBorderBrush}" BorderThickness="0,0,0,1">
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right"
                                                     Content="✕"
@@ -986,7 +987,7 @@
                                                 <DockPanel>
                                                     <TextBlock DockPanel.Dock="Right"
                                                                Text="{Binding Rule}"
-                                                               Foreground="#5E6B78"
+                                                               Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                                                FontSize="11"
                                                                Margin="10,0,0,0"
                                                                VerticalAlignment="Center" />
@@ -1005,16 +1006,16 @@
                                                         <ColumnDefinition />
                                                         <ColumnDefinition />
                                                     </Grid.ColumnDefinitions>
-                                                    <TextBlock Grid.Column="0" Text="{Binding Started}" Foreground="#5E6B78" FontSize="11" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding Network}" Foreground="#5E6B78" FontSize="11" Margin="10,0,0,0" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding UploadRate}" FontSize="11" Foreground="#0B6BCB" Margin="10,0,0,0" />
-                                                    <TextBlock Grid.Column="3" Text="{Binding DownloadRate}" FontSize="11" Foreground="#1B7F3B" Margin="10,0,0,0" />
-                                                    <TextBlock Grid.Column="4" Text="{Binding Upload}" FontSize="11" Foreground="#8A93A0" Margin="10,0,0,0" TextAlignment="Right" />
-                                                    <TextBlock Grid.Column="5" Text="{Binding Download}" FontSize="11" Foreground="#8A93A0" Margin="10,0,0,0" TextAlignment="Right" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding Started}" Foreground="{DynamicResource ThemeSecondaryTextBrush}" FontSize="11" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Network}" Foreground="{DynamicResource ThemeSecondaryTextBrush}" FontSize="11" Margin="10,0,0,0" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding UploadRate}" FontSize="11" Foreground="{DynamicResource ThemeAccentBrush}" Margin="10,0,0,0" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding DownloadRate}" FontSize="11" Foreground="{DynamicResource ThemeSuccessBrush}" Margin="10,0,0,0" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding Upload}" FontSize="11" Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="10,0,0,0" TextAlignment="Right" />
+                                                    <TextBlock Grid.Column="5" Text="{Binding Download}" FontSize="11" Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="10,0,0,0" TextAlignment="Right" />
                                                 </Grid>
                                                 <!-- 行3：链路 -->
                                                 <TextBlock Text="{Binding Chain}"
-                                                           Foreground="#8A93A0"
+                                                           Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                            FontSize="10"
                                                            Margin="0,2,0,0"
                                                            TextTrimming="CharacterEllipsis" />
@@ -1030,23 +1031,23 @@
                     <!-- 统计视图（源：TrafficStatisticsView——名称/合计/上下行；与列表同卡片化） -->
                     <Border Grid.Row="1"
                             Visibility="{Binding ShowsStatistics, Converter={StaticResource BoolToVis}}"
-                            BorderBrush="#DDD"
+                            BorderBrush="{DynamicResource ThemeBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="4"
-                            Background="#FAFAFA"
+                            Background="{DynamicResource ThemeSurfaceBrush}"
                             Padding="8">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding StatisticsRows}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Padding="4,5" BorderBrush="#EAEAEA" BorderThickness="0,0,0,1">
+                                    <Border Padding="4,5" BorderBrush="{DynamicResource ThemeRowBorderBrush}" BorderThickness="0,0,0,1">
                                         <DockPanel>
                                             <StackPanel DockPanel.Dock="Right"
                                                         Orientation="Horizontal"
                                                         MinWidth="200">
                                                 <TextBlock Text="{DynamicResource ConnectionsTotal}"
                                                            FontSize="10"
-                                                           Foreground="#8A93A0"
+                                                           Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                            VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding TotalText}"
                                                            FontWeight="SemiBold"
@@ -1055,12 +1056,12 @@
                                                            VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding UploadText}"
                                                            FontSize="11"
-                                                           Foreground="#0B6BCB"
+                                                           Foreground="{DynamicResource ThemeAccentBrush}"
                                                            Margin="16,0,0,0"
                                                            VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding DownloadText}"
                                                            FontSize="11"
-                                                           Foreground="#1B7F3B"
+                                                           Foreground="{DynamicResource ThemeSuccessBrush}"
                                                            Margin="10,0,0,0"
                                                            VerticalAlignment="Center" />
                                             </StackPanel>
@@ -1100,7 +1101,7 @@
                             <ToggleButton Content="ClashBarX"
                                           Style="{StaticResource LogFilterToggleStyle}"
                                           IsChecked="{Binding IsClashBarSourceSelected}" />
-                            <Rectangle Width="1" Height="14" Fill="#D9DEE4" Margin="4,0,8,0" />
+                            <Rectangle Width="1" Height="14" Fill="{DynamicResource ThemeBorderBrush}" Margin="4,0,8,0" />
                             <ToggleButton Content="{DynamicResource LogsLevelError}"
                                           Style="{StaticResource LogFilterToggleStyle}"
                                           IsChecked="{Binding IsErrorSelected}" />
@@ -1143,20 +1144,20 @@
                                   SelectedValue="{Binding LogLevel}" />
                         <!-- 匹配条数（全部匹配数，含渲染上限之外） -->
                         <TextBlock VerticalAlignment="Center"
-                                   Foreground="#5E6B78"
+                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                    FontSize="11">
                             <Run Text="{DynamicResource LogsMatchedPrefix}" /><Run Text="{Binding MatchedCountText, Mode=OneWay}" />
                         </TextBlock>
                     </DockPanel>
                     <!-- 日志表格卡：表头吸顶（表头在滚动区外） + 斑马纹 + 行悬停 -->
-                    <Border BorderBrush="#DDD"
+                    <Border BorderBrush="{DynamicResource ThemeBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="6"
-                            Background="White">
+                            Background="{DynamicResource ThemeEditorBrush}">
                         <DockPanel>
                             <Border DockPanel.Dock="Top"
-                                    Background="#F7F8FA"
-                                    BorderBrush="#E4E7EB"
+                                    Background="{DynamicResource ThemeHeaderBrush}"
+                                    BorderBrush="{DynamicResource ThemeBorderBrush}"
                                     BorderThickness="0,0,0,1"
                                     Padding="12,6,12,5">
                                 <Grid>
@@ -1166,14 +1167,14 @@
                                         <ColumnDefinition Width="56" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{DynamicResource LogsColTime}" FontSize="10.5" Foreground="#8A93A0" FontWeight="SemiBold" />
-                                    <TextBlock Grid.Column="1" Text="{DynamicResource LogsColSource}" FontSize="10.5" Foreground="#8A93A0" FontWeight="SemiBold" />
-                                    <TextBlock Grid.Column="2" Text="{DynamicResource LogsColLevel}" FontSize="10.5" Foreground="#8A93A0" FontWeight="SemiBold" />
-                                    <TextBlock Grid.Column="3" Text="{DynamicResource LogsColMessage}" FontSize="10.5" Foreground="#8A93A0" FontWeight="SemiBold" Margin="8,0,0,0" />
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource LogsColTime}" FontSize="10.5" Foreground="{DynamicResource ThemeMutedTextBrush}" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="1" Text="{DynamicResource LogsColSource}" FontSize="10.5" Foreground="{DynamicResource ThemeMutedTextBrush}" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="2" Text="{DynamicResource LogsColLevel}" FontSize="10.5" Foreground="{DynamicResource ThemeMutedTextBrush}" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="3" Text="{DynamicResource LogsColMessage}" FontSize="10.5" Foreground="{DynamicResource ThemeMutedTextBrush}" FontWeight="SemiBold" Margin="8,0,0,0" />
                                 </Grid>
                             </Border>
                             <ListBox ItemsSource="{Binding VisibleLogs}"
-                                     Background="White"
+                                     Background="{DynamicResource ThemeEditorBrush}"
                                      BorderThickness="0"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      VirtualizingPanel.IsVirtualizing="True"
@@ -1188,20 +1189,20 @@
                                                 <ControlTemplate TargetType="ListBoxItem">
                                                     <Border x:Name="RowBorder"
                                                             Background="Transparent"
-                                                            BorderBrush="#F0F2F5"
+                                                            BorderBrush="{DynamicResource ThemeRowBorderBrush}"
                                                             BorderThickness="0,0,0,1"
                                                             SnapsToDevicePixels="True">
                                                         <ContentPresenter />
                                                     </Border>
                                                     <ControlTemplate.Triggers>
                                                         <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                                                            <Setter TargetName="RowBorder" Property="Background" Value="#FBFCFD" />
+                                                            <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource ThemeRowAltBrush}" />
                                                         </Trigger>
                                                         <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="RowBorder" Property="Background" Value="#EEF4FF" />
+                                                            <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource ThemeRowHoverBrush}" />
                                                         </Trigger>
                                                         <Trigger Property="IsSelected" Value="True">
-                                                            <Setter TargetName="RowBorder" Property="Background" Value="#E8F0FE" />
+                                                            <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource ThemeRowSelectedBrush}" />
                                                         </Trigger>
                                                     </ControlTemplate.Triggers>
                                                 </ControlTemplate>
@@ -1223,7 +1224,7 @@
                                                        Text="{Binding Timestamp}"
                                                        FontFamily="Consolas, Microsoft YaHei UI"
                                                        FontSize="10.5"
-                                                       Foreground="#8A93A0"
+                                                       Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                        VerticalAlignment="Center" />
                                             <Border Grid.Column="1"
                                                     CornerRadius="99"
@@ -1232,24 +1233,24 @@
                                                     VerticalAlignment="Center">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="#1A5E6B78" />
-                                                        <Setter Property="BorderBrush" Value="#4D5E6B78" />
+                                                        <Setter Property="Background" Value="{DynamicResource ThemeBadgeNeutralBg}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBadgeNeutralBorder}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding Source}" Value="Mihomo">
-                                                                <Setter Property="Background" Value="#1A2563EB" />
-                                                                <Setter Property="BorderBrush" Value="#4D2563EB" />
+                                                                <Setter Property="Background" Value="{DynamicResource ThemeBadgeAccentBg}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource ThemeBadgeAccentBorder}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
                                                 <TextBlock Text="{Binding Source}"
                                                            FontSize="10"
-                                                           Foreground="#5E6B78">
+                                                           Foreground="{DynamicResource ThemeSecondaryTextBrush}">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding Source}" Value="Mihomo">
-                                                                    <Setter Property="Foreground" Value="#2563EB" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource ThemeAccentBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -1263,16 +1264,16 @@
                                                     VerticalAlignment="Center">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="#1A1B7F3B" />
-                                                        <Setter Property="BorderBrush" Value="#4D1B7F3B" />
+                                                        <Setter Property="Background" Value="{DynamicResource ThemeBadgeSuccessBg}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBadgeSuccessBorder}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding Level}" Value="error">
-                                                                <Setter Property="Background" Value="#1AC0392B" />
-                                                                <Setter Property="BorderBrush" Value="#4DC0392B" />
+                                                                <Setter Property="Background" Value="{DynamicResource ThemeBadgeErrorBg}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource ThemeBadgeErrorBorder}" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding Level}" Value="warning">
-                                                                <Setter Property="Background" Value="#1AB45309" />
-                                                                <Setter Property="BorderBrush" Value="#4DB45309" />
+                                                                <Setter Property="Background" Value="{DynamicResource ThemeBadgeWarningBg}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource ThemeBadgeWarningBorder}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -1283,13 +1284,13 @@
                                                            FontWeight="SemiBold">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="#1B7F3B" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource ThemeSuccessBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding Level}" Value="error">
-                                                                    <Setter Property="Foreground" Value="#C0392B" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource ThemeErrorBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Level}" Value="warning">
-                                                                    <Setter Property="Foreground" Value="#B45309" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource ThemeWarningBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -1300,7 +1301,7 @@
                                                        Text="{Binding Message}"
                                                        FontFamily="Consolas, Microsoft YaHei UI"
                                                        FontSize="11.5"
-                                                       Foreground="#3B4048"
+                                                       Foreground="{DynamicResource ThemeTextBrush}"
                                                        Margin="8,0,12,0"
                                                        TextTrimming="CharacterEllipsis"
                                                        ToolTip="{Binding Message}"
@@ -1335,10 +1336,10 @@
                         <Border x:Name="SystemProxySectionRoot"
                                 Grid.Column="0"
                                 Padding="8"
-                                BorderBrush="#DDD"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
-                                Background="#FAFAFA"
+                                Background="{DynamicResource ThemeSurfaceBrush}"
                                 Margin="0,0,4,0">
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -1429,10 +1430,10 @@
                         <Border x:Name="GuardSettingsRoot"
                                 Grid.Row="0"
                                 Padding="4"
-                                BorderBrush="#DDD"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
-                                Background="#FAFAFA"
+                                Background="{DynamicResource ThemeSurfaceBrush}"
                                 Margin="0,0,0,4">
                             <StackPanel>
                                 <!-- 标题括号说明与关闭态说明收进 info 图标 ToolTip；
@@ -1468,7 +1469,7 @@
                                                 MinWidth="96"
                                                 Command="{Binding CheckNowCommand}">
                                             <Button.Style>
-                                                <Style TargetType="Button">
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                     <Setter Property="Content" Value="{DynamicResource GuardCheckNow}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsProbing}" Value="True">
@@ -1494,10 +1495,10 @@
                                                Text="{Binding OutcomeText}">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="#1B7F3B" />
+                                                <Setter Property="Foreground" Value="{DynamicResource ThemeSuccessBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding OutcomeLevel}" Value="warning">
-                                                        <Setter Property="Foreground" Value="#B7791F" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource ThemeWarningBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -1511,10 +1512,10 @@
                         <Border x:Name="ProxyPortsRoot"
                                 Grid.Row="1"
                                 Padding="4"
-                                BorderBrush="#DDD"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
-                                Background="#FAFAFA">
+                                Background="{DynamicResource ThemeSurfaceBrush}">
                             <StackPanel>
                                 <!-- 标题后缀说明（修改后自动保存）收进 info 图标 ToolTip -->
                                 <StackPanel Orientation="Horizontal" Margin="0">
@@ -1560,10 +1561,10 @@
                             Grid.Row="1"
                             Padding="8"
                             Margin="0,6,0,0"
-                            BorderBrush="#DDD"
+                            BorderBrush="{DynamicResource ThemeBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="4"
-                            Background="#FAFAFA">
+                            Background="{DynamicResource ThemeSurfaceBrush}">
                         <!-- DockPanel：标题停靠顶部、内容 Grid 末子元素填满卡高（列表弹性吸收页高差） -->
                         <DockPanel>
                             <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
@@ -1571,7 +1572,7 @@
                                            DockPanel.Dock="Right"
                                            Text="{DynamicResource MachineRemoteReadonly}"
                                            FontSize="11"
-                                           Foreground="#B45309"
+                                           Foreground="{DynamicResource ThemeWarningBrush}"
                                            VerticalAlignment="Center"
                                            Visibility="Collapsed" />
                                 <TextBlock Text="{DynamicResource NetworkSubscriptionTitle}"
@@ -1609,7 +1610,7 @@
                                                      Padding="4,2" />
                                             <TextBlock x:Name="SubscriptionUrlPlaceholder"
                                                        Text="{DynamicResource NetworkSubscriptionUrlPlaceholder}"
-                                                       Foreground="#8A93A0"
+                                                       Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                        FontSize="12"
                                                        Margin="6,0,0,0"
                                                        VerticalAlignment="Center"
@@ -1621,7 +1622,7 @@
                                         <ListBox x:Name="ConfigFilesBox"
                                                  MinHeight="64" />
                                         <TextBlock Text="{DynamicResource NetworkSubscriptionEmptyHint}"
-                                                   Foreground="#8A93A0"
+                                                   Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                    FontSize="12"
                                                    TextWrapping="Wrap"
                                                    TextAlignment="Center"
@@ -1695,10 +1696,10 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                         <Border Grid.Row="0" Grid.Column="0" Margin="0,0,6,8" Padding="8"
-                                BorderBrush="#DDD"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
-                                Background="#FAFAFA">
+                                Background="{DynamicResource ThemeSurfaceBrush}">
                         <StackPanel>
                             <TextBlock Text="{DynamicResource SettingsGeneralTitle}"
                                        FontWeight="SemiBold"
@@ -1740,7 +1741,7 @@
                             </DockPanel>
                             <TextBlock Text="{DynamicResource SettingsLaunchAtLoginFailed}"
                                        FontSize="11"
-                                       Foreground="#C0392B"
+                                       Foreground="{DynamicResource ThemeErrorBrush}"
                                        Margin="0,2,0,0"
                                        Visibility="{Binding LaunchAtLoginFailed, Converter={StaticResource BoolToVis}}" />
                             <DockPanel Margin="0,6">
@@ -1760,10 +1761,10 @@
                         <Border x:Name="MaintenanceCard"
                                 Grid.Row="1" Grid.Column="0" Margin="0,0,6,0"
                                 Padding="8"
-                                BorderBrush="#DDD"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
-                                Background="#FAFAFA">
+                                Background="{DynamicResource ThemeSurfaceBrush}">
                             <StackPanel VerticalAlignment="Top">
                                 <TextBlock Text="{DynamicResource SettingsMaintenance}"
                                            FontWeight="SemiBold"
@@ -1780,7 +1781,7 @@
                                             Command="{Binding CheckUpdateCommand}"
                                             IsEnabled="{Binding IsCheckingUpdate, Converter={StaticResource InverseBool}}">
                                         <Button.Style>
-                                            <Style TargetType="Button">
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Content" Value="{DynamicResource AboutCheckUpdate}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsCheckingUpdate}" Value="True">
@@ -1797,7 +1798,7 @@
                                             Command="{Binding UpgradeCoreCommand}"
                                             IsEnabled="{Binding IsUpgradingCore, Converter={StaticResource InverseBool}}">
                                         <Button.Style>
-                                            <Style TargetType="Button">
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Content" Value="{DynamicResource MaintenanceUpgradeCore}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsUpgradingCore}" Value="True">
@@ -1813,7 +1814,7 @@
                                             Command="{Binding UpgradeGeoCommand}"
                                             IsEnabled="{Binding IsUpdatingGeo, Converter={StaticResource InverseBool}}">
                                         <Button.Style>
-                                            <Style TargetType="Button">
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Content" Value="{DynamicResource MaintenanceUpdateGeo}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsUpdatingGeo}" Value="True">
@@ -1846,10 +1847,10 @@
                         <!-- 右列两卡并入 2×2 网格：核心设置 row0col1、SSID row1col1（同行等高） -->
                         <Border Grid.Row="0" Grid.Column="1" Margin="6,0,0,8"
                                 Padding="8"
-                                BorderBrush="#DDD"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
-                                Background="#FAFAFA"
+                                Background="{DynamicResource ThemeSurfaceBrush}"
                                 DataContext="{Binding CoreSettings}">
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource SettingsCoreSection}"
@@ -1891,10 +1892,10 @@
                                 Grid.Row="1" Grid.Column="1"
                                 Padding="8"
                                 Margin="6,0,0,0"
-                                BorderBrush="#DDD"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
-                                Background="#FAFAFA">
+                                Background="{DynamicResource ThemeSurfaceBrush}">
                             <StackPanel>
                                 <DockPanel>
                                     <CheckBox DockPanel.Dock="Right"
@@ -1911,7 +1912,7 @@
                                                         ToolTip="{DynamicResource SsidStrategyHint}" />
                                         <TextBlock Text="{Binding CurrentSsidText}"
                                                    FontSize="11"
-                                                   Foreground="#5E6B78"
+                                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                                    Margin="10,0,0,0"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
@@ -1928,7 +1929,7 @@
                                                         Click="OnSsidUnbindClick" />
                                                 <TextBlock FontSize="11"
                                                            VerticalAlignment="Center"
-                                                           Foreground="#5E6B78">
+                                                           Foreground="{DynamicResource ThemeSecondaryTextBrush}">
                                                     <Run Text="{Binding Ssid}" FontWeight="SemiBold" />
                                                     <Run Text=" → " />
                                                     <Run Text="{Binding ConfigFileName}" />
@@ -1955,10 +1956,10 @@
                             Grid.Row="1"
                             Padding="8"
                             Margin="0,8,0,0"
-                            BorderBrush="#DDD"
+                            BorderBrush="{DynamicResource ThemeBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="4"
-                            Background="#FAFAFA">
+                            Background="{DynamicResource ThemeSurfaceBrush}">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,6">
                                 <CheckBox DockPanel.Dock="Right"
@@ -1994,7 +1995,7 @@
                                              Padding="4,2" />
                                     <TextBlock x:Name="CorpHostPlaceholder"
                                                Text="{DynamicResource CorpProxyHostPlaceholder}"
-                                               Foreground="#8A93A0"
+                                               Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                FontSize="12"
                                                Margin="6,0,0,0"
                                                VerticalAlignment="Center"
@@ -2011,7 +2012,7 @@
                                              Padding="4,2" />
                                     <TextBlock x:Name="CorpUserPlaceholder"
                                                Text="{DynamicResource CorpProxyOptionalPlaceholder}"
-                                               Foreground="#8A93A0"
+                                               Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                FontSize="12"
                                                Margin="6,0,0,0"
                                                VerticalAlignment="Center"

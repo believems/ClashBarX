@@ -4,6 +4,12 @@
              xmlns:local="clr-namespace:ClashBarX.App">
     <!-- 主窗由 OnStartup 手动创建并保持隐藏（托盘常驻语义），不走 StartupUri -->
     <Application.Resources>
-
+        <!-- 控件外壳常驻合并（颜色走 DynamicResource，深浅切换即时生效）；
+             主题色板字典（Light/Dark.xaml）由 AppearanceManager 运行时按标记替换 -->
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -372,4 +372,8 @@ public sealed record RuleRowViewModel(
 public sealed record RuleGroupHeaderViewModel(string Policy, int Count, bool IsCollapsed);
 
 /// <summary>策略下拉选项（策略名为 string，不适用枚举选项）。</summary>
-public sealed record PolicyOption(string Label, string? Value);
+public sealed record PolicyOption(string Label, string? Value)
+{
+    // ComboBox 收起态显示盒对 POCO 选项走 ToString 通路（DisplayMemberPath 只作用于弹层容器），覆写返回展示文案
+    public override string ToString() => Label;
+}

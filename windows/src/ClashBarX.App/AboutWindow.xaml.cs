@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using ClashBarX.App.Core;
 using ClashBarX.Core.L10n;
@@ -11,6 +12,12 @@ namespace ClashBarX.App;
 /// </summary>
 public partial class AboutWindow : Window
 {
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        AppearanceManager.ApplyCaptionDarkMode(this);
+    }
+
     public AboutWindow(AboutInfo info, Window owner)
     {
         InitializeComponent();
