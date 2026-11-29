@@ -162,17 +162,32 @@ public partial class MainWindow : Window
             System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
-    /// <summary>刷新配置列表与选中标记。调用方负责 UI 线程编组。</summary>
-    public void SetConfigFiles(IReadOnlyList<string> fileNames, string? selected)
+    /// <summary>请求打开配置的订阅个性化编辑窗（参数为文件名；Issue #3 网络页订阅列表入口）。</summary>
+    public event Action<string>? ConfigPersonalizeRequested;
+
+    /// <summary>
+    /// 刷新配置列表与选中标记；有个性化覆写的文件名加 ◈ 徽标（覆写文件存在性驱动，
+    /// 源：hasSubscriptionMergeOverride + ui.merge.badge）。调用方负责 UI 线程编组。
+    /// </summary>
+    public void SetConfigFiles(IReadOnlyList<string> fileNames, string? selected, IReadOnlySet<string>? mergePersonalized = null)
     {
         ConfigFilesBox.Items.Clear();
         foreach (string name in fileNames)
         {
+            bool personalized = mergePersonalized?.Contains(name) == true;
             var item = new ListBoxItem
             {
-                Content = name == selected ? $"{name}  ✓" : name,
+                Content = personalized
+                    ? (name == selected ? $"{name}  ✓  ◈" : $"{name}  ◈")
+                    : (name == selected ? $"{name}  ✓" : name),
                 Tag = name,
             };
+            if (personalized)
+            {
+                item.ToolTip = ClashBarX.Core.L10n.CoreL10n.T("merge.badge");
+            }
+
+            item.ContextMenu = BuildConfigItemMenu(name);
             ConfigFilesBox.Items.Add(item);
             if (name == selected)
             {
@@ -181,6 +196,17 @@ public partial class MainWindow : Window
         }
 
         RefreshSubscriptionActionState();
+    }
+
+    /// <summary>订阅列表项右键菜单（复用 TrayMenu 干净模板）：「个性化…」打开合并覆写编辑窗。</summary>
+    private ContextMenu BuildConfigItemMenu(string fileName)
+    {
+        var personalize = new MenuItem();
+        personalize.SetResourceReference(HeaderedItemsControl.HeaderProperty, "NetworkSubscriptionPersonalize");
+        personalize.Click += (_, _) => ConfigPersonalizeRequested?.Invoke(fileName);
+        var menu = new ContextMenu();
+        menu.Items.Add(personalize);
+        return menu;
     }
 
     /// <summary>订阅操作按钮作用域：更新/启用/删除作用于列表选中行（无选中置灰）；更新全部依赖存在订阅。</summary>

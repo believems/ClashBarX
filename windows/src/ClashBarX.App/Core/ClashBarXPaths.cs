@@ -34,6 +34,14 @@ public static class ClashBarXPaths
 
     public static string RuntimeConfigDirectory(string? overrideBase = null) =>
         Path.Combine(AppDataRoot(overrideBase), "state", "runtime");
+
+    /// <summary>订阅合并覆写文件目录（源：workingDirectoryManager.root/merge-overrides）。</summary>
+    public static string MergeOverridesDirectory(string? overrideBase = null) =>
+        Path.Combine(AppDataRoot(overrideBase), "merge-overrides");
+
+    /// <summary>订阅合并产物运行时配置目录（源：stateDirectory/merged）。</summary>
+    public static string MergedRuntimeDirectory(string? overrideBase = null) =>
+        Path.Combine(AppDataRoot(overrideBase), "state", "merged");
 }
 
 /// <summary>内核二进制缺失（源：CoreService.swift 的 MihomoBinaryResolutionError）。</summary>

@@ -25,4 +25,9 @@
     <ProjectReference Include="..\..\src\ClashBarX.Core\ClashBarX.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 黄金样例模板（真实 echs-top 2026-07-02 版全结构，与 Mac 侧 Tests/Fixtures 同源） -->
+    <None Include="Fixtures\echs-template.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
