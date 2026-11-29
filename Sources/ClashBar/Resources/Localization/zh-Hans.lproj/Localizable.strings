@@ -102,6 +102,16 @@
 "ui.quick.remote.filename_placeholder" = "留空则自动推断";
 "ui.quick.remote.refreshing" = "刷新中";
 "ui.quick.remote.refresh_failed" = "刷新失败";
+"ui.merge.badge" = "个性化";
+"ui.merge.editor.open" = "个性化…";
+"ui.merge.editor.window_title" = "订阅个性化";
+"ui.merge.editor.title" = "订阅个性化覆写";
+"ui.merge.editor.unsaved" = "未保存";
+"ui.merge.editor.revert" = "恢复";
+"ui.merge.editor.save" = "保存并重载";
+"ui.merge.editor.close" = "关闭";
+"ui.merge.status.applied" = "已合并：%1$@（%2$@）";
+"ui.merge.status.failed" = "合并失败：%@";
 "ui.quick.ssid.bound_label" = "绑定 Wi-Fi: %@";
 "ui.quick.ssid.bind_current_named" = "绑定当前 Wi-Fi：%@";
 "ui.quick.ssid.unbind_current_named" = "解绑当前 Wi-Fi：%@";
@@ -487,6 +497,8 @@
 "log.corpproxy.failed" = "前置代理注入失败：%1$@";
 "log.corpproxy.unreadable" = "前置代理注入失败：无法读取配置文件";
 "log.corpproxy.reload_failed" = "前置代理变更后重载失败：%1$@";
+"log.merge.applied" = "订阅合并已应用：%1$@";
+"log.merge.failed" = "订阅合并失败：%1$@";
 "ui.settings.proxy_guard_enabled" = "自动切换可用节点";
 "ui.settings.proxy_guard_interval" = "探测周期（秒）";
 "ui.action.proxy_guard_check_running" = "检查中…";

@@ -174,6 +174,7 @@ final class AppViewModel: ObservableObject {
 
     let logsStore = LogsStore()
     let ruleOverrideStore = RuleOverrideStore()
+    let subscriptionMergeStore = SubscriptionMergeStore()
     var errorLogs: [AppErrorLogEntry] {
         get { self.logsStore.errorLogs }
         set { self.logsStore.errorLogs = newValue }
@@ -284,6 +285,7 @@ final class AppViewModel: ObservableObject {
     @Published var systemProxyStatus: SystemProxyStatus = .disabled {
         didSet { self.refreshMenuBarDisplaySnapshotIfNeeded() }
     }
+
     @Published var systemProxyActualDisplay: String?
     var systemProxyExpectedTarget: SystemProxyTarget?
     var systemProxyMayResumeAfterOwnedClear = false
@@ -333,7 +335,9 @@ final class AppViewModel: ObservableObject {
     }
 
     var isSystemProxyToggleEnabled: Bool {
-        if self.systemProxyStatus.needsAttention { return !self.isProxySyncing && self.canEnableSystemProxy }
+        if self.systemProxyStatus.needsAttention {
+            return !self.isProxySyncing && self.canEnableSystemProxy
+        }
         return !self.isProxySyncing && (self.isSystemProxyEnabled || self.canEnableSystemProxy)
     }
 

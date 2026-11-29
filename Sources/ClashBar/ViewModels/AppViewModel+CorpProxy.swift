@@ -45,6 +45,7 @@ extension AppViewModel {
                 path: target.path,
                 workingDirectory: launch.workingDirectory,
                 overrideContent: launch.overrideContent,
+                isMergePipelined: launch.isMergePipelined,
                 isCorpInjected: true)
         } catch {
             self.appendLog(level: "error", message: self.tr("log.corpproxy.failed", "\(error)"))
