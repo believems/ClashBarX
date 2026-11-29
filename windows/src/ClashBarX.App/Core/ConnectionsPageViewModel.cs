@@ -29,7 +29,11 @@ public enum ConnectionsSortKey
 }
 
 /// <summary>枚举下拉选项（Label 供显示、Value 供 SelectedValue 绑定）。</summary>
-public sealed record EnumOption<TEnum>(string Label, TEnum Value) where TEnum : struct, Enum;
+public sealed record EnumOption<TEnum>(string Label, TEnum Value) where TEnum : struct, Enum
+{
+    // ComboBox 收起态显示盒对 POCO 选项走 ToString 通路（DisplayMemberPath 只作用于弹层容器），覆写返回展示文案
+    public override string ToString() => Label;
+}
 
 /// <summary>
 /// 连接页模型（源：ConnectionsViewModel + ConnectionsTabView 的行语义）。

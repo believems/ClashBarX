@@ -6,6 +6,8 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
+        Background="{DynamicResource ThemeWindowBrush}"
+        Foreground="{DynamicResource ThemeTextBrush}"
         xmlns:core="clr-namespace:ClashBarX.App.Core">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
@@ -26,7 +28,7 @@
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
                     <!-- 本机行（源：localMachineRow——desktopcomputer 图标 + 当前目标勾选） -->
-                    <Border BorderBrush="#DDD" BorderThickness="1" CornerRadius="4" Background="#F5F8FB"
+                    <Border BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="4" Background="{DynamicResource ThemeHeaderBrush}"
                             Margin="0,0,0,8" Padding="10,8">
                         <DockPanel>
                             <Button DockPanel.Dock="Right"
@@ -40,7 +42,7 @@
                                 <TextBlock x:Name="LocalControllerText"
                                            Text="127.0.0.1:9090"
                                            FontSize="11"
-                                           Foreground="#5E6B78" />
+                                           Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -48,8 +50,8 @@
                     <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#DDD" BorderThickness="1" CornerRadius="4"
-                                        Background="#FAFAFA"
+                                <Border BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="4"
+                                        Background="{DynamicResource ThemeSurfaceBrush}"
                                         Margin="0,0,0,8" Padding="10,8">
                                     <StackPanel>
                                         <DockPanel>
@@ -100,11 +102,11 @@
                                         </DockPanel>
                                         <TextBlock Text="{Binding DisplayAddress}"
                                                    FontSize="11"
-                                                   Foreground="#5E6B78"
+                                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                                                    Margin="16,2,0,0" />
                                         <TextBlock Text="{Binding StatusText}"
                                                    FontSize="11"
-                                                   Foreground="#8A93A0"
+                                                   Foreground="{DynamicResource ThemeMutedTextBrush}"
                                                    Margin="16,2,0,0" />
                                     </StackPanel>
                                 </Border>
@@ -159,7 +161,7 @@
                 <PasswordBox x:Name="SecretBox" Padding="4,2" Margin="0,0,0,2" PasswordChanged="OnSecretChanged" />
                 <TextBlock Text="{DynamicResource MachineSecretKeepHint}"
                            FontSize="11"
-                           Foreground="#8A93A0"
+                           Foreground="{DynamicResource ThemeMutedTextBrush}"
                            Margin="0,0,0,12"
                            Visibility="{Binding IsEditingExisting, Converter={StaticResource BoolToVis}}" />
                 <DockPanel>
@@ -168,7 +170,7 @@
                 </DockPanel>
                 <TextBlock Text="{Binding ConnectionPreview}"
                            FontSize="11"
-                           Foreground="#5E6B78"
+                           Foreground="{DynamicResource ThemeSecondaryTextBrush}"
                            Margin="0,16,0,0" />
             </StackPanel>
             <Button Grid.Row="2"

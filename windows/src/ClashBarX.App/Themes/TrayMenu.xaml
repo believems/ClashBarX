@@ -16,7 +16,7 @@
                     <TextBlock x:Name="CheckMark"
                                Text="✓"
                                FontSize="11"
-                               Foreground="#2563EB"
+                               Foreground="{DynamicResource ThemeAccentBrush}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
                                Visibility="Collapsed" />
@@ -30,7 +30,7 @@
                            Grid.Column="2"
                            Text="▸"
                            FontSize="10"
-                           Foreground="#8A93A0"
+                           Foreground="{DynamicResource ThemeMutedTextBrush}"
                            Margin="0,0,6,0"
                            VerticalAlignment="Center"
                            Visibility="Collapsed" />
@@ -40,8 +40,8 @@
                        AllowsTransparency="True"
                        Focusable="False"
                        PopupAnimation="Fade">
-                    <Border Background="#FFFFFF"
-                            BorderBrush="#C3C9D1"
+                    <Border Background="{DynamicResource ThemeMenuBrush}"
+                            BorderBrush="{DynamicResource ThemeMenuBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="4"
                             Padding="2">
@@ -55,10 +55,10 @@
         </Border>
         <ControlTemplate.Triggers>
             <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#EEF1F5" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeMenuHoverBrush}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Foreground" Value="#B0B7C0" />
+                <Setter Property="Foreground" Value="{DynamicResource ThemeMutedTextBrush}" />
             </Trigger>
             <Trigger Property="IsCheckable" Value="False">
                 <Setter TargetName="CheckCol" Property="Width" Value="6" />
@@ -82,8 +82,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
-                    <Border Background="#FFFFFF"
-                            BorderBrush="#C3C9D1"
+                    <Border Background="{DynamicResource ThemeMenuBrush}"
+                            BorderBrush="{DynamicResource ThemeMenuBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="4"
                             Padding="2">
@@ -99,7 +99,7 @@
 
     <!-- 隐式样式：作用于 ContextMenu 内全部 MenuItem（含二级） -->
     <Style TargetType="MenuItem">
-        <Setter Property="Foreground" Value="#2B2F36" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Template" Value="{StaticResource TrayMenuItemTemplate}" />
     </Style>
@@ -108,7 +108,7 @@
     <Style TargetType="Separator">
         <Setter Property="Height" Value="1" />
         <Setter Property="Margin" Value="6,4" />
-        <Setter Property="Background" Value="#E4E7EB" />
+        <Setter Property="Background" Value="{DynamicResource ThemeBorderBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Separator">

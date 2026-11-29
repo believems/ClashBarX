@@ -13,4 +13,34 @@
     <SolidColorBrush x:Key="ThemeSuccessBrush" Color="#57B866" />
     <SolidColorBrush x:Key="ThemeWarningBrush" Color="#D9A44A" />
     <SolidColorBrush x:Key="ThemeErrorBrush" Color="#E06C5F" />
+    <!-- 表格行语义（表头/斑马/悬停/选中） -->
+    <SolidColorBrush x:Key="ThemeHeaderBrush" Color="#232329" />
+    <SolidColorBrush x:Key="ThemeRowAltBrush" Color="#242429" />
+    <SolidColorBrush x:Key="ThemeRowHoverBrush" Color="#2A3648" />
+    <SolidColorBrush x:Key="ThemeRowSelectedBrush" Color="#31405C" />
+    <!-- 徽章底/边（10% / 30% 不透明度 tint，基色取深色语义色） -->
+    <SolidColorBrush x:Key="ThemeBadgeNeutralBg" Color="#14E6E6EA" />
+    <SolidColorBrush x:Key="ThemeBadgeNeutralBorder" Color="#33E6E6EA" />
+    <SolidColorBrush x:Key="ThemeBadgeAccentBg" Color="#1F4C9EFF" />
+    <SolidColorBrush x:Key="ThemeBadgeAccentBorder" Color="#404C9EFF" />
+    <SolidColorBrush x:Key="ThemeBadgeSuccessBg" Color="#1F57B866" />
+    <SolidColorBrush x:Key="ThemeBadgeSuccessBorder" Color="#4057B866" />
+    <SolidColorBrush x:Key="ThemeBadgeErrorBg" Color="#1FE06C5F" />
+    <SolidColorBrush x:Key="ThemeBadgeErrorBorder" Color="#40E06C5F" />
+    <SolidColorBrush x:Key="ThemeBadgeWarningBg" Color="#1FD9A44A" />
+    <SolidColorBrush x:Key="ThemeBadgeWarningBorder" Color="#40D9A44A" />
+    <!-- 控件面（常态/悬停/按压） -->
+    <SolidColorBrush x:Key="ThemeControlBrush" Color="#2A2A30" />
+    <SolidColorBrush x:Key="ThemeControlBorderBrush" Color="#46464E" />
+    <SolidColorBrush x:Key="ThemeControlHoverBrush" Color="#34343C" />
+    <SolidColorBrush x:Key="ThemeControlHoverBorderBrush" Color="#52525C" />
+    <SolidColorBrush x:Key="ThemeControlPressedBrush" Color="#222228" />
+    <!-- 条/菜单/滚动/反色 -->
+    <SolidColorBrush x:Key="ThemeStatusBarBrush" Color="#26262B" />
+    <SolidColorBrush x:Key="ThemeScrollThumbBrush" Color="#4A4A52" />
+    <SolidColorBrush x:Key="ThemeOnAccentBrush" Color="#E6E6EA" />
+    <SolidColorBrush x:Key="ThemeMenuBrush" Color="#26262B" />
+    <SolidColorBrush x:Key="ThemeMenuHoverBrush" Color="#32323A" />
+    <SolidColorBrush x:Key="ThemeMenuBorderBrush" Color="#3A3A40" />
+    <SolidColorBrush x:Key="ThemeTitleHoverBrush" Color="#14FFFFFF" />
 </ResourceDictionary>

@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using ClashBarX.App.Core;
@@ -23,6 +24,12 @@ public partial class RemoteMachineManagerWindow : Window
 
     private readonly RemoteMachineManagerViewModel _viewModel;
     private readonly RemoteMachineStore _store;
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        AppearanceManager.ApplyCaptionDarkMode(this);
+    }
 
     public RemoteMachineManagerWindow(
         RemoteMachineStore store,

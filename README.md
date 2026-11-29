@@ -61,6 +61,12 @@
   <img src="./docs/public/clashbar-light.png" width="49%" alt="ClashBarX Light" />
 </p>
 
+<p>
+  <img src="./docs/public/windows-home-light.png" width="49%" alt="ClashBarX Windows 浅色" />
+  <img src="./docs/public/windows-home-dark.png" width="49%" alt="ClashBarX Windows 深色" />
+</p>
+<p align="center">Windows 主窗（浅色 / 深色）</p>
+
 ## 🔀 与上游的关系
 
 ClashBarX 是 [Sitoi/ClashBar](https://github.com/Sitoi/ClashBar) 的整合发行版，基于上游 main 分支（v0.3.8 之后），整合四个社区 fork 的精选变更，并会持续同步上游更新。
@@ -68,7 +74,7 @@ ClashBarX 是 [Sitoi/ClashBar](https://github.com/Sitoi/ClashBar) 的整合发�
 |                | ClashBarX                                        | 上游 ClashBar                    |
 | -------------- | ------------------------------------------------ | -------------------------------- |
 | 版本号         | 自 `v1.0.0` 起独立编号，不跟随上游               | `v0.3.x`                         |
-| 安装方式       | 仅 Releases 下载 DMG                             | Homebrew Cask / DMG              |
+| 安装方式       | Releases 下载：macOS DMG + Windows 安装/便携包   | Homebrew Cask / DMG              |
 | Bundle ID      | `com.clashbar`（与上游一致）                     | `com.clashbar`                   |
 | 数据目录       | `~/.config/clashbar`（首次运行自动从旧目录迁移）| `~/Library/Application Support/clashbar` |
 
@@ -103,22 +109,35 @@ ClashBarX 是 [Sitoi/ClashBar](https://github.com/Sitoi/ClashBar) 的整合发�
 
 ## 📦 安装
 
-**要求：** macOS 13+ 🍎
+**要求：** macOS 13+ 🍎 / Windows 10+ 🪟
+
+macOS：
 
 1. 打开 [ClashBarX Releases](https://github.com/believems/ClashBarX/releases)，下载最新的 `.dmg`。
 2. 把 `ClashBar.app` 拖入 `/Applications`。
 3. 首次打开若被系统拦截，到「系统设置 → 隐私与安全性」中放行。
 
-发布策略：**只提供 GitHub Releases 下载，不发布 Homebrew Cask；安装包不内置 mihomo 内核（体积更小、内核由用户自备并自行升级），同时提供 Apple Silicon 与 Intel 双架构**。每个版本提供 2 个产物：
+Windows：
 
-| 文件名                              | 适用                     |
-| ----------------------------------- | ------------------------ |
-| `ClashBarX-<版本>-apple-silicon.dmg` | Apple Silicon，自备内核 |
-| `ClashBarX-<版本>-intel.dmg`         | Intel，自备内核          |
+1. 同一 Releases 页按下表四形态选一下载（拿不准就选安装版）。
+2. 安装版双击安装（用户级、无需管理员）；便携版解压到任意目录直接运行。
+3. 首次使用将 `mihomo.exe` 放入 `%APPDATA%\ClashBarX\core\`，或在「设置 → 核心」中选择本机已有内核。
+
+发布策略：**只提供 GitHub Releases 下载，不发布 Homebrew Cask；安装包不内置 mihomo 内核（体积更小、内核由用户自备并自行升级）；macOS 提供 Apple Silicon 与 Intel 双架构，Windows 提供安装/便携 × 完整/轻量四形态**。每个版本提供 6 个产物：
+
+| 文件名                                      | 适用                                          |
+| ------------------------------------------- | --------------------------------------------- |
+| `ClashBarX-<版本>-apple-silicon.dmg`         | macOS Apple Silicon，自备内核                 |
+| `ClashBarX-<版本>-intel.dmg`                 | macOS Intel，自备内核                         |
+| `ClashBarX-<版本>-setup.exe`                 | Windows 安装版（用户级安装免管理员，自带 .NET 运行时） |
+| `ClashBarX-<版本>-portable-win-x64.zip`      | Windows 绿色便携版（解压即用，自带 .NET 运行时） |
+| `ClashBarX-<版本>-setup-lite.exe`            | Windows 轻量安装版（需已装 .NET 8 桌面运行时） |
+| `ClashBarX-<版本>-portable-win-x64-lite.zip` | Windows 轻量便携版（需已装 .NET 8 桌面运行时） |
 
 > [!TIP]
 > 自备内核：在「设置 → 核心」中选择本机已安装的 mihomo，
-> 或从 [mihomo Releases](https://github.com/MetaCubeX/mihomo/releases) 下载对应架构的内核后选择。
+> 或从 [mihomo Releases](https://github.com/MetaCubeX/mihomo/releases) 下载对应架构的内核后选择
+> （Windows 也可直接将 `mihomo.exe` 放入 `%APPDATA%\ClashBarX\core\`）。
 
 > [!NOTE]
 > 本仓库的安装包使用 ad-hoc 签名，未做 Apple 公证。上游的 Homebrew tap
@@ -126,9 +145,12 @@ ClashBarX 是 [Sitoi/ClashBar](https://github.com/Sitoi/ClashBar) 的整合发�
 > 应用内更新也不会跟踪到这里。若此前用 Homebrew 装过上游版本，请先
 > `brew uninstall --cask clashbar` 再安装本版本，否则 Homebrew 升级会覆盖回上游。
 
-卸载：删除 `/Applications/ClashBar.app`，并清理 `~/Library/Application Support/clashbar`。
+卸载（macOS）：删除 `/Applications/ClashBar.app`，并清理 `~/Library/Application Support/clashbar`。
 如果装过系统代理 Helper，删除 `/Library/PrivilegedHelperTools/com.clashbar.helper` 与
 `/Library/LaunchDaemons/com.clashbar.helper.plist` 后重启即可。
+
+卸载（Windows）：安装版经「设置 → 应用」或开始菜单卸载项卸载；便携版直接删除解压目录。
+数据目录为 `%APPDATA%\ClashBarX`（配置、订阅与内核），按需清理。
 
 > [!IMPORTANT]
 >
