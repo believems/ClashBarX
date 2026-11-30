@@ -1,13 +1,18 @@
+import Darwin
 import Foundation
 import Yams
 
-/// 内网前置代理注入（Issue #2）：在给内核的最终配置上做三处注入——
+/// 内网前置代理注入（Issue #2）：在给内核的最终配置上做四处注入——
 /// ① `proxies` 每个静态节点加 `dialer-proxy`（节点连接经企业代理拨出，域名解析
 ///    由代理端完成，绕开内网 DNS 黑洞）；
 /// ② 每个 `proxy-providers` 项加 `override.dialer-proxy`（provider 拉取的订阅节点
 ///    统一走前置代理）与 `proxy`（**provider 自身的订阅下载/更新也走企业代理**——
 ///    内网订阅自愈的关键通道）；
-/// ③ 追加企业代理节点定义（type: http）。
+/// ③ 追加企业代理节点定义（type: http）；
+/// ④ 企业代理域名注入 `dns` 的 `nameserver-policy` 与 `proxy-server-nameserver-policy`
+///    导向 system（mihomo 解析前置代理域名走 `proxy-server-nameserver` 独立通道不经过
+///    nameserver-policy，内网用户该配置常指向公网 DoH——公网不可达即连不上企业代理；
+///    企业代理是内网资源，系统 DNS 可解析）。
 ///
 /// 注入只发生在生成给内核的运行时配置上，订阅源文件保持原样。
 enum CorpProxyInjector {
@@ -50,6 +55,7 @@ enum CorpProxyInjector {
         guard injectedProvider || injectedProxies else { return nil }
 
         try appendCorpProxyNode(&document, settings: settings)
+        injectCorpDnsPolicy(&document, settings: settings)
         return try Yams.serialize(node: document)
     }
 
@@ -114,6 +120,54 @@ enum CorpProxyInjector {
         }
         sequence.append(corpNode)
         document["proxies"] = Node(sequence)
+    }
+
+    // MARK: - Corp DNS policy
+
+    /// 企业代理域名的 DNS 解析导向系统 DNS（内网 DNS 黑洞的企业代理域名解法，对齐 Windows
+    /// CorpProxyInjector 注入④）：mihomo 解析前置代理域名走 dns 段的 proxy-server-nameserver
+    /// 独立通道（不经过 nameserver-policy），内网用户的该配置常指向公网 DoH——公网不可达即
+    /// mihomo 连不上企业代理，provider 拉取与节点连接全断。目标域名解析交给代理端
+    /// （dialer-proxy 既有语义），前置代理域名交给系统 DNS。无 dns 节时内核本就用系统解析、
+    /// 代理地址为 IP 时无解析环节，均跳过。
+    private static func injectCorpDnsPolicy(_ document: inout Node, settings: CorpProxySettings) {
+        let host = settings.trimmedHost
+        guard isDnsName(host), let dnsNode = document["dns"], let dnsPairs = dnsNode.mapping else { return }
+
+        var nextDns: [(Node, Node)] = []
+        for (key, value) in dnsPairs {
+            if key.string == "nameserver-policy" || key.string == "proxy-server-nameserver-policy" {
+                nextDns.append((key, addSystemEntry(to: value, host: host)))
+            } else {
+                nextDns.append((key, value))
+            }
+        }
+        if dnsPairs.first(where: { $0.0.string == "nameserver-policy" }) == nil {
+            nextDns.append((scalar("nameserver-policy"), systemEntry(host: host)))
+        }
+        if dnsPairs.first(where: { $0.0.string == "proxy-server-nameserver-policy" }) == nil {
+            nextDns.append((scalar("proxy-server-nameserver-policy"), systemEntry(host: host)))
+        }
+        document["dns"] = Node(nextDns)
+    }
+
+    private static func addSystemEntry(to policyNode: Node, host: String) -> Node {
+        guard let pairs = policyNode.mapping else { return systemEntry(host: host) }
+        var nextPairs: [(Node, Node)] = pairs.filter { $0.0.string != host }
+        nextPairs.append((scalar(host), scalar("system")))
+        return Node(nextPairs)
+    }
+
+    private static func systemEntry(host: String) -> Node {
+        Node([(scalar(host), scalar("system"))])
+    }
+
+    /// 代理地址是否为域名（IP 形态无解析环节，跳过注入）。
+    private static func isDnsName(_ host: String) -> Bool {
+        var v4 = in_addr()
+        var v6 = in6_addr()
+        return host.withCString({ inet_pton(AF_INET, $0, &v4) != 1 })
+            && host.withCString({ inet_pton(AF_INET6, $0, &v6) != 1 })
     }
 
     private static func scalar(_ value: String) -> Node {
