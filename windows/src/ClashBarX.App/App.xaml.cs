@@ -160,6 +160,10 @@ public partial class App : Application
             return;
         }
 
+        // 静默启动（开机自启命令携带 --minimized）：只进托盘，主窗延迟到托盘打开
+        _startMinimized = Environment.GetCommandLineArgs()
+            .Contains(MinimizedArgument, StringComparer.OrdinalIgnoreCase);
+
         _processManager = new MihomoProcessManager();
         _processManager.OnLog += line => Dispatcher.BeginInvoke(() =>
             _logsPage?.QueueMihomoLog(MihomoLogDecoder.NormalizeLevel(line), line));
@@ -242,8 +246,12 @@ public partial class App : Application
             }
         });
 
-        // 启动即显示主窗（可见反馈）；关闭主窗 = 隐藏到托盘，退出走托盘菜单
-        _mainWindow.Show();
+        // 启动即显示主窗（可见反馈）；静默启动（--minimized）只进托盘；
+        // 关闭主窗 = 隐藏到托盘，退出走托盘菜单
+        if (!_startMinimized)
+        {
+            _mainWindow.Show();
+        }
         RefreshConfigList();
 
         // 远程机器仓库（源：RemoteMachineStore——启动恢复激活目标，远程目标下
@@ -2195,6 +2203,12 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
 
     /// <summary>卸载器通知退出的 CLI 参数与命名事件（源：UninstallRun 的 --exit）。</summary>
     private const string ExitArgument = "--exit";
+
+    /// <summary>开机自启命令携带的静默启动参数：只进托盘不弹主窗（源：LaunchAtLoginService 的 Run 键命令）。</summary>
+    private const string MinimizedArgument = "--minimized";
+
+    /// <summary>本次启动是否静默（--minimized / 自启）：主窗延迟到托盘打开。</summary>
+    private bool _startMinimized;
     private const string ExitEventName = "ClashBarX.Exit";
 
     private void SetupProxyGuard()
