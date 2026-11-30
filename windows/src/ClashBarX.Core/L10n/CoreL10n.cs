@@ -75,6 +75,8 @@ public static class CoreL10n
         ["log.corpproxy.failed"] = "前置代理注入失败：{0}",
         ["log.corpproxy.unreadable"] = "前置代理注入失败：无法读取配置文件",
         ["log.corpproxy.reload_failed"] = "前置代理变更后重载失败：{0}",
+        ["log.tunpolicy.applied"] = "订阅配置自带的 TUN 已禁用（TUN 由应用开关统一管理）",
+        ["log.config.hot_reloaded_tun"] = "已热重载（含 TUN 策略对齐）（{0}）",
         // 订阅合并管道（Issue #3）
         ["merge.badge"] = "个性化",
         ["merge.status.applied"] = "已合并：{0}（{1}）",
@@ -310,6 +312,8 @@ public static class CoreL10n
         ["log.corpproxy.failed"] = "Corporate forward proxy injection failed: {0}",
         ["log.corpproxy.unreadable"] = "Corporate forward proxy injection failed: cannot read the config file",
         ["log.corpproxy.reload_failed"] = "Reload after corporate proxy change failed: {0}",
+        ["log.tunpolicy.applied"] = "TUN from the subscription disabled (TUN is managed by the app switch)",
+        ["log.config.hot_reloaded_tun"] = "Hot reloaded with TUN policy aligned ({0})",
         // Subscription merge pipeline (Issue #3)
         ["merge.badge"] = "Personalized",
         ["merge.status.applied"] = "Merged: {0} ({1})",

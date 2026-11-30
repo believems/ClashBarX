@@ -42,6 +42,10 @@ public static class ClashBarXPaths
     /// <summary>订阅合并产物运行时配置目录（源：stateDirectory/merged）。</summary>
     public static string MergedRuntimeDirectory(string? overrideBase = null) =>
         Path.Combine(AppDataRoot(overrideBase), "state", "merged");
+
+    /// <summary>TUN 策略对齐产物目录（订阅自带 tun: true 时组装链生成的禁用版，state/tun）。</summary>
+    public static string TunPolicyDirectory(string? overrideBase = null) =>
+        Path.Combine(AppDataRoot(overrideBase), "state", "tun");
 }
 
 /// <summary>内核二进制缺失（源：CoreService.swift 的 MihomoBinaryResolutionError）。</summary>

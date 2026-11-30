@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using ClashBarX.App.Core;
 using ClashBarX.Core.Connections;
 using ClashBarX.Core.CorpProxy;
+using ClashBarX.Core.Tun;
 using ClashBarX.Core.Json;
 using ClashBarX.Core.Logging;
 using ClashBarX.Core.Maintenance;
@@ -1904,6 +1905,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
 
         (launchPath, workingDirectory) = ApplyCorpProxyToLaunch(launchPath, workingDirectory);
+        (launchPath, workingDirectory) = ApplyTunPolicyToLaunch(launchPath, workingDirectory);
         // 注入版必须显式携带原配置目录作 -d：进程管理器对 null 会从（注入版）路径推导工作目录，
         // 内核 home 漂到 state/corp 后，按路径 PUT 重载会被 SAFE_PATHS 拒绝（真机 400 实证）、
         // provider 等相对路径资源也错位。未生成时保持 null 交由进程管理器按原路径推导。
@@ -3044,6 +3046,49 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
     }
 
+    /// <summary>
+    /// 组装链末段 TUN 策略对齐：订阅自带 tun.enable: true 时内核冷启动即抢全局路由，节点未就绪
+    /// 即断网（真机实锤：TUN 形态订阅 + provider 拉取失败 = 流量黑洞）。TUN 的运行态由 App 的
+    /// 启动恢复链（RestoreTunAtStartupAsync PATCH）统一管理，此处一律先置 false。与 corp 的
+    /// 静默降级刻意不同：解析失败抛错阻断（降级沿用原配置等于 TUN 生效，比不起内核更糟）。
+    /// </summary>
+    private (string LaunchPath, string? WorkingDirectory) ApplyTunPolicyToLaunch(
+        string launchPath, string? workingDirectory)
+    {
+        string raw;
+        try
+        {
+            raw = File.ReadAllText(launchPath);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new TunPolicyNormalizer.TunPolicyException(
+                $"cannot read the config file: {error.Message}");
+        }
+
+        string? aligned = TunPolicyNormalizer.DisableTun(raw);
+        if (aligned is null)
+        {
+            return (launchPath, workingDirectory);   // 无 tun 或已禁用：沿用原配置
+        }
+
+        string directory = ClashBarXPaths.TunPolicyDirectory();
+        Directory.CreateDirectory(directory);
+        // 上游产物（corp / merged / override）已带 runtime- 前缀，去重再拼避免 runtime-runtime- 叠名
+        string fileName = Path.GetFileName(launchPath);
+        if (fileName.StartsWith("runtime-", StringComparison.OrdinalIgnoreCase))
+        {
+            fileName = fileName["runtime-".Length..];
+        }
+
+        string target = Path.Combine(directory, "runtime-" + fileName);
+        string temporary = target + ".tmp";
+        File.WriteAllText(temporary, aligned, new System.Text.UTF8Encoding(false));
+        File.Move(temporary, target, overwrite: true);
+        _mainWindow?.AppendLog(L("log.tunpolicy.applied"));
+        return (target, workingDirectory);
+    }
+
     /// <summary>设置变更后让内核立即重载（组装链会重新注入）；内核未跑或远程目标时静默（源：reloadForCorpProxyChange）。</summary>
     private async Task ReloadForCorpProxyChangeAsync()
     {
@@ -3062,11 +3107,17 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
     }
 
-    /// <summary>热重载成功文案按产物目录归因：merged / runtime / corp 三段产物各用对应 key。</summary>
+    /// <summary>热重载成功文案按产物目录归因：tun / merged / runtime / corp 各段产物用对应 key
+    /// （tun 是组装链末段，其产物叠加了全链效果，故排最前匹配）。</summary>
     private static string HotReloadedProductKey(string launchPath)
     {
         string separator = Path.DirectorySeparatorChar.ToString();
         string normalized = Path.GetFullPath(launchPath);
+        if (normalized.Contains($"{separator}tun{separator}", StringComparison.OrdinalIgnoreCase))
+        {
+            return "log.config.hot_reloaded_tun";
+        }
+
         if (normalized.Contains($"{separator}merged{separator}", StringComparison.OrdinalIgnoreCase))
         {
             return "log.config.hot_reloaded_merge";
