@@ -259,6 +259,9 @@ public class StreamCoordinatorTests : IDisposable
 
         fake1.EnqueueError(new Exception("reset by peer"));
         await TestAsyncHelper.WaitUntilAsync(() => _disconnects.Count == 1, "首次断开上报");
+        // 先等退避注册再完成（对齐「不同错误消息不受节流抑制」用例写法）：断开上报满足时
+        // 重连退避可能尚未注册，立即 Complete 会丢失完成信号致重连永不来（Linux CI 偶发超时根因）。
+        await _delayController.WaitForDelayCountAsync(1);
         _delayController.CompleteCurrentDelay();
         await TestAsyncHelper.WaitUntilAsync(() => fake2.ConnectCount == 1, "重连");
 
