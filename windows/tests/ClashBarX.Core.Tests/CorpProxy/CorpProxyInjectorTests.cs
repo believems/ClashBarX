@@ -120,6 +120,68 @@ public class CorpProxyInjectorTests
     }
 
     [Fact]
+    public void 企业代理域名注入nameserver导向系统DNS()
+    {
+        // 真机断链形态：dns 段的 proxy-server-nameserver 指向公网 DoH，内网不可达
+        const string yaml = """
+            dns:
+              enable: true
+              proxy-server-nameserver: ['https://dns.google/dns-query']
+            proxies:
+              - { name: a, type: ss, server: s, port: 1 }
+            """;
+
+        string injected = CorpProxyInjector.Inject(yaml, Ready)!;
+        YamlMappingNode dns = (YamlMappingNode)Parse(injected).Children[new YamlScalarNode("dns")];
+        var policy = (YamlMappingNode)dns.Children[new YamlScalarNode("nameserver-policy")];
+        var serverPolicy = (YamlMappingNode)dns.Children[new YamlScalarNode("proxy-server-nameserver-policy")];
+
+        Assert.Equal("system", Scalar(policy, "proxy.corp.local"));
+        Assert.Equal("system", Scalar(serverPolicy, "proxy.corp.local"));
+        Assert.Contains("proxy-server-nameserver", injected);
+    }
+
+    [Fact]
+    public void 已有nameserver_policy时合并不覆盖既有条目()
+    {
+        const string yaml = """
+            dns:
+              enable: true
+              nameserver-policy:
+                'internal.local': ['10.0.0.1']
+            proxies:
+              - { name: a, type: ss, server: s, port: 1 }
+            """;
+
+        string injected = CorpProxyInjector.Inject(yaml, Ready)!;
+        YamlMappingNode dns = (YamlMappingNode)Parse(injected).Children[new YamlScalarNode("dns")];
+        var policy = (YamlMappingNode)dns.Children[new YamlScalarNode("nameserver-policy")];
+
+        Assert.Equal("system", Scalar(policy, "proxy.corp.local"));
+        var existing = (YamlSequenceNode)policy.Children[new YamlScalarNode("internal.local")];
+        Assert.Equal("10.0.0.1", ((YamlScalarNode)existing.Children[0]).Value);
+    }
+
+    [Fact]
+    public void 无dns节或代理地址为IP时不注入策略()
+    {
+        const string noDns = "proxies:\n  - { name: a, type: ss, server: s, port: 1 }\n";
+        const string ipHost = """
+            dns:
+              enable: true
+            proxies:
+              - { name: a, type: ss, server: s, port: 1 }
+            """;
+        var ipSettings = new CorpProxySettings(true, "10.22.98.21", 8080, "", "");
+
+        string noDnsInjected = CorpProxyInjector.Inject(noDns, Ready)!;
+        string ipInjected = CorpProxyInjector.Inject(ipHost, ipSettings)!;
+
+        Assert.DoesNotContain("nameserver-policy", noDnsInjected);
+        Assert.DoesNotContain("nameserver-policy", ipInjected);
+    }
+
+    [Fact]
     public void 无proxies与providers时返回null且不需要注入()
     {
         const string yaml = "mode: rule\nmixed-port: 7890\n";
