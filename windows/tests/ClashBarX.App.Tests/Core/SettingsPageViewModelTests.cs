@@ -268,8 +268,21 @@ public class SettingsPageViewModelTests
 /// <summary>开机自启注册表服务测试（随机键名隔离，不动真实 ClashBarX 键）。</summary>
 public class LaunchAtLoginServiceTests
 {
-    private readonly LaunchAtLoginService _service =
-        new($"clashbarx-test-{Guid.NewGuid():N}");
+    private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private readonly string _valueName = $"clashbarx-test-{Guid.NewGuid():N}";
+    private readonly LaunchAtLoginService _service;
+
+    public LaunchAtLoginServiceTests()
+    {
+        _service = new LaunchAtLoginService(_valueName);
+    }
+
+    private string? ReadValue()
+    {
+        using Microsoft.Win32.RegistryKey? key =
+            Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
+        return key?.GetValue(_valueName) as string;
+    }
 
     [Fact]
     public void 写入与移除()
@@ -293,5 +306,25 @@ public class LaunchAtLoginServiceTests
         _service.SetEnabled(true, exePath);
         Assert.True(_service.IsEnabled());
         _service.SetEnabled(false, exePath);   // 清理
+    }
+
+    [Fact]
+    public void 开启时命令携带静默启动参数()
+    {
+        // 自启命令带 --minimized：开机只进托盘不弹主窗（手动双击才开窗）
+        _service.SetEnabled(true, "D:\\Software\\ClashBarX\\ClashBarX.App.exe");
+
+        Assert.Equal("\"D:\\Software\\ClashBarX\\ClashBarX.App.exe\" --minimized", ReadValue());
+        _service.SetEnabled(false, "D:\\Software\\ClashBarX\\ClashBarX.App.exe");   // 清理
+    }
+
+    [Fact]
+    public void 注入空参数时只写路径()
+    {
+        var service = new LaunchAtLoginService(_valueName, launchArguments: "");
+        service.SetEnabled(true, "D:\\App\\ClashBarX.App.exe");
+
+        Assert.Equal("\"D:\\App\\ClashBarX.App.exe\"", ReadValue());
+        service.SetEnabled(false, "D:\\App\\ClashBarX.App.exe");   // 清理
     }
 }

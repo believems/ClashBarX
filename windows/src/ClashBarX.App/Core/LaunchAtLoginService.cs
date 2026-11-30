@@ -6,14 +6,23 @@ namespace ClashBarX.App.Core;
 /// 开机自启（源：LaunchAtLoginService.swift 的 SMAppService；Windows 对应物为
 /// HKCU\Software\Microsoft\Windows\CurrentVersion\Run 注册表键——无需管理员权限、
 /// 无需审批弹窗，与 SMAppService.register 的用户体验最接近）。
-/// 键名可注入（测试用随机名避免污染真实键）。
+/// 自启命令携带 --minimized：开机启动只进托盘不弹主窗（手动双击才开窗）。
+/// 键名与启动参数可注入（测试用随机名避免污染真实键）。
 /// </summary>
 public sealed class LaunchAtLoginService
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private readonly string _valueName;
+    private readonly string _launchArguments;
 
-    public LaunchAtLoginService(string valueName = "ClashBarX") => _valueName = valueName;
+    public LaunchAtLoginService(string valueName = "ClashBarX", string? launchArguments = null)
+    {
+        _valueName = valueName;
+        _launchArguments = launchArguments ?? MinimizedArgument;
+    }
+
+    /// <summary>自启命令的静默启动参数（开机进托盘不弹窗）。</summary>
+    public const string MinimizedArgument = "--minimized";
 
     /// <summary>键名（测试与诊断用）。</summary>
     public string RegistryLocation => $@"HKEY_CURRENT_USER\{RunKeyPath}\{_valueName}";
@@ -35,8 +44,10 @@ public sealed class LaunchAtLoginService
 
         if (enabled)
         {
-            // 引号包裹防路径含空格
-            key.SetValue(_valueName, $"\"{exePath}\"");
+            // 引号包裹防路径含空格；带 --minimized 静默进托盘
+            key.SetValue(_valueName, _launchArguments.Length > 0
+                ? $"\"{exePath}\" {_launchArguments}"
+                : $"\"{exePath}\"");
         }
         else if (key.GetValue(_valueName) is not null)
         {

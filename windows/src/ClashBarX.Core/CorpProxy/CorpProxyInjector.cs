@@ -9,7 +9,10 @@ namespace ClashBarX.Core.CorpProxy;
 /// 完成，绕开内网 DNS 黑洞；开关开启即全量接管，已有 dialer-proxy 也覆盖）；
 /// ② 每个 <c>proxy-providers</c> 项加 <c>override.dialer-proxy</c>（provider 拉取的订阅节点统一走
 /// 前置代理）与 <c>proxy</c>（provider 自身的订阅下载/更新也走企业代理——内网订阅自愈的关键通道）；
-/// ③ 追加企业代理节点定义（type: http，名字带内部前缀避免与用户节点重名）。
+/// ③ 追加企业代理节点定义（type: http，名字带内部前缀避免与用户节点重名）；
+/// ④ 企业代理域名注入 dns 的 nameserver-policy 与 proxy-server-nameserver-policy 导向系统 DNS
+///（企业代理是内网资源，系统 DNS 可解析，而用户的 proxy-server-nameserver 常指向公网 DoH——
+/// 内网不可达即连不上企业代理，见 <see cref="InjectCorpDnsPolicy"/>）。
 /// 注入只发生在生成给内核的运行时配置上，订阅源文件保持原样。
 /// YAML 对象模型用 YamlDotNet 通用图（Mac 用 Yams）：锚点/别名/合并键原样保留，
 /// 流式写法归一为块式、注释丢弃——与 Mac 生成运行时配置的副作用同口径。
@@ -21,6 +24,9 @@ public static class CorpProxyInjector
 
     private const string ProxiesKey = "proxies";
     private const string ProvidersKey = "proxy-providers";
+    private const string DnsKey = "dns";
+    private const string NameserverPolicyKey = "nameserver-policy";
+    private const string ProxyServerNameserverPolicyKey = "proxy-server-nameserver-policy";
 
     /// <summary>注入失败原因（源：InjectorError 三态）。</summary>
     public sealed class InjectorException : Exception
@@ -50,6 +56,7 @@ public static class CorpProxyInjector
         }
 
         AppendCorpProxyNode(root, settings);
+        InjectCorpDnsPolicy(root, settings);
         return Serialize(root);
     }
 
@@ -162,6 +169,40 @@ public static class CorpProxyInjector
 
         sequence.Add(corpNode);
         root.Children[Scalar(ProxiesKey)] = sequence;
+    }
+
+    /// <summary>
+    /// 企业代理域名的 DNS 解析导向系统 DNS（内网 DNS 黑洞的节点域名解法）：
+    /// mihomo 解析前置代理域名走 dns 段的 proxy-server-nameserver（独立通道，不经过
+    /// nameserver-policy），而内网用户的该配置通常指向公网 DoH——公网不可达即解析失败，
+    /// mihomo 连不上企业代理，provider 拉取与节点连接全断（真机实证：dns.google DoH EOF，
+    /// 系统 DNS 可解析 petrochina 域名）。nameserver-policy 同步注入覆盖主解析流程
+    /// （fake-ip 判定等场景对代理域名的查询）。企业代理是内网资源，系统 DNS（内网 DNS
+    /// 服务器）解析最准确。无 dns 节时内核本就用系统解析，无需注入；代理地址是 IP 时
+    /// 无解析环节，跳过。
+    /// </summary>
+    private static void InjectCorpDnsPolicy(YamlMappingNode root, CorpProxySettings settings)
+    {
+        string host = settings.TrimmedHost;
+        if (Uri.CheckHostName(host) != UriHostNameType.Dns
+            || !root.Children.TryGetValue(Scalar(DnsKey), out YamlNode? node)
+            || node is not YamlMappingNode dns)
+        {
+            return;
+        }
+
+        AddDnsPolicyEntry(dns, NameserverPolicyKey, host);
+        AddDnsPolicyEntry(dns, ProxyServerNameserverPolicyKey, host);
+    }
+
+    private static void AddDnsPolicyEntry(YamlMappingNode dns, string policyKey, string host)
+    {
+        var policy = dns.Children.TryGetValue(Scalar(policyKey), out YamlNode? policyNode)
+            && policyNode is YamlMappingNode existingPolicy
+            ? existingPolicy
+            : new YamlMappingNode();
+        policy.Children[Scalar(host)] = Scalar("system");
+        dns.Children[Scalar(policyKey)] = policy;
     }
 
     private static string Serialize(YamlMappingNode root)
