@@ -55,7 +55,7 @@ enum CorpProxyInjector {
         guard injectedProvider || injectedProxies else { return nil }
 
         try appendCorpProxyNode(&document, settings: settings)
-        injectCorpDnsPolicy(&document, settings: settings)
+        Self.injectCorpDnsPolicy(&document, settings: settings)
         return try Yams.serialize(node: document)
     }
 
@@ -132,42 +132,38 @@ enum CorpProxyInjector {
     /// 代理地址为 IP 时无解析环节，均跳过。
     private static func injectCorpDnsPolicy(_ document: inout Node, settings: CorpProxySettings) {
         let host = settings.trimmedHost
-        guard isDnsName(host), let dnsNode = document["dns"], let dnsPairs = dnsNode.mapping else { return }
+        guard Self.isDnsName(host), let dnsNode = document["dns"], let dnsPairs = dnsNode.mapping else { return }
 
+        let makeSystemEntry = { Node([(Self.scalar(host), Self.scalar("system"))]) }
         var nextDns: [(Node, Node)] = []
         for (key, value) in dnsPairs {
             if key.string == "nameserver-policy" || key.string == "proxy-server-nameserver-policy" {
-                nextDns.append((key, addSystemEntry(to: value, host: host)))
+                nextDns.append((key, Self.addSystemEntry(to: value, host: host)))
             } else {
                 nextDns.append((key, value))
             }
         }
-        if dnsPairs.first(where: { $0.0.string == "nameserver-policy" }) == nil {
-            nextDns.append((scalar("nameserver-policy"), systemEntry(host: host)))
+        if !dnsPairs.contains(where: { $0.0.string == "nameserver-policy" }) {
+            nextDns.append((Self.scalar("nameserver-policy"), makeSystemEntry()))
         }
-        if dnsPairs.first(where: { $0.0.string == "proxy-server-nameserver-policy" }) == nil {
-            nextDns.append((scalar("proxy-server-nameserver-policy"), systemEntry(host: host)))
+        if !dnsPairs.contains(where: { $0.0.string == "proxy-server-nameserver-policy" }) {
+            nextDns.append((Self.scalar("proxy-server-nameserver-policy"), makeSystemEntry()))
         }
         document["dns"] = Node(nextDns)
     }
 
     private static func addSystemEntry(to policyNode: Node, host: String) -> Node {
-        guard let pairs = policyNode.mapping else { return systemEntry(host: host) }
-        var nextPairs: [(Node, Node)] = pairs.filter { $0.0.string != host }
-        nextPairs.append((scalar(host), scalar("system")))
+        var nextPairs: [(Node, Node)] = policyNode.mapping?.filter { $0.0.string != host } ?? []
+        nextPairs.append((Self.scalar(host), Self.scalar("system")))
         return Node(nextPairs)
-    }
-
-    private static func systemEntry(host: String) -> Node {
-        Node([(scalar(host), scalar("system"))])
     }
 
     /// 代理地址是否为域名（IP 形态无解析环节，跳过注入）。
     private static func isDnsName(_ host: String) -> Bool {
         var v4 = in_addr()
         var v6 = in6_addr()
-        return host.withCString({ inet_pton(AF_INET, $0, &v4) != 1 })
-            && host.withCString({ inet_pton(AF_INET6, $0, &v6) != 1 })
+        return host.withCString { inet_pton(AF_INET, $0, &v4) != 1 }
+            && host.withCString { inet_pton(AF_INET6, $0, &v6) != 1 }
     }
 
     private static func scalar(_ value: String) -> Node {
