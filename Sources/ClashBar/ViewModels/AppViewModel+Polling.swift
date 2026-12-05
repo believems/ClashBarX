@@ -314,19 +314,25 @@ extension AppViewModel {
     }
 
     private func applyRuntimeConfigSnapshot(_ config: ConfigSnapshot) {
+        // 值有变化才赋值：@Published 对相同值也会广播 objectWillChange，而中频轮询每轮都经过这里，
+        // 无条件赋值会让观察 AppViewModel 的视图每轮重算一遍。
         let remoteMode = normalizeMode(config.mode)
-        if let remoteMode, !preserveLocalSettingsOnNextSync {
+        if let remoteMode, !preserveLocalSettingsOnNextSync, currentMode != remoteMode {
             currentMode = remoteMode
         }
-        logLevel = config.logLevel ?? logLevel
+        if let level = config.logLevel, logLevel != level {
+            logLevel = level
+        }
 
-        port = config.port
-        socksPort = config.socksPort
-        redirPort = config.redirPort
-        tproxyPort = config.tproxyPort
-        mixedPort = config.mixedPort ?? 0
+        self.assignIfChanged(\.port, config.port)
+        self.assignIfChanged(\.socksPort, config.socksPort)
+        self.assignIfChanged(\.redirPort, config.redirPort)
+        self.assignIfChanged(\.tproxyPort, config.tproxyPort)
+        self.assignIfChanged(\.mixedPort, config.mixedPort ?? 0)
 
-        tunStack = config.tun?.stack?.trimmedNonEmpty ?? tunStack
+        if let stack = config.tun?.stack?.trimmedNonEmpty, tunStack != stack {
+            tunStack = stack
+        }
 
         if !self.isRemoteTarget, let externalController = config.externalController {
             applyExternalControllerFromConfig(externalController)
@@ -338,6 +344,13 @@ extension AppViewModel {
         }
         syncEditableSettings(from: config)
         refreshLogsStreamLevelIfNeeded()
+    }
+
+    private func assignIfChanged<Value: Equatable>(
+        _ keyPath: ReferenceWritableKeyPath<AppViewModel, Value>, _ newValue: Value)
+    {
+        guard self[keyPath: keyPath] != newValue else { return }
+        self[keyPath: keyPath] = newValue
     }
 
     func resetTrafficPresentation() {
