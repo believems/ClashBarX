@@ -132,27 +132,60 @@ private final class LogFloodGate: @unchecked Sendable {
     }
 }
 
-private final class LineAccumulator: @unchecked Sendable {
+/// 内核输出按 \n 切行；未到上限的残行跨块累积，超过单行上限的部分丢弃并加截断标记
+/// （内核无换行狂刷时残行缓冲不再无限增长）。
+final class LineAccumulator: @unchecked Sendable {
+    static let maxLineBytes = 4096
+    static let truncationMarker = " ...[truncated]"
+
     private var carry = Data()
+    private var isTruncated = false
 
     func append(_ data: Data) -> [String] {
-        self.carry.append(data)
         var lines: [String] = []
-        while let newlineIndex = self.carry.firstIndex(of: 0x0A) {
-            let lineData = self.carry.subdata(in: self.carry.startIndex..<newlineIndex)
-            self.carry.removeSubrange(self.carry.startIndex...newlineIndex)
-            if let line = Self.normalize(lineData) {
+        var start = data.startIndex
+        while let newlineIndex = data[start...].firstIndex(of: 0x0A) {
+            self.absorb(data[start..<newlineIndex])
+            if let line = self.takeLine() {
                 lines.append(line)
             }
+            start = data.index(after: newlineIndex)
         }
+        self.absorb(data[start...])
         return lines
     }
 
     func flushRemaining() -> String? {
         guard !self.carry.isEmpty else { return nil }
-        let tail = self.carry
-        self.carry = Data()
-        return Self.normalize(tail)
+        return self.takeLine()
+    }
+
+    private func absorb(_ fragment: Data) {
+        let room = Self.maxLineBytes - self.carry.count
+        if fragment.count <= room {
+            self.carry.append(contentsOf: fragment)
+            return
+        }
+
+        // 收到字符边界为止：第一个被丢弃的字节若是 UTF-8 续字节（10xxxxxx），说明它所在的字符
+        // 跨过了截断点，整字符一起舍去，免得残行以残缺序列结尾而解码失败。
+        var kept = room
+        while kept > 0, (fragment[fragment.index(fragment.startIndex, offsetBy: kept)] & 0xC0) == 0x80 {
+            kept -= 1
+        }
+        self.carry.append(contentsOf: fragment.prefix(kept))
+        self.isTruncated = true
+    }
+
+    private func takeLine() -> String? {
+        defer {
+            self.carry.removeAll(keepingCapacity: true)
+            self.isTruncated = false
+        }
+        if self.isTruncated {
+            return Self.normalize(self.carry).map { $0 + Self.truncationMarker }
+        }
+        return Self.normalize(self.carry)
     }
 
     private static func normalize(_ data: Data) -> String? {
