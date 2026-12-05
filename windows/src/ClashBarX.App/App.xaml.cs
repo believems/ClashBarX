@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Threading;
 using ClashBarX.App.Core;
+using ClashBarX.Core.Config;
 using ClashBarX.Core.Connections;
 using ClashBarX.Core.CorpProxy;
 using ClashBarX.Core.Tun;
@@ -94,7 +95,8 @@ public partial class App : Application
     private FileSystemWatcher? _configRootWatcher;
     private readonly object _configDebounceGate = new();
     private System.Threading.Timer? _configDebounceTimer;
-    private string? _pendingConfigChangePath;
+    /// <summary>配置重载判定门（事件当信号、签名做判定；基线在内核加载配置的时点刷新）。</summary>
+    private readonly ConfigReloadGate _configReloadGate = new();
 
     /// <summary>连接页 UI 可见性快照（UI 线程维护，供 WS 后台线程读取——直接读 WPF 属性会跨线程异常）。</summary>
     private volatile bool _connectionsUiVisible;
@@ -550,6 +552,8 @@ public partial class App : Application
                 workingDirectory,
                 DefaultController);
             _ = status;
+            // 内核已按该配置内容启动：刷新监视基线（签名判定不再放行同一签名）
+            _configReloadGate.UpdateBaseline(configPath);
         }
         catch (MihomoBinaryResolutionException)
         {
@@ -2718,30 +2722,41 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             IncludeSubdirectories = false,
             EnableRaisingEvents = true,
         };
-        watcher.Changed += OnConfigFileTouched;
-        watcher.Created += OnConfigFileTouched;
+        // 事件当信号、签名做判定（源：macOS 配置目录监视自愈的 Windows 同构）：原子保存的
+        // 临时文件、rename 覆盖、先删后建等各形态事件路径不等于目标文件，按路径放行会漏检
+        // （编辑器原子保存 = 写临时文件 + rename 覆盖，rename 事件未订阅时目标无任何事件），
+        // 故订阅全部相关事件，事件只负责触发防抖，防抖到期后按选中配置签名判定。
+        watcher.Changed += OnConfigEvent;
+        watcher.Created += OnConfigEvent;
+        watcher.Renamed += OnConfigEvent;
+        watcher.Deleted += OnConfigEvent;
+        watcher.Error += OnConfigWatcherError;
         _configWatcher = watcher;
 
-        // 根目录手工 config.yaml 同样监控
+        // 根目录手工 config.yaml 同样监控（NotifyFilter 补 FileName：rename 事件依赖该通知位）
         string rootConfig = ClashBarXPaths.DefaultConfigPath();
         if (File.Exists(rootConfig))
         {
             var rootWatcher = new FileSystemWatcher(Path.GetDirectoryName(rootConfig)!)
             {
                 Filter = Path.GetFileName(rootConfig),
-                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size,
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size,
                 EnableRaisingEvents = true,
             };
-            rootWatcher.Changed += OnConfigFileTouched;
+            rootWatcher.Changed += OnConfigEvent;
+            rootWatcher.Created += OnConfigEvent;
+            rootWatcher.Renamed += OnConfigEvent;
+            rootWatcher.Deleted += OnConfigEvent;
+            rootWatcher.Error += OnConfigWatcherError;
             _configRootWatcher = rootWatcher;
         }
     }
 
-    private void OnConfigFileTouched(object sender, FileSystemEventArgs e)
+    /// <summary>任何监视事件只负责触发防抖（不记路径、不做放行判定）。</summary>
+    private void OnConfigEvent(object sender, FileSystemEventArgs e)
     {
         lock (_configDebounceGate)
         {
-            _pendingConfigChangePath = e.FullPath;
             _configDebounceTimer?.Dispose();
             _configDebounceTimer = new System.Threading.Timer(
                 _ => Dispatcher.BeginInvoke(() => _ = ApplyPendingConfigChangeAsync()),
@@ -2751,29 +2766,28 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
     }
 
+    /// <summary>监视器异常（事件缓冲区溢出等）记日志；溢出漏掉的事件由后续事件重新触发判定自愈。</summary>
+    private void OnConfigWatcherError(object sender, ErrorEventArgs e) =>
+        Dispatcher.BeginInvoke(() =>
+            _mainWindow?.AppendLog(L("log.config.watcher_error", e.GetException().Message)));
+
     private async Task ApplyPendingConfigChangeAsync()
     {
-        string? changedPath;
-        lock (_configDebounceGate)
-        {
-            changedPath = _pendingConfigChangePath;
-            _pendingConfigChangePath = null;
-        }
-
         // 源：AppViewModel+ConfigMonitoring 的 guard !isRemoteTarget
-        if (changedPath is null || _processManager?.IsRunning != true || _remoteStore?.IsRemoteTarget == true)
+        if (_processManager?.IsRunning != true || _remoteStore?.IsRemoteTarget == true)
         {
             return;
         }
 
+        // 签名判定：选中配置与基线比对（防抖窗口内保存可能已完成，也可能只完成一半——
+        // 半截写入的中间签名被消费后，写完的最终签名会再次放行，最终收敛到完整内容）
         string selectedPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
-        // 仅当前生效配置的变化触发重载（源：监控只关心选中配置）
-        if (!string.Equals(Path.GetFullPath(changedPath), Path.GetFullPath(selectedPath), StringComparison.OrdinalIgnoreCase))
+        if (!_configReloadGate.TryConsumeChange(selectedPath))
         {
             return;
         }
 
-        _mainWindow?.AppendLog(L("log.config.hot_reloaded", Path.GetFileName(changedPath)));
+        _mainWindow?.AppendLog(L("log.config.hot_reloaded", Path.GetFileName(selectedPath)));
         await ApplySelectedConfigAsync();
     }
 
@@ -2904,6 +2918,8 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
             await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
             _mainWindow?.AppendLog(L("log.core.started"));
+            // 内核已按该配置内容启动：刷新监视基线（签名判定不再放行同一签名）
+            _configReloadGate.UpdateBaseline(configPath);
         }
         catch (MihomoBinaryResolutionException)
         {
@@ -2963,6 +2979,8 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
             await _processManager!.RestartAsync(launchPath, workingDirectory, DefaultController);
             _mainWindow?.AppendLog(L("log.core.restarted"));
+            // 内核已按该配置内容重启：刷新监视基线（签名判定不再放行同一签名）
+            _configReloadGate.UpdateBaseline(configPath);
         }
         catch (MihomoBinaryResolutionException)
         {
@@ -3173,10 +3191,14 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                     _mainWindow?.AppendLog(L("log.config.hot_reloaded_plain", Path.GetFileName(launchPath)));
                 }
 
+                // 内核已按当前选中配置内容生效：刷新监视基线（签名判定不再放行同一签名）
+                _configReloadGate.UpdateBaseline(configPath);
                 return;
             }
 
             await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
+            // 冷启动加载同刷基线（覆盖切换/订阅更新落盘/启动路径）
+            _configReloadGate.UpdateBaseline(configPath);
         }
         catch (MihomoBinaryResolutionException)
         {
