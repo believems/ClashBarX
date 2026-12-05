@@ -2187,6 +2187,9 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 {
                     if (MihomoLogDecoder.TryDecode(payload.Span, out string level, out string message))
                     {
+                        // 守护开启时统计「TCP 走代理的拨号失败」（源：noteProxyGuardKernelDialError——
+                        // 日志流常开是即时触发源；守护关闭时入口直接返回，行为与现状一致）
+                        _proxyGuard?.NoteKernelLogLine(level, message);
                         await Dispatcher.BeginInvoke(() => _logsPage?.QueueMihomoLog(level, message));
                     }
                 }
@@ -2233,6 +2236,10 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog($"[guard] {message}"));
         _proxyGuard.ProbeCompleted += state =>
             Dispatcher.BeginInvoke(() => _guardSettings?.ApplyProbeState(state));
+        // 恢复结果托盘通知（源：ProxyGuardNotifier——H.NotifyIcon 无气泡 API，沿用 tooltip 闪现
+        // 通道，挂机回来可见；守护关闭时事件不来，行为与现状一致）
+        _proxyGuard.RecoveryCompleted += notice => Dispatcher.BeginInvoke(
+            new Action(() => ShowGuardRecoveryNotification(notice)));
 
         _guardSettings = new ProxyGuardSettingsViewModel(CheckGuardNowAsync, () => _processManager?.IsRunning == true);
         _guardSettings.Restore(settings.ProxyGuardEnabled, _guardIntervalSeconds);
@@ -2253,6 +2260,20 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
 
         StartGuardTriggerListener();
         StartExitListener();
+    }
+
+    /// <summary>
+    /// 恢复结果托盘通知（源：proxyGuardDidRecover / 通知器的对等——沿用 tooltip 闪现通道）：
+    /// 成功带中断分钟数与切换去向（无切换为链路自愈），重试用尽提示手动处理。
+    /// </summary>
+    private void ShowGuardRecoveryNotification(ProxyGuardRecoveryNotice notice)
+    {
+        string message = notice.Succeeded
+            ? notice.SwitchTarget is { } target
+                ? ClashBarX.Core.L10n.CoreL10n.T("guard.notify.recovered_switched", notice.OutageMinutes, target)
+                : ClashBarX.Core.L10n.CoreL10n.T("guard.notify.recovered_plain", notice.OutageMinutes)
+            : ClashBarX.Core.L10n.CoreL10n.T("guard.notify.exhausted", notice.RetryRounds);
+        _tray?.ShowTransientMessage(message);
     }
 
     /// <summary>通知运行中的实例退出（--exit CLI；无实例时静默）。</summary>
