@@ -33,6 +33,7 @@ struct ConnectionsTabView: TranslatingView {
     }
 
     private static var textWidthCache: [String: CGFloat] = [:]
+    private static let textWidthCacheLimit = 2048
 
     private static func rateText(_ bytesPerSecond: Double) -> String {
         // Sub-byte trickles read as idle rather than "0B/s".
@@ -496,6 +497,10 @@ struct ConnectionsTabView: TranslatingView {
             .font: NSFont.monospacedSystemFont(ofSize: size, weight: weight),
         ]
         let width = ceil((text as NSString).size(withAttributes: attributes).width)
+        // Keyed by text content, so a panel left open only ever grows this table; clear it once full.
+        if Self.textWidthCache.count >= Self.textWidthCacheLimit {
+            Self.textWidthCache.removeAll(keepingCapacity: true)
+        }
         Self.textWidthCache[cacheKey] = width
         return width
     }
