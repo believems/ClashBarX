@@ -14,7 +14,7 @@ private struct SettingsSelectionRowConfiguration<Option: Hashable> {
 }
 
 struct SystemTabView: TranslatingView {
-    /// 同一视图按 scope 渲染两个 tab：设置（应用偏好、内核设置与维护）与网络（代理接管相关），
+    /// 同一视图按 scope 渲染两个 tab：设置（应用偏好、内核设置、代理端口与维护）与网络（代理接管相关），
     /// 共享全部行组件，避免组件抽协议的成本。
     enum ContentScope {
         case appSettings
@@ -675,21 +675,6 @@ struct SystemTabView: TranslatingView {
             .onChange(of: self.appViewModel.corpProxyEnabled) { _ in
                 Task { await self.appViewModel.reloadForCorpProxyChange() }
             }
-
-            self.settingsSection(
-                    self.tr("ui.section.proxy_ports"))
-            {
-
-                VStack(alignment: .leading, spacing: T.space4) {
-                    ForEach(proxyPortFields, id: \.titleKey) { item in
-                        self.settingsPortFieldRow(
-                            self.tr(item.titleKey),
-                            symbol: item.symbol,
-                            text: item.text)
-                    }
-                }
-                .menuRowPadding(vertical: T.space4)
-            }
             }
 
             if self.scope == .appSettings {
@@ -719,6 +704,21 @@ struct SystemTabView: TranslatingView {
                     onSelect: { level in
                         Task { await self.appViewModel.applyEditableCoreSetting(.logLevel, to: level.rawValue) }
                     }))
+            }
+
+            self.settingsSection(
+                    self.tr("ui.section.proxy_ports"))
+            {
+
+                VStack(alignment: .leading, spacing: T.space4) {
+                    ForEach(proxyPortFields, id: \.titleKey) { item in
+                        self.settingsPortFieldRow(
+                            self.tr(item.titleKey),
+                            symbol: item.symbol,
+                            text: item.text)
+                    }
+                }
+                .menuRowPadding(vertical: T.space4)
             }
 
             self.settingsSection(
