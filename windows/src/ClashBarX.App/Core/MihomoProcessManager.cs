@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using ClashBarX.Core.Logging;
 
 namespace ClashBarX.App.Core;
 
@@ -31,6 +32,8 @@ public sealed class MihomoProcessManager : IDisposable
     private readonly SemaphoreSlim _operationGate = new(1, 1);   // 对齐 lifecycleQueue 的串行化
     private readonly JobObjectGuard _jobGuard = new();
     private readonly LogFloodGate _logGate = new();
+    /// <summary>防洪门串行锁（stdout / stderr 两条读循环并发过闸）。</summary>
+    private readonly object _logGateLock = new();
     private readonly string _binaryPath;
 
     private Process? _process;
@@ -199,15 +202,16 @@ public sealed class MihomoProcessManager : IDisposable
         startInfo.ArgumentList.Add(controller);
 
         var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
-        process.OutputDataReceived += (_, eventArgs) => HandleOutputLine(eventArgs.Data);
-        process.ErrorDataReceived += (_, eventArgs) => HandleOutputLine(eventArgs.Data);
         process.Exited += (_, _) => HandleProcessTermination(process);
 
         try
         {
             process.Start();
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
+            // 自读 BaseStream（ReadAsync 循环）+ LineAccumulator 切行：框架 BeginOutputReadLine 按
+            // 行回调，对没有换行的超长输出在内部无界缓冲直到换行出现，期间事件不触发、内存持续
+            // 增长（源：fa62c89 同款缺陷的 Windows 对等修复）
+            _ = ReadLogStreamAsync(process.StandardOutput.BaseStream);
+            _ = ReadLogStreamAsync(process.StandardError.BaseStream);
 
             // Job Object 兜底失败不阻断启动（Kill(entireProcessTree) 仍在主动退出路径生效）
             if (!_jobGuard.TryAssign(process))
@@ -343,24 +347,48 @@ public sealed class MihomoProcessManager : IDisposable
         terminated.Dispose();
     }
 
-    private void HandleOutputLine(string? line)
+    /// <summary>
+    /// 日志流读取循环（源：wireLogPipe 的对等实现）：块到达交 LineAccumulator 切行（单行 4096 字节
+    /// 上限 + UTF-8 字符边界截断），切出的行过防洪门后回调 OnLog；流关闭时冲刷无换行尾巴。
+    /// 进程停止时流被关闭——ReadAsync 抛 IOException / ObjectDisposedException 或返回 0，循环自然终点。
+    /// </summary>
+    private async Task ReadLogStreamAsync(Stream stream)
     {
-        if (string.IsNullOrEmpty(line))
+        var accumulator = new LineAccumulator();
+        var buffer = new byte[8192];
+        try
         {
-            return;
-        }
+            while (true)
+            {
+                int read = await stream.ReadAsync(buffer).ConfigureAwait(false);
+                if (read <= 0)
+                {
+                    break;
+                }
 
-        // 已由 DataReceived 按行切分（对齐 LineAccumulator 的行语义；
-        // EOF 无换行尾巴的场景 mihomo 日志不产生，不单独处理）
-        string trimmed = line.Trim();
-        if (trimmed.Length == 0)
-        {
-            return;
-        }
+                EmitLogLines(accumulator.Append(buffer.AsSpan(0, read)));
+            }
 
-        foreach (string accepted in _logGate.Accept(new[] { trimmed }))
+            if (accumulator.FlushRemaining() is { } tail)
+            {
+                EmitLogLines(new[] { tail });
+            }
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException)
         {
-            OnLog?.Invoke(accepted);
+            // 进程停止时管道关闭：读循环正常终点
+        }
+    }
+
+    /// <summary>切出的行过防洪门（两流读循环并发，闸串行化）后回调 OnLog。</summary>
+    private void EmitLogLines(IReadOnlyList<string> lines)
+    {
+        lock (_logGateLock)
+        {
+            foreach (string accepted in _logGate.Accept(lines))
+            {
+                OnLog?.Invoke(accepted);
+            }
         }
     }
 
