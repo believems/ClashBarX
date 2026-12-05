@@ -27,6 +27,7 @@
 - Windows 托盘图标 Win10 显示黑图：ico 用 PNG 压缩帧致 GDI+/Shell 解码失败，重编码为未压缩多尺寸帧并统一为白猫 logo（运行/半透休眠/TUN 角标三态）。
 - Windows TUN 形态订阅冷启动断网：订阅自带 tun.enable: true 时内核启动即抢全局路由（auto-route + dns-hijack），节点未就绪流量黑洞；组装链统一强制禁用订阅 TUN，运行态由应用开关管理（启动恢复链不变）。
 - 企业代理域名 DNS 解析死链（双平台）：mihomo 解析前置代理域名走 proxy-server-nameserver 独立通道（内网用户常配置公网 DoH 不可达）致连不上企业代理、节点与订阅全断；corp 注入补双 nameserver-policy 导向系统 DNS（Windows 内网真机实证，Mac 同步对齐）。
+- macOS 长时间运行稳定性加固：配置文件监视在编辑器原子保存（写临时文件再替换）后按路径重新挂载，后续保存不再漏检；内核日志单行设 4096 字节上限，超长输出截断并标注；连接页文本宽度缓存设上限，不再缓慢增长。
 
 ## v1.0.1
 
