@@ -22,6 +22,7 @@ extension AppViewModel {
     }
 
     func appendMihomoLog(level: String, message: String) {
+        self.noteProxyGuardKernelDialError(level: level, message: message)
         self.appendLog(source: .mihomo, level: level, message: message)
     }
 

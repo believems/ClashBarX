@@ -512,4 +512,11 @@
 "app.proxyguard.switched" = "Switched group \"%@\" to usable node \"%@\".";
 "app.proxyguard.updating_providers" = "No usable node in groups; updating all subscriptions (%d providers)…";
 "app.proxyguard.recovered" = "Proxy is reachable again.";
-"app.proxyguard.recovery_failed" = "Automatic recovery failed; will retry on the next probe cycle.";
+"app.proxyguard.recovery_failed" = "Automatic recovery failed after %d consecutive rounds; falling back to periodic probing.";
+"app.proxyguard.recovery_retry_scheduled" = "Automatic recovery failed; retrying in %d seconds.";
+"app.proxyguard.dial_error_triggered" = "Kernel dial errors spiked; probing immediately.";
+"app.proxyguard.notifier.recovered.title" = "Proxy automatically recovered";
+"app.proxyguard.notifier.recovered.body" = "Outage ~%d min; switched to \"%@\".";
+"app.proxyguard.notifier.recovered.body.no_switch" = "Outage ~%d min; connectivity restored.";
+"app.proxyguard.notifier.failed.title" = "Automatic proxy recovery failed";
+"app.proxyguard.notifier.failed.body" = "Still unreachable after %d retry rounds; manual action needed.";

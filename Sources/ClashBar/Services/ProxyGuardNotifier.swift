@@ -1,0 +1,42 @@
+import Foundation
+import UserNotifications
+
+/// 代理守护的桌面通知：授权走 provisional（静默、不弹窗），通知只进通知中心——
+/// 挂机无人在场时回来可见；想横幅提醒的用户可在系统设置里自行升级授权。
+/// 文案由调用方本地化后传入；测试与命令行环境没有通知中心，静默跳过。
+@MainActor
+enum ProxyGuardNotifier {
+    private static let recoveredIdentifier = "clashbarx.proxyguard.recovered"
+    private static let exhaustedIdentifier = "clashbarx.proxyguard.exhausted"
+
+    static func requestAuthorizationIfNeeded() async {
+        guard self.hasNotificationCenter else { return }
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        guard settings.authorizationStatus == .notDetermined else { return }
+        _ = try? await center.requestAuthorization(options: [.provisional])
+    }
+
+    /// 同一标识符的通知相互替换，不堆叠。
+    static func postRecovered(title: String, body: String) async {
+        await self.post(identifier: self.recoveredIdentifier, title: title, body: body)
+    }
+
+    static func postRecoveryExhausted(title: String, body: String) async {
+        await self.post(identifier: self.exhaustedIdentifier, title: title, body: body)
+    }
+
+    private static func post(identifier: String, title: String, body: String) async {
+        guard self.hasNotificationCenter, !title.isEmpty else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+        try? await UNUserNotificationCenter.current().add(request)
+    }
+
+    private static var hasNotificationCenter: Bool {
+        guard let bundleIdentifier = Bundle.main.bundleIdentifier else { return false }
+        return !bundleIdentifier.hasSuffix(".xctest")
+    }
+}

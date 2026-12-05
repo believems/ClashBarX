@@ -317,6 +317,12 @@ final class AppViewModel: ObservableObject {
     var proxyGuardConsecutiveFailures = 0
     var proxyGuardRecoveryInFlight = false
     var proxyGuardTriggerObserver: (any NSObjectProtocol)?
+    // —— 守护 v2 内部状态（快速确认 / 快速重试 / 拨号错误即时触发）——
+    var proxyGuardFirstFailureAt: Date?
+    var proxyGuardRecoveryRetryPending = false
+    var proxyGuardRecoveryRetryCount = 0
+    var proxyGuardDialErrorTimestamps: [Date] = []
+    var proxyGuardLastDialErrorTriggerAt: Date?
 
     // —— 守护探测的 UI 反馈（手动「立即检查」与周期探测共用）——
     @Published var isProxyGuardProbing = false

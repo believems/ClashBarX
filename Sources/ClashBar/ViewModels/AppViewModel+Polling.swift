@@ -135,7 +135,8 @@ extension AppViewModel {
                 enableMemoryStream: false,
                 enableConnectionsStream: true,
                 connectionsIntervalMilliseconds: 1000,
-                enableLogsStream: false,
+                // 守护开启时挂机也保持日志流：拨号错误激增的即时触发源依赖它。
+                enableLogsStream: self.proxyGuardEnabled,
                 mediumFrequencyIntervalNanoseconds: self.backgroundMediumFrequencyIntervalNanoseconds,
                 lowFrequencyIntervalNanoseconds: self.backgroundLowFrequencyIntervalNanoseconds)
         }
@@ -148,7 +149,8 @@ extension AppViewModel {
         }
 
         let memoryEnabled = activeTab == .proxy
-        let logsEnabled = activeTab == .logs
+        // 守护开启时不在日志 tab 也保持日志流（拨号错误即时触发源）。
+        let logsEnabled = activeTab == .logs || self.proxyGuardEnabled
 
         return DataAcquisitionPolicy(
             enableTrafficStream: trafficEnabled,

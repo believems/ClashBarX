@@ -512,4 +512,11 @@
 "app.proxyguard.switched" = "已将分组「%@」切换到可用节点「%@」。";
 "app.proxyguard.updating_providers" = "组内暂无可用节点，正在更新全部订阅（共 %d 个提供者）……";
 "app.proxyguard.recovered" = "代理已恢复可用。";
-"app.proxyguard.recovery_failed" = "自动恢复未成功，将等待下个探测周期重试。";
+"app.proxyguard.recovery_failed" = "自动恢复未成功（已连续重试 %d 轮），回到周期探测模式。";
+"app.proxyguard.recovery_retry_scheduled" = "自动恢复未成功，%d 秒后自动重试。";
+"app.proxyguard.dial_error_triggered" = "内核连接错误激增，已立即探测确认。";
+"app.proxyguard.notifier.recovered.title" = "代理已自动恢复";
+"app.proxyguard.notifier.recovered.body" = "中断约 %d 分钟，已切换到「%@」。";
+"app.proxyguard.notifier.recovered.body.no_switch" = "中断约 %d 分钟，链路已恢复。";
+"app.proxyguard.notifier.failed.title" = "代理自动恢复未成功";
+"app.proxyguard.notifier.failed.body" = "已连续重试 %d 轮仍未恢复，请手动处理。";
