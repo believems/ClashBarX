@@ -3,7 +3,7 @@ title: 配置与订阅
 description: 数据目录、配置发现规则、导入与订阅维护。
 ---
 
-安装并完成首次启动后，配置与订阅是日常维护的核心。ClashBarPlus 将工作文件放在 `~/Library/Application Support/clashbar`；配置相关文件位于 `…/clashbar/config`，并在菜单栏面板的配置菜单中提供切换入口。
+安装并完成首次启动后，配置与订阅是日常维护的核心。ClashBarX 将工作文件放在 `~/.config/clashbar`（v1.0.0 起由 `~/Library/Application Support/clashbar` 平滑迁移）；配置相关文件位于 `…/clashbar/config`，并在菜单栏面板的配置菜单中提供切换入口。
 
 面板内选节点、测延迟见 [日常使用](/docs/daily-use)；按 Wi‑Fi 自动换配置见 [SSID 策略](/docs/ssid-strategy)。
 
@@ -21,7 +21,7 @@ description: 数据目录、配置发现规则、导入与订阅维护。
 根目录下还可能出现缓存文件（如 `cache.db`）以及内核生成的 GEO / 规则相关文件。切换内核后若异常，可参考 [快速开始 · 切换内核](/docs/quick-start#切换内核) 清理缓存。
 
 <Callout type="info" title="维护建议">
-日常只需维护 `config/`；`icon/`、`ui/`、`logs/`、`state/`、`core/` 等优先交给 ClashBarPlus 或内核管理，以降低运行状态不一致风险。
+日常只需维护 `config/`；`icon/`、`ui/`、`logs/`、`state/`、`core/` 等优先交给 ClashBarX 或内核管理，以降低运行状态不一致风险。
 </Callout>
 
 ## 配置发现规则
@@ -49,6 +49,21 @@ description: 数据目录、配置发现规则、导入与订阅维护。
 - **自动更新间隔**（可选）：按小时后台重新拉取
 
 订阅下载完成后会出现在「切换配置」中。可复制原始订阅链接或删除该配置（删除会同时移除订阅元数据）。
+
+## 订阅个性化（合并管道）
+
+v1.1.0 起，远程订阅可作为**模板**保存，本地个性化调整以覆写层的形式与模板自动合并为运行时配置：
+
+- **providers 重定向**：将模板中的代理提供者重定向到指定订阅源
+- **锚点重写**：改写 YAML 锚点，覆写层与模板结构共存
+- **运行字段**：端口、`external-controller`、`secret` 等保持本机设置
+- **自建规则集注入**：追加自定义规则集（mrs 源，含 rules / fake-ip 联动）
+
+在「网络」页订阅项上右键「个性化…」即可编辑覆写层，已个性化的订阅带 ◈ 徽标。订阅更新或切换配置时管道自动重跑，个性化不丢失。
+
+<Callout type="warning" title="合并失败的行为">
+热重载时合并失败会**阻断重载并告警**，避免「看似生效、实则丢失个性化」；冷启动时合并失败则降级为裸模板运行。订阅源文件始终保持原样。
+</Callout>
 
 ## 切换与刷新
 

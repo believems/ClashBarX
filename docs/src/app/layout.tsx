@@ -7,10 +7,10 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'ClashBarPlus 文档',
-    template: '%s | ClashBarPlus',
+    default: 'ClashBarX 文档',
+    template: '%s | ClashBarX',
   },
-  description: 'ClashBarPlus：面向 macOS 菜单栏的 Mihomo 客户端。',
+  description: 'ClashBarX：轻量 Mihomo 客户端（macOS 菜单栏 / Windows 托盘）。',
   icons: {
     icon: [{ url: '/clashbar-logo.ico', type: 'image/x-icon' }],
     shortcut: '/clashbar-logo.ico',

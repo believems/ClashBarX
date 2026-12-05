@@ -1,9 +1,9 @@
 ---
 title: 功能总览
-description: ClashBarPlus 全部主要能力一览，并链到对应使用说明。
+description: ClashBarX 全部主要能力一览，并链到对应使用说明。
 ---
 
-本页按**真实产品界面与能力**梳理 ClashBarPlus 能做什么。每一项都对应菜单栏面板、设置或快捷操作中的实际入口；需要操作步骤时，请跟随右侧链接进入专题页。
+本页按**真实产品界面与能力**梳理 ClashBarX 能做什么。每一项都对应菜单栏面板、设置或快捷操作中的实际入口；需要操作步骤时，请跟随右侧链接进入专题页。
 
 > 范围说明：这里覆盖用户可感知的产品能力（标签页、内核、配置、网络接管、远程控制、排障与维护等），不展开私有实现细节，也不替代完整的 Mihomo YAML 参考手册。
 
@@ -30,7 +30,7 @@ description: ClashBarPlus 全部主要能力一览，并链到对应使用说明
 | 升级 Core | 在内核运行中检查并更新 mihomo 内核（面板页脚） | [设置与维护](/docs/settings) |
 | 网络断开自动停核 | 检测到离线可停止内核，网络恢复后按设置自动再启动 | [设置与维护](/docs/settings) |
 | 内核自启 | 应用启动后自动拉起内核（设置开关） | [设置与维护](/docs/settings) |
-| 开机自启 | 登录 macOS 时自动打开 ClashBarPlus | [设置与维护](/docs/settings) |
+| 开机自启 | 登录 macOS 时自动打开 ClashBarX | [设置与维护](/docs/settings) |
 
 ## 配置与订阅
 
@@ -42,6 +42,7 @@ description: ClashBarPlus 全部主要能力一览，并链到对应使用说明
 | 刷新单个订阅 | 对订阅配置立即重新下载 | [配置与订阅](/docs/configuration) |
 | 批量更新订阅 | 更新全部已保存的订阅来源 | [配置与订阅](/docs/configuration) |
 | 订阅自动更新 | 按间隔（小时）自动刷新远程配置 | [配置与订阅](/docs/configuration) |
+| 订阅个性化（合并管道） | 远程订阅作模板，本地覆写自动合并为运行配置；更新后个性化不丢失 | [配置与订阅](/docs/configuration) |
 | 复制订阅链接 / 删除配置 | 右键或菜单操作订阅与本地配置 | [配置与订阅](/docs/configuration) |
 | 重载配置列表 | 重新扫描配置目录 | [配置与订阅](/docs/configuration) |
 | 在访达中显示配置目录 | 打开 `…/clashbar/config` | [配置与订阅](/docs/configuration) |
@@ -67,7 +68,7 @@ description: ClashBarPlus 全部主要能力一览，并链到对应使用说明
 | 活动连接 | 实时连接列表，搜索域名/IP，按 TCP/UDP 等筛选 | [日常使用](/docs/daily-use) |
 | 连接排序与关闭 | 按时间或流量排序；关闭单条或全部连接 | [日常使用](/docs/daily-use) |
 | 复制连接信息 | 复制 Host、连接 ID 等 | [日常使用](/docs/daily-use) |
-| 运行日志 | 过滤级别（信息/警告/错误）与来源（ClashBarPlus / Mihomo） | [日常使用](/docs/daily-use) |
+| 运行日志 | 过滤级别（信息/警告/错误）与来源（ClashBarX / Mihomo） | [日常使用](/docs/daily-use) |
 | 日志检索与复制 | 搜索、复制单条/全部、清空日志 | [日常使用](/docs/daily-use) |
 
 ## 网络接管
@@ -79,6 +80,7 @@ description: ClashBarPlus 全部主要能力一览，并链到对应使用说明
 | 代理绕过列表 | 主机、域名、CIDR、`<local>` 等写入系统代理例外 | [系统代理与 TUN](/docs/network-mode)、[设置与维护](/docs/settings) |
 | TUN 模式 | 透明代理；需管理员授权与内核 setuid 权限；仅本地内核 | [系统代理与 TUN](/docs/network-mode) |
 | 远程目标下的系统代理提示 | 系统代理指向远程内核时提示确认可达 | [远程机器](/docs/remote-machine) |
+| 内网前置代理 | 集团内网仅放行企业代理时，节点与订阅统一经企业代理拨出 | [系统代理与 TUN](/docs/network-mode) |
 
 ## Wi‑Fi 与配置自动切换（SSID 策略）
 
@@ -148,6 +150,7 @@ description: ClashBarPlus 全部主要能力一览，并链到对应使用说明
 | 日常办公 | 按网络环境切换配置与节点，保障在线稳定 | [日常使用](/docs/daily-use)、[SSID 策略](/docs/ssid-strategy) |
 | 故障排查 | 结合「连接 + 日志」看命中规则与链路 | [日常使用](/docs/daily-use)、[常见问题](/docs/troubleshooting) |
 | 订阅维护 | 批量更新远程配置后重载并复核延迟 | [配置与订阅](/docs/configuration) |
+| 集团内网 | 开启「内网前置代理」经企业代理出网 | [系统代理与 TUN](/docs/network-mode) |
 | 安全优先 | 密钥与远程 secret 勿写入截图；仅信任网络使用远程控制 | [远程机器](/docs/remote-machine) |
 
 ## 工作目录一览

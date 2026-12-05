@@ -48,7 +48,7 @@ export const CHANGELOG_CATEGORIES: ChangelogCategory[] = [
 ];
 
 export function githubReleaseUrl(version: string): string {
-  const tag = version.startsWith('v') ? version : `v${version}`;
+  const tag = version.startsWith('v') || version.startsWith('win-v') ? version : `v${version}`;
   return `https://github.com/${gitConfig.user}/${gitConfig.repo}/releases/tag/${tag}`;
 }
 

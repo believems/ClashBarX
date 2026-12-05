@@ -47,7 +47,8 @@ const CATEGORY_HEADINGS = [
   },
 ];
 
-const VERSION_RE = /^##\s+(v?\d+\.\d+\.\d+)\s*$/;
+// win- 前缀是 Windows 首发版的 tag（win-v1.0.0），同样按版本节解析，避免其条目并入上一节。
+const VERSION_RE = /^##\s+(win-v?\d+\.\d+\.\d+|v?\d+\.\d+\.\d+)\s*$/;
 const BADGE_RE = /!\[[^\]]*\]\(https?:\/\/[^)]+\)\s*/g;
 const EMPTY_ITEM_RE = /暂无内容/;
 
@@ -90,7 +91,7 @@ function parseChangelog(markdown, generatedAt) {
   const startRelease = (version) => {
     flushSummary();
     current = {
-      version: version.startsWith('v') ? version : `v${version}`,
+      version: version.startsWith('v') || version.startsWith('win-v') ? version : `v${version}`,
       summary: '',
       categories: {
         feature: [],
