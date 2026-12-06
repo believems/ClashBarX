@@ -7,7 +7,7 @@ DIST_DIR := $(ROOT_DIR)/dist
 SWIFTPM_DIR := $(ROOT_DIR)/.swiftpm
 PACKAGES_DIR := $(ROOT_DIR)/Packages
 
-APP_NAME ?= ClashBarPlus
+APP_NAME ?= ClashBarX
 APP_VERSION ?= 1.0.0
 BUILD_NUMBER ?= 1
 TARGET_ARCH ?=
