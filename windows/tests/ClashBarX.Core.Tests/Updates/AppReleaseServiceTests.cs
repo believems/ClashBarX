@@ -208,17 +208,57 @@ public class AppReleaseServiceTests
         Assert.True(release.HasWindowsInstaller);
     }
 
-    [Fact]
-    public void PickLatestWindowsRelease_TakesFirstQualifyingInListOrder()
-    {
-        var older = new AppReleaseInfo("win-v1.0.0", null, "https://example.com", false, false,
-            new[] { new AppReleaseAsset("ClashBarX-1.0.0-setup.exe", "https://example.com/a") });
-        var newer = older with { TagName = "win-v1.0.1" };
+    private static AppReleaseInfo Release(
+        string tag, bool draft = false, bool prerelease = false, bool windows = true) =>
+        new(tag, null, "https://example.com/r", draft, prerelease,
+            windows ? new[] { new AppReleaseAsset("ClashBarX-1.0.0-setup.exe", "https://example.com/a") } : null);
 
+    /// <summary>回归（源：testPickLatestMacReleasePrefersHighestVersionNotListOrder）——GitHub
+    /// 发版列表按创建时间倒序而非版本号序，发版失败重跑、draft 转正式、发版中途插热修都会
+    /// 让低版本排在高版本之前，取首个匹配会漏报新发版。</summary>
+    [Fact]
+    public void PickLatestWindowsRelease_PrefersHighestVersionNotListOrder()
+    {
+        Assert.Equal("win-v1.2.0",
+            AppReleaseService.PickLatestWindowsRelease(new[] { Release("win-v1.1.1"), Release("win-v1.2.0") })?.TagName);
+        Assert.Equal("win-v1.2.0",
+            AppReleaseService.PickLatestWindowsRelease(new[] { Release("win-v1.2.0"), Release("win-v1.1.1") })?.TagName);
         Assert.Null(AppReleaseService.PickLatestWindowsRelease(null));
         Assert.Null(AppReleaseService.PickLatestWindowsRelease(Array.Empty<AppReleaseInfo>()));
-        Assert.Same(older, AppReleaseService.PickLatestWindowsRelease(new[] { older, newer }));   // 信任列表序，不自行比版本
-        Assert.Same(newer, AppReleaseService.PickLatestWindowsRelease(new[] { older, newer }.Reverse()));
+    }
+
+    [Fact]
+    public void PickLatestWindowsRelease_SkipsPrereleaseDraftAndNonWindows()
+    {
+        AppReleaseInfo? latest = AppReleaseService.PickLatestWindowsRelease(new[]
+        {
+            Release("win-v1.3.0", prerelease: true),
+            Release("win-v1.2.5", draft: true),
+            Release("win-v1.2.2", windows: false),
+            Release("win-v1.2.0"),
+        });
+
+        Assert.Equal("win-v1.2.0", latest?.TagName);
+    }
+
+    [Fact]
+    public void PickLatestWindowsRelease_ReturnsNullWhenNothingUsable()
+    {
+        Assert.Null(AppReleaseService.PickLatestWindowsRelease(new[] { Release("win-v1.2.0", prerelease: true) }));
+        Assert.Null(AppReleaseService.PickLatestWindowsRelease(Array.Empty<AppReleaseInfo>()));
+    }
+
+    /// <summary>tag 解析失败的发版不参与比较，保持列表序先者（源：testPickLatestMacReleaseKeepsEarlierReleaseWhenTagUnparseable）。</summary>
+    [Fact]
+    public void PickLatestWindowsRelease_KeepsEarlierReleaseWhenTagUnparseable()
+    {
+        AppReleaseInfo? latest = AppReleaseService.PickLatestWindowsRelease(new[]
+        {
+            Release("win-v1.2.0"),
+            Release("nightly"),
+        });
+
+        Assert.Equal("win-v1.2.0", latest?.TagName);
     }
 
     [Fact]

@@ -55,10 +55,11 @@ public sealed class AppReleaseService : IDisposable
     public const string DefaultLatestReleaseUrl = "https://api.github.com/repos/believems/ClashBarX/releases/latest";
 
     /// <summary>
-    /// 发版列表地址（对齐 macOS 侧 commit 2f70a67 的 releasesURL）：latest 端点不区分平台，
-    /// 这里按 Windows 安装资产过滤出可用的最新稳定发版。
+    /// 发版列表地址（对齐 macOS 侧 2f70a67 的 releasesURL + f74e257 的 per_page 调整）：latest
+    /// 端点不区分平台，这里按 Windows 安装资产过滤出可用的最新稳定发版；列表按创建时间倒序，
+    /// beta 通道的 prerelease 会占列表位，per_page 拉满 100 防正式发版被挤出首页。
     /// </summary>
-    public const string DefaultReleasesListUrl = "https://api.github.com/repos/believems/ClashBarX/releases?per_page=10";
+    public const string DefaultReleasesListUrl = "https://api.github.com/repos/believems/ClashBarX/releases?per_page=100";
 
     private readonly HttpClient _client;
     private readonly string _latestReleaseUrl;
@@ -115,8 +116,8 @@ public sealed class AppReleaseService : IDisposable
     }
 
     /// <summary>
-    /// 拉取最新可用的 Windows 发版（对齐 macOS 侧 2f70a67）：列表按时间倒序，取首个
-    /// 非 draft、非 prerelease 且资产含 .exe / .zip 的发版；没有则抛异常。
+    /// 拉取最新可用的 Windows 发版（对齐 macOS 侧 2f70a67 + f74e257）：非 draft、非
+    /// prerelease 且资产含 .exe / .zip 的候选里取版本号最高；没有则抛异常。
     /// </summary>
     public async Task<AppReleaseInfo> FetchLatestWindowsReleaseAsync(
         string currentVersion, CancellationToken cancellationToken = default)
@@ -127,9 +128,36 @@ public sealed class AppReleaseService : IDisposable
             ?? throw new HttpRequestException("GitHub API 响应中没有含 Windows 安装包的发版");
     }
 
-    /// <summary>平台资产过滤（源：releases.first(where: !isDraft &amp;&amp; !isPrerelease &amp;&amp; hasMacInstaller)）。</summary>
-    public static AppReleaseInfo? PickLatestWindowsRelease(IEnumerable<AppReleaseInfo>? releases) =>
-        releases?.FirstOrDefault(release => !release.IsDraft && !release.IsPrerelease && release.HasWindowsInstaller);
+    /// <summary>
+    /// 过滤（非 draft 非 prerelease 且含 Windows 安装资产）后取版本号最高（源：f74e257 的
+    /// pickLatestMacRelease——列表按创建时间倒序而非版本号序，发版失败重跑、draft 转正式、
+    /// 发版中途插热修都会让低版本排在高版本之前，取首个匹配会漏报新发版）；tag 解析失败的
+    /// 发版不参与比较，保持列表序先者。
+    /// </summary>
+    public static AppReleaseInfo? PickLatestWindowsRelease(IEnumerable<AppReleaseInfo>? releases)
+    {
+        AppReleaseInfo? best = null;
+        foreach (AppReleaseInfo release in releases ?? Enumerable.Empty<AppReleaseInfo>())
+        {
+            if (release.IsDraft || release.IsPrerelease || !release.HasWindowsInstaller)
+            {
+                continue;
+            }
+
+            if (best is null || IsHigherVersion(release.TagName, best.TagName))
+            {
+                best = release;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>语义版本更高判定（tag 先剥 Windows 平台前缀，与 IsNewerRelease 同口径）；任一侧解析失败返回 false——该对不参与比较。</summary>
+    private static bool IsHigherVersion(string tagName, string otherTagName) =>
+        AppSemanticVersion.Parse(AppReleaseInfo.NormalizeTag(tagName)) is { } version
+            && AppSemanticVersion.Parse(AppReleaseInfo.NormalizeTag(otherTagName)) is { } other
+            && version > other;
 
     /// <summary>
     /// 可用更新判定（源：availableAppUpdate）：非 draft 非 prerelease 且版本更新

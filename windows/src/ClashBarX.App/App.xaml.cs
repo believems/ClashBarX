@@ -1095,7 +1095,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
     private static string CurrentAppVersionText() =>
         typeof(App).Assembly.GetName().Version?.ToString(3) is { Length: > 0 } version ? version : "0.0.1";
 
-    /// <summary>启动自动检查（源：refreshLatestAppRelease——失败静默、同结果不刷）。</summary>
+    /// <summary>启动自动检查（源：refreshLatestAppRelease——失败记日志、同结果不刷）。</summary>
     private async Task CheckUpdateAtStartupAsync()
     {
         try
@@ -1105,9 +1105,10 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 .ConfigureAwait(true);
             Dispatcher.BeginInvoke(() => _settingsPage?.ApplyLatestRelease(latest));
         }
-        catch (Exception)
+        catch (Exception error) when (error is not OperationCanceledException)
         {
-            // 源：catch 后仅在未取消时静默（无 UI 反馈）
+            // 源：f74e257——失败仅在未取消时记日志（无 UI 打断）
+            Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.update_check.fetch_failed", error.Message)));
         }
     }
 
