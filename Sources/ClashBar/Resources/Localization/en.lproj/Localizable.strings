@@ -128,6 +128,7 @@
 "ui.section.basic_settings" = "Basic Settings";
 "ui.section.proxy_ports" = "Proxy Ports";
 "ui.section.system_proxy_exceptions" = "Proxy Bypass";
+"ui.section.system_proxy_exceptions.help" = "Addresses that bypass the system proxy, such as LAN devices and intranet sites";
 "ui.section.maintenance" = "Maintenance";
 "ui.action.update_geo_database" = "Update Geo Database";
 "ui.action.open_project_homepage" = "Open Project Homepage";
@@ -192,6 +193,7 @@
 
 "ui.settings.auto_start_core" = "Auto Start Core";
 "ui.settings.close_connections_on_proxy_switch" = "Close Connections on Proxy Switch";
+"ui.settings.close_connections_on_proxy_switch.help" = "After switching nodes, drop connections still routed via the old node";
 "ui.settings.launch_at_login" = "Start at Login";
 "ui.settings.menu_bar_style" = "Menu Bar Style";
 "ui.settings.show_traffic_overview" = "Show Proxies Traffic Overview";
@@ -201,14 +203,23 @@
 "ui.settings.appearance.light" = "Light";
 "ui.settings.appearance.dark" = "Dark";
 "ui.settings.allow_lan" = "Allow LAN";
+"ui.settings.allow_lan.help" = "Allow other devices on the LAN to use this Mac's proxy ports";
 "ui.settings.ipv6" = "IPv6";
+"ui.settings.ipv6.help" = "Prefer IPv6 resolution and dialing for proxy connections";
 "ui.settings.tcp_concurrent" = "TCP Concurrent";
+"ui.settings.tcp_concurrent.help" = "Dial all resolved addresses of a node concurrently and keep the fastest";
 "ui.settings.log_level" = "Log Level";
+"ui.settings.log_level.help" = "Core log verbosity; output appears in the Logs tab";
 "ui.settings.port.port" = "HTTP Port";
+"ui.settings.port.port.help" = "Standard HTTP proxy port for manually configured clients";
 "ui.settings.port.socks" = "SOCKS Port";
+"ui.settings.port.socks.help" = "SOCKS5 proxy port for SOCKS-capable clients";
 "ui.settings.port.mixed" = "Mixed Port";
+"ui.settings.port.mixed.help" = "Combined HTTP + SOCKS5 port; the system proxy points here by default";
 "ui.settings.port.redir" = "Redir Port";
+"ui.settings.port.redir.help" = "Redirect transparent-proxy port, used with router or gateway forwarding";
 "ui.settings.port.tproxy" = "TProxy Port";
+"ui.settings.port.tproxy.help" = "TPROXY transparent-proxy port, used with TUN or a gateway";
 "ui.settings.system_proxy_exceptions_hint" = "These entries are written to macOS proxy bypass domains and preserved when system proxy is re-applied.";
 "ui.settings.system_proxy_exceptions_empty" = "No bypass rules yet.";
 "ui.settings.ssid_strategy.current_ssid.none" = "No Wi-Fi Connected";
@@ -501,7 +512,9 @@
 "log.merge.applied" = "Subscription merge applied: %1$@";
 "log.merge.failed" = "Subscription merge failed: %1$@";
 "ui.settings.proxy_guard_enabled" = "Switch to a usable node automatically";
+"ui.settings.proxy_guard_enabled.help" = "Probe internet reachability through the proxy port on a schedule; on repeated failures it auto-switches nodes, refreshes subscriptions and notifies on recovery";
 "ui.settings.proxy_guard_interval" = "Probe interval (seconds)";
+"ui.settings.proxy_guard_interval.help" = "Seconds between probes; 30–86400 allowed";
 "ui.action.proxy_guard_check_running" = "Checking…";
 "ui.settings.proxy_guard_probe_ok" = "Network is reachable";
 "ui.settings.proxy_guard_probe_failed" = "Probe failed (%d consecutive)";

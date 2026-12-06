@@ -3,6 +3,18 @@ import SwiftUI
 // swiftlint:disable:next type_name
 private typealias T = MenuBarLayoutTokens
 
+private extension View {
+    /// 悬停提示（nil 时不注册 tooltip）——SDK 的 help 无 Optional 重载，这里条件挂载。
+    @ViewBuilder
+    func settingsHelp(_ text: String?) -> some View {
+        if let text {
+            self.help(text)
+        } else {
+            self
+        }
+    }
+}
+
 private struct SettingsSelectionRowConfiguration<Option: Hashable> {
     let title: String
     let symbol: String
@@ -11,6 +23,7 @@ private struct SettingsSelectionRowConfiguration<Option: Hashable> {
     let optionTitle: (Option) -> String
     let isSelected: (Option) -> Bool
     let onSelect: (Option) -> Void
+    var help: String?
 }
 
 struct SystemTabView: TranslatingView {
@@ -85,7 +98,8 @@ struct SystemTabView: TranslatingView {
         _ title: String,
         symbol: String,
         isOn: Binding<Bool>,
-        isDisabled: Bool = false) -> some View
+        isDisabled: Bool = false,
+        help: String? = nil) -> some View
     {
         HStack(spacing: T.space8) {
             self.settingsRowLabel(symbol: symbol, title: title)
@@ -97,6 +111,7 @@ struct SystemTabView: TranslatingView {
                 .controlSize(.small)
                 .disabled(isDisabled)
         }
+        .settingsHelp(help)
         .menuRowPadding(vertical: T.space4)
     }
 
@@ -106,6 +121,7 @@ struct SystemTabView: TranslatingView {
         valueText: String,
         controlWidth: CGFloat? = nil,
         popoverWidth: CGFloat? = nil,
+        help: String? = nil,
         @ViewBuilder options: @escaping (_ dismiss: @escaping () -> Void) -> some View) -> some View
     {
         let resolvedControlWidth = controlWidth ?? self.settingsMenuControlWidth
@@ -133,6 +149,7 @@ struct SystemTabView: TranslatingView {
             .appBorderedButtonStyle()
             .controlSize(.small)
         }
+        .settingsHelp(help)
         .menuRowPadding(vertical: T.space4)
     }
 
@@ -142,7 +159,8 @@ struct SystemTabView: TranslatingView {
         self.settingsMenuRow(
             configuration.title,
             symbol: configuration.symbol,
-            valueText: configuration.valueText)
+            valueText: configuration.valueText,
+            help: configuration.help)
         { dismiss in
             ForEach(configuration.options, id: \.self) { option in
                 AttachedPopoverMenuItem(
@@ -156,7 +174,12 @@ struct SystemTabView: TranslatingView {
         }
     }
 
-    func settingsPortFieldRow(_ title: String, symbol: String, text: Binding<String>) -> some View {
+    func settingsPortFieldRow(
+        _ title: String,
+        symbol: String,
+        text: Binding<String>,
+        help: String? = nil) -> some View
+    {
         HStack(spacing: T.space8) {
             self.settingsRowLabel(symbol: symbol, title: title)
                 .layoutPriority(1)
@@ -174,6 +197,7 @@ struct SystemTabView: TranslatingView {
                     Task { await self.appViewModel.applyProxyPorts(autoSaved: true) }
                 }
         }
+        .settingsHelp(help)
     }
 
     func systemProxyExceptionBinding(id: EditableSystemProxyException.ID) -> Binding<String> {
@@ -366,12 +390,32 @@ struct SystemTabView: TranslatingView {
 
     var body: some View {
         let isRemote = self.appViewModel.isRemoteTarget
-        let proxyPortFields: [(titleKey: String, symbol: String, text: Binding<String>)] = [
-            ("ui.settings.port.port", "network", $appViewModel.settingsPort),
-            ("ui.settings.port.socks", "wave.3.right", self.$appViewModel.settingsSocksPort),
-            ("ui.settings.port.mixed", "arrow.triangle.merge", self.$appViewModel.settingsMixedPort),
-            ("ui.settings.port.redir", "arrowshape.turn.up.right", self.$appViewModel.settingsRedirPort),
-            ("ui.settings.port.tproxy", "shield.lefthalf.filled", self.$appViewModel.settingsTProxyPort),
+        let proxyPortFields: [(titleKey: String, symbol: String, text: Binding<String>, help: String?)] = [
+            (
+                "ui.settings.port.port",
+                "network",
+                $appViewModel.settingsPort,
+                self.tr("ui.settings.port.port.help")),
+            (
+                "ui.settings.port.socks",
+                "wave.3.right",
+                self.$appViewModel.settingsSocksPort,
+                self.tr("ui.settings.port.socks.help")),
+            (
+                "ui.settings.port.mixed",
+                "arrow.triangle.merge",
+                self.$appViewModel.settingsMixedPort,
+                self.tr("ui.settings.port.mixed.help")),
+            (
+                "ui.settings.port.redir",
+                "arrowshape.turn.up.right",
+                self.$appViewModel.settingsRedirPort,
+                self.tr("ui.settings.port.redir.help")),
+            (
+                "ui.settings.port.tproxy",
+                "shield.lefthalf.filled",
+                self.$appViewModel.settingsTProxyPort,
+                self.tr("ui.settings.port.tproxy.help")),
         ]
         let localOnlyItems: [(id: String, title: String, symbol: String, isOn: Binding<Bool>)] = [
             (
@@ -389,22 +433,22 @@ struct SystemTabView: TranslatingView {
                     get: { self.appViewModel.autoStartCoreEnabled },
                     set: { self.appViewModel.autoStartCoreEnabled = $0 })),
         ]
-        let coreToggleItems: [(id: String, title: String, symbol: String, isOn: Binding<Bool>)] = [
+        let coreToggleItems: [(title: String, symbol: String, isOn: Binding<Bool>, help: String?)] = [
             (
-                AppViewModel.EditableCoreSetting.allowLan.id,
                 self.tr("ui.settings.allow_lan"),
                 "network",
-                self.editableCoreSettingBinding(.allowLan)),
+                self.editableCoreSettingBinding(.allowLan),
+                self.tr("ui.settings.allow_lan.help")),
             (
-                AppViewModel.EditableCoreSetting.ipv6.id,
                 self.tr("ui.settings.ipv6"),
                 "globe",
-                self.editableCoreSettingBinding(.ipv6)),
+                self.editableCoreSettingBinding(.ipv6),
+                self.tr("ui.settings.ipv6.help")),
             (
-                AppViewModel.EditableCoreSetting.tcpConcurrent.id,
                 self.tr("ui.settings.tcp_concurrent"),
                 "point.3.connected.trianglepath.dotted",
-                self.editableCoreSettingBinding(.tcpConcurrent)),
+                self.editableCoreSettingBinding(.tcpConcurrent),
+                self.tr("ui.settings.tcp_concurrent.help")),
         ]
         let maintenanceActions: [(titleKey: String, symbol: String, action: @MainActor () async -> Void)] = [
             (
@@ -473,7 +517,8 @@ struct SystemTabView: TranslatingView {
                             self.settingsPortFieldRow(
                                 self.tr(item.titleKey),
                                 symbol: item.symbol,
-                                text: item.text)
+                                text: item.text,
+                                help: item.help)
                         }
                     }
                     .menuRowPadding(vertical: T.space4)
@@ -507,6 +552,7 @@ struct SystemTabView: TranslatingView {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(RowButtonStyle())
+                .help(self.tr("ui.section.system_proxy_exceptions.help"))
 
                 VStack(alignment: .leading, spacing: T.space4) {
                     Text(self.tr("ui.settings.system_proxy_exceptions_hint"))
@@ -577,14 +623,16 @@ struct SystemTabView: TranslatingView {
                 self.settingsToggleRow(
                     self.tr("ui.settings.proxy_guard_enabled"),
                     symbol: "shield.checkerboard",
-                    isOn: self.$appViewModel.proxyGuardEnabled)
+                    isOn: self.$appViewModel.proxyGuardEnabled,
+                    help: self.tr("ui.settings.proxy_guard_enabled.help"))
 
                 if self.appViewModel.proxyGuardEnabled {
                     VStack(alignment: .leading, spacing: T.space4) {
                         self.settingsPortFieldRow(
                             self.tr("ui.settings.proxy_guard_interval"),
                             symbol: "timer",
-                            text: self.proxyGuardIntervalText)
+                            text: self.proxyGuardIntervalText,
+                            help: self.tr("ui.settings.proxy_guard_interval.help"))
                         Button {
                             Task { await self.appViewModel.proxyGuardProbe() }
                         } label: {
@@ -697,19 +745,21 @@ struct SystemTabView: TranslatingView {
             self.settingsSection(
                     isRemote ? self.tr("ui.section.core_settings_remote") : self.tr("ui.section.core_settings"))
             {
-                ForEach(coreToggleItems, id: \.id) { item in
+                ForEach(coreToggleItems, id: \.title) { item in
                     self.settingsToggleRow(
                         item.title,
                         symbol: item.symbol,
                         isOn: item.isOn,
-                        isDisabled: self.appViewModel.isCoreSettingSyncing)
+                        isDisabled: self.appViewModel.isCoreSettingSyncing,
+                        help: item.help)
                 }
                 // Stored by the app, but it closes connections on whichever core is active, so it
                 // sits with the core settings rather than the local-only ones.
                 self.settingsToggleRow(
                     self.tr("ui.settings.close_connections_on_proxy_switch"),
                     symbol: "bolt.horizontal.circle",
-                    isOn: self.$appViewModel.closeConnectionsOnProxySwitch)
+                    isOn: self.$appViewModel.closeConnectionsOnProxySwitch,
+                    help: self.tr("ui.settings.close_connections_on_proxy_switch.help"))
                 self.settingsSelectionRow(.init(
                     title: self.tr("ui.settings.log_level"),
                     symbol: "text.alignleft",
@@ -719,7 +769,8 @@ struct SystemTabView: TranslatingView {
                     isSelected: { selectedLogLevel.caseInsensitiveCompare($0.rawValue) == .orderedSame },
                     onSelect: { level in
                         Task { await self.appViewModel.applyEditableCoreSetting(.logLevel, to: level.rawValue) }
-                    }))
+                    },
+                    help: self.tr("ui.settings.log_level.help")))
             }
 
             self.settingsSection(

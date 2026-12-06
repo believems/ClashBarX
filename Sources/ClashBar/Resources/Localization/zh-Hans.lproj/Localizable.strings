@@ -130,6 +130,7 @@
 "ui.section.basic_settings" = "基础设置";
 "ui.section.proxy_ports" = "代理端口";
 "ui.section.system_proxy_exceptions" = "代理绕过";
+"ui.section.system_proxy_exceptions.help" = "记录不走系统代理的地址，如局域网设备与内网站点";
 "ui.section.maintenance" = "系统维护";
 "ui.action.update_geo_database" = "更新 Geo 数据库";
 "ui.action.open_project_homepage" = "访问项目主页";
@@ -194,6 +195,7 @@
 
 "ui.settings.auto_start_core" = "内核自启";
 "ui.settings.close_connections_on_proxy_switch" = "切换节点时断开旧连接";
+"ui.settings.close_connections_on_proxy_switch.help" = "切换到新节点后，断开仍经旧节点的连接";
 "ui.settings.launch_at_login" = "开机自启";
 "ui.settings.menu_bar_style" = "状态栏样式";
 "ui.settings.show_traffic_overview" = "显示节点页流量概览";
@@ -203,14 +205,23 @@
 "ui.settings.appearance.light" = "浅色";
 "ui.settings.appearance.dark" = "深色";
 "ui.settings.allow_lan" = "允许局域网";
+"ui.settings.allow_lan.help" = "允许局域网内其他设备经本机的代理端口出网";
 "ui.settings.ipv6" = "IPv6";
+"ui.settings.ipv6.help" = "代理连接优先使用 IPv6 解析与拨号";
 "ui.settings.tcp_concurrent" = "TCP 并发";
+"ui.settings.tcp_concurrent.help" = "节点解析出多个地址时并发拨号，采用最快建立的连接";
 "ui.settings.log_level" = "日志级别";
+"ui.settings.log_level.help" = "内核日志的详细程度，输出显示在日志页";
 "ui.settings.port.port" = "HTTP 端口";
+"ui.settings.port.port.help" = "标准 HTTP 代理端口，供手动配置代理的客户端使用";
 "ui.settings.port.socks" = "SOCKS 端口";
+"ui.settings.port.socks.help" = "SOCKS5 代理端口，供需要 SOCKS 协议的客户端使用";
 "ui.settings.port.mixed" = "混合端口";
+"ui.settings.port.mixed.help" = "HTTP 与 SOCKS5 共用的混合端口，系统代理默认指向它";
 "ui.settings.port.redir" = "重定向端口";
+"ui.settings.port.redir.help" = "重定向透明代理端口，配合路由器或网关转发使用";
 "ui.settings.port.tproxy" = "TProxy 端口";
+"ui.settings.port.tproxy.help" = "TPROXY 透明代理端口，配合 TUN 或网关使用";
 "ui.settings.system_proxy_exceptions_hint" = "这些条目会写入 macOS 的代理绕过域名列表，并在系统代理重新应用时继续保留。";
 "ui.settings.system_proxy_exceptions_empty" = "暂无绕过规则。";
 "ui.settings.ssid_strategy.current_ssid.none" = "未连接 Wi-Fi";
@@ -501,7 +512,9 @@
 "log.merge.applied" = "订阅合并已应用：%1$@";
 "log.merge.failed" = "订阅合并失败：%1$@";
 "ui.settings.proxy_guard_enabled" = "自动切换可用节点";
+"ui.settings.proxy_guard_enabled.help" = "周期性经代理端口探测外网连通性，连续失败时自动切换节点、更新订阅并通知恢复结果";
 "ui.settings.proxy_guard_interval" = "探测周期（秒）";
+"ui.settings.proxy_guard_interval.help" = "两次探测的间隔秒数，允许 30–86400";
 "ui.action.proxy_guard_check_running" = "检查中…";
 "ui.settings.proxy_guard_probe_ok" = "网络连通正常";
 "ui.settings.proxy_guard_probe_failed" = "探测失败（连续第 %d 次）";
