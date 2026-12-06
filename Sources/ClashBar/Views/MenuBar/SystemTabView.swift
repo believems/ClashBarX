@@ -624,12 +624,23 @@ struct SystemTabView: TranslatingView {
                 }
             }
 
-            // 内网前置代理（Issue #2）：勾选启用后才展开字段，字段回车确认后重载生效。
+            // 内网前置代理（Issue #2）：说明常驻（悬停出提示），勾选启用后才展开字段，字段回车确认后重载生效。
             self.settingsSection(self.tr("ui.section.corp_proxy")) {
                 self.settingsToggleRow(
                     self.tr("ui.settings.corp_proxy_enabled"),
                     symbol: "building.columns",
                     isOn: self.$appViewModel.corpProxyEnabled)
+
+                HStack(spacing: T.space6) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(nativeTertiaryLabel)
+                    Text(self.tr("ui.settings.corp_proxy_hint"))
+                        .font(.app(size: T.FontSize.caption, weight: .regular))
+                        .foregroundStyle(nativeSecondaryLabel)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .help(self.tr("ui.settings.corp_proxy_hint"))
+                .menuRowPadding(vertical: T.space4)
 
                 if self.appViewModel.corpProxyEnabled {
                 VStack(alignment: .leading, spacing: T.space4) {
@@ -672,15 +683,6 @@ struct SystemTabView: TranslatingView {
                             .onSubmit {
                                 Task { await self.appViewModel.reloadForCorpProxyChange() }
                             }
-                    }
-
-                    HStack(spacing: T.space6) {
-                        Image(systemName: "info.circle")
-                            .foregroundStyle(nativeTertiaryLabel)
-                        Text(self.tr("ui.settings.corp_proxy_hint"))
-                            .font(.app(size: T.FontSize.caption, weight: .regular))
-                            .foregroundStyle(nativeSecondaryLabel)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .menuRowPadding(vertical: T.space4)
