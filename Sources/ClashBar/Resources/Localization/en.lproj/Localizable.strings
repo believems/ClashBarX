@@ -325,6 +325,7 @@
 "app.provider_refresh.cancelled_reason" = "Providers update cancelled (%@)";
 "app.provider_refresh.cancelled" = "Providers update cancelled";
 "app.provider_refresh.updating" = "Providers updating (%d/%d)";
+"app.update_check.fetch_failed" = "Update check failed: %@";
 "app.provider_refresh.updated" = "Providers updated";
 "app.provider_refresh.partial_failed" = "Providers partially failed (%d)";
 "app.provider_refresh.reason.stop_requested" = "stop requested";

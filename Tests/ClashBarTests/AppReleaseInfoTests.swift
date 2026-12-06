@@ -32,4 +32,57 @@ final class AppReleaseInfoTests: XCTestCase {
         """)
         XCTAssertFalse(empty.hasMacInstaller)
     }
+
+    private func release(
+        tag: String,
+        draft: Bool = false,
+        prerelease: Bool = false,
+        mac: Bool = true
+    ) -> AppReleaseInfo {
+        AppReleaseInfo(
+            tagName: tag,
+            name: nil,
+            releaseURL: URL(string: "https://example.com/r")!,
+            isDraft: draft,
+            isPrerelease: prerelease,
+            assets: mac
+                ? [AppReleaseAsset(
+                    name: "ClashBarX-apple-silicon.dmg",
+                    browserDownloadURL: URL(string: "https://example.com/a.dmg")!)]
+                : [])
+    }
+
+    /// 回归：GitHub 发版列表按创建时间倒序而非版本号序——发版失败重跑、draft 转正式、
+    /// 发版中途插热修都会让低版本排在高版本之前，取首个匹配会漏报新发版。
+    func testPickLatestMacReleasePrefersHighestVersionNotListOrder() {
+        let releases = [
+            self.release(tag: "v1.1.1"),
+            self.release(tag: "v1.2.0"),
+        ]
+        XCTAssertEqual(AppReleaseService.pickLatestMacRelease(from: releases)?.tagName, "v1.2.0")
+    }
+
+    func testPickLatestMacReleaseSkipsPrereleaseDraftAndNonMac() {
+        let releases = [
+            self.release(tag: "v1.3.0", prerelease: true),
+            self.release(tag: "v1.2.5", draft: true),
+            self.release(tag: "v1.2.2", mac: false),
+            self.release(tag: "v1.2.0"),
+        ]
+        XCTAssertEqual(AppReleaseService.pickLatestMacRelease(from: releases)?.tagName, "v1.2.0")
+    }
+
+    func testPickLatestMacReleaseReturnsNilWhenNothingUsable() {
+        XCTAssertNil(AppReleaseService.pickLatestMacRelease(from: [self.release(tag: "v1.2.0", prerelease: true)]))
+        XCTAssertNil(AppReleaseService.pickLatestMacRelease(from: []))
+    }
+
+    /// tag 解析失败的发版不参与比较，保持列表序先者。
+    func testPickLatestMacReleaseKeepsEarlierReleaseWhenTagUnparseable() {
+        let releases = [
+            self.release(tag: "v1.2.0"),
+            self.release(tag: "nightly"),
+        ]
+        XCTAssertEqual(AppReleaseService.pickLatestMacRelease(from: releases)?.tagName, "v1.2.0")
+    }
 }

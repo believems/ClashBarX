@@ -383,6 +383,7 @@ extension AppViewModel {
             self.latestAppReleaseInfo = release
         } catch {
             guard !Task.isCancelled else { return }
+            self.appendLog(level: "warning", message: self.tr("app.update_check.fetch_failed", "\(error)"))
         }
     }
 }

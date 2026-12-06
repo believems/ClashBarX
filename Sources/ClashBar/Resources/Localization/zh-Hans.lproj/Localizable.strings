@@ -327,6 +327,7 @@
 "app.provider_refresh.cancelled_reason" = "Providers 更新已取消 (%@)";
 "app.provider_refresh.cancelled" = "Providers 更新已取消";
 "app.provider_refresh.updating" = "Providers 更新中 (%d/%d)";
+"app.update_check.fetch_failed" = "检查更新失败：%@";
 "app.provider_refresh.updated" = "Providers 已更新";
 "app.provider_refresh.partial_failed" = "Providers 更新部分失败 (%d)";
 "app.provider_refresh.reason.stop_requested" = "停止请求";
