@@ -71,6 +71,7 @@ public static class CoreL10n
         // 日志文案（[module] 前缀并入消息正文；源：Localizable.strings 的 log.*）
         ["log.settings.patch_failed"] = "核心设置应用失败（{0}）：{1}",
         ["log.about.open_failed"] = "打开发布页失败：{0}",
+        ["log.update_check.fetch_failed"] = "检查更新失败：{0}",
         ["log.corpproxy.applied"] = "前置代理已注入：{0}:{1}",
         ["log.corpproxy.failed"] = "前置代理注入失败：{0}",
         ["log.corpproxy.unreadable"] = "前置代理注入失败：无法读取配置文件",
@@ -315,6 +316,7 @@ public static class CoreL10n
 
         ["log.settings.patch_failed"] = "Failed to apply core setting ({0}): {1}",
         ["log.about.open_failed"] = "Failed to open the releases page: {0}",
+        ["log.update_check.fetch_failed"] = "Update check failed: {0}",
         ["log.corpproxy.applied"] = "Corporate forward proxy injected: {0}:{1}",
         ["log.corpproxy.failed"] = "Corporate forward proxy injection failed: {0}",
         ["log.corpproxy.unreadable"] = "Corporate forward proxy injection failed: cannot read the config file",
