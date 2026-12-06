@@ -610,13 +610,14 @@ struct SystemTabView: TranslatingView {
                 }
             }
 
-            // 内网前置代理（Issue #2）：置灰不收起（高度恒定），字段回车确认后重载生效。
+            // 内网前置代理（Issue #2）：勾选启用后才展开字段，字段回车确认后重载生效。
             self.settingsSection(self.tr("ui.section.corp_proxy")) {
                 self.settingsToggleRow(
                     self.tr("ui.settings.corp_proxy_enabled"),
                     symbol: "building.columns",
                     isOn: self.$appViewModel.corpProxyEnabled)
 
+                if self.appViewModel.corpProxyEnabled {
                 VStack(alignment: .leading, spacing: T.space4) {
                     HStack(spacing: T.space8) {
                         self.settingsRowLabel(symbol: "server.rack", title: self.tr("ui.settings.corp_proxy_host"))
@@ -669,8 +670,7 @@ struct SystemTabView: TranslatingView {
                     }
                 }
                 .menuRowPadding(vertical: T.space4)
-                .opacity(self.appViewModel.corpProxyEnabled ? 1 : 0.5)
-                .disabled(!self.appViewModel.corpProxyEnabled)
+                }
             }
             .onChange(of: self.appViewModel.corpProxyEnabled) { _ in
                 Task { await self.appViewModel.reloadForCorpProxyChange() }
