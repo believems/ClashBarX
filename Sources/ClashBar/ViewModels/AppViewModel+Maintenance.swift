@@ -368,8 +368,19 @@ extension AppViewModel {
         URL(string: "https://github.com/believems/ClashBarX/releases")
     }
 
+    /// 面板每次打开都会调到这里；GitHub 匿名 API 按出口 IP 限 60 次/小时（TUN 下与同节点
+    /// 用户共享配额），不节流会被自己刷满吃到 403。成败均计入冷却，重启后首查不受限。
+    private static let appReleaseCheckThrottle: TimeInterval = 6 * 60 * 60
+
     func refreshLatestAppRelease() async {
         guard !self.isLatestAppReleaseCheckInFlight else { return }
+
+        if let lastCheck = self.lastAppReleaseCheckAt,
+           Date().timeIntervalSince(lastCheck) < Self.appReleaseCheckThrottle
+        {
+            return
+        }
+        self.lastAppReleaseCheckAt = Date()
 
         self.isLatestAppReleaseCheckInFlight = true
         defer {

@@ -529,6 +529,7 @@ final class AppViewModel: ObservableObject {
     var configFileSignatureSnapshot: [String: String] = [:]
     var pendingConfigChangeRestart = false
     var isLatestAppReleaseCheckInFlight = false
+    var lastAppReleaseCheckAt: Date?
 
     let defaults = UserDefaults.standard
     @AppStorage("clashbar.auto.start.core") var autoStartCore: Bool = false
