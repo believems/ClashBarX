@@ -47,6 +47,24 @@ public static class CoreL10n
         // SSID 策略
         ["ssid.current.none"] = "未连接 Wi-Fi",
 
+        // 服务连通性（IL28TN；源：ui.section.service_checks / ui.service_checks.* / ui.action.service_check.*）
+        ["service_check.section_title"] = "服务连通性",
+        ["service_check.empty"] = "暂无服务",
+        ["service_check.section_tooltip"] = "添加常用服务（如内网系统、GitHub），窗口显示期间自动探测连通性与延迟；停用的服务灰显且不探测。",
+        ["service_check.name_placeholder"] = "服务名称",
+        ["service_check.url_placeholder"] = "https://example.com",
+        ["service_check.pending"] = "检测中…",
+        ["service_check.disabled"] = "已停用",
+        ["service_check.error_tooltip"] = "探测失败：{0}",
+        ["service_check.add"] = "添加…",
+        ["service_check.confirm"] = "添加",
+        ["service_check.save"] = "保存",
+        ["service_check.cancel"] = "取消",
+        ["service_check.edit"] = "编辑…",
+        ["service_check.remove"] = "删除",
+        ["service_check.enable"] = "启用",
+        ["service_check.disable"] = "停用",
+
         // 更新检查
         ["update.latest"] = "已是最新版本",
         ["update.available"] = "有新版本 {0}",
@@ -296,6 +314,24 @@ public static class CoreL10n
         ["machine.status.unknown"] = "Unknown",
 
         ["ssid.current.none"] = "Wi-Fi not connected",
+
+        // Service connectivity (IL28TN; source: ui.section.service_checks / ui.service_checks.* / ui.action.service_check.*)
+        ["service_check.section_title"] = "Service Connectivity",
+        ["service_check.empty"] = "No services yet",
+        ["service_check.section_tooltip"] = "Add services you use often (intranet systems, GitHub, etc.). Connectivity and latency are probed automatically while the window is shown; disabled services are dimmed and not probed.",
+        ["service_check.name_placeholder"] = "Service name",
+        ["service_check.url_placeholder"] = "https://example.com",
+        ["service_check.pending"] = "Checking…",
+        ["service_check.disabled"] = "Disabled",
+        ["service_check.error_tooltip"] = "Probe failed: {0}",
+        ["service_check.add"] = "Add…",
+        ["service_check.confirm"] = "Add",
+        ["service_check.save"] = "Save",
+        ["service_check.cancel"] = "Cancel",
+        ["service_check.edit"] = "Edit…",
+        ["service_check.remove"] = "Remove",
+        ["service_check.enable"] = "Enable",
+        ["service_check.disable"] = "Disable",
 
         ["update.latest"] = "Up to date",
         ["update.available"] = "Update available: {0}",
