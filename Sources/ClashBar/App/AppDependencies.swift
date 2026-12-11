@@ -11,6 +11,7 @@ struct AppDependencies {
     let networkReachabilityMonitor: NetworkReachabilityMonitor
     let ssidMonitorService: SSIDMonitorService
     let remoteMachineStore: RemoteMachineStore
+    let serviceCheckStore: ServiceCheckStore
     let proxyGroupIconCache: ProxyGroupIconCache
     let clashbarLogStore: AppLogStore
     let mihomoLogStore: AppLogStore
@@ -49,6 +50,7 @@ struct AppDependencies {
                 storageURL: workingDirectoryManager.stateDirectoryURL.appendingPathComponent(
                     "remote-machines.json",
                     isDirectory: false)),
+            serviceCheckStore: ServiceCheckStore(prober: ServiceCheckEngine()),
             proxyGroupIconCache: ProxyGroupIconCache(
                 iconDirectory: workingDirectoryManager.iconDirectoryURL,
                 session: sharedSession),

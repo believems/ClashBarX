@@ -492,6 +492,7 @@ final class AppViewModel: ObservableObject {
     let networkReachabilityMonitor: NetworkReachabilityMonitor
     let ssidMonitorService: SSIDMonitorService
     let remoteMachineStore: RemoteMachineStore
+    let serviceCheckStore: ServiceCheckStore
     let proxyGroupIconCache: ProxyGroupIconCache
     var apiClient: MihomoAPIService?
 
@@ -606,6 +607,7 @@ final class AppViewModel: ObservableObject {
         self.networkReachabilityMonitor = dependencies.networkReachabilityMonitor
         self.ssidMonitorService = dependencies.ssidMonitorService
         self.remoteMachineStore = dependencies.remoteMachineStore
+        self.serviceCheckStore = dependencies.serviceCheckStore
         self.proxyGroupIconCache = dependencies.proxyGroupIconCache
         self.clashbarLogStore = dependencies.clashbarLogStore
         self.mihomoLogStore = dependencies.mihomoLogStore

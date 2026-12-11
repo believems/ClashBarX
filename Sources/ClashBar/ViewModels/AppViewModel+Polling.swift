@@ -81,6 +81,8 @@ extension AppViewModel {
     func setPanelVisibility(_ presented: Bool) {
         guard isPanelPresented != presented else { return }
         isPanelPresented = presented
+        // 服务连通性检查只在面板打开期间探测（开面板立即刷 + 周期刷，关面板即停）。
+        self.serviceCheckStore.setPanelPresented(presented)
         if !presented {
             // 落盘未保存的端口草稿（内部会取消自动保存任务）。
             self.flushProxyPortsAutoSaveIfNeeded()

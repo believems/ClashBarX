@@ -40,6 +40,7 @@ private struct StatusItemPopoverRootView: View {
             .environmentObject(self.appViewModel.logsStore)
             .environmentObject(self.appViewModel.connectionsStore)
             .environmentObject(self.appViewModel.remoteMachineStore)
+            .environmentObject(self.appViewModel.serviceCheckStore)
             .environmentObject(self.popoverLayoutModel)
             .environment(\.proxyGroupIconCache, self.appViewModel.proxyGroupIconCache)
     }
