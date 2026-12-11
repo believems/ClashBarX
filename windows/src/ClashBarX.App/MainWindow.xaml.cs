@@ -289,6 +289,26 @@ public partial class MainWindow : Window
         SsidStrategyRoot.DataContext = viewModel;
 
     /// <summary>
+    /// 注入网络页服务连通性区块模型（IL28TN）。名称/URL 输入框回车即确认（源：onSubmit），
+    /// 调用方负责 UI 线程编组。
+    /// </summary>
+    public void SetServiceChecksSection(ServiceChecksSectionViewModel viewModel)
+    {
+        ServiceChecksSectionRoot.DataContext = viewModel;
+        ServiceCheckNameBox.KeyDown += (_, e) => OnServiceCheckEnter(e, viewModel);
+        ServiceCheckUrlBox.KeyDown += (_, e) => OnServiceCheckEnter(e, viewModel);
+    }
+
+    private static void OnServiceCheckEnter(System.Windows.Input.KeyEventArgs e, ServiceChecksSectionViewModel viewModel)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter)
+        {
+            viewModel.ConfirmDraft();
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
     /// 注入网络页内网前置代理区块模型（Issue #2）。提交语义在此落地（源：macOS onSubmit）：
     /// 服务器/用户名/密码回车或失焦回写 VM 并 Commit；端口文本变化即回写（VM 内校验）失焦/回车 Commit；
     /// VM→输入框单向同步靠 PropertyChanged（值相等时 VM 不回环）。调用方负责 UI 线程编组。

@@ -1324,6 +1324,7 @@
                         <RowDefinition Height="Auto" />
                         <!-- 订阅行 *：列表弹性填满，吸收页间高度差（BOSS 2026-11-28 面板高度一致化） -->
                         <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <!-- 双列自然高顶对齐（真机反馈：拉伸到视口高会在左列列表区留大片空白；紧凑优先）。
                          BOSS 定稿 2026-11-27：双栏行距压紧、列表区压低，腾出的高度给挪入本页第二行的订阅区 -->
@@ -1670,6 +1671,178 @@
                                 </StackPanel>
                             </Grid>
                         </DockPanel>
+                    </Border>
+
+                    <!-- 服务连通性（IL28TN）：纯观察探测（主窗显示期间自动探，关窗即停，零守护/代理联动）。
+                         落点对齐 Mac network scope 末尾；空态放极短状态句，说明语义收在区块头 ToolTip
+                         （对齐 d357dc1 拍板）；条目多时区块内滚动上限约 8 行防撑爆窗口 -->
+                    <Border x:Name="ServiceChecksSectionRoot"
+                            Grid.Row="2"
+                            Padding="8"
+                            Margin="0,6,0,0"
+                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Background="{DynamicResource ThemeSurfaceBrush}">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right"
+                                        Content="{Binding AddLabel}"
+                                        Padding="10,2"
+                                        FontSize="11"
+                                        Margin="8,0,0,0"
+                                        Command="{Binding BeginAddCommand}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding SectionTitle}"
+                                               FontWeight="SemiBold"
+                                               FontSize="12"
+                                               VerticalAlignment="Center" />
+                                    <ContentControl Style="{StaticResource InfoHintStyle}"
+                                                    ToolTip="{Binding SectionToolTip}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <!-- 空态短句（「暂无服务」；不放解释长句） -->
+                            <TextBlock Text="{Binding EmptyText}"
+                                       FontSize="12"
+                                       Margin="0,6,0,0"
+                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}"
+                                       Visibility="{Binding HasNoEntries, Converter={StaticResource BoolToVis}}" />
+                            <!-- 行列表：8 行滚动上限（对齐系统代理绕过列表的区块内滚动先例） -->
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          MaxHeight="220"
+                                          Margin="0,6,0,0"
+                                          Visibility="{Binding HasEntries, Converter={StaticResource BoolToVis}}">
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,2">
+                                                <DockPanel.Style>
+                                                    <Style TargetType="DockPanel">
+                                                        <Style.Triggers>
+                                                            <!-- 停用条目整行灰显保留行（位置稳定防高度抖动） -->
+                                                            <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                                                                <Setter Property="Opacity" Value="0.55" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </DockPanel.Style>
+                                                <DockPanel.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="{Binding EditLabel}" Command="{Binding EditCommand}" />
+                                                        <MenuItem Header="{Binding ToggleLabel}" Command="{Binding ToggleCommand}" />
+                                                        <MenuItem Header="{Binding RemoveLabel}" Command="{Binding RemoveCommand}" />
+                                                    </ContextMenu>
+                                                </DockPanel.ContextMenu>
+                                                <!-- 行内删除（源：minus.circle 图标按钮） -->
+                                                <Button DockPanel.Dock="Right"
+                                                        Content="✕"
+                                                        Padding="5,0"
+                                                        FontSize="11"
+                                                        Command="{Binding RemoveCommand}"
+                                                        ToolTip="{Binding RemoveLabel}" />
+                                                <!-- 状态文本（延迟 ms / 失败短消息 + 完整错误 ToolTip / 检测中 / 已停用） -->
+                                                <TextBlock DockPanel.Dock="Right"
+                                                           Text="{Binding StatusText}"
+                                                           FontSize="11"
+                                                           MaxWidth="110"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="8,0,0,0"
+                                                           VerticalAlignment="Center"
+                                                           ToolTip="{Binding StatusToolTip}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource ThemeMutedTextBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding StatusKind}" Value="ok">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryTextBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusKind}" Value="failed">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource ThemeErrorBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <!-- 状态点（6px 圆：绿=Ok / 红=Failed / 灰=Pending 或 Disabled） + 服务名 -->
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Ellipse Width="6" Height="6"
+                                                             VerticalAlignment="Center">
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse">
+                                                                <Setter Property="Fill" Value="{DynamicResource ThemeMutedTextBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding StatusKind}" Value="ok">
+                                                                        <Setter Property="Fill" Value="{DynamicResource ThemeSuccessBrush}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding StatusKind}" Value="failed">
+                                                                        <Setter Property="Fill" Value="{DynamicResource ThemeErrorBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontSize="12"
+                                                               FontWeight="Medium"
+                                                               Margin="6,0,0,0"
+                                                               VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <!-- 添加/编辑共用两字段表单（确认按钮非法输入时 disabled；编辑保留原启用态） -->
+                            <Grid Margin="0,6,0,0"
+                                  Visibility="{Binding IsFormVisible, Converter={StaticResource BoolToVis}}">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <TextBox Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}"
+                                             Padding="4,2"
+                                             VerticalContentAlignment="Center"
+                                             x:Name="ServiceCheckNameBox" />
+                                    <TextBlock Text="{Binding NamePlaceholder}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource ThemeMutedTextBrush}"
+                                               Margin="6,0,0,0"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False"
+                                               Visibility="{Binding IsDraftNameEmpty, Converter={StaticResource BoolToVis}}" />
+                                </Grid>
+                                <Grid Grid.Row="1" Margin="0,4,0,0">
+                                    <TextBox Text="{Binding DraftUrl, UpdateSourceTrigger=PropertyChanged}"
+                                             Padding="4,2"
+                                             VerticalContentAlignment="Center"
+                                             x:Name="ServiceCheckUrlBox" />
+                                    <TextBlock Text="{Binding UrlPlaceholder}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource ThemeMutedTextBrush}"
+                                               Margin="6,0,0,0"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False"
+                                               Visibility="{Binding IsDraftUrlEmpty, Converter={StaticResource BoolToVis}}" />
+                                </Grid>
+                                <DockPanel Grid.Row="2" Margin="0,6,0,0">
+                                    <!-- 取消按钮仅编辑态显示（对齐源形态：添加无取消） -->
+                                    <Button DockPanel.Dock="Left"
+                                            Content="{Binding CancelLabel}"
+                                            Padding="10,2"
+                                            FontSize="11"
+                                            Command="{Binding CancelFormCommand}"
+                                            Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}" />
+                                    <Button DockPanel.Dock="Right"
+                                            Content="{Binding ConfirmTitle}"
+                                            Padding="10,2"
+                                            FontSize="11"
+                                            Command="{Binding ConfirmCommand}" />
+                                </DockPanel>
+                            </Grid>
+                        </StackPanel>
                     </Border>
                 </Grid>
                 </ScrollViewer>
