@@ -1225,6 +1225,9 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         // 面板关闭即停的语义）
         _mainWindow.IsVisibleChanged += (_, _) => UpdateServiceChecksPanelPresented();
         _mainWindow.StateChanged += (_, _) => UpdateServiceChecksPanelPresented();
+        // 启动即显示主窗时 Show 早于本订阅（OnStartup 序：270 行 Show 在前），可见性事件已
+        // 错过——主动对齐一次，否则开窗状态丢失、探测不发起（幂等 guard 保证只生效一次）
+        UpdateServiceChecksPanelPresented();
     }
 
     /// <summary>服务连通性探测启停挂钩（主窗显示=面板打开；隐藏/最小化=面板关闭）。</summary>
