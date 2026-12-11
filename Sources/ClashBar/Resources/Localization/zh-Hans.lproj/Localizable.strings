@@ -536,7 +536,8 @@
 "app.proxyguard.notifier.failed.body" = "已连续重试 %d 轮仍未恢复，请手动处理。";
 
 "ui.section.service_checks" = "服务连通性";
-"ui.service_checks.empty" = "添加关心的服务（如内网系统、GitHub），打开面板即可查看各服务的连通状态与延迟。";
+"ui.service_checks.empty" = "暂无服务";
+"ui.service_checks.section_tooltip" = "添加常用服务（如内网系统、GitHub），面板打开期间自动探测连通性与延迟；停用的服务灰显且不探测。";
 "ui.service_checks.name_placeholder" = "服务名称";
 "ui.service_checks.url_placeholder" = "https://example.com";
 "ui.service_checks.pending" = "检测中…";

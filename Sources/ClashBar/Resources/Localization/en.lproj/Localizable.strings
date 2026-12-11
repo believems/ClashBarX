@@ -536,7 +536,8 @@
 "app.proxyguard.notifier.failed.body" = "Still unreachable after %d retry rounds; manual action needed.";
 
 "ui.section.service_checks" = "Service Connectivity";
-"ui.service_checks.empty" = "Add the services you care about (intranet systems, GitHub, etc.) to see their status and latency while the panel is open.";
+"ui.service_checks.empty" = "No services yet";
+"ui.service_checks.section_tooltip" = "Add services you use often (intranet systems, GitHub, etc.). Connectivity and latency are probed automatically while the panel is open; disabled services are dimmed and not probed.";
 "ui.service_checks.name_placeholder" = "Service name";
 "ui.service_checks.url_placeholder" = "https://example.com";
 "ui.service_checks.pending" = "Checking…";

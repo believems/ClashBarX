@@ -41,6 +41,7 @@ struct ServiceChecksSectionView: TranslatingView {
                 .foregroundStyle(nativeSecondaryLabel)
                 .padding(.leading, T.space8)
                 .frame(minHeight: 22)
+                .help(self.tr("ui.service_checks.section_tooltip"))
 
             Spacer(minLength: 0)
 
@@ -59,8 +60,7 @@ struct ServiceChecksSectionView: TranslatingView {
             if self.store.entries.isEmpty {
                 Text(self.tr("ui.service_checks.empty"))
                     .font(.app(size: T.FontSize.body, weight: .regular))
-                    .foregroundStyle(nativeSecondaryLabel)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(nativeTertiaryLabel)
             } else {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: T.space4) {
