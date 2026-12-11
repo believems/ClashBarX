@@ -394,7 +394,7 @@ struct ProxyTabView: TranslatingView {
     }
 
     var trafficOverview: some View {
-        return VStack(spacing: T.space4) {
+        VStack(spacing: T.space4) {
             HStack(spacing: T.space6) {
                 self.trafficRateMetric(
                     symbol: "arrow.up",
@@ -432,7 +432,8 @@ struct ProxyTabView: TranslatingView {
 
             HStack(spacing: T.space8 + T.space6) {
                 Text("\(self.tr("ui.tab.connections")) \(self.connectionsStore.connectionsCount)")
-                Text("\(self.tr("app.stream.label.memory")) \(ValueFormatter.bytesInteger(self.trafficStore.memory.inuse))")
+                Text(
+                    "\(self.tr("app.stream.label.memory")) \(ValueFormatter.bytesInteger(self.trafficStore.memory.inuse))")
                 Spacer(minLength: 0)
             }
             .font(.app(size: T.FontSize.caption))

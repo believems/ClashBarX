@@ -198,8 +198,8 @@ extension AppViewModel {
     }
 
     func refreshLogsStreamLevelIfNeeded() {
-        guard self.webSocketTask(for: .logs) != nil else { return }
-        guard currentLogsStreamLevel != self.logsStreamLevelFilter() else { return }
+        guard self.webSocketTask(for: .logs) != nil,
+              currentLogsStreamLevel != self.logsStreamLevelFilter() else { return }
         self.startLogsStream()
     }
 
@@ -294,8 +294,7 @@ extension AppViewModel {
             kind: kind,
             makeWebSocket: makeWebSocket,
             onPayload: { [weak self] payload in
-                guard let self else { return }
-                guard let decoded = try? self.streamJSONDecoder.decode(Payload.self, from: payload)
+                guard let self, let decoded = try? self.streamJSONDecoder.decode(Payload.self, from: payload)
                 else {
                     return
                 }
@@ -324,7 +323,7 @@ extension AppViewModel {
 
         if let text = String(data: payload, encoding: .utf8)?
             .trimmingCharacters(in: .whitespacesAndNewlines),
-            !text.isEmpty
+           !text.isEmpty
         {
             return (level: "info", message: text)
         }

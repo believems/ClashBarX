@@ -5,9 +5,9 @@ struct ServiceEndpoint: Codable, Equatable, Identifiable, Sendable {
     let name: String
     let url: String
 
-    var isBuiltIn: Bool { Self.builtIns.contains { $0.id == id } }
-    var isRuleOwned: Bool { id.hasPrefix(Self.ruleIDPrefix) }
-    var canDelete: Bool { !isBuiltIn && !isRuleOwned }
+    var isBuiltIn: Bool { Self.builtIns.contains { $0.id == self.id } }
+    var isRuleOwned: Bool { self.id.hasPrefix(Self.ruleIDPrefix) }
+    var canDelete: Bool { !self.isBuiltIn && !self.isRuleOwned }
 
     private static let ruleIDPrefix = "rule."
 
@@ -15,8 +15,10 @@ struct ServiceEndpoint: Codable, Equatable, Identifiable, Sendable {
         guard rule.operation != .delete, let address = rule.testURL, let url = validatedURL(address) else { return nil }
         let parts = rule.value.split(separator: ",", omittingEmptySubsequences: false)
         let name = parts.dropFirst().first.map { String($0).trimmed }.flatMap { $0.isEmpty ? nil : $0 }
-        return Self(id: ruleIDPrefix + rule.id.uuidString, name: name ?? url.host ?? url.absoluteString,
-                    url: url.absoluteString)
+        return Self(
+            id: self.ruleIDPrefix + rule.id.uuidString,
+            name: name ?? url.host ?? url.absoluteString,
+            url: url.absoluteString)
     }
 
     static let builtIns = [
@@ -37,7 +39,8 @@ struct ServiceEndpoint: Codable, Equatable, Identifiable, Sendable {
 enum ServiceProbeKind: CaseIterable, Sendable { case current, direct }
 
 enum ServiceProbeState: Equatable, Sendable {
-    case pending, checking, reachable, restricted, httpError, timedOut, connectionFailed, tlsFailed, cancelled, unavailable
+    case pending, checking, reachable, restricted, httpError, timedOut, connectionFailed, tlsFailed, cancelled,
+         unavailable
 }
 
 struct ServiceProbeResult: Equatable, Sendable {
@@ -72,8 +75,8 @@ struct ServiceStatusRow: Equatable, Sendable {
     var direct = ServiceProbeResult()
 
     subscript(kind: ServiceProbeKind) -> ServiceProbeResult {
-        get { kind == .current ? current : direct }
-        set { if kind == .current { current = newValue } else { direct = newValue } }
+        get { kind == .current ? self.current : self.direct }
+        set { if kind == .current { self.current = newValue } else { self.direct = newValue } }
     }
 }
 

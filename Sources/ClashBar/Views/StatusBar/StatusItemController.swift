@@ -230,6 +230,7 @@ final class StatusItemController: NSObject {
     private static var panelShadowMargin: CGFloat {
         PanelGlassContainerController.effectiveShadowMargin
     }
+
     fileprivate static let bannerShadowBleed: CGFloat = 24
     fileprivate static let bannerContentSize = NSSize(width: 328, height: 68)
     fileprivate static let bannerPanelSize = NSSize(
@@ -294,8 +295,7 @@ final class StatusItemController: NSObject {
         if let tab {
             self.appViewModel.setActiveMenuTab(tab)
         }
-        guard let button = statusItem.button else { return }
-        guard !self.panel.isVisible else { return }
+        guard let button = statusItem.button, !self.panel.isVisible else { return }
         self.openPopover(relativeTo: button)
     }
 
@@ -326,15 +326,17 @@ final class StatusItemController: NSObject {
 
     private func openPopover(relativeTo button: NSStatusBarButton, clickLocation: CGPoint? = nil) {
         let buttonContext = PanelAnchorContext.resolve(for: button)
-        let context: PanelAnchorContext?
-        if let clickLocation, let clickScreen = NSScreen.screens.first(where: { $0.frame.contains(clickLocation) }) {
-            context = PanelAnchorContext.menuBarAnchor(
+        let context: PanelAnchorContext? = if let clickLocation,
+                                              let clickScreen = NSScreen.screens
+                                                .first(where: { $0.frame.contains(clickLocation) })
+        {
+            PanelAnchorContext.menuBarAnchor(
                 buttonContext: buttonContext,
                 clickLocation: clickLocation,
                 screenFrame: clickScreen.frame,
                 visibleFrame: clickScreen.visibleFrame)
         } else {
-            context = buttonContext
+            buttonContext
         }
         guard let context else { return }
         Self.panelLog.info("openPopover")
@@ -398,7 +400,9 @@ final class StatusItemController: NSObject {
             let hc = NSHostingController(rootView: self.popoverRootView)
             hc.sizingOptions = [.standardBounds]
             self.popoverHostingController = hc
-            self.popoverContainerController = PanelGlassContainerController.wrapping(hc, cornerRadius: T.panelCornerRadius)
+            self.popoverContainerController = PanelGlassContainerController.wrapping(
+                hc,
+                cornerRadius: T.panelCornerRadius)
         } else {
             self.popoverHostingController?.rootView = self.popoverRootView
         }
@@ -582,8 +586,7 @@ final class StatusItemController: NSObject {
             let isLeftStatusItemClick = event.type == .leftMouseDown
                 && self?.statusItem.button?.window?.frame.contains(event.locationInWindow) == true
             DispatchQueue.main.async {
-                guard let self else { return }
-                guard !isLeftStatusItemClick else { return }
+                guard let self, !isLeftStatusItemClick else { return }
                 Self.panelLog.info(
                     "global monitor: external mouseDown, pinned=\(self.appViewModel.isPinned, privacy: .public)")
                 if !self.appViewModel.isPinned {
@@ -619,7 +622,8 @@ final class StatusItemController: NSObject {
 
     private func refreshPopoverScreenGeometry() {
         guard let anchorContext = self.popoverAnchorContext else { return }
-        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(anchorContext.anchorCenterOnScreen) }) else {
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(anchorContext.anchorCenterOnScreen) })
+        else {
             self.closePopover(nil)
             return
         }

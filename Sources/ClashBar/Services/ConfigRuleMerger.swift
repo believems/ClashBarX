@@ -17,17 +17,24 @@ struct ProxyPortValues: Codable, Equatable {
     }
 
     init(config: ConfigSnapshot) {
-        self.init(port: config.port ?? 0, socksPort: config.socksPort ?? 0,
-                  mixedPort: config.mixedPort ?? 0, redirPort: config.redirPort ?? 0,
-                  tproxyPort: config.tproxyPort ?? 0)
+        self.init(
+            port: config.port ?? 0,
+            socksPort: config.socksPort ?? 0,
+            mixedPort: config.mixedPort ?? 0,
+            redirPort: config.redirPort ?? 0,
+            tproxyPort: config.tproxyPort ?? 0)
     }
 
     static func firstMismatch(in requested: [String: ConfigPatchValue], actual: ProxyPortValues)
         -> (key: String, expected: Int, actual: Int)?
     {
-        let values = [("port", actual.port), ("socks-port", actual.socksPort),
-                      ("mixed-port", actual.mixedPort), ("redir-port", actual.redirPort),
-                      ("tproxy-port", actual.tproxyPort)]
+        let values = [
+            ("port", actual.port),
+            ("socks-port", actual.socksPort),
+            ("mixed-port", actual.mixedPort),
+            ("redir-port", actual.redirPort),
+            ("tproxy-port", actual.tproxyPort),
+        ]
         for (key, value) in values {
             if case let .int(expected)? = requested[key], expected != value {
                 return (key, expected, value)
@@ -47,13 +54,19 @@ struct ProxyPortValues: Codable, Equatable {
     }
 
     var patch: [String: ConfigPatchValue] {
-        ["port": .int(port), "socks-port": .int(socksPort), "mixed-port": .int(mixedPort),
-         "redir-port": .int(redirPort), "tproxy-port": .int(tproxyPort)]
+        [
+            "port": .int(self.port),
+            "socks-port": .int(self.socksPort),
+            "mixed-port": .int(self.mixedPort),
+            "redir-port": .int(self.redirPort),
+            "tproxy-port": .int(self.tproxyPort),
+        ]
     }
 
     static func fromConfig(_ data: Data) throws -> ProxyPortValues {
         guard let text = String(data: data, encoding: .utf8),
-              let document = try Yams.compose(yaml: text), document.mapping != nil else {
+              let document = try Yams.compose(yaml: text), document.mapping != nil
+        else {
             throw ConfigRuleMergeError.invalidDocument
         }
         func value(_ key: String) throws -> Int {
@@ -77,7 +90,7 @@ enum ProxyPortError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidValue(let key): "Invalid proxy port in configuration: \(key)"
+        case let .invalidValue(key): "Invalid proxy port in configuration: \(key)"
         case .missingConfig: "No selected configuration is available."
         }
     }
@@ -85,7 +98,7 @@ enum ProxyPortError: LocalizedError {
 
 struct ProxyPortRuntimeError: LocalizedError {
     let message: String
-    var errorDescription: String? { message }
+    var errorDescription: String? { self.message }
 }
 
 struct CustomRuleChange: Codable, Equatable, Identifiable, Sendable {
@@ -93,7 +106,7 @@ struct CustomRuleChange: Codable, Equatable, Identifiable, Sendable {
         case add, replace, delete
     }
 
-    var id: UUID = UUID()
+    var id: UUID = .init()
     var operation: Operation
     var original: String
     var value: String
@@ -104,12 +117,12 @@ struct CustomRuleChange: Codable, Equatable, Identifiable, Sendable {
 extension CustomRuleChange {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(UUID.self, forKey: .id)
-        operation = try container.decode(Operation.self, forKey: .operation)
-        original = try container.decode(String.self, forKey: .original)
-        value = try container.decode(String.self, forKey: .value)
-        testURL = try container.decodeIfPresent(String.self, forKey: .testURL)
-        isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.operation = try container.decode(Operation.self, forKey: .operation)
+        self.original = try container.decode(String.self, forKey: .original)
+        self.value = try container.decode(String.self, forKey: .value)
+        self.testURL = try container.decodeIfPresent(String.self, forKey: .testURL)
+        self.isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
     }
 }
 
@@ -122,7 +135,7 @@ enum ConfigRuleMergeError: LocalizedError {
         case .invalidRules: "The rules field must be a list of strings."
         case .invalidProfile: "The profile field must be a mapping."
         case .emptyRule: "A rule cannot be empty."
-        case .missingOriginal(let rule): "The original rule was not found: \(rule)"
+        case let .missingOriginal(rule): "The original rule was not found: \(rule)"
         }
     }
 }
@@ -135,7 +148,8 @@ struct ConfigRuleMerger {
 
     func rules(in data: Data) throws -> [String] {
         guard let text = String(data: data, encoding: .utf8),
-              let document = try Yams.compose(yaml: text), document.mapping != nil else {
+              let document = try Yams.compose(yaml: text), document.mapping != nil
+        else {
             throw ConfigRuleMergeError.invalidDocument
         }
         guard let node = document["rules"] else { return [] }
@@ -148,25 +162,27 @@ struct ConfigRuleMerger {
 
     func merge(_ data: Data, changes: [CustomRuleChange]) throws -> Data {
         guard let text = String(data: data, encoding: .utf8),
-              var document = try Yams.compose(yaml: text), document.mapping != nil else {
+              var document = try Yams.compose(yaml: text), document.mapping != nil
+        else {
             throw ConfigRuleMergeError.invalidDocument
         }
         let result = try resolve(rules: rules(in: data), changes: changes)
         if changes.contains(where: \.isEnabled) || document["rules"] != nil {
             document["rules"] = Node(result.map { Node($0.value, .implicit, .doubleQuoted) })
         }
-        try enableSelectionPersistence(in: &document)
-        return Data(try Yams.serialize(node: document).utf8)
+        try self.enableSelectionPersistence(in: &document)
+        return try Data(Yams.serialize(node: document).utf8)
     }
 
     func enablingSelectionPersistence(_ data: Data) throws -> Data? {
         guard let text = String(data: data, encoding: .utf8),
-              var document = try Yams.compose(yaml: text), document.mapping != nil else {
+              var document = try Yams.compose(yaml: text), document.mapping != nil
+        else {
             throw ConfigRuleMergeError.invalidDocument
         }
         if document["profile"]?["store-selected"]?.scalar?.string == "true" { return nil }
-        try enableSelectionPersistence(in: &document)
-        return Data(try Yams.serialize(node: document).utf8)
+        try self.enableSelectionPersistence(in: &document)
+        return try Data(Yams.serialize(node: document).utf8)
     }
 
     private func enableSelectionPersistence(in document: inout Node) throws {

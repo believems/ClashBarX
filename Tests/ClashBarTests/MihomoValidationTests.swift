@@ -1,5 +1,5 @@
-import Foundation
 import Darwin
+import Foundation
 import XCTest
 @testable import ClashBar
 
@@ -18,7 +18,10 @@ final class MihomoValidationTests: XCTestCase {
         address.sin_family = sa_family_t(AF_INET)
         address.sin_addr.s_addr = in_addr_t(INADDR_LOOPBACK).bigEndian
         let bound = withUnsafePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(
+                fd,
+                $0,
+                socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
         guard bound == 0 else { close(fd); throw POSIXError(.EIO) }
         var addressLength = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -55,7 +58,7 @@ final class MihomoValidationTests: XCTestCase {
             return process
         }
         func request(_ group: String, target: String? = nil) async throws -> String? {
-            var request = URLRequest(url: URL(string: "http://\(controller)/proxies/\(group)")!)
+            var request = try URLRequest(url: XCTUnwrap(URL(string: "http://\(controller)/proxies/\(group)")))
             if let target {
                 request.httpMethod = "PUT"
                 request.httpBody = try JSONEncoder().encode(["name": target])
@@ -66,11 +69,11 @@ final class MihomoValidationTests: XCTestCase {
                 throw POSIXError(.EIO)
             }
             guard target == nil else { return nil }
-            return (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["now"] as? String
+            return try (JSONSerialization.jsonObject(with: data) as? [String: Any])?["now"] as? String
         }
         func waitUntilReady() async throws {
             for _ in 0..<100 {
-                if (try? await request("Main")) != nil { return }
+                if await (try? request("Main")) != nil { return }
                 try await Task.sleep(nanoseconds: 50_000_000)
             }
             let details = (try? String(contentsOf: logURL, encoding: .utf8)) ?? ""
@@ -96,7 +99,9 @@ final class MihomoValidationTests: XCTestCase {
         XCTAssertEqual(other, "REJECT")
         second.terminate()
         second.waitUntilExit()
-        let updatedSource = source.replacingOccurrences(of: "name: Nested, type: select, proxies: [DIRECT, REJECT]", with: "name: Nested, type: select, proxies: [DIRECT]")
+        let updatedSource = source.replacingOccurrences(
+            of: "name: Nested, type: select, proxies: [DIRECT, REJECT]",
+            with: "name: Nested, type: select, proxies: [DIRECT]")
         try ConfigRuleMerger().merge(Data(updatedSource.utf8), changes: []).write(to: config)
         let third = try launch()
         defer { if third.isRunning { third.terminate(); third.waitUntilExit() } }

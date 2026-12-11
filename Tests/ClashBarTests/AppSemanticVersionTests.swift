@@ -25,10 +25,10 @@ final class AppSemanticVersionTests: XCTestCase {
         XCTAssertNil(AppSemanticVersion("alpha"))
     }
 
-    func testComparableAcrossDifferentComponentCounts() {
-        XCTAssertLessThan(AppSemanticVersion("1.19.9")!, AppSemanticVersion("1.19.31")!)
-        XCTAssertLessThan(AppSemanticVersion("1.19")!, AppSemanticVersion("1.19.1")!)
-        XCTAssertFalse(AppSemanticVersion("1.2")! < AppSemanticVersion("1.2.0")!)
+    func testComparableAcrossDifferentComponentCounts() throws {
+        XCTAssertLessThan(try XCTUnwrap(AppSemanticVersion("1.19.9")), try XCTUnwrap(AppSemanticVersion("1.19.31")))
+        XCTAssertLessThan(try XCTUnwrap(AppSemanticVersion("1.19")), try XCTUnwrap(AppSemanticVersion("1.19.1")))
+        XCTAssertFalse(try XCTUnwrap(AppSemanticVersion("1.2")) < XCTUnwrap(AppSemanticVersion("1.2.0")))
     }
 
     func testIsNewerReleaseIgnoresLeadingV() {
@@ -45,10 +45,10 @@ final class AppSemanticVersionTests: XCTestCase {
     /// Guards the TUN `mips` stack gate: the runtime compares the core version
     /// string against this minimum, so the comparison must be numeric.
     @MainActor
-    func testMipsStackMinimumGate() {
-        let minimum = AppSemanticVersion(AppViewModel.mipsStackMinimumCoreVersion)!
-        XCTAssertTrue(AppSemanticVersion("v1.19.31")! >= minimum)
-        XCTAssertTrue(AppSemanticVersion("v1.20.0")! >= minimum)
-        XCTAssertFalse(AppSemanticVersion("v1.19.30")! >= minimum)
+    func testMipsStackMinimumGate() throws {
+        let minimum = try XCTUnwrap(AppSemanticVersion(AppViewModel.mipsStackMinimumCoreVersion))
+        XCTAssertTrue(try XCTUnwrap(AppSemanticVersion("v1.19.31")) >= minimum)
+        XCTAssertTrue(try XCTUnwrap(AppSemanticVersion("v1.20.0")) >= minimum)
+        XCTAssertFalse(try XCTUnwrap(AppSemanticVersion("v1.19.30")) >= minimum)
     }
 }

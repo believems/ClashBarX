@@ -30,7 +30,9 @@ private enum ProxyHelperError: LocalizedError {
 }
 
 private final class SystemProxyConfigurator {
-    private let backupDirectory = URL(fileURLWithPath: "/Library/Application Support/com.clashbar.helper", isDirectory: true)
+    private let backupDirectory = URL(
+        fileURLWithPath: "/Library/Application Support/com.clashbar.helper",
+        isDirectory: true)
     private var backupURL: URL { self.backupDirectory.appendingPathComponent("system-proxy-backup.plist") }
 
     private struct ProxyEntrySpec {
@@ -66,17 +68,23 @@ private final class SystemProxyConfigurator {
             var current: [String: [String: Any]] = [:]
             for service in services {
                 guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
-                      let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies) else { continue }
+                      let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies)
+                else { continue }
                 current[identifier] = self.configuration(for: proxyProtocol)
             }
             let backup = try SystemProxyBackup.prepare(
                 previous: self.readBackup(),
                 current: current,
-                target: .init(host: host, httpPort: ports.httpPort, httpsPort: ports.httpsPort, socksPort: ports.socksPort))
+                target: .init(
+                    host: host,
+                    httpPort: ports.httpPort,
+                    httpsPort: ports.httpsPort,
+                    socksPort: ports.socksPort))
             try self.writeBackup(backup)
 
             for service in services {
-                guard let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies) else { continue }
+                guard let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies)
+                else { continue }
                 var config = self.configuration(for: proxyProtocol)
                 let portValues = [ports.httpPort, ports.httpsPort, ports.socksPort]
                 for (spec, portValue) in zip(Self.proxyEntrySpecs, portValues) {
@@ -116,7 +124,8 @@ private final class SystemProxyConfigurator {
                 for service in services where SCNetworkServiceGetEnabled(service) {
                     guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
                           currentServiceIDs.contains(identifier),
-                          let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies) else { continue }
+                          let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies)
+                    else { continue }
                     var config = self.configuration(for: proxyProtocol)
                     for spec in Self.proxyEntrySpecs {
                         self.configureProxyEntry(config: &config, spec: spec, host: "", port: 0)
@@ -197,10 +206,7 @@ private final class SystemProxyConfigurator {
                 }
                 let host = (config[spec.hostKey] as? String)?
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                guard !host.isEmpty else {
-                    continue
-                }
-                guard let port = self.intValue(config[spec.portKey]), port > 0 else {
+                guard !host.isEmpty, let port = self.intValue(config[spec.portKey]), port > 0 else {
                     continue
                 }
                 return (host: host, port: port)
@@ -312,15 +318,17 @@ private final class SystemProxyConfigurator {
         defer { SCPreferencesUnlock(preferences) }
 
         guard let currentSet = SCNetworkSetCopyCurrent(preferences),
-              let currentServices = SCNetworkSetCopyServices(currentSet) as? [SCNetworkService] else {
+              let currentServices = SCNetworkSetCopyServices(currentSet) as? [SCNetworkService]
+        else {
             throw ProxyHelperError.missingCurrentSet
         }
         let currentServiceIDs = Set(currentServices.compactMap { SCNetworkServiceGetServiceID($0) as String? })
-        let services: [SCNetworkService]
-        if includeAllServices {
-            services = (SCNetworkServiceCopyAll(preferences) as? [SCNetworkService]) ?? []
+        let services: [SCNetworkService] = if includeAllServices {
+            (SCNetworkServiceCopyAll(preferences) as? [SCNetworkService]) ?? []
         } else {
-            services = currentServices.filter { SCNetworkServiceGetEnabled($0) && SCNetworkServiceCopyProtocol($0, kSCNetworkProtocolTypeProxies) != nil }
+            currentServices.filter { SCNetworkServiceGetEnabled($0) && SCNetworkServiceCopyProtocol(
+                $0,
+                kSCNetworkProtocolTypeProxies) != nil }
         }
         guard !services.isEmpty else { throw ProxyHelperError.noEnabledNetworkServices }
         try update(services, currentServiceIDs)

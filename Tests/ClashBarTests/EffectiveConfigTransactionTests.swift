@@ -9,10 +9,16 @@ final class EffectiveConfigTransactionTests: XCTestCase {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let transaction = EffectiveConfigTransaction(configDirectory: root, stateDirectory: root)
-        let original = try await transaction.commit(data: Data("first".utf8), baseName: "a.yaml", changes: [], validate: { _ in }, apply: { _ in }, rollback: {})
+        let original = try await transaction.commit(
+            data: Data("first".utf8),
+            baseName: "a.yaml",
+            changes: [],
+            validate: { _ in },
+            apply: { _ in },
+            rollback: {})
         XCTAssertThrowsError(try transaction.deleteSelectedSource(root.appendingPathComponent("missing.yaml")))
         XCTAssertEqual(try transaction.currentRecord(), original)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: try XCTUnwrap(transaction.currentFile(original)).path))
+        XCTAssertTrue(try FileManager.default.fileExists(atPath: XCTUnwrap(transaction.currentFile(original)).path))
     }
 
     func testValidationFailurePreservesPreviousVersion() async throws {
@@ -20,12 +26,24 @@ final class EffectiveConfigTransactionTests: XCTestCase {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let transaction = EffectiveConfigTransaction(configDirectory: root, stateDirectory: root)
-        let first = try await transaction.commit(data: Data("first".utf8), baseName: "a.yaml", changes: [], validate: { _ in }, apply: { _ in }, rollback: {})
+        let first = try await transaction.commit(
+            data: Data("first".utf8),
+            baseName: "a.yaml",
+            changes: [],
+            validate: { _ in },
+            apply: { _ in },
+            rollback: {})
         var applied = false
         do {
-            _ = try await transaction.commit(data: Data("broken".utf8), baseName: "b.yaml", changes: [], validate: { _ in
-                throw CocoaError(.fileReadCorruptFile)
-            }, apply: { _ in applied = true }, rollback: {})
+            _ = try await transaction.commit(
+                data: Data("broken".utf8),
+                baseName: "b.yaml",
+                changes: [],
+                validate: { _ in
+                    throw CocoaError(.fileReadCorruptFile)
+                },
+                apply: { _ in applied = true },
+                rollback: {})
             XCTFail("Expected validation to fail")
         } catch {}
         XCTAssertFalse(applied)
@@ -39,17 +57,29 @@ final class EffectiveConfigTransactionTests: XCTestCase {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let transaction = EffectiveConfigTransaction(configDirectory: root, stateDirectory: root)
-        let first = try await transaction.commit(data: Data("first".utf8), baseName: "a.yaml", changes: [], validate: { _ in }, apply: { _ in }, rollback: {})
+        let first = try await transaction.commit(
+            data: Data("first".utf8),
+            baseName: "a.yaml",
+            changes: [],
+            validate: { _ in },
+            apply: { _ in },
+            rollback: {})
         var rolledBack = false
         do {
-            _ = try await transaction.commit(data: Data("second".utf8), baseName: "b.yaml", changes: [], validate: { _ in }, apply: { _ in
-                throw CocoaError(.fileWriteUnknown)
-            }, rollback: { rolledBack = true })
+            _ = try await transaction.commit(
+                data: Data("second".utf8),
+                baseName: "b.yaml",
+                changes: [],
+                validate: { _ in },
+                apply: { _ in
+                    throw CocoaError(.fileWriteUnknown)
+                },
+                rollback: { rolledBack = true })
             XCTFail("Expected apply to fail")
         } catch {}
         XCTAssertTrue(rolledBack)
         XCTAssertEqual(try transaction.currentRecord(), first)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: try XCTUnwrap(transaction.currentFile(first)).path))
+        XCTAssertTrue(try FileManager.default.fileExists(atPath: XCTUnwrap(transaction.currentFile(first)).path))
     }
 
     func testFinalizeFailureRestoresSourceAndRuntime() async throws {
@@ -57,19 +87,32 @@ final class EffectiveConfigTransactionTests: XCTestCase {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let transaction = EffectiveConfigTransaction(configDirectory: root, stateDirectory: root)
-        let first = try await transaction.commit(data: Data("first".utf8), baseName: "a.yaml", changes: [], validate: { _ in }, apply: { _ in }, rollback: {})
+        let first = try await transaction.commit(
+            data: Data("first".utf8),
+            baseName: "a.yaml",
+            changes: [],
+            validate: { _ in },
+            apply: { _ in },
+            rollback: {})
         var runtime = "first"
         var source = "old"
         do {
-            _ = try await transaction.commit(data: Data("second".utf8), baseName: "a.yaml", changes: [], validate: { _ in }, apply: { _ in
-                runtime = "second"
-            }, finalize: {
-                source = "new"
-                throw CocoaError(.fileWriteUnknown)
-            }, rollback: {
-                source = "old"
-                runtime = "first"
-            })
+            _ = try await transaction.commit(
+                data: Data("second".utf8),
+                baseName: "a.yaml",
+                changes: [],
+                validate: { _ in },
+                apply: { _ in
+                    runtime = "second"
+                },
+                finalize: {
+                    source = "new"
+                    throw CocoaError(.fileWriteUnknown)
+                },
+                rollback: {
+                    source = "old"
+                    runtime = "first"
+                })
             XCTFail("Expected finalize to fail")
         } catch {}
         XCTAssertEqual(runtime, "first")

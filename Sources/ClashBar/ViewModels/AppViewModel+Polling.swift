@@ -244,8 +244,8 @@ extension AppViewModel {
 
         Task { [weak self] in
             let providersResult = await providersTask.value
-            guard let self else { return }
-            guard !Task.isCancelled, generation == self.proxyStore.proxyGroupsRefreshGeneration else { return }
+            guard let self, !Task.isCancelled,
+                  generation == self.proxyStore.proxyGroupsRefreshGeneration else { return }
             self.noteProxyProvidersAPIAvailability(error: providersResult.error)
             if !providersResult.providers.isEmpty {
                 self.applyProxyGroupsResponse(response, proxyProviders: providersResult.providers)

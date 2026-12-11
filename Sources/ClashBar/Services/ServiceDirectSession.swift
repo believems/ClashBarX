@@ -19,27 +19,36 @@ final class ServiceDirectSession: @unchecked Sendable {
             }
             let interfaces = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? []
             for family in ["IPv4", "IPv6"] {
-                guard let global = SCDynamicStoreCopyValue(store, "State:/Network/Global/\(family)" as CFString) as? [String: Any],
-                      let name = global["PrimaryInterface"] as? String,
-                      let service = global["PrimaryService"] as? String,
-                      if_nametoindex(name) != 0,
-                      interfaces.contains(where: {
-                          SCNetworkInterfaceGetBSDName($0) as String? == name &&
-                              [kSCNetworkInterfaceTypeEthernet as String, kSCNetworkInterfaceTypeIEEE80211 as String]
-                              .contains(SCNetworkInterfaceGetInterfaceType($0) as String?)
-                      }) else { continue }
+                guard let global = SCDynamicStoreCopyValue(
+                    store,
+                    "State:/Network/Global/\(family)" as CFString) as? [String: Any],
+                    let name = global["PrimaryInterface"] as? String,
+                    let service = global["PrimaryService"] as? String,
+                    if_nametoindex(name) != 0,
+                    interfaces.contains(where: {
+                        SCNetworkInterfaceGetBSDName($0) as String? == name &&
+                            [kSCNetworkInterfaceTypeEthernet as String, kSCNetworkInterfaceTypeIEEE80211 as String]
+                            .contains(SCNetworkInterfaceGetInterfaceType($0) as String?)
+                    }) else { continue }
                 // Read the hardware service's DNS, never the global resolver
                 // which may have been replaced by TUN / fake-IP DNS.
                 for domain in ["State", "Setup"] {
-                    let dns = SCDynamicStoreCopyValue(store, "\(domain):/Network/Service/\(service)/DNS" as CFString) as? [String: Any]
+                    let dns = SCDynamicStoreCopyValue(
+                        store,
+                        "\(domain):/Network/Service/\(service)/DNS" as CFString) as? [String: Any]
                     let servers = (dns?["ServerAddresses"] as? [String] ?? []).filter(Self.isUsableDNS)
                     if !servers.isEmpty {
                         let addressing = ["IPv4", "IPv6"].map { family in
-                            let state = SCDynamicStoreCopyValue(store, "State:/Network/Service/\(service)/\(family)" as CFString) as? [String: Any]
-                            return (state?["Addresses"] as? [String] ?? []).sorted().joined(separator: ",") + ":" + (state?["Router"] as? String ?? "")
+                            let state = SCDynamicStoreCopyValue(
+                                store,
+                                "State:/Network/Service/\(service)/\(family)" as CFString) as? [String: Any]
+                            return (state?["Addresses"] as? [String] ?? []).sorted()
+                                .joined(separator: ",") + ":" + (state?["Router"] as? String ?? "")
                         }.joined(separator: "|")
-                        return Self(interface: name, dnsServers: servers,
-                                    signature: "\(service)|\(addressing)")
+                        return Self(
+                            interface: name,
+                            dnsServers: servers,
+                            signature: "\(service)|\(addressing)")
                     }
                 }
             }
@@ -54,15 +63,15 @@ final class ServiceDirectSession: @unchecked Sendable {
                 // Darwin Mihomo binds unicast sockets. Do not accept local
                 // resolver stubs, link-local / multicast or fake-IP DNS.
                 return ip >> 24 != 127 && ip >> 24 != 0 && ip != UInt32.max &&
-                    ip & 0xffff0000 != 0xa9fe0000 && ip & 0xf0000000 != 0xe0000000 &&
-                    ip & 0xfffe0000 != 0xc6120000
+                    ip & 0xFFFF_0000 != 0xA9FE_0000 && ip & 0xF000_0000 != 0xE000_0000 &&
+                    ip & 0xFFFE_0000 != 0xC612_0000
             }
             if inet_pton(AF_INET6, value, &v6) == 1 {
                 return withUnsafeBytes(of: v6) { bytes in
                     let local = bytes.prefix(15).allSatisfy { $0 == 0 } && bytes[15] <= 1
-                    let linkLocal = bytes[0] == 0xfe && bytes[1] & 0xc0 == 0x80
-                    let mappedIPv4 = bytes.prefix(10).allSatisfy { $0 == 0 } && bytes[10] == 0xff && bytes[11] == 0xff
-                    return !local && !linkLocal && !mappedIPv4 && bytes[0] != 0xff
+                    let linkLocal = bytes[0] == 0xFE && bytes[1] & 0xC0 == 0x80
+                    let mappedIPv4 = bytes.prefix(10).allSatisfy { $0 == 0 } && bytes[10] == 0xFF && bytes[11] == 0xFF
+                    return !local && !linkLocal && !mappedIPv4 && bytes[0] != 0xFF
                 }
             }
             return false
@@ -82,7 +91,7 @@ final class ServiceDirectSession: @unchecked Sendable {
 
     let proxyPort: Int
     let network: Network
-    var isRunning: Bool { process.isRunning }
+    var isRunning: Bool { self.process.isRunning }
     private let process: Process
     private let directory: URL
     private let log: FileHandle
@@ -94,7 +103,11 @@ final class ServiceDirectSession: @unchecked Sendable {
         self.process = process
         self.directory = directory
         self.log = log
-        terminationObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { [weak self] _ in
+        self.terminationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: nil)
+        { [weak self] _ in
             guard let self else { return }
             if process.isRunning { kill(process.processIdentifier, SIGKILL) }
             try? FileManager.default.removeItem(at: directory)
@@ -113,15 +126,20 @@ final class ServiceDirectSession: @unchecked Sendable {
             "interface-name": network.interface, "external-controller": "",
             "profile": ["store-selected": false, "store-fake-ip": false],
             "tun": ["enable": false], "rules": ["MATCH,DIRECT"],
-            "dns": ["enable": true, "listen": "", "enhanced-mode": "normal", "use-hosts": false,
-                    "nameserver": scopedNameservers,
-                    "direct-nameserver": scopedNameservers],
+            "dns": [
+                "enable": true,
+                "listen": "",
+                "enhanced-mode": "normal",
+                "use-hosts": false,
+                "nameserver": scopedNameservers,
+                "direct-nameserver": scopedNameservers,
+            ],
         ], options: [.sortedKeys])
     }
 
     static func scopedNameserver(_ address: String, interface: String) -> String {
         let value = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        if value.hasPrefix("[") && value.contains("]") {
+        if value.hasPrefix("["), value.contains("]") {
             return "\(value)#\(interface)"
         }
         return value.contains(":") ? "[\(value)]#\(interface)" : "\(value)#\(interface)"
@@ -131,22 +149,30 @@ final class ServiceDirectSession: @unchecked Sendable {
         guard FileManager.default.isExecutableFile(atPath: binary.path) else { throw DirectError.coreUnavailable }
         let network = try network ?? Network.physical()
         let port = try unusedLoopbackPort()
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("clashbar-direct-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
-                                              attributes: [.posixPermissions: 0o700])
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-direct-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
         let config = directory.appendingPathComponent("config.yaml")
         let logURL = directory.appendingPathComponent("core.log")
         let process = Process()
         var session: ServiceDirectSession?
         do {
-            try configuration(network: network, port: port).write(to: config, options: .atomic)
+            try self.configuration(network: network, port: port).write(to: config, options: .atomic)
             FileManager.default.createFile(atPath: logURL.path, contents: nil)
             let log = try FileHandle(forWritingTo: logURL)
-            let owned = ServiceDirectSession(proxyPort: port, network: network, process: process, directory: directory, log: log)
+            let owned = ServiceDirectSession(
+                proxyPort: port,
+                network: network,
+                process: process,
+                directory: directory,
+                log: log)
             session = owned
             // The managed core may be setuid for TUN. This helper needs no
             // privileges: execute a private copy with all setuid bits removed.
-            process.executableURL = try copyUnprivilegedBinary(binary, into: directory)
+            process.executableURL = try self.copyUnprivilegedBinary(binary, into: directory)
             process.arguments = ["-d", directory.path, "-f", config.path]
             process.standardOutput = log
             process.standardError = log
@@ -160,7 +186,7 @@ final class ServiceDirectSession: @unchecked Sendable {
                 // won the port allocation race. Require this child's bind log.
                 let startupLog = (try? String(contentsOf: logURL, encoding: .utf8)) ?? ""
                 if startupLog.contains("Mixed(http+socks) proxy listening at: 127.0.0.1:\(port)"),
-                   loopbackAcceptsConnections(port: port) { return owned }
+                   self.loopbackAcceptsConnections(port: port) { return owned }
                 try await Task.sleep(for: .milliseconds(30))
             }
             throw DirectError.startupFailed
@@ -172,10 +198,10 @@ final class ServiceDirectSession: @unchecked Sendable {
     }
 
     func close() async {
-        if process.isRunning { process.terminate() }
-        await ServiceProbeProcess.waitForExit(process)
-        try? log.close()
-        try? FileManager.default.removeItem(at: directory)
+        if self.process.isRunning { self.process.terminate() }
+        await ServiceProbeProcess.waitForExit(self.process)
+        try? self.log.close()
+        try? FileManager.default.removeItem(at: self.directory)
     }
 
     deinit {
@@ -196,9 +222,12 @@ final class ServiceDirectSession: @unchecked Sendable {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
         guard fd >= 0 else { throw POSIXError(.EIO) }
         defer { Darwin.close(fd) }
-        var address = loopbackAddress(port: 0)
+        var address = self.loopbackAddress(port: 0)
         let result = withUnsafePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(
+                fd,
+                $0,
+                socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
         guard result == 0 else { throw POSIXError(.EADDRINUSE) }
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -222,9 +251,12 @@ final class ServiceDirectSession: @unchecked Sendable {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
         guard fd >= 0 else { return false }
         defer { Darwin.close(fd) }
-        var address = loopbackAddress(port: port)
+        var address = self.loopbackAddress(port: port)
         return withUnsafePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0 }
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(
+                fd,
+                $0,
+                socklen_t(MemoryLayout<sockaddr_in>.size)) == 0 }
         }
     }
 }
@@ -236,7 +268,7 @@ actor ProbeSourcePorts {
     func withPort<Result: Sendable>(_ operation: @Sendable (Int) async throws -> Result) async throws -> Result {
         try Task.checkCancellation()
         var port = try ServiceDirectSession.unusedLoopbackPort()
-        while !reserved.insert(port).inserted {
+        while !self.reserved.insert(port).inserted {
             port = try ServiceDirectSession.unusedLoopbackPort()
         }
         defer { reserved.remove(port) }
@@ -247,7 +279,11 @@ actor ProbeSourcePorts {
 /// Cancellation waits for process exit before the run can be used again.
 enum ServiceProbeProcess {
     static func terminateOnAppExit(_ process: Process) -> NSObjectProtocol {
-        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: nil)
+        { _ in
             if process.isRunning { kill(process.processIdentifier, SIGKILL) }
         }
     }
@@ -259,7 +295,7 @@ enum ServiceProbeProcess {
                 // curl and Mihomo normally exit on SIGTERM immediately. Enforce
                 // a bound even if a future binary stops handling SIGTERM.
                 let deadline = Date().addingTimeInterval(1)
-                while process.isRunning && Date() < deadline { Thread.sleep(forTimeInterval: 0.01) }
+                while process.isRunning, Date() < deadline { Thread.sleep(forTimeInterval: 0.01) }
                 if process.isRunning { kill(process.processIdentifier, SIGKILL) }
                 // isRunning becomes false after Foundation has reaped the
                 // child. waitUntilExit on a different thread can strand its

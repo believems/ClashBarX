@@ -7,8 +7,12 @@ final class ConfigFileNameTests: XCTestCase {
         let service = ConfigImportService()
         let url = try XCTUnwrap(URL(string: "https://example.com/config.yaml?token=secret"))
         XCTAssertEqual(service.inferredRemoteConfigFileName(from: url), "example.com.yaml")
-        XCTAssertEqual(service.normalizedConfigFileName("", fallback: service.inferredRemoteConfigFileName(from: url)), "example.com.yaml")
-        XCTAssertEqual(service.normalizedConfigFileName("custom", fallback: service.inferredRemoteConfigFileName(from: url)), "custom.yaml")
+        XCTAssertEqual(
+            service.normalizedConfigFileName("", fallback: service.inferredRemoteConfigFileName(from: url)),
+            "example.com.yaml")
+        XCTAssertEqual(
+            service.normalizedConfigFileName("custom", fallback: service.inferredRemoteConfigFileName(from: url)),
+            "custom.yaml")
     }
 
     func testEmbeddedSubscriptionDisplayNameIsPreferredAndScopedToMetadata() {

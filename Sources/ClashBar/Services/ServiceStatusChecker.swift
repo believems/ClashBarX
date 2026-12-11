@@ -19,37 +19,39 @@ actor ServiceStatusChecker: ServiceStatusChecking {
     }
 
     func prepare() async throws {
-        guard local else {
-            currentReason = "远程核心不支持从本机测量其实际线路。 / Remote-core route measurement is unavailable."
-            directReason = "无法从本机测量远程核心的直连网络。 / The remote core's direct network cannot be measured locally."
+        guard self.local else {
+            self.currentReason = "远程核心不支持从本机测量其实际线路。 / Remote-core route measurement is unavailable."
+            self.directReason = "无法从本机测量远程核心的直连网络。 / The remote core's direct network cannot be measured locally."
             return
         }
-        if running, let client {
+        if self.running, let client {
             do {
                 let config: ConfigSnapshot = try await client.request(.getConfigs)
-                if let port = [config.mixedPort, config.port].compactMap({ $0 }).first(where: { (1...65535).contains($0) }) {
-                    proxy = "http://127.0.0.1:\(port)"
+                if let port = [config.mixedPort, config.port].compactMap(\.self)
+                    .first(where: { (1...65535).contains($0) })
+                {
+                    self.proxy = "http://127.0.0.1:\(port)"
                 } else if let port = config.socksPort, (1...65535).contains(port) {
-                    proxy = "socks5h://127.0.0.1:\(port)"
+                    self.proxy = "socks5h://127.0.0.1:\(port)"
                 } else {
-                    currentReason = "核心未开启本地 HTTP、SOCKS 或混合代理端口。 / No local proxy port is enabled."
+                    self.currentReason = "核心未开启本地 HTTP、SOCKS 或混合代理端口。 / No local proxy port is enabled."
                 }
             } catch {
                 try Task.checkCancellation()
-                currentReason = "无法读取当前核心配置。 / Cannot read the current core configuration. \(error.localizedDescription)"
+                self.currentReason = "无法读取当前核心配置。 / Cannot read the current core configuration. \(error.localizedDescription)"
             }
         }
         do {
-            direct = try await ServiceDirectSession.start(binary: binary)
+            self.direct = try await ServiceDirectSession.start(binary: self.binary)
         } catch {
             try Task.checkCancellation()
-            directReason = error.localizedDescription
+            self.directReason = error.localizedDescription
         }
     }
 
     func close() async {
-        let owned = direct
-        direct = nil
+        let owned = self.direct
+        self.direct = nil
         await owned?.close()
     }
 
@@ -61,10 +63,10 @@ actor ServiceStatusChecker: ServiceStatusChecking {
         let selectedProxy: String
         switch kind {
         case .current:
-            guard let proxy else { return .unavailable(currentReason) }
+            guard let proxy else { return .unavailable(self.currentReason) }
             selectedProxy = proxy
         case .direct:
-            guard let direct, local else { return .unavailable(directReason) }
+            guard let direct, local else { return .unavailable(self.directReason) }
             guard direct.isRunning else {
                 return .unavailable("独立直连核心已停止，未执行直连请求。 / The isolated DIRECT core has stopped.")
             }
@@ -75,20 +77,28 @@ actor ServiceStatusChecker: ServiceStatusChecking {
             }
             selectedProxy = "socks5h://127.0.0.1:\(direct.proxyPort)"
         }
-        return try await request(url: url, proxy: selectedProxy, client: kind == .current ? client : nil,
-                                 forcedDirect: kind == .direct)
+        return try await self.request(
+            url: url,
+            proxy: selectedProxy,
+            client: kind == .current ? self.client : nil,
+            forcedDirect: kind == .direct)
     }
 
     struct Connections: Decodable {
         let connections: [ConnectionSummary]?
     }
 
-    static func correlatedConnection(_ connections: [ConnectionSummary], baseline: Set<String>, sourcePort: Int,
-                                     host: String, startedAt: Date) -> ConnectionSummary? {
+    static func correlatedConnection(
+        _ connections: [ConnectionSummary],
+        baseline: Set<String>,
+        sourcePort: Int,
+        host: String,
+        startedAt: Date) -> ConnectionSummary?
+    {
         let candidates = connections.filter {
             !baseline.contains($0.id) && $0.metadata?.sourceIP == "127.0.0.1" &&
                 $0.metadata?.sourcePort == sourcePort &&
-                matchesHost($0.metadata, host: host) &&
+                self.matchesHost($0.metadata, host: host) &&
                 ($0.startTimestamp.map { $0 >= startedAt.timeIntervalSince1970 - 0.1 } ?? false)
         }
         return candidates.count == 1 ? candidates[0] : nil
@@ -106,10 +116,27 @@ actor ServiceStatusChecker: ServiceStatusChecking {
     }
 
     static func curlArguments(url: URL, proxy: String, sourcePort: Int?) -> [String] {
-        var args = ["--disable", "--silent", "--show-error", "--proxy", proxy, "--noproxy", "",
-                    "--connect-timeout", "4", "--max-time", "8",
-                    "--max-filesize", "65536", "--range", "0-0", "--output", "/dev/null",
-                    "--write-out", "%{http_code}\n%{time_starttransfer}\n%{time_total}\n%{http_connect}"]
+        var args = [
+            "--disable",
+            "--silent",
+            "--show-error",
+            "--proxy",
+            proxy,
+            "--noproxy",
+            "",
+            "--connect-timeout",
+            "4",
+            "--max-time",
+            "8",
+            "--max-filesize",
+            "65536",
+            "--range",
+            "0-0",
+            "--output",
+            "/dev/null",
+            "--write-out",
+            "%{http_code}\n%{time_starttransfer}\n%{time_total}\n%{http_connect}",
+        ]
         if let sourcePort { args += ["--local-port", String(sourcePort)] }
         // Tunnel plain HTTP as well. Otherwise an HTTP proxy can synthesize a
         // 502 on dial failure, which is not a response from the tested service.
@@ -135,27 +162,48 @@ actor ServiceStatusChecker: ServiceStatusChecking {
         if let code {
             // A bounded body download can end with curl 63 (or later time out),
             // but a received HTTP response still establishes reachability.
-            return ServiceProbeResult(state: ServiceProbeResult.httpState(code), statusCode: code,
-                                      elapsed: firstByte.flatMap { $0 > 0 ? $0 : nil } ?? total, checkedAt: Date())
+            return ServiceProbeResult(
+                state: ServiceProbeResult.httpState(code),
+                statusCode: code,
+                elapsed: firstByte.flatMap { $0 > 0 ? $0 : nil } ?? total,
+                checkedAt: Date())
         }
         let state: ServiceProbeState = exit == 28 ? .timedOut :
             ([35, 51, 58, 60, 64, 66, 77, 80, 82, 83, 90, 91].contains(exit) ? .tlsFailed : .connectionFailed)
         return ServiceProbeResult(state: state, elapsed: total, detail: error, checkedAt: Date())
     }
 
-    func request(url: URL, proxy: String, client: (any MihomoAPITransporting)?, forcedDirect: Bool) async throws -> ServiceProbeResult {
+    func request(
+        url: URL,
+        proxy: String,
+        client: (any MihomoAPITransporting)?,
+        forcedDirect: Bool) async throws -> ServiceProbeResult
+    {
         var baseline: Set<String>?
         if let client, let snapshot: Connections = try? await client.request(.connections(interval: nil)) {
             baseline = Set((snapshot.connections ?? []).map(\.id))
         }
         guard let baseline else {
-            return try await runCurl(url: url, proxy: proxy, client: client, forcedDirect: forcedDirect,
-                                     baseline: nil, sourcePort: nil) ?? Self.parsedResult(output: "", error: "", exit: 45)
+            return try await self.runCurl(
+                url: url,
+                proxy: proxy,
+                client: client,
+                forcedDirect: forcedDirect,
+                baseline: nil,
+                sourcePort: nil) ?? Self.parsedResult(
+                output: "",
+                error: "",
+                exit: 45)
         }
         for _ in 0..<3 {
             if let result = try await ProbeSourcePorts.shared.withPort({ sourcePort in
-                try await self.runCurl(url: url, proxy: proxy, client: client, forcedDirect: forcedDirect,
-                                       baseline: baseline, sourcePort: sourcePort)
+                try await self.runCurl(
+                    url: url,
+                    proxy: proxy,
+                    client: client,
+                    forcedDirect: forcedDirect,
+                    baseline: baseline,
+                    sourcePort: sourcePort)
             }) {
                 return result
             }
@@ -163,8 +211,14 @@ actor ServiceStatusChecker: ServiceStatusChecking {
         return Self.parsedResult(output: "", error: "", exit: 45)
     }
 
-    private func runCurl(url: URL, proxy: String, client: (any MihomoAPITransporting)?, forcedDirect: Bool,
-                         baseline: Set<String>?, sourcePort: Int?) async throws -> ServiceProbeResult? {
+    private func runCurl(
+        url: URL,
+        proxy: String,
+        client: (any MihomoAPITransporting)?,
+        forcedDirect: Bool,
+        baseline: Set<String>?,
+        sourcePort: Int?) async throws -> ServiceProbeResult?
+    {
         try Task.checkCancellation()
         let output = Pipe()
         let errors = Pipe()
@@ -184,8 +238,13 @@ actor ServiceStatusChecker: ServiceStatusChecking {
                 try Task.checkCancellation()
                 if let client, let baseline, let sourcePort,
                    let snapshot: Connections = try? await client.request(.connections(interval: nil)),
-                   let connection = Self.correlatedConnection(snapshot.connections ?? [], baseline: baseline,
-                                                              sourcePort: sourcePort, host: url.host ?? "", startedAt: startedAt) {
+                   let connection = Self.correlatedConnection(
+                       snapshot.connections ?? [],
+                       baseline: baseline,
+                       sourcePort: sourcePort,
+                       host: url.host ?? "",
+                       startedAt: startedAt)
+                {
                     // Conflicting observations are not evidence of one route.
                     if let previous = observed, previous.chains != connection.chains { observed = nil; break }
                     observed = connection
@@ -205,14 +264,17 @@ actor ServiceStatusChecker: ServiceStatusChecking {
         if forcedDirect, process.terminationStatus == 7 {
             return .unavailable("无法连接独立直连核心，未完成直连检测。 / Cannot connect to the isolated DIRECT core.")
         }
-        var result = Self.parsedResult(output: String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self),
-                                       error: String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-                                           .trimmingCharacters(in: .whitespacesAndNewlines), exit: process.terminationStatus)
+        var result = Self.parsedResult(
+            output: String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self),
+            error: String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines),
+            exit: process.terminationStatus)
         if forcedDirect {
             result.chains = ["DIRECT"]
         } else if ![7, 97].contains(process.terminationStatus), let observed {
             result.chains = observed.chains
-            result.rule = [observed.rule, observed.rulePayload].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ",")
+            result.rule = [observed.rule, observed.rulePayload].compactMap(\.self).filter { !$0.isEmpty }
+                .joined(separator: ",")
         }
         return result
     }
@@ -243,7 +305,11 @@ struct ServiceRoutingFingerprint: Equatable, Sendable {
             "config": String(decoding: encoder.encode(config), as: UTF8.self),
             "proxies": selections, "rules": rules.rules.map { [$0.type ?? "", $0.payload ?? "", $0.proxy ?? ""] },
             "providers": providerVersions,
-            "network": [network?.interface ?? "", network?.dnsServers.joined(separator: ",") ?? "", network?.signature ?? ""],
+            "network": [
+                network?.interface ?? "",
+                network?.dnsServers.joined(separator: ",") ?? "",
+                network?.signature ?? "",
+            ],
         ], options: [.sortedKeys])
         return Self(value: String(decoding: data, as: UTF8.self))
     }

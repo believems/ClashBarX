@@ -7,8 +7,10 @@ extension AppViewModel {
         let expected = self.systemProxyExpectedTarget.flatMap {
             self.buildSystemProxyDisplayString(host: $0.host, ports: $0.ports)
         } ?? "—"
-        return self.tr("ui.system_proxy.conflict_help", expected,
-                       self.systemProxyActualDisplay ?? self.tr("ui.system_proxy.unavailable"))
+        return self.tr(
+            "ui.system_proxy.conflict_help",
+            expected,
+            self.systemProxyActualDisplay ?? self.tr("ui.system_proxy.unavailable"))
     }
 
     func rememberSystemProxyTarget(host: String, ports: SystemProxyPorts) {
@@ -56,16 +58,16 @@ extension AppViewModel {
             let snapshot = try self.systemProxyService.readSnapshot()
             var displays = snapshot.activeDisplays
             if snapshot.hasAutomaticProxy { displays.append(self.tr("ui.system_proxy.automatic")) }
-            let actual = displays.isEmpty ? self.tr("ui.system_proxy.system_disabled") : displays.joined(separator: ", ")
+            let actual = displays.isEmpty ? self.tr("ui.system_proxy.system_disabled") : displays
+                .joined(separator: ", ")
             if self.systemProxyActualDisplay != actual { self.systemProxyActualDisplay = actual }
             if self.systemProxyActiveDisplay != snapshot.activeDisplays.first {
                 self.systemProxyActiveDisplay = snapshot.activeDisplays.first
             }
-            let status: SystemProxyStatus
-            if let target = self.systemProxyExpectedTarget {
-                status = snapshot.matches(target) ? .active : .overridden
+            let status: SystemProxyStatus = if let target = self.systemProxyExpectedTarget {
+                snapshot.matches(target) ? .active : .overridden
             } else {
-                status = .unknown
+                .unknown
             }
             if self.systemProxyStatus != status { self.systemProxyStatus = status }
         } catch {
@@ -309,8 +311,7 @@ extension AppViewModel {
     }
 
     func ensureSystemProxyConsistencyOnFirstLaunchIfNeeded() async {
-        guard !didCheckSystemProxyConsistencyOnLaunch else { return }
-        guard isRuntimeRunning else { return }
+        guard !didCheckSystemProxyConsistencyOnLaunch, isRuntimeRunning else { return }
         guard self.hasSystemProxyOpenIntent else {
             self.resetSystemProxyObservedState()
             didCheckSystemProxyConsistencyOnLaunch = true

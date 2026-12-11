@@ -30,35 +30,36 @@ final class ServiceStatusViewModel: ObservableObject {
                 guard !service.id.hasPrefix("builtin."), !service.isRuleOwned, !service.id.isEmpty,
                       identifiers.insert(service.id).inserted,
                       !service.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                      service.name.count <= 80, ServiceEndpoint.validatedURL(service.url) != nil else {
+                      service.name.count <= 80, ServiceEndpoint.validatedURL(service.url) != nil
+                else {
                     throw CocoaError(.fileReadCorruptFile)
                 }
             }
-            services += saved
+            self.services += saved
         } catch {
-            storageReadFailed = true
-            storageError = "无法读取已保存的服务；请检查本地文件。 / Cannot read saved services. \(error.localizedDescription)"
+            self.storageReadFailed = true
+            self.storageError = "无法读取已保存的服务；请检查本地文件。 / Cannot read saved services. \(error.localizedDescription)"
         }
     }
 
-    // Task.cancel 线程安全，无需 isolated deinit（后者在非主线程释放时会触发
-    // Swift 运行时 trap（signal 6），并在并行测试 worker 崩溃后导致调度死锁）。
+    /// Task.cancel 线程安全，无需 isolated deinit（后者在非主线程释放时会触发
+    /// Swift 运行时 trap（signal 6），并在并行测试 worker 崩溃后导致调度死锁）。
     deinit { task?.cancel() }
 
-    var hasStaleResults: Bool { results.values.contains { $0.current.isStale || $0.direct.isStale } }
+    var hasStaleResults: Bool { self.results.values.contains { $0.current.isStale || $0.direct.isStale } }
     var activeServiceCount: Int {
-        results.values.count { $0.current.state == .checking || $0.direct.state == .checking }
+        self.results.values.count { $0.current.state == .checking || $0.direct.state == .checking }
     }
 
     var completedCount: Int {
-        services.filter { service in
+        self.services.filter { service in
             guard let row = results[service.id] else { return false }
             return ServiceProbeKind.allCases.allSatisfy { ![.pending, .checking, .cancelled].contains(row[$0].state) }
         }.count
     }
 
     func syncRules(_ rules: [CustomRuleChange]) {
-        let previous = services.filter(\.isRuleOwned)
+        let previous = self.services.filter(\.isRuleOwned)
         var identifiers: Set<String> = []
         let synced = rules.compactMap(ServiceEndpoint.fromRule).filter { identifiers.insert($0.id).inserted }
         guard synced != previous else { return }
@@ -67,52 +68,55 @@ final class ServiceStatusViewModel: ObservableObject {
         for service in previous where urls[service.id] != service.url {
             results[service.id] = nil
         }
-        cancel()
-        services = services.filter { !$0.isRuleOwned } + synced
-        lastRunCompleted = false
+        self.cancel()
+        self.services = self.services.filter { !$0.isRuleOwned } + synced
+        self.lastRunCompleted = false
     }
 
     func add(name: String, url: String) throws {
-        guard !isRunning else { return }
+        guard !self.isRunning else { return }
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.count <= 80,
               !name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
-              let validated = ServiceEndpoint.validatedURL(url) else { throw CocoaError(.validationMissingMandatoryProperty) }
+              let validated = ServiceEndpoint.validatedURL(url)
+        else { throw CocoaError(.validationMissingMandatoryProperty) }
         let service = ServiceEndpoint(id: UUID().uuidString, name: name, url: validated.absoluteString)
-        let updated = services.filter { !$0.isRuleOwned } + [service] + services.filter(\.isRuleOwned)
-        try persist(updated)
-        services = updated
-        lastRunCompleted = false
+        let updated = self.services.filter { !$0.isRuleOwned } + [service] + self.services.filter(\.isRuleOwned)
+        try self.persist(updated)
+        self.services = updated
+        self.lastRunCompleted = false
     }
 
     func delete(_ service: ServiceEndpoint) {
         guard service.canDelete else { return }
-        let updated = services.filter { $0.id != service.id }
+        let updated = self.services.filter { $0.id != service.id }
         do {
-            try persist(updated)
-            services = updated
-            results[service.id] = nil
+            try self.persist(updated)
+            self.services = updated
+            self.results[service.id] = nil
         } catch {
-            storageError = "未能删除服务，请检查本地文件权限后重试。 / Could not delete the service. \(error.localizedDescription)"
+            self.storageError = "未能删除服务，请检查本地文件权限后重试。 / Could not delete the service. \(error.localizedDescription)"
         }
     }
 
     private func persist(_ services: [ServiceEndpoint]) throws {
-        guard !storageReadFailed else { throw CocoaError(.fileReadCorruptFile) }
-        try FileManager.default.createDirectory(at: storageURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(services.filter(\.canDelete)).write(to: storageURL, options: .atomic)
-        storageError = nil
+        guard !self.storageReadFailed else { throw CocoaError(.fileReadCorruptFile) }
+        try FileManager.default.createDirectory(
+            at: self.storageURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true)
+        try JSONEncoder().encode(services.filter(\.canDelete)).write(to: self.storageURL, options: .atomic)
+        self.storageError = nil
     }
 
     func start(checker: any ServiceStatusChecking, routingClient: (any MihomoAPITransporting)? = nil) {
-        guard task == nil else { return }
-        let snapshot = services
-        results = Dictionary(uniqueKeysWithValues: snapshot.map { ($0.id, ServiceStatusRow()) })
-        isRunning = true
-        isCancelling = false
-        lastRunCompleted = false
-        routingVerificationFailed = false
-        task = Task { [weak self] in
+        guard self.task == nil else { return }
+        let snapshot = self.services
+        self.results = Dictionary(uniqueKeysWithValues: snapshot.map { ($0.id, ServiceStatusRow()) })
+        self.isRunning = true
+        self.isCancelling = false
+        self.lastRunCompleted = false
+        self.routingVerificationFailed = false
+        self.task = Task { [weak self] in
             guard let self else { await checker.close(); return }
             do {
                 let baseline: ServiceRoutingFingerprint?
@@ -121,8 +125,7 @@ final class ServiceStatusViewModel: ObservableObject {
                     do {
                         baseline = try await ServiceRoutingFingerprint.load(client: routingClient)
                         self.routingFingerprint = baseline
-                    }
-                    catch {
+                    } catch {
                         try Task.checkCancellation()
                         baseline = nil
                         self.routingFingerprint = nil
@@ -175,57 +178,57 @@ final class ServiceStatusViewModel: ObservableObject {
 
     private func checkService(_ service: ServiceEndpoint, using checker: any ServiceStatusChecking) async throws {
         try Task.checkCancellation()
-        guard results[service.id] != nil else { return }
+        guard self.results[service.id] != nil else { return }
         let checking = ServiceProbeResult(state: .checking)
-        results[service.id] = ServiceStatusRow(current: checking, direct: checking)
+        self.results[service.id] = ServiceStatusRow(current: checking, direct: checking)
         try await withThrowingTaskGroup(of: (ServiceProbeKind, ServiceProbeResult).self) { group in
             for kind in ServiceProbeKind.allCases {
-                group.addTask { (kind, try await checker.measure(service, kind: kind)) }
+                group.addTask { try await (kind, checker.measure(service, kind: kind)) }
             }
             for try await (kind, result) in group {
                 try Task.checkCancellation()
-                guard results[service.id] != nil else { continue }
-                results[service.id]?[kind] = result
-                lastCheckedAt = result.checkedAt ?? lastCheckedAt
+                guard self.results[service.id] != nil else { continue }
+                self.results[service.id]?[kind] = result
+                self.lastCheckedAt = result.checkedAt ?? self.lastCheckedAt
             }
         }
     }
 
     func cancel() {
-        guard task != nil else { return }
-        isCancelling = true
-        task?.cancel()
-        markUnfinished(as: .cancelled)
+        guard self.task != nil else { return }
+        self.isCancelling = true
+        self.task?.cancel()
+        self.markUnfinished(as: .cancelled)
     }
 
     func invalidate(cannotVerifyRouting: Bool = false) {
-        cancel()
-        markResultsStale()
-        routingVerificationFailed = cannotVerifyRouting
-        lastRunCompleted = false
+        self.cancel()
+        self.markResultsStale()
+        self.routingVerificationFailed = cannotVerifyRouting
+        self.lastRunCompleted = false
     }
 
     private func markResultsStale() {
-        for id in Array(results.keys) {
-            for kind in ServiceProbeKind.allCases where results[id]?[kind].checkedAt != nil {
+        for id in Array(self.results.keys) {
+            for kind in ServiceProbeKind.allCases where self.results[id]?[kind].checkedAt != nil {
                 results[id]?[kind].isStale = true
             }
         }
     }
 
     private func markUnfinished(as state: ServiceProbeState, detail: String? = nil) {
-        for id in Array(results.keys) {
+        for id in Array(self.results.keys) {
             for kind in ServiceProbeKind.allCases {
                 if let existing = results[id]?[kind], [.pending, .checking].contains(existing.state) {
-                    results[id]?[kind] = ServiceProbeResult(state: state, detail: detail)
+                    self.results[id]?[kind] = ServiceProbeResult(state: state, detail: detail)
                 }
             }
         }
     }
 
     func acceptRoutingFingerprint(_ fingerprint: ServiceRoutingFingerprint) {
-        if let previous = routingFingerprint, previous != fingerprint { invalidate() }
-        routingFingerprint = fingerprint
+        if let previous = routingFingerprint, previous != fingerprint { self.invalidate() }
+        self.routingFingerprint = fingerprint
     }
 
     func monitor(client: any MihomoAPITransporting) async {
@@ -233,16 +236,16 @@ final class ServiceStatusViewModel: ObservableObject {
             do {
                 let fingerprint = try await ServiceRoutingFingerprint.load(client: client)
                 try Task.checkCancellation()
-                acceptRoutingFingerprint(fingerprint)
+                self.acceptRoutingFingerprint(fingerprint)
                 try await Task.sleep(for: .seconds(2))
             } catch {
                 guard !Task.isCancelled else { return }
                 // API failure does not make the independent DIRECT request
                 // invalid. Let measurements finish, but do not certify them
                 // against a routing snapshot we cannot read.
-                markResultsStale()
-                routingVerificationFailed = true
-                lastRunCompleted = false
+                self.markResultsStale()
+                self.routingVerificationFailed = true
+                self.lastRunCompleted = false
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
             }
         }
@@ -252,8 +255,8 @@ final class ServiceStatusViewModel: ObservableObject {
     /// app inputs complement live core snapshots; no selected node is used as
     /// evidence of the route taken by a request.
     func observe(app: AppViewModel) {
-        guard subscriptions.isEmpty else { return }
-        localRoutingInputs = Self.routingInputs(app)
+        guard self.subscriptions.isEmpty else { return }
+        self.localRoutingInputs = Self.routingInputs(app)
         let changed: () -> Void = { [weak self, weak app] in
             Task { @MainActor [weak self, weak app] in
                 guard let self, let app else { return }
@@ -261,9 +264,9 @@ final class ServiceStatusViewModel: ObservableObject {
                 if self.localRoutingInputs != inputs { self.invalidate(); self.localRoutingInputs = inputs }
             }
         }
-        app.objectWillChange.sink { changed() }.store(in: &subscriptions)
-        app.proxyStore.objectWillChange.sink { changed() }.store(in: &subscriptions)
-        app.remoteMachineStore.objectWillChange.sink { changed() }.store(in: &subscriptions)
+        app.objectWillChange.sink { changed() }.store(in: &self.subscriptions)
+        app.proxyStore.objectWillChange.sink { changed() }.store(in: &self.subscriptions)
+        app.remoteMachineStore.objectWillChange.sink { changed() }.store(in: &self.subscriptions)
     }
 
     private struct RoutingInputs: Equatable {
@@ -281,11 +284,17 @@ final class ServiceStatusViewModel: ObservableObject {
     }
 
     private static func routingInputs(_ app: AppViewModel) -> RoutingInputs {
-        RoutingInputs(mode: app.currentMode.rawValue, config: app.selectedConfigName, controller: app.controller,
-                      secret: app.controllerSecret, remote: app.isRemoteTarget, running: app.isRuntimeRunning,
-                      tun: app.isTunEnabled, network: app.networkReachabilityStatus,
-                      effective: try? app.effectiveConfigTransaction.currentRecord(),
-                      configSignatures: app.configFileSignatureSnapshot,
-                      selections: app.proxyGroups.map { "\($0.name):\($0.now ?? "")" }.sorted())
+        RoutingInputs(
+            mode: app.currentMode.rawValue,
+            config: app.selectedConfigName,
+            controller: app.controller,
+            secret: app.controllerSecret,
+            remote: app.isRemoteTarget,
+            running: app.isRuntimeRunning,
+            tun: app.isTunEnabled,
+            network: app.networkReachabilityStatus,
+            effective: try? app.effectiveConfigTransaction.currentRecord(),
+            configSignatures: app.configFileSignatureSnapshot,
+            selections: app.proxyGroups.map { "\($0.name):\($0.now ?? "")" }.sorted())
     }
 }

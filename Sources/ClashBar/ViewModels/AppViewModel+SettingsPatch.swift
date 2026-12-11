@@ -17,7 +17,7 @@ extension AppViewModel {
     func retryProxyPorts() {
         guard !isRemoteTarget, isRuntimeRunning, proxyPortRetryID == nil else { return }
         do {
-            startProxyPortRetry(try resolvedProxyPorts().patch)
+            try self.startProxyPortRetry(self.resolvedProxyPorts().patch)
         } catch {
             proxyPortWarning = error.localizedDescription
         }
@@ -52,7 +52,8 @@ extension AppViewModel {
                     guard self.proxyPortRetryID == id else { return }
                     let missing = ProxyPortValues.mismatchedPatch(in: body, actual: ProxyPortValues(config: config))
                     if !missing.isEmpty {
-                        try await self.clientOrThrow().requestNoResponse(.patchConfigs(body: missing.mapValues(\.jsonValue)))
+                        try await self.clientOrThrow()
+                            .requestNoResponse(.patchConfigs(body: missing.mapValues(\.jsonValue)))
                         try Task.checkCancellation()
                     }
                     try await self.verifyRuntimeProxyPorts(body)
@@ -99,11 +100,11 @@ extension AppViewModel {
 
     func configuredProxyPortsForPresentation() -> ProxyPortValues? {
         guard !isRemoteTarget else { return nil }
-        return try? resolvedProxyPorts()
+        return try? self.resolvedProxyPorts()
     }
 
     func proxyPortsForPresentation(_ runtimeConfig: ConfigSnapshot) -> ProxyPortValues {
-        configuredProxyPortsForPresentation() ?? ProxyPortValues(config: runtimeConfig)
+        self.configuredProxyPortsForPresentation() ?? ProxyPortValues(config: runtimeConfig)
     }
 
     func editableSettingsSnapshotForPresentation(_ runtimeConfig: ConfigSnapshot)
@@ -117,7 +118,7 @@ extension AppViewModel {
     func applyRuntimeProxyPorts(configURL: URL) async throws {
         let ports = try resolvedProxyPorts(configURL: configURL)
         try await clientOrThrow().requestNoResponse(.patchConfigs(body: ports.patch.mapValues(\.jsonValue)))
-        try await verifyRuntimeProxyPorts(ports.patch)
+        try await self.verifyRuntimeProxyPorts(ports.patch)
     }
 
     func verifyRuntimeProxyPorts(_ body: [String: ConfigPatchValue]) async throws {
@@ -145,15 +146,18 @@ extension AppViewModel {
 
     func followConfigProxyPorts() async {
         guard !isRemoteTarget, let url = currentLocalProxyPortConfigURL() else { return }
-        cancelProxyPortRetry()
-        await waitForProxyPortRetryToStop()
+        self.cancelProxyPortRetry()
+        await self.waitForProxyPortRetryToStop()
         do {
             let ports = try ProxyPortValues.fromConfig(Data(contentsOf: url))
             cancelProxyPortsAutoSave()
             if isRuntimeRunning {
-                guard await patchConfigBody(ports.patch, syncingKey: "ports", successMessage: tr("app.settings.saved.ports")) else { return }
+                guard await self.patchConfigBody(
+                    ports.patch,
+                    syncingKey: "ports",
+                    successMessage: tr("app.settings.saved.ports")) else { return }
             } else {
-                showProxyPortValues(ports)
+                self.showProxyPortValues(ports)
             }
             manualProxyPorts = nil
             defaults.removeObject(forKey: "clashbar.settings.proxyPorts.manual.v1")

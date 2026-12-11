@@ -230,11 +230,11 @@ final class AppViewModel: ObservableObject {
     var pendingAppLaunchOverlaySettings: EditableSettingsSnapshot?
     var suppressSettingsPersistence = false
 
-    // —— 生效配置事务（flowke T9，底层引擎保留）——
+    /// —— 生效配置事务（flowke T9，底层引擎保留）——
     var effectiveConfigTransaction: EffectiveConfigTransaction {
         EffectiveConfigTransaction(
-            configDirectory: workingDirectoryManager.configDirectoryURL,
-            stateDirectory: workingDirectoryManager.stateDirectoryURL)
+            configDirectory: self.workingDirectoryManager.configDirectoryURL,
+            stateDirectory: self.workingDirectoryManager.stateDirectoryURL)
     }
 
     @Published var isCoreBootstrapInFlight = false
@@ -281,7 +281,7 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    // —— 系统代理目标记忆与状态监控（flowke T4 同步链）——
+    /// —— 系统代理目标记忆与状态监控（flowke T4 同步链）——
     @Published var systemProxyStatus: SystemProxyStatus = .disabled {
         didSet { self.refreshMenuBarDisplaySnapshotIfNeeded() }
     }
@@ -302,7 +302,7 @@ final class AppViewModel: ObservableObject {
     var proxyPortRetryTask: Task<Void, Never>?
     var proxyPortRetryID: UUID?
 
-    // —— 自动代理守护（组内切换 + 订阅自愈 + CLI --proxy-guard 触发）——
+    /// —— 自动代理守护（组内切换 + 订阅自愈 + CLI --proxy-guard 触发）——
     @AppStorage("clashbar.proxyguard.enabled") var proxyGuardEnabled: Bool = false
 
     // —— 内网前置代理（Issue #2）：组装逻辑见 AppViewModel+CorpProxy.swift ——

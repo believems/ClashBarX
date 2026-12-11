@@ -1,5 +1,5 @@
-import Foundation
 import AppKit
+import Foundation
 import ProxyHelperShared
 import Security
 import SystemConfiguration
@@ -25,7 +25,8 @@ struct SystemProxySnapshot: Equatable, Sendable {
             let host: String
             let port: Int
 
-            var display: String { host.contains(":") ? "[\(host)]:\(port)" : "\(host):\(port)" }
+            var display: String { self.host.contains(":") ? "[\(self.host)]:\(self.port)" : "\(self.host):\(self.port)"
+            }
         }
 
         let http: Endpoint?
@@ -36,8 +37,9 @@ struct SystemProxySnapshot: Equatable, Sendable {
         init(dictionary: [String: Any]) {
             func endpoint(_ enabled: CFString, _ host: CFString, _ port: CFString) -> Endpoint? {
                 guard (dictionary[enabled as String] as? NSNumber)?.boolValue == true else { return nil }
-                return Endpoint(host: dictionary[host as String] as? String ?? "",
-                                port: (dictionary[port as String] as? NSNumber)?.intValue ?? 0)
+                return Endpoint(
+                    host: dictionary[host as String] as? String ?? "",
+                    port: (dictionary[port as String] as? NSNumber)?.intValue ?? 0)
             }
             self.http = endpoint(kSCPropNetProxiesHTTPEnable, kSCPropNetProxiesHTTPProxy, kSCPropNetProxiesHTTPPort)
             self.https = endpoint(kSCPropNetProxiesHTTPSEnable, kSCPropNetProxiesHTTPSProxy, kSCPropNetProxiesHTTPSPort)
@@ -82,15 +84,19 @@ struct SystemProxySnapshot: Equatable, Sendable {
               let services = SCNetworkSetCopyServices(currentSet) as? [SCNetworkService]
         else { throw SystemProxyServiceError.configurationUnavailable }
 
-        var configurations = services.filter { SCNetworkServiceGetEnabled($0) }.compactMap { service -> Configuration? in
-            guard let proxy = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies) else { return nil }
-            return Configuration(dictionary: SCNetworkProtocolGetConfiguration(proxy) as? [String: Any] ?? [:])
-        }
+        var configurations = services.filter { SCNetworkServiceGetEnabled($0) }
+            .compactMap { service -> Configuration? in
+                guard let proxy = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies)
+                else { return nil }
+                return Configuration(dictionary: SCNetworkProtocolGetConfiguration(proxy) as? [String: Any] ?? [:])
+            }
         guard !configurations.isEmpty else { throw SystemProxyServiceError.configurationUnavailable }
         // Also check the effective configuration, including transient changes by VPNs/tools.
         if let store = SCDynamicStoreCreate(nil, "ClashBar proxy status" as CFString, nil, nil),
            ["IPv4", "IPv6"].contains(where: {
-               (SCDynamicStoreCopyValue(store, "State:/Network/Global/\($0)" as CFString) as? [String: Any])?["PrimaryService"] != nil
+               (SCDynamicStoreCopyValue(
+                   store,
+                   "State:/Network/Global/\($0)" as CFString) as? [String: Any])?["PrimaryService"] != nil
            }),
            let effective = SCDynamicStoreCopyProxies(store) as? [String: Any]
         {
@@ -109,8 +115,12 @@ final class SystemProxyMonitor {
     func start(onChange: @escaping () -> Void) {
         self.stop()
         self.onChange = onChange
-        var context = SCDynamicStoreContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(),
-                                           retain: nil, release: nil, copyDescription: nil)
+        var context = SCDynamicStoreContext(
+            version: 0,
+            info: Unmanaged.passUnretained(self).toOpaque(),
+            retain: nil,
+            release: nil,
+            copyDescription: nil)
         self.store = SCDynamicStoreCreate(nil, "ClashBar proxy monitor" as CFString, { _, _, info in
             guard let info else { return }
             MainActor.assumeIsolated {
@@ -119,13 +129,17 @@ final class SystemProxyMonitor {
         }, &context)
         if let store {
             let keys = ["State:/Network/Global/Proxies", "State:/Network/Global/IPv4", "State:/Network/Global/IPv6"]
-            let patterns = ["Setup:/Network/Service/.*/Proxies", "State:/Network/Service/.*/Proxies", "Setup:/Network/Global/.*"]
+            let patterns = [
+                "Setup:/Network/Service/.*/Proxies",
+                "State:/Network/Service/.*/Proxies",
+                "Setup:/Network/Global/.*",
+            ]
             SCDynamicStoreSetNotificationKeys(store, keys as CFArray, patterns as CFArray)
             SCDynamicStoreSetDispatchQueue(store, .main)
         }
         self.wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
-        ) { [weak self] _ in MainActor.assumeIsolated { self?.onChange?() } }
+            forName: NSWorkspace.didWakeNotification, object: nil,
+            queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.onChange?() } }
     }
 
     func stop() {
@@ -469,7 +483,7 @@ struct SystemProxyService: SystemProxyServicing {
     }
 
     private func isDevelopmentBuild() -> Bool {
-        return ProxyHelperInstaller.developmentHelperSourceAvailable()
+        ProxyHelperInstaller.developmentHelperSourceAvailable()
     }
 
     private func triggerHelperDemandLaunchAndWait() async throws -> Bool {

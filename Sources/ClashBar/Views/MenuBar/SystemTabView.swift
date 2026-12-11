@@ -3,10 +3,10 @@ import SwiftUI
 // swiftlint:disable:next type_name
 private typealias T = MenuBarLayoutTokens
 
-private extension View {
+extension View {
     /// 悬停提示（nil 时不注册 tooltip）——SDK 的 help 无 Optional 重载，这里条件挂载。
     @ViewBuilder
-    func settingsHelp(_ text: String?) -> some View {
+    fileprivate func settingsHelp(_ text: String?) -> some View {
         if let text {
             self.help(text)
         } else {
@@ -43,7 +43,6 @@ struct SystemTabView: TranslatingView {
         self.scope = scope
     }
 
-
     func settingsSection(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: T.space2) {
             Text(title)
@@ -65,7 +64,7 @@ struct SystemTabView: TranslatingView {
             get: { String(max(30, self.appViewModel.proxyGuardIntervalSeconds)) },
             set: { text in
                 guard let value = Int(text.trimmingCharacters(in: .whitespaces)),
-                      (30...86_400).contains(value) else { return }
+                      (30...86400).contains(value) else { return }
                 self.appViewModel.proxyGuardIntervalSeconds = value
             })
     }
@@ -75,7 +74,7 @@ struct SystemTabView: TranslatingView {
             get: { String(self.appViewModel.corpProxyPort) },
             set: { text in
                 guard let value = Int(text.trimmingCharacters(in: .whitespaces)),
-                      (1...65_535).contains(value) else { return }
+                      (1...65535).contains(value) else { return }
                 self.appViewModel.corpProxyPort = value
             })
     }
@@ -253,14 +252,12 @@ struct SystemTabView: TranslatingView {
     func proxyGuardOutcomeRow(_ outcome: ProxyGuardProbeOutcome) -> some View {
         let isReachable = outcome == .reachable
         let symbol = isReachable ? "checkmark.circle" : "exclamationmark.triangle"
-        let text = {
-            switch outcome {
-            case .reachable:
-                self.tr("ui.settings.proxy_guard_probe_ok")
-            case let .failed(consecutiveCount):
-                self.tr("ui.settings.proxy_guard_probe_failed", consecutiveCount)
-            }
-        }()
+        let text = switch outcome {
+        case .reachable:
+            self.tr("ui.settings.proxy_guard_probe_ok")
+        case let .failed(consecutiveCount):
+            self.tr("ui.settings.proxy_guard_probe_failed", consecutiveCount)
+        }
         return HStack(spacing: T.space6) {
             Image(systemName: symbol)
                 .font(.app(size: T.FontSize.caption, weight: .semibold))
@@ -467,45 +464,45 @@ struct SystemTabView: TranslatingView {
 
         return VStack(alignment: .leading, spacing: T.space6) {
             if self.scope == .appSettings {
-            self.settingsSection(
+                self.settingsSection(
                     isRemote ? self.tr("ui.section.local_app_settings") : self.tr("ui.section.basic_settings"))
-            {
-                ForEach(localOnlyItems, id: \.id) { item in
+                {
+                    ForEach(localOnlyItems, id: \.id) { item in
+                        self.settingsToggleRow(
+                            isRemote ? "\(item.title) (\(self.tr("ui.machine.local_label")))" : item.title,
+                            symbol: item.symbol,
+                            isOn: item.isOn)
+                    }
+                    self.settingsSelectionRow(.init(
+                        title: self.tr("ui.settings.menu_bar_style"),
+                        symbol: "menubar.rectangle",
+                        valueText: self.statusBarModeLabel(self.appViewModel.statusBarDisplayMode),
+                        options: StatusBarDisplayMode.allCases,
+                        optionTitle: self.statusBarModeLabel,
+                        isSelected: { self.appViewModel.statusBarDisplayMode == $0 },
+                        onSelect: { self.appViewModel.statusBarDisplayMode = $0 }))
                     self.settingsToggleRow(
-                        isRemote ? "\(item.title) (\(self.tr("ui.machine.local_label")))" : item.title,
-                        symbol: item.symbol,
-                        isOn: item.isOn)
+                        self.tr("ui.settings.show_traffic_overview"),
+                        symbol: "chart.xyaxis.line",
+                        isOn: self.$showTrafficOverview)
+                    self.settingsSelectionRow(.init(
+                        title: self.tr("ui.settings.language"),
+                        symbol: "character.book.closed",
+                        valueText: self.appViewModel.uiLanguage == .zhHans ? self.tr("ui.language.zh_hans") : self
+                            .tr("ui.language.en"),
+                        options: AppLanguage.allCases,
+                        optionTitle: { $0 == .zhHans ? self.tr("ui.language.zh_hans") : self.tr("ui.language.en") },
+                        isSelected: { self.appViewModel.uiLanguage == $0 },
+                        onSelect: self.appViewModel.setUILanguage))
+                    self.settingsSelectionRow(.init(
+                        title: self.tr("ui.settings.appearance"),
+                        symbol: "circle.lefthalf.filled",
+                        valueText: self.appearanceModeLabel(self.appViewModel.appearanceMode),
+                        options: AppAppearanceMode.allCases,
+                        optionTitle: self.appearanceModeLabel,
+                        isSelected: { self.appViewModel.appearanceMode == $0 },
+                        onSelect: self.appViewModel.setAppearanceMode))
                 }
-                self.settingsSelectionRow(.init(
-                    title: self.tr("ui.settings.menu_bar_style"),
-                    symbol: "menubar.rectangle",
-                    valueText: self.statusBarModeLabel(self.appViewModel.statusBarDisplayMode),
-                    options: StatusBarDisplayMode.allCases,
-                    optionTitle: self.statusBarModeLabel,
-                    isSelected: { self.appViewModel.statusBarDisplayMode == $0 },
-                    onSelect: { self.appViewModel.statusBarDisplayMode = $0 }))
-                self.settingsToggleRow(
-                    self.tr("ui.settings.show_traffic_overview"),
-                    symbol: "chart.xyaxis.line",
-                    isOn: self.$showTrafficOverview)
-                self.settingsSelectionRow(.init(
-                    title: self.tr("ui.settings.language"),
-                    symbol: "character.book.closed",
-                    valueText: self.appViewModel.uiLanguage == .zhHans ? self.tr("ui.language.zh_hans") : self
-                        .tr("ui.language.en"),
-                    options: AppLanguage.allCases,
-                    optionTitle: { $0 == .zhHans ? self.tr("ui.language.zh_hans") : self.tr("ui.language.en") },
-                    isSelected: { self.appViewModel.uiLanguage == $0 },
-                    onSelect: self.appViewModel.setUILanguage))
-                self.settingsSelectionRow(.init(
-                    title: self.tr("ui.settings.appearance"),
-                    symbol: "circle.lefthalf.filled",
-                    valueText: self.appearanceModeLabel(self.appViewModel.appearanceMode),
-                    options: AppAppearanceMode.allCases,
-                    optionTitle: self.appearanceModeLabel,
-                    isSelected: { self.appViewModel.appearanceMode == $0 },
-                    onSelect: self.appViewModel.setAppearanceMode))
-            }
             }
 
             if self.scope == .network {
@@ -525,297 +522,308 @@ struct SystemTabView: TranslatingView {
                 }
 
                 self.settingsSection(systemProxyExceptionsTitle) {
-                Button {
-                    self.isExceptionsExpanded.toggle()
-                } label: {
-                    HStack(spacing: T.space8) {
-                        self.settingsRowLabel(
-                            symbol: "arrowshape.turn.up.right.circle",
-                            title: systemProxyExceptionsTitle)
-                            .layoutPriority(1)
-                        Spacer(minLength: 0)
-                        HStack(spacing: T.space2) {
-                            let count = self.appViewModel.systemProxyExceptions.count
-                            if count > 0 {
-                                Text("\(count)")
-                                    .foregroundStyle(nativeSecondaryLabel)
-                                    .lineLimit(1)
+                    Button {
+                        self.isExceptionsExpanded.toggle()
+                    } label: {
+                        HStack(spacing: T.space8) {
+                            self.settingsRowLabel(
+                                symbol: "arrowshape.turn.up.right.circle",
+                                title: systemProxyExceptionsTitle)
+                                .layoutPriority(1)
+                            Spacer(minLength: 0)
+                            HStack(spacing: T.space2) {
+                                let count = self.appViewModel.systemProxyExceptions.count
+                                if count > 0 {
+                                    Text("\(count)")
+                                        .foregroundStyle(nativeSecondaryLabel)
+                                        .lineLimit(1)
+                                }
+                                Image(systemName: "chevron.right")
+                                    .font(.app(size: T.FontSize.caption, weight: .semibold))
+                                    .foregroundStyle(nativeTertiaryLabel)
+                                    .rotationEffect(.degrees(self.isExceptionsExpanded ? 90 : 0))
                             }
-                            Image(systemName: "chevron.right")
-                                .font(.app(size: T.FontSize.caption, weight: .semibold))
-                                .foregroundStyle(nativeTertiaryLabel)
-                                .rotationEffect(.degrees(self.isExceptionsExpanded ? 90 : 0))
+                            .font(.app(size: T.FontSize.caption, weight: .medium))
                         }
-                        .font(.app(size: T.FontSize.caption, weight: .medium))
+                        .menuRowPadding(vertical: T.space4)
+                        .contentShape(Rectangle())
                     }
-                    .menuRowPadding(vertical: T.space4)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(RowButtonStyle())
-                .help(self.tr("ui.section.system_proxy_exceptions.help"))
+                    .buttonStyle(RowButtonStyle())
+                    .help(self.tr("ui.section.system_proxy_exceptions.help"))
 
-                VStack(alignment: .leading, spacing: T.space4) {
-                    Text(self.tr("ui.settings.system_proxy_exceptions_hint"))
-                        .font(.app(size: T.FontSize.caption, weight: .regular))
-                        .foregroundStyle(nativeSecondaryLabel)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if self.appViewModel.systemProxyExceptions.isEmpty {
-                        Text(self.tr("ui.settings.system_proxy_exceptions_empty"))
-                            .font(.app(size: T.FontSize.body, weight: .regular))
-                            .foregroundStyle(nativeSecondaryLabel)
-                    } else {
-                        VStack(alignment: .leading, spacing: T.space4) {
-                            ForEach(self.appViewModel.systemProxyExceptions) { item in
-                                self.systemProxyExceptionRow(item)
-                            }
-                        }
-                    }
-
-                    HStack(spacing: T.space4) {
-                        TextField(
-                            self.tr("ui.placeholder.system_proxy_exception"),
-                            text: self.$appViewModel.systemProxyNewException)
-                            .appTextField()
-                            .onSubmit {
-                                self.appViewModel.addSystemProxyExceptionDraft()
-                            }
-
-                        Button(self.tr("ui.action.add_exception")) {
-                            self.appViewModel.addSystemProxyExceptionDraft()
-                        }
-                        .appBorderedButtonStyle()
-                        .controlSize(.small)
-                        .disabled(!self.appViewModel.canAddSystemProxyException || self
-                            .isSystemProxyExceptionsSyncing)
-                    }
-
-                    HStack(spacing: T.space4) {
-                        Button {
-                            self.appViewModel.restoreDefaultSystemProxyExceptionsDraft()
-                        } label: {
-                            Label(self.tr("ui.action.restore_defaults"), systemImage: "arrow.counterclockwise")
-                                .frame(maxWidth: .infinity, alignment: .center)
-                        }
-                        .appBorderedButtonStyle()
-                        .controlSize(.small)
-                        .disabled(self.isSystemProxyExceptionsSyncing)
-
-                        Button {
-                            Task { await self.appViewModel.saveSystemProxyExceptions() }
-                        } label: {
-                            Label(self.tr("ui.action.save_exceptions"), systemImage: "checkmark.circle")
-                                .frame(maxWidth: .infinity, alignment: .center)
-                        }
-                        .appBorderedButtonStyle()
-                        .controlSize(.small)
-                        .disabled(self.isSystemProxyExceptionsSyncing)
-                    }
-                }
-                .menuRowPadding(vertical: T.space4)
-                .frame(maxHeight: self.isExceptionsExpanded ? .infinity : 0, alignment: .top)
-                .clipped()
-                .opacity(self.isExceptionsExpanded ? 1 : 0)
-            }
-            .animation(.spring(response: 0.30, dampingFraction: 0.80), value: self.isExceptionsExpanded)
-
-            self.settingsSection(self.tr("ui.section.proxy_guard")) {
-                self.settingsToggleRow(
-                    self.tr("ui.settings.proxy_guard_enabled"),
-                    symbol: "shield.checkerboard",
-                    isOn: self.$appViewModel.proxyGuardEnabled,
-                    help: self.tr("ui.settings.proxy_guard_enabled.help"))
-
-                if self.appViewModel.proxyGuardEnabled {
                     VStack(alignment: .leading, spacing: T.space4) {
-                        self.settingsPortFieldRow(
-                            self.tr("ui.settings.proxy_guard_interval"),
-                            symbol: "timer",
-                            text: self.proxyGuardIntervalText,
-                            help: self.tr("ui.settings.proxy_guard_interval.help"))
-                        Button {
-                            Task { await self.appViewModel.proxyGuardProbe() }
-                        } label: {
-                            Label(
-                                self.appViewModel.isProxyGuardProbing
-                                    ? self.tr("ui.action.proxy_guard_check_running")
-                                    : self.tr("ui.action.proxy_guard_check_now"),
-                                systemImage: "bolt.badge.clock")
-                                .frame(maxWidth: .infinity, alignment: .center)
-                        }
-                        .appBorderedButtonStyle()
-                        .controlSize(.small)
-                        .disabled(!self.appViewModel.isRuntimeRunning || self.appViewModel.isProxyGuardProbing)
-
-                        if let outcome = self.appViewModel.proxyGuardLastProbeOutcome {
-                            self.proxyGuardOutcomeRow(outcome)
-                        }
-                    }
-                    .menuRowPadding(vertical: T.space4)
-                } else {
-                    HStack(spacing: T.space6) {
-                        Image(systemName: "info.circle")
-                            .foregroundStyle(nativeTertiaryLabel)
-                        Text(self.tr("ui.settings.proxy_guard_disabled_hint"))
+                        Text(self.tr("ui.settings.system_proxy_exceptions_hint"))
                             .font(.app(size: T.FontSize.caption, weight: .regular))
                             .foregroundStyle(nativeSecondaryLabel)
                             .fixedSize(horizontal: false, vertical: true)
+
+                        if self.appViewModel.systemProxyExceptions.isEmpty {
+                            Text(self.tr("ui.settings.system_proxy_exceptions_empty"))
+                                .font(.app(size: T.FontSize.body, weight: .regular))
+                                .foregroundStyle(nativeSecondaryLabel)
+                        } else {
+                            VStack(alignment: .leading, spacing: T.space4) {
+                                ForEach(self.appViewModel.systemProxyExceptions) { item in
+                                    self.systemProxyExceptionRow(item)
+                                }
+                            }
+                        }
+
+                        HStack(spacing: T.space4) {
+                            TextField(
+                                self.tr("ui.placeholder.system_proxy_exception"),
+                                text: self.$appViewModel.systemProxyNewException)
+                                .appTextField()
+                                .onSubmit {
+                                    self.appViewModel.addSystemProxyExceptionDraft()
+                                }
+
+                            Button(self.tr("ui.action.add_exception")) {
+                                self.appViewModel.addSystemProxyExceptionDraft()
+                            }
+                            .appBorderedButtonStyle()
+                            .controlSize(.small)
+                            .disabled(!self.appViewModel.canAddSystemProxyException || self
+                                .isSystemProxyExceptionsSyncing)
+                        }
+
+                        HStack(spacing: T.space4) {
+                            Button {
+                                self.appViewModel.restoreDefaultSystemProxyExceptionsDraft()
+                            } label: {
+                                Label(self.tr("ui.action.restore_defaults"), systemImage: "arrow.counterclockwise")
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                            }
+                            .appBorderedButtonStyle()
+                            .controlSize(.small)
+                            .disabled(self.isSystemProxyExceptionsSyncing)
+
+                            Button {
+                                Task { await self.appViewModel.saveSystemProxyExceptions() }
+                            } label: {
+                                Label(self.tr("ui.action.save_exceptions"), systemImage: "checkmark.circle")
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                            }
+                            .appBorderedButtonStyle()
+                            .controlSize(.small)
+                            .disabled(self.isSystemProxyExceptionsSyncing)
+                        }
                     }
                     .menuRowPadding(vertical: T.space4)
+                    .frame(maxHeight: self.isExceptionsExpanded ? .infinity : 0, alignment: .top)
+                    .clipped()
+                    .opacity(self.isExceptionsExpanded ? 1 : 0)
                 }
-            }
-            .onChange(of: self.appViewModel.proxyGuardEnabled) { enabled in
-                if enabled {
-                    self.appViewModel.startProxyGuardIfNeeded()
-                } else {
-                    self.appViewModel.stopProxyGuard()
-                }
-            }
+                .animation(.spring(response: 0.30, dampingFraction: 0.80), value: self.isExceptionsExpanded)
 
-            // 内网前置代理（Issue #2）：悬停开关行出功能说明，勾选启用后才展开字段，字段回车确认后重载生效。
-            self.settingsSection(self.tr("ui.section.corp_proxy")) {
-                self.settingsToggleRow(
-                    self.tr("ui.settings.corp_proxy_enabled"),
-                    symbol: "building.columns",
-                    isOn: self.$appViewModel.corpProxyEnabled,
-                    help: self.tr("ui.settings.corp_proxy_hint"))
+                self.settingsSection(self.tr("ui.section.proxy_guard")) {
+                    self.settingsToggleRow(
+                        self.tr("ui.settings.proxy_guard_enabled"),
+                        symbol: "shield.checkerboard",
+                        isOn: self.$appViewModel.proxyGuardEnabled,
+                        help: self.tr("ui.settings.proxy_guard_enabled.help"))
 
-                if self.appViewModel.corpProxyEnabled {
-                VStack(alignment: .leading, spacing: T.space4) {
-                    HStack(spacing: T.space8) {
-                        self.settingsRowLabel(symbol: "server.rack", title: self.tr("ui.settings.corp_proxy_host"))
-                            .layoutPriority(1)
-                        Spacer(minLength: 0)
-                        TextField(self.tr("ui.placeholder.corp_proxy_host"), text: self.$appViewModel.corpProxyHost)
-                            .appTextField()
-                            .frame(width: 180, alignment: .trailing)
-                            .onSubmit {
-                                Task { await self.appViewModel.reloadForCorpProxyChange() }
+                    if self.appViewModel.proxyGuardEnabled {
+                        VStack(alignment: .leading, spacing: T.space4) {
+                            self.settingsPortFieldRow(
+                                self.tr("ui.settings.proxy_guard_interval"),
+                                symbol: "timer",
+                                text: self.proxyGuardIntervalText,
+                                help: self.tr("ui.settings.proxy_guard_interval.help"))
+                            Button {
+                                Task { await self.appViewModel.proxyGuardProbe() }
+                            } label: {
+                                Label(
+                                    self.appViewModel.isProxyGuardProbing
+                                        ? self.tr("ui.action.proxy_guard_check_running")
+                                        : self.tr("ui.action.proxy_guard_check_now"),
+                                    systemImage: "bolt.badge.clock")
+                                    .frame(maxWidth: .infinity, alignment: .center)
                             }
-                    }
+                            .appBorderedButtonStyle()
+                            .controlSize(.small)
+                            .disabled(!self.appViewModel.isRuntimeRunning || self.appViewModel.isProxyGuardProbing)
 
-                    self.settingsPortFieldRow(
-                        self.tr("ui.settings.corp_proxy_port"),
-                        symbol: "number",
-                        text: self.corpProxyPortText)
-
-                    HStack(spacing: T.space8) {
-                        self.settingsRowLabel(symbol: "person.text.rectangle", title: self.tr("ui.settings.corp_proxy_username"))
-                            .layoutPriority(1)
-                        Spacer(minLength: 0)
-                        TextField(self.tr("ui.placeholder.corp_proxy_optional"), text: self.$appViewModel.corpProxyUsername)
-                            .appTextField()
-                            .frame(width: 180, alignment: .trailing)
-                            .onSubmit {
-                                Task { await self.appViewModel.reloadForCorpProxyChange() }
+                            if let outcome = self.appViewModel.proxyGuardLastProbeOutcome {
+                                self.proxyGuardOutcomeRow(outcome)
                             }
-                    }
-
-                    HStack(spacing: T.space8) {
-                        self.settingsRowLabel(symbol: "lock.rectangle", title: self.tr("ui.settings.corp_proxy_password"))
-                            .layoutPriority(1)
-                        Spacer(minLength: 0)
-                        SecureField(self.tr("ui.placeholder.corp_proxy_optional"), text: self.$appViewModel.corpProxyPassword)
-                            .appTextField()
-                            .frame(width: 180, alignment: .trailing)
-                            .onSubmit {
-                                Task { await self.appViewModel.reloadForCorpProxyChange() }
-                            }
+                        }
+                        .menuRowPadding(vertical: T.space4)
+                    } else {
+                        HStack(spacing: T.space6) {
+                            Image(systemName: "info.circle")
+                                .foregroundStyle(nativeTertiaryLabel)
+                            Text(self.tr("ui.settings.proxy_guard_disabled_hint"))
+                                .font(.app(size: T.FontSize.caption, weight: .regular))
+                                .foregroundStyle(nativeSecondaryLabel)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .menuRowPadding(vertical: T.space4)
                     }
                 }
-                .menuRowPadding(vertical: T.space4)
+                .onChange(of: self.appViewModel.proxyGuardEnabled) { enabled in
+                    if enabled {
+                        self.appViewModel.startProxyGuardIfNeeded()
+                    } else {
+                        self.appViewModel.stopProxyGuard()
+                    }
                 }
-            }
-            .onChange(of: self.appViewModel.corpProxyEnabled) { _ in
-                Task { await self.appViewModel.reloadForCorpProxyChange() }
-            }
+
+                // 内网前置代理（Issue #2）：悬停开关行出功能说明，勾选启用后才展开字段，字段回车确认后重载生效。
+                self.settingsSection(self.tr("ui.section.corp_proxy")) {
+                    self.settingsToggleRow(
+                        self.tr("ui.settings.corp_proxy_enabled"),
+                        symbol: "building.columns",
+                        isOn: self.$appViewModel.corpProxyEnabled,
+                        help: self.tr("ui.settings.corp_proxy_hint"))
+
+                    if self.appViewModel.corpProxyEnabled {
+                        VStack(alignment: .leading, spacing: T.space4) {
+                            HStack(spacing: T.space8) {
+                                self.settingsRowLabel(
+                                    symbol: "server.rack",
+                                    title: self.tr("ui.settings.corp_proxy_host"))
+                                    .layoutPriority(1)
+                                Spacer(minLength: 0)
+                                TextField(
+                                    self.tr("ui.placeholder.corp_proxy_host"),
+                                    text: self.$appViewModel.corpProxyHost)
+                                    .appTextField()
+                                    .frame(width: 180, alignment: .trailing)
+                                    .onSubmit {
+                                        Task { await self.appViewModel.reloadForCorpProxyChange() }
+                                    }
+                            }
+
+                            self.settingsPortFieldRow(
+                                self.tr("ui.settings.corp_proxy_port"),
+                                symbol: "number",
+                                text: self.corpProxyPortText)
+
+                            HStack(spacing: T.space8) {
+                                self.settingsRowLabel(
+                                    symbol: "person.text.rectangle",
+                                    title: self.tr("ui.settings.corp_proxy_username"))
+                                    .layoutPriority(1)
+                                Spacer(minLength: 0)
+                                TextField(
+                                    self.tr("ui.placeholder.corp_proxy_optional"),
+                                    text: self.$appViewModel.corpProxyUsername)
+                                    .appTextField()
+                                    .frame(width: 180, alignment: .trailing)
+                                    .onSubmit {
+                                        Task { await self.appViewModel.reloadForCorpProxyChange() }
+                                    }
+                            }
+
+                            HStack(spacing: T.space8) {
+                                self.settingsRowLabel(
+                                    symbol: "lock.rectangle",
+                                    title: self.tr("ui.settings.corp_proxy_password"))
+                                    .layoutPriority(1)
+                                Spacer(minLength: 0)
+                                SecureField(
+                                    self.tr("ui.placeholder.corp_proxy_optional"),
+                                    text: self.$appViewModel.corpProxyPassword)
+                                    .appTextField()
+                                    .frame(width: 180, alignment: .trailing)
+                                    .onSubmit {
+                                        Task { await self.appViewModel.reloadForCorpProxyChange() }
+                                    }
+                            }
+                        }
+                        .menuRowPadding(vertical: T.space4)
+                    }
+                }
+                .onChange(of: self.appViewModel.corpProxyEnabled) { _ in
+                    Task { await self.appViewModel.reloadForCorpProxyChange() }
+                }
 
                 ServiceChecksSectionView()
             }
 
             if self.scope == .appSettings {
-            self.settingsSection(
+                self.settingsSection(
                     isRemote ? self.tr("ui.section.core_settings_remote") : self.tr("ui.section.core_settings"))
-            {
-                ForEach(coreToggleItems, id: \.title) { item in
+                {
+                    ForEach(coreToggleItems, id: \.title) { item in
+                        self.settingsToggleRow(
+                            item.title,
+                            symbol: item.symbol,
+                            isOn: item.isOn,
+                            isDisabled: self.appViewModel.isCoreSettingSyncing,
+                            help: item.help)
+                    }
+                    // Stored by the app, but it closes connections on whichever core is active, so it
+                    // sits with the core settings rather than the local-only ones.
                     self.settingsToggleRow(
-                        item.title,
-                        symbol: item.symbol,
-                        isOn: item.isOn,
-                        isDisabled: self.appViewModel.isCoreSettingSyncing,
-                        help: item.help)
+                        self.tr("ui.settings.close_connections_on_proxy_switch"),
+                        symbol: "bolt.horizontal.circle",
+                        isOn: self.$appViewModel.closeConnectionsOnProxySwitch,
+                        help: self.tr("ui.settings.close_connections_on_proxy_switch.help"))
+                    self.settingsSelectionRow(.init(
+                        title: self.tr("ui.settings.log_level"),
+                        symbol: "text.alignleft",
+                        valueText: selectedLogLevel,
+                        options: ConfigLogLevel.allCases,
+                        optionTitle: \.rawValue,
+                        isSelected: { selectedLogLevel.caseInsensitiveCompare($0.rawValue) == .orderedSame },
+                        onSelect: { level in
+                            Task { await self.appViewModel.applyEditableCoreSetting(.logLevel, to: level.rawValue) }
+                        },
+                        help: self.tr("ui.settings.log_level.help")))
                 }
-                // Stored by the app, but it closes connections on whichever core is active, so it
-                // sits with the core settings rather than the local-only ones.
-                self.settingsToggleRow(
-                    self.tr("ui.settings.close_connections_on_proxy_switch"),
-                    symbol: "bolt.horizontal.circle",
-                    isOn: self.$appViewModel.closeConnectionsOnProxySwitch,
-                    help: self.tr("ui.settings.close_connections_on_proxy_switch.help"))
-                self.settingsSelectionRow(.init(
-                    title: self.tr("ui.settings.log_level"),
-                    symbol: "text.alignleft",
-                    valueText: selectedLogLevel,
-                    options: ConfigLogLevel.allCases,
-                    optionTitle: \.rawValue,
-                    isSelected: { selectedLogLevel.caseInsensitiveCompare($0.rawValue) == .orderedSame },
-                    onSelect: { level in
-                        Task { await self.appViewModel.applyEditableCoreSetting(.logLevel, to: level.rawValue) }
-                    },
-                    help: self.tr("ui.settings.log_level.help")))
-            }
 
-            self.settingsSection(
+                self.settingsSection(
                     self.tr("ui.section.maintenance"))
-            {
-
-                VStack(alignment: .leading, spacing: T.space4) {
-                    HStack(spacing: T.space6) {
-                        ForEach(maintenanceActions, id: \.titleKey) { item in
-                            self.maintenanceActionButton(self.tr(item.titleKey), symbol: item.symbol) {
-                                await item.action()
-                            }
-                        }
-                    }
-
-                    HStack(spacing: T.space6) {
-                        Button {
-                            Task { await self.appViewModel.upgradeGeo() }
-                        } label: {
-                            HStack(spacing: T.space4) {
-                                Group {
-                                    if self.appViewModel.isGeoUpdateInFlight {
-                                        ProgressView()
-                                            .controlSize(.mini)
-                                    } else if let symbol = self.geoUpdateFeedbackSymbol {
-                                        Image(systemName: symbol)
-                                            .foregroundStyle(self.geoUpdateFeedbackColor)
-                                    } else {
-                                        Image(systemName: "arrow.down.circle")
-                                    }
+                {
+                    VStack(alignment: .leading, spacing: T.space4) {
+                        HStack(spacing: T.space6) {
+                            ForEach(maintenanceActions, id: \.titleKey) { item in
+                                self.maintenanceActionButton(self.tr(item.titleKey), symbol: item.symbol) {
+                                    await item.action()
                                 }
-                                .frame(width: 16, height: 16)
-                                Text(self.tr("ui.action.update_geo_database"))
                             }
-                            .frame(maxWidth: .infinity, alignment: .center)
                         }
-                        .appBorderedButtonStyle()
-                        .controlSize(.small)
-                        .disabled(!self.geoUpdateActionEnabled)
-                        .opacity(self.geoUpdateActionEnabled ? 1 : 0.62)
 
-                        Button {
-                            self.appViewModel.showCoreDirectoryInFinder()
-                        } label: {
-                            Label(self.tr("ui.action.open_core_directory"), systemImage: "folder")
+                        HStack(spacing: T.space6) {
+                            Button {
+                                Task { await self.appViewModel.upgradeGeo() }
+                            } label: {
+                                HStack(spacing: T.space4) {
+                                    Group {
+                                        if self.appViewModel.isGeoUpdateInFlight {
+                                            ProgressView()
+                                                .controlSize(.mini)
+                                        } else if let symbol = self.geoUpdateFeedbackSymbol {
+                                            Image(systemName: symbol)
+                                                .foregroundStyle(self.geoUpdateFeedbackColor)
+                                        } else {
+                                            Image(systemName: "arrow.down.circle")
+                                        }
+                                    }
+                                    .frame(width: 16, height: 16)
+                                    Text(self.tr("ui.action.update_geo_database"))
+                                }
                                 .frame(maxWidth: .infinity, alignment: .center)
+                            }
+                            .appBorderedButtonStyle()
+                            .controlSize(.small)
+                            .disabled(!self.geoUpdateActionEnabled)
+                            .opacity(self.geoUpdateActionEnabled ? 1 : 0.62)
+
+                            Button {
+                                self.appViewModel.showCoreDirectoryInFinder()
+                            } label: {
+                                Label(self.tr("ui.action.open_core_directory"), systemImage: "folder")
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                            }
+                            .appBorderedButtonStyle()
+                            .controlSize(.small)
                         }
-                        .appBorderedButtonStyle()
-                        .controlSize(.small)
                     }
+                    .menuRowPadding(vertical: T.space4)
                 }
-                .menuRowPadding(vertical: T.space4)
-            }
             }
         }
         .overlay(alignment: .top) {

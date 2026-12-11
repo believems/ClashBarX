@@ -101,11 +101,9 @@ extension AppViewModel {
 
         self.startConfigDirectoryMonitoringIfNeeded()
         self.startRuleOverrideMonitoringIfNeeded()
-        if self.autoStartCore {
-            if !self.shouldDeferAutoStartForMissingManagedCore() {
-                self.autoStartTask = Task { [weak self] in
-                    await self?.attemptAutoStartIfNeeded()
-                }
+        if self.autoStartCore, !self.shouldDeferAutoStartForMissingManagedCore() {
+            self.autoStartTask = Task { [weak self] in
+                await self?.attemptAutoStartIfNeeded()
             }
         }
 

@@ -37,8 +37,8 @@ final class AppReleaseInfoTests: XCTestCase {
         tag: String,
         draft: Bool = false,
         prerelease: Bool = false,
-        mac: Bool = true
-    ) -> AppReleaseInfo {
+        mac: Bool = true) -> AppReleaseInfo
+    {
         AppReleaseInfo(
             tagName: tag,
             name: nil,

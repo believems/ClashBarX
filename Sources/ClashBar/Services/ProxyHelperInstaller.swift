@@ -21,7 +21,7 @@ enum ProxyHelperInstaller {
     }
 
     static func installedHelperIsCurrent() -> Bool {
-        return FileManager.default.isExecutableFile(atPath: ProxyHelperConstants.installedHelperPath)
+        FileManager.default.isExecutableFile(atPath: ProxyHelperConstants.installedHelperPath)
             && FileManager.default.fileExists(atPath: ProxyHelperConstants.installedPlistPath)
             && self.installedHelperVersion() == ProxyHelperConstants.helperVersion
             && !self.hasQuarantine(atPath: ProxyHelperConstants.installedHelperPath)

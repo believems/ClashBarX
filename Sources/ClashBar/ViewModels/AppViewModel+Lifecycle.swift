@@ -18,8 +18,7 @@ extension AppViewModel {
     }
 
     func startCore(trigger: StartTrigger = .manual) async {
-        guard !self.isRemoteTarget else { return }
-        guard !isCoreActionProcessing else { return }
+        guard !self.isRemoteTarget, !isCoreActionProcessing else { return }
         if trigger == .manual {
             shouldResumeCoreAfterNetworkRecovery = false
         }
@@ -94,8 +93,7 @@ extension AppViewModel {
     }
 
     func stopCore(trigger: StopTrigger = .manual) async {
-        guard !self.isRemoteTarget else { return }
-        guard !isCoreActionProcessing else { return }
+        guard !self.isRemoteTarget, !isCoreActionProcessing else { return }
         if trigger == .manual {
             shouldResumeCoreAfterNetworkRecovery = false
         }
@@ -117,8 +115,7 @@ extension AppViewModel {
     }
 
     func restartCore(trigger: ProviderRefreshTrigger = .restart) async {
-        guard !self.isRemoteTarget else { return }
-        guard !isCoreActionProcessing else { return }
+        guard !self.isRemoteTarget, !isCoreActionProcessing else { return }
         coreActionState = .restarting
         defer { coreActionState = .idle }
         preserveLocalSettingsOnNextSync = true
@@ -289,9 +286,7 @@ extension AppViewModel {
     }
 
     func restartCoreIfNeededForConfigSwitch(previousPath: String?, nextPath: String?) async {
-        guard let nextPath else { return }
-        guard previousPath != nextPath else { return }
-        guard processManager.isRunning else { return }
+        guard let nextPath, previousPath != nextPath, processManager.isRunning else { return }
 
         pendingConfigSwitchOverlaySettings = currentEditableSettingsSnapshot()
         preserveLocalSettingsOnNextSync = true
@@ -363,8 +358,7 @@ extension AppViewModel {
     private func overlayApplyingPendingCoreFeatureRecovery(_ overlay: EditableSettingsSnapshot)
         -> EditableSettingsSnapshot
     {
-        guard let recovery = self.pendingCoreFeatureRecoveryState else { return overlay }
-        guard recovery.tunEnabled else { return overlay }
+        guard let recovery = self.pendingCoreFeatureRecoveryState, recovery.tunEnabled else { return overlay }
         return overlay.withTunEnabled(true)
     }
 
@@ -442,8 +436,7 @@ extension AppViewModel {
     func seedCoreFeatureRecoveryFromPersistedQuitState() {
         let wasSystemProxyEnabled = defaults.bool(forKey: systemProxyEnabledOnQuitKey)
         defaults.removeObject(forKey: systemProxyEnabledOnQuitKey)
-        guard wasSystemProxyEnabled else { return }
-        guard pendingCoreFeatureRecoveryState == nil else { return }
+        guard wasSystemProxyEnabled, pendingCoreFeatureRecoveryState == nil else { return }
         pendingCoreFeatureRecoveryState = CoreFeatureRecoveryState(
             systemProxyEnabled: true,
             tunEnabled: false)

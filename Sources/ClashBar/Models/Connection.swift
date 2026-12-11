@@ -226,7 +226,8 @@ struct ConnectionMetadata: Codable, Equatable, Sendable {
         self.sniffHost = try container.decodeIfPresent(String.self, forKey: .sniffHost).trimmedNonEmpty
         self.process = try container.decodeIfPresent(String.self, forKey: .process).trimmedNonEmpty
         self.processPath = try container.decodeIfPresent(String.self, forKey: .processPath).trimmedNonEmpty
-        self.sourcePort = ConnectionAnyCodingKey.decodeString(in: dynamic, keys: ["sourcePort", "source_port"]).flatMap(Int.init)
+        self.sourcePort = ConnectionAnyCodingKey.decodeString(in: dynamic, keys: ["sourcePort", "source_port"])
+            .flatMap(Int.init)
     }
 }
 
