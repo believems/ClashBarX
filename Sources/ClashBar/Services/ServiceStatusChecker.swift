@@ -38,7 +38,8 @@ actor ServiceStatusChecker: ServiceStatusChecking {
                 }
             } catch {
                 try Task.checkCancellation()
-                self.currentReason = "无法读取当前核心配置。 / Cannot read the current core configuration. \(error.localizedDescription)"
+                self.currentReason = "无法读取当前核心配置。 / Cannot read the current core configuration. "
+                    + "\(error.localizedDescription)"
             }
         }
         do {
@@ -211,6 +212,7 @@ actor ServiceStatusChecker: ServiceStatusChecking {
         return Self.parsedResult(output: "", error: "", exit: 45)
     }
 
+    // swiftlint:disable:next function_parameter_count
     private func runCurl(
         url: URL,
         proxy: String,
@@ -265,7 +267,9 @@ actor ServiceStatusChecker: ServiceStatusChecking {
             return .unavailable("无法连接独立直连核心，未完成直连检测。 / Cannot connect to the isolated DIRECT core.")
         }
         var result = Self.parsedResult(
+            // swiftlint:disable:next optional_data_string_conversion
             output: String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self),
+            // swiftlint:disable:next optional_data_string_conversion
             error: String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
                 .trimmingCharacters(in: .whitespacesAndNewlines),
             exit: process.terminationStatus)
@@ -302,6 +306,7 @@ struct ServiceRoutingFingerprint: Equatable, Sendable {
         encoder.outputFormatting = .sortedKeys
         let network = try? ServiceDirectSession.Network.physical()
         let data = try JSONSerialization.data(withJSONObject: [
+            // swiftlint:disable:next optional_data_string_conversion
             "config": String(decoding: encoder.encode(config), as: UTF8.self),
             "proxies": selections, "rules": rules.rules.map { [$0.type ?? "", $0.payload ?? "", $0.proxy ?? ""] },
             "providers": providerVersions,
@@ -311,6 +316,7 @@ struct ServiceRoutingFingerprint: Equatable, Sendable {
                 network?.signature ?? "",
             ],
         ], options: [.sortedKeys])
+        // swiftlint:disable:next optional_data_string_conversion
         return Self(value: String(decoding: data, as: UTF8.self))
     }
 

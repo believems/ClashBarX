@@ -600,6 +600,7 @@ enum RuleTester {
             requestError: "Cannot bind the local probe port.")
     }
 
+    // swiftlint:disable:next function_parameter_count
     private static func runCurl(
         rule: String,
         url: URL,
@@ -669,11 +670,13 @@ enum RuleTester {
         await ServiceProbeProcess.waitForExit(process)
         let outputData = output.fileHandleForReading.readDataToEndOfFile()
         let errorData = errors.fileHandleForReading.readDataToEndOfFile()
+        // swiftlint:disable:next optional_data_string_conversion
         let status = Int(String(decoding: outputData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
         let code = status.flatMap { $0 > 0 ? $0 : nil }
         let exit = process.terminationStatus
         if exit == 45 { return nil }
         if exit == 7 { observed = nil }
+        // swiftlint:disable:next optional_data_string_conversion
         let message = String(decoding: errorData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         let requestError = exit == 0 || (exit == 63 && code != nil) ? nil :
             (exit == 28 ? "Request timed out" : (message.isEmpty ? "curl exited with code \(exit)" : message))

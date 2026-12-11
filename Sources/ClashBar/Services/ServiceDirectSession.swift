@@ -191,8 +191,7 @@ final class ServiceDirectSession: @unchecked Sendable {
             }
             throw DirectError.startupFailed
         } catch {
-            if let session { await session.close() }
-            else { try? FileManager.default.removeItem(at: directory) }
+            if let session { await session.close() } else { try? FileManager.default.removeItem(at: directory) }
             throw error
         }
     }

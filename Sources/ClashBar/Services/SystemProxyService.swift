@@ -121,12 +121,16 @@ final class SystemProxyMonitor {
             retain: nil,
             release: nil,
             copyDescription: nil)
-        self.store = SCDynamicStoreCreate(nil, "ClashBar proxy monitor" as CFString, { _, _, info in
-            guard let info else { return }
-            MainActor.assumeIsolated {
-                Unmanaged<SystemProxyMonitor>.fromOpaque(info).takeUnretainedValue().onChange?()
-            }
-        }, &context)
+        self.store = SCDynamicStoreCreate(
+            nil,
+            "ClashBar proxy monitor" as CFString,
+            { _, _, info in
+                guard let info else { return }
+                MainActor.assumeIsolated {
+                    Unmanaged<SystemProxyMonitor>.fromOpaque(info).takeUnretainedValue().onChange?()
+                }
+            },
+            &context)
         if let store {
             let keys = ["State:/Network/Global/Proxies", "State:/Network/Global/IPv4", "State:/Network/Global/IPv6"]
             let patterns = [
@@ -138,7 +142,8 @@ final class SystemProxyMonitor {
             SCDynamicStoreSetDispatchQueue(store, .main)
         }
         self.wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didWakeNotification, object: nil,
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
             queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.onChange?() } }
     }
 

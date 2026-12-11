@@ -78,9 +78,11 @@ struct ProxyPortValues: Codable, Equatable {
         }
         let hasProxyPort = ["port", "socks-port", "mixed-port"].contains { document[$0] != nil }
         return try ProxyPortValues(
-            port: value("port"), socksPort: value("socks-port"),
+            port: value("port"),
+            socksPort: value("socks-port"),
             mixedPort: hasProxyPort ? value("mixed-port") : 7890,
-            redirPort: value("redir-port"), tproxyPort: value("tproxy-port"))
+            redirPort: value("redir-port"),
+            tproxyPort: value("tproxy-port"))
     }
 }
 
@@ -110,7 +112,7 @@ struct CustomRuleChange: Codable, Equatable, Identifiable, Sendable {
     var operation: Operation
     var original: String
     var value: String
-    var testURL: String? = nil
+    var testURL: String?
     var isEnabled = true
 }
 

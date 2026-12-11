@@ -12,7 +12,8 @@ enum EffectiveConfigTransactionError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case let .rollbackFailed(original, rollback):
-            "Configuration update failed: \(original). Restoring the previous runtime configuration also failed: \(rollback)"
+            "Configuration update failed: \(original). "
+                + "Restoring the previous runtime configuration also failed: \(rollback)"
         }
     }
 }
@@ -65,6 +66,7 @@ struct EffectiveConfigTransaction {
     }
 
     @discardableResult
+    // swiftlint:disable:next function_parameter_count
     func commit(
         data: Data,
         baseName: String,

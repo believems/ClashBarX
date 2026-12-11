@@ -104,38 +104,42 @@ private final class SystemProxyConfigurator {
 
     func clearSystemProxy() throws {
         var restoredBackup = false
-        try self.withMutableProxyServices(includeAllServices: true, afterCommit: {
-            if restoredBackup {
-                try FileManager.default.removeItem(at: self.backupURL)
-            }
-        }) { services, currentServiceIDs in
-            if let backup = try self.readBackup() {
-                for service in services {
-                    guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
-                          let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies),
-                          let restored = try backup.restoredConfiguration(
-                              identifier: identifier, current: self.configuration(for: proxyProtocol)) else { continue }
-                    guard SCNetworkProtocolSetConfiguration(proxyProtocol, restored as CFDictionary) else {
-                        throw self.systemConfigurationError(action: "Restore proxy configuration")
+        try self.withMutableProxyServices(
+            includeAllServices: true,
+            afterCommit: {
+                if restoredBackup {
+                    try FileManager.default.removeItem(at: self.backupURL)
+                }
+            },
+            { services, currentServiceIDs in
+                if let backup = try self.readBackup() {
+                    for service in services {
+                        guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
+                              let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies),
+                              let restored = try backup.restoredConfiguration(
+                                  identifier: identifier,
+                                  current: self.configuration(for: proxyProtocol)) else { continue }
+                        guard SCNetworkProtocolSetConfiguration(proxyProtocol, restored as CFDictionary) else {
+                            throw self.systemConfigurationError(action: "Restore proxy configuration")
+                        }
+                    }
+                    restoredBackup = true
+                } else {
+                    for service in services where SCNetworkServiceGetEnabled(service) {
+                        guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
+                              currentServiceIDs.contains(identifier),
+                              let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies)
+                        else { continue }
+                        var config = self.configuration(for: proxyProtocol)
+                        for spec in Self.proxyEntrySpecs {
+                            self.configureProxyEntry(config: &config, spec: spec, host: "", port: 0)
+                        }
+                        guard SCNetworkProtocolSetConfiguration(proxyProtocol, config as CFDictionary) else {
+                            throw self.systemConfigurationError(action: "Clear proxy configuration")
+                        }
                     }
                 }
-                restoredBackup = true
-            } else {
-                for service in services where SCNetworkServiceGetEnabled(service) {
-                    guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
-                          currentServiceIDs.contains(identifier),
-                          let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies)
-                    else { continue }
-                    var config = self.configuration(for: proxyProtocol)
-                    for spec in Self.proxyEntrySpecs {
-                        self.configureProxyEntry(config: &config, spec: spec, host: "", port: 0)
-                    }
-                    guard SCNetworkProtocolSetConfiguration(proxyProtocol, config as CFDictionary) else {
-                        throw self.systemConfigurationError(action: "Clear proxy configuration")
-                    }
-                }
-            }
-        }
+            })
     }
 
     private func readBackup() throws -> SystemProxyBackup? {
@@ -145,7 +149,8 @@ private final class SystemProxyConfigurator {
 
     private func writeBackup(_ backup: SystemProxyBackup) throws {
         try FileManager.default.createDirectory(
-            at: self.backupDirectory, withIntermediateDirectories: true,
+            at: self.backupDirectory,
+            withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700])
         let data = try PropertyListEncoder().encode(backup)
         try data.write(to: self.backupURL, options: .atomic)

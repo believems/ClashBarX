@@ -433,7 +433,8 @@ struct ProxyTabView: TranslatingView {
             HStack(spacing: T.space8 + T.space6) {
                 Text("\(self.tr("ui.tab.connections")) \(self.connectionsStore.connectionsCount)")
                 Text(
-                    "\(self.tr("app.stream.label.memory")) \(ValueFormatter.bytesInteger(self.trafficStore.memory.inuse))")
+                    "\(self.tr("app.stream.label.memory")) "
+                        + "\(ValueFormatter.bytesInteger(self.trafficStore.memory.inuse))")
                 Spacer(minLength: 0)
             }
             .font(.app(size: T.FontSize.caption))
@@ -738,7 +739,9 @@ struct ProxyTabView: TranslatingView {
                         Label(option, systemImage: "checkmark")
                     } else {
                         Text(mipsUnsupported
-                            ? "\(option) (\(self.tr("app.tun.mips_requires_upgrade", AppViewModel.mipsStackMinimumCoreVersion)))"
+                            ? "\(option) ("
+                            + self.tr("app.tun.mips_requires_upgrade", AppViewModel.mipsStackMinimumCoreVersion)
+                            + ")"
                             : option)
                     }
                 }
