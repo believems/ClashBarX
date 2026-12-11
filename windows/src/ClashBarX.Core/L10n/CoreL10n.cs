@@ -69,6 +69,8 @@ public static class CoreL10n
         ["provider.expiry.days"] = "{0} 天后到期",
 
         // 日志文案（[module] 前缀并入消息正文；源：Localizable.strings 的 log.*）
+        // 单实例（Issue IL27V7：二次启动激活既有实例）
+        ["log.app.single_instance_activated"] = "检测到已运行实例，已激活现有窗口",
         ["log.settings.patch_failed"] = "核心设置应用失败（{0}）：{1}",
         ["log.about.open_failed"] = "打开发布页失败：{0}",
         ["log.corpproxy.applied"] = "前置代理已注入：{0}:{1}",
@@ -306,6 +308,7 @@ public static class CoreL10n
         ["provider.expiry.today"] = "Expires today",
         ["provider.expiry.days"] = "{0} days left",
 
+        ["log.app.single_instance_activated"] = "Existing instance activated",
         ["log.settings.patch_failed"] = "Failed to apply core setting ({0}): {1}",
         ["log.about.open_failed"] = "Failed to open the releases page: {0}",
         ["log.corpproxy.applied"] = "Corporate forward proxy injected: {0}:{1}",

@@ -110,6 +110,9 @@ public partial class App : Application
     private volatile int _guardIntervalSeconds = 300;
     private bool _cliProxyGuardTrigger;
     private EventWaitHandle? _guardTriggerEvent;
+    /// <summary>防双开互斥体（首实例持有到退出；提权换位前显式拆除）。</summary>
+    private Mutex? _singleInstanceMutex;
+    private EventWaitHandle? _activateInstanceEvent;
     private StreamCoordinator? _streams;
     private System.Threading.Timer? _proxyRefreshTimer;
     private string? _lastProxyRefreshError;
@@ -159,6 +162,20 @@ public partial class App : Application
             Shutdown();
             return;
         }
+
+        // 防双开（Issue IL27V7；macOS LaunchServices 天然单实例的 Windows 对应物）：
+        // 第二实例到此即退——不建主窗/托盘/内核，避免 mihomo 抢 9090/7890 端口、
+        // 双托盘图标、系统代理互覆与 AppData 并发写。排在 --exit / --proxy-guard 之后：
+        // 那两条是「通知既有实例后即退」的 CLI 语义，先过单实例会把激活语义错安在
+        // 卸载/守护触发头上（卸载通知反而唤起主窗）。
+        if (!TryAcquireSingleInstanceLock())
+        {
+            ActivateRunningInstance();
+            Shutdown();
+            return;
+        }
+
+        StartActivateInstanceListener();
 
         // 静默启动（开机自启命令携带 --minimized）：只进托盘，主窗延迟到托盘打开
         _startMinimized = Environment.GetCommandLineArgs()
@@ -493,6 +510,10 @@ public partial class App : Application
         _mihomoLogFlushTimer?.Stop();
         _proxyGuard?.Dispose();
         _guardTriggerEvent?.Dispose();
+        _activateInstanceEvent?.Dispose();
+        // 不显式 ReleaseMutex：进程退出由内核回收；持有中关闭句柄，若恰有第二实例
+        // 开着句柄会 abandoned——对方按崩溃残留当首实例，语义正确
+        _singleInstanceMutex?.Dispose();
         _streams?.Dispose();
         _proxyWatcher?.Dispose();
         _poller?.Dispose();
@@ -1408,6 +1429,11 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         AppSettings saved = _settingsStore.Load();
         _settingsStore.Save(saved with { TunEnabled = true, TunStack = NormalizeTunStack(requestedStack) });
 
+        // 提权换位是「先启新再退旧」：提前拆除单实例锁，新实例冷启动走到防双开检查时
+        // 才不会撞上本进程尚未释放的互斥体被激活-退出（拆除后语义=新实例当首实例）
+        _singleInstanceMutex?.Dispose();
+        _singleInstanceMutex = null;
+
         if (!WindowsElevationService.TryRestartAsAdministrator(out string? failureMessage))
         {
             // 提权失败回滚开关与 stack 意图（评审 P1：TunStack 未回滚会静默改写偏好）
@@ -2204,6 +2230,12 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
     /// <summary>卸载器通知退出的 CLI 参数与命名事件（源：UninstallRun 的 --exit）。</summary>
     private const string ExitArgument = "--exit";
 
+    /// <summary>防双开互斥体名（Global\ 跨会话：提权实例与普通实例同样互斥，UAC 换位不双开）。</summary>
+    private const string SingleInstanceMutexName = @"Global\ClashBarX.SingleInstance";
+
+    /// <summary>已有实例激活事件名（二次启动 Set → 首实例带前显示主窗）。</summary>
+    private const string ActivateEventName = "ClashBarX.ActivateInstance";
+
     /// <summary>开机自启命令携带的静默启动参数：只进托盘不弹主窗（源：LaunchAtLoginService 的 Run 键命令）。</summary>
     private const string MinimizedArgument = "--minimized";
 
@@ -2291,6 +2323,76 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 }
 
                 Dispatcher.BeginInvoke(Shutdown);
+            }
+        });
+    }
+
+    /// <summary>
+    /// 防双开锁获取：统一用 WaitOne(0) 落实所有权——新建互斥体（createdNew）初始无主，
+    /// 不显式获取则后来者 WaitOne 白捡所有权、双双当首实例（首版冒烟实测踩过）；
+    /// 活实例持有 → false；崩溃残留（abandoned）→ 异常抛出时所有权已落到本进程，按首实例处理。
+    /// </summary>
+    private bool TryAcquireSingleInstanceLock()
+    {
+        _singleInstanceMutex = new Mutex(initiallyOwned: false, SingleInstanceMutexName, out _);
+        try
+        {
+            // 0 超时探测：新建无主 / 前实例正常退出释放 → true（获得所有权）；
+            // 活实例持有 → false；前实例异常终止未释放 → 抛 abandoned
+            return _singleInstanceMutex.WaitOne(TimeSpan.Zero);
+        }
+        catch (AbandonedMutexException)
+        {
+            // 崩溃残留：所有权已归本进程，当首实例启动
+            return true;
+        }
+    }
+
+    /// <summary>通知已有实例带前显示主窗（无实例时静默——事件为内核对象，实例退出即销毁）。</summary>
+    private static void ActivateRunningInstance()
+    {
+        if (EventWaitHandle.TryOpenExisting(ActivateEventName, out EventWaitHandle? existing))
+        {
+            try
+            {
+                existing.Set();
+            }
+            finally
+            {
+                existing.Dispose();
+            }
+        }
+    }
+
+    /// <summary>监听二次启动的激活事件：唤出主窗（--minimized 托盘隐藏态同样适用，复用托盘「显示主窗」链路）。</summary>
+    private void StartActivateInstanceListener()
+    {
+        var activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
+        _activateInstanceEvent = activateEvent;
+        _ = Task.Run(() =>
+        {
+            while (true)
+            {
+                bool signaled;
+                try
+                {
+                    signaled = activateEvent.WaitOne();
+                }
+                catch (ObjectDisposedException)
+                {
+                    return;
+                }
+
+                if (!signaled)
+                {
+                    return;
+                }
+
+                Dispatcher.BeginInvoke(() =>
+                {
+                    _mainWindow?.AppendLog(L("log.app.single_instance_activated"));
+                    ShowMainWindow();
+                });
             }
         });
     }
