@@ -60,7 +60,7 @@ struct ServiceChecksSectionView: TranslatingView {
             if self.store.entries.isEmpty {
                 Text(self.tr("ui.service_checks.empty"))
                     .font(.app(size: T.FontSize.body, weight: .regular))
-                    .foregroundStyle(nativeTertiaryLabel)
+                    .foregroundStyle(nativeSecondaryLabel)
             } else {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: T.space4) {
