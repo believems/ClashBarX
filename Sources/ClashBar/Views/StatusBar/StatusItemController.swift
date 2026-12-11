@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import os
 import SwiftUI
 
 // swiftlint:disable:next type_name
@@ -223,6 +224,7 @@ final class StatusItemController: NSObject {
     private let iconOnlyRefreshInterval: TimeInterval = 0.12
     private let speedDisplayRefreshInterval: TimeInterval = 1.0
     private static let popoverContentWidth: CGFloat = T.panelWidth
+    private static let panelLog = Logger(subsystem: "com.clashbar", category: "panel")
     /// Transparent margin around the glass so its shadow is not clipped by the window rectangle.
     private static var panelShadowMargin: CGFloat {
         PanelGlassContainerController.effectiveShadowMargin
@@ -300,6 +302,7 @@ final class StatusItemController: NSObject {
     private func togglePopover(_ sender: AnyObject?) {
         guard let button = statusItem.button else { return }
 
+        Self.panelLog.info("toggle action: panel.isVisible=\(self.panel.isVisible, privacy: .public)")
         if self.panel.isVisible {
             self.closePopover(nil)
             return
@@ -333,6 +336,7 @@ final class StatusItemController: NSObject {
             context = buttonContext
         }
         guard let context else { return }
+        Self.panelLog.info("openPopover")
         self.popoverAnchorContext = context
         self.ensurePopoverContent()
         self.refreshPopoverMaximumHeight(using: context)
@@ -351,6 +355,7 @@ final class StatusItemController: NSObject {
 
     @objc
     private func closePopover(_ sender: Any?) {
+        Self.panelLog.info("closePopover")
         self.panel.orderOut(sender)
         self.popoverAnchorContext = nil
         self.panelStabilizationTask?.cancel()
@@ -569,9 +574,17 @@ final class StatusItemController: NSObject {
         self.globalEventMonitor = NSEvent.addGlobalMonitorForEvents(matching: [
             .leftMouseDown,
             .rightMouseDown,
-        ]) { [weak self] _ in
+        ]) { [weak self] event in
+            // 状态栏图标本左键点击的 mouseDown 会先到全局监视器（事件在派发给按钮前属
+            // 「外部」），若在这里关面板，随后的 mouseUp toggle 又会重开——一关一开在
+            // 瞬间完成，面板永远点不掉。图标区域的左键留给 button 自己的 toggle 处理。
+            let isLeftStatusItemClick = event.type == .leftMouseDown
+                && self?.statusItem.button?.window?.frame.contains(event.locationInWindow) == true
             DispatchQueue.main.async {
                 guard let self else { return }
+                guard !isLeftStatusItemClick else { return }
+                Self.panelLog.info(
+                    "global monitor: external mouseDown, pinned=\(self.appViewModel.isPinned, privacy: .public)")
                 if !self.appViewModel.isPinned {
                     self.closePopover(nil)
                 }
