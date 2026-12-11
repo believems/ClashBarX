@@ -31,6 +31,31 @@ public class AboutInfoTests
     }
 
     [Fact]
+    public void 内核版本自带v前缀时原样透出不双拼()
+    {
+        // Issue IL27XB：mihomo /version 的 version 字段自带 v（v1.19.34），曾无条件补 v 拼出「vv1.19.34」
+        AboutInfo info = Create(kernelVersion: "v1.19.34");
+
+        Assert.Equal("v1.19.34", info.KernelVersionText);
+    }
+
+    [Fact]
+    public void 内核版本不带v前缀时补上()
+    {
+        AboutInfo info = Create(kernelVersion: "1.19.34");
+
+        Assert.Equal("v1.19.34", info.KernelVersionText);
+    }
+
+    [Fact]
+    public void 内核版本为空串时给中性占位()
+    {
+        AboutInfo info = Create(kernelVersion: "");
+
+        Assert.Equal("—", info.KernelVersionText);
+    }
+
+    [Fact]
     public void 内核停止后不展示残留版本号以免误导()
     {
         // 真机口径：停止后 _lastKnownCoreVersion 仍保留旧版本号（托盘「内核未运行 · v…」同源），

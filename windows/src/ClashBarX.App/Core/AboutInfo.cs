@@ -4,7 +4,8 @@ namespace ClashBarX.App.Core;
 
 /// <summary>
 /// 关于对话框的展示文案（纯装配、无 UI 依赖，便于单测）：标签走 XAML 资源，这里只给值。
-/// 版本号对齐 macOS footer 的「v%@」口径；内核未运行 / 未选配置给 CoreL10n 兜底文案。
+/// 版本号对齐 macOS footer 的「v%@」口径——v 来自数据本身：mihomo /version 的 version 自带
+/// v 前缀，已带则原样、不带才补（曾双拼出「vv1.19.34」）；内核未运行 / 未选配置给 CoreL10n 兜底文案。
 /// 语言由调用方显式传入（同 ReloadLocalizedOptions 的口径），不读写全局语言状态。
 /// </summary>
 public sealed record AboutInfo(
@@ -32,6 +33,7 @@ public sealed record AboutInfo(
                 : CoreL10n.T(language, "about.active_config.none"),
             DataDirectory: dataDirectory);
 
+    // Issue IL27XB：内核版本（mihomo /version）自带 v 前缀，应用版本（程序集）不带——按值判断，缺失才补
     private static string? FormatVersion(string? version) =>
-        version is { Length: > 0 } text ? $"v{text}" : null;
+        version is { Length: > 0 } text ? (text[0] == 'v' ? text : $"v{text}") : null;
 }
