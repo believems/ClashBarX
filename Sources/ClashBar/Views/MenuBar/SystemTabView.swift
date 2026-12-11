@@ -729,6 +729,8 @@ struct SystemTabView: TranslatingView {
             .onChange(of: self.appViewModel.corpProxyEnabled) { _ in
                 Task { await self.appViewModel.reloadForCorpProxyChange() }
             }
+
+                ServiceChecksSectionView()
             }
 
             if self.scope == .appSettings {

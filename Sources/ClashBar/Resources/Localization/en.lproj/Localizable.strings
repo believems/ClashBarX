@@ -534,3 +534,19 @@
 "app.proxyguard.notifier.recovered.body.no_switch" = "Outage ~%d min; connectivity restored.";
 "app.proxyguard.notifier.failed.title" = "Automatic proxy recovery failed";
 "app.proxyguard.notifier.failed.body" = "Still unreachable after %d retry rounds; manual action needed.";
+
+"ui.section.service_checks" = "Service Connectivity";
+"ui.service_checks.empty" = "Add the services you care about (intranet systems, GitHub, etc.) to see their status and latency while the panel is open.";
+"ui.service_checks.name_placeholder" = "Service name";
+"ui.service_checks.url_placeholder" = "https://example.com";
+"ui.service_checks.pending" = "Checking…";
+"ui.service_checks.disabled" = "Disabled";
+"ui.service_checks.error_tooltip" = "Probe failed: %@";
+"ui.action.service_check.add" = "Add…";
+"ui.action.service_check.confirm" = "Add";
+"ui.action.service_check.save" = "Save";
+"ui.action.service_check.cancel" = "Cancel";
+"ui.action.service_check.edit" = "Edit…";
+"ui.action.service_check.remove" = "Remove";
+"ui.action.service_check.enable" = "Enable";
+"ui.action.service_check.disable" = "Disable";
