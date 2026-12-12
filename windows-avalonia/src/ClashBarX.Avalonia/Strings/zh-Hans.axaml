@@ -1,0 +1,219 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="using:System">
+    <!-- 中文文案（核心 UI 面；VM 动态文案的双语化列为后续项） -->
+    <!-- 标记键：AppearanceManager 定位整本替换的锚（值=语言码） -->
+    <sys:String x:Key="ClashBarX.Strings">zh-Hans</sys:String>
+    <sys:String x:Key="TabProxy">代理</sys:String>
+    <sys:String x:Key="TabRules">规则</sys:String>
+    <sys:String x:Key="TabConnections">连接</sys:String>
+    <sys:String x:Key="TabLogs">日志</sys:String>
+    <sys:String x:Key="TabNetwork">网络</sys:String>
+    <sys:String x:Key="TabSettings">设置</sys:String>
+
+    <sys:String x:Key="NetworkSystemProxyTitle">系统代理</sys:String>
+    <sys:String x:Key="NetworkSystemProxyEnable">启用</sys:String>
+    <sys:String x:Key="NetworkBypassHint">绕过列表（写入 Windows 代理例外，不在列表内的地址才走代理）</sys:String>
+    <sys:String x:Key="NetworkBypassAdd">新增</sys:String>
+    <sys:String x:Key="NetworkBypassRemove">移除</sys:String>
+    <sys:String x:Key="NetworkBypassReset">恢复默认</sys:String>
+    <sys:String x:Key="NetworkBypassSave">保存</sys:String>
+    <sys:String x:Key="NetworkGuardTitle">自动代理守护</sys:String>
+    <sys:String x:Key="NetworkGuardHint">自动切换可用节点：开启后周期探测连通性，故障时切换组内可用节点并自愈订阅</sys:String>
+    <sys:String x:Key="NetworkGuardInterval">探测周期（秒）</sys:String>
+    <sys:String x:Key="NetworkGuardCheckNow">立即检查</sys:String>
+    <sys:String x:Key="NetworkGuardChecking">检查中…</sys:String>
+    <sys:String x:Key="NetworkSubscriptionTitle">订阅</sys:String>
+    <sys:String x:Key="NetworkSubscriptionImport">导入</sys:String>
+    <sys:String x:Key="NetworkSubscriptionImporting">导入中…</sys:String>
+    <sys:String x:Key="NetworkSubscriptionUrlPlaceholder">粘贴订阅链接…</sys:String>
+    <sys:String x:Key="NetworkSubscriptionEmptyHint">尚未导入订阅：在上方粘贴订阅链接后点「导入」，或点「导入本地文件」选择 YAML 配置</sys:String>
+    <sys:String x:Key="NetworkSubscriptionEnable">启用</sys:String>
+    <sys:String x:Key="NetworkSubscriptionRemove">删除</sys:String>
+    <!-- 订阅合并管道（Issue #3）：订阅列表项右键入口 + 个性化编辑窗 -->
+    <sys:String x:Key="NetworkSubscriptionPersonalize">个性化…</sys:String>
+    <sys:String x:Key="MergeEditorWindowTitle">订阅个性化</sys:String>
+    <sys:String x:Key="MergeEditorTitle">订阅个性化覆写</sys:String>
+    <sys:String x:Key="MergeEditorUnsaved">未保存</sys:String>
+    <sys:String x:Key="MergeEditorRevert">恢复</sys:String>
+    <sys:String x:Key="MergeEditorSave">保存并重载</sys:String>
+    <sys:String x:Key="MergeEditorClose">关闭</sys:String>
+
+    <sys:String x:Key="SettingsAppearanceTitle">外观</sys:String>
+    <sys:String x:Key="SettingsLanguageTitle">语言</sys:String>
+    <sys:String x:Key="SettingsLaunchAtLoginTitle">开机自启</sys:String>
+    <sys:String x:Key="SettingsLaunchAtLoginFailed">写入注册表失败，已回滚</sys:String>
+    <sys:String x:Key="SettingsSilentStartupTitle">静默启动</sys:String>
+    <sys:String x:Key="SettingsSilentStartupHint">启动时不显示主窗，仅驻留托盘图标；双击运行或开机自启均生效，再次运行可唤出主窗（默认开启）</sys:String>
+    <sys:String x:Key="SettingsTrafficOverviewTitle">流量概览</sys:String>
+    <sys:String x:Key="SettingsTrafficOverviewHint">在代理页顶部显示实时速率与连接摘要</sys:String>
+    <sys:String x:Key="SettingsBasicSection">基础设置</sys:String>
+    <sys:String x:Key="SettingsGeneralTitle">常规</sys:String>
+    <sys:String x:Key="SettingsTrafficOverviewShort">代理页顶部实时速率</sys:String>
+    <sys:String x:Key="AboutOpenRelease">发布页 ↗</sys:String>
+    <sys:String x:Key="AboutKernelTitle">mihomo 内核 </sys:String>
+
+    <sys:String x:Key="ProxyTunMode">TUN 模式</sys:String>
+    <sys:String x:Key="ProxyTunToggle">启用</sys:String>
+    <sys:String x:Key="ProxyTunStackHint">TUN 协议栈；切换 stack 将重启 TUN 并需要管理员权限</sys:String>
+
+    <sys:String x:Key="MachineManagerTitle">远程机器</sys:String>
+    <sys:String x:Key="MachineLocal">本机</sys:String>
+    <sys:String x:Key="MachineAdd">添加机器</sys:String>
+    <sys:String x:Key="MachineEdit">编辑</sys:String>
+    <sys:String x:Key="MachineDelete">删除</sys:String>
+    <sys:String x:Key="MachineSwitch">切换</sys:String>
+    <sys:String x:Key="MachineManage">管理</sys:String>
+    <sys:String x:Key="MachineFieldName">名称</sys:String>
+    <sys:String x:Key="MachineFieldHost">主机</sys:String>
+    <sys:String x:Key="MachineFieldPort">端口</sys:String>
+    <sys:String x:Key="MachineFieldSecret">API 密钥</sys:String>
+    <sys:String x:Key="MachineFieldHttps">HTTPS 连接</sys:String>
+    <sys:String x:Key="MachineSave">保存</sys:String>
+    <sys:String x:Key="MachineRemoteReadonly">远程只读（本机配置不可变更）</sys:String>
+
+    <sys:String x:Key="SsidStrategyTitle">SSID 自动切换</sys:String>
+    <sys:String x:Key="SsidStrategyToggle">启用</sys:String>
+    <sys:String x:Key="SsidStrategyHint">Wi-Fi 名称变化时自动切换到绑定的配置（热重载）</sys:String>
+    <sys:String x:Key="SsidStrategyBindCurrent">绑定当前 Wi-Fi → 当前配置</sys:String>
+    <sys:String x:Key="SsidEmptyHint">暂无 Wi-Fi 绑定：点击下方按钮把当前连接的 Wi-Fi 与生效配置绑定，之后名称变化时自动热重载切换</sys:String>
+    <sys:String x:Key="SsidStrategyUnbind">解除绑定</sys:String>
+
+    <sys:String x:Key="AboutVersionTooltip">查看发布页</sys:String>
+    <sys:String x:Key="AboutCheckUpdate">检查更新</sys:String>
+
+    <!-- 左上角 App 图标应用菜单（源：titlebar appmenu——关于/检查更新/关闭窗口） -->
+    <sys:String x:Key="AppMenuTooltip">应用菜单</sys:String>
+    <sys:String x:Key="AppMenuAbout">关于 ClashBarX</sys:String>
+    <sys:String x:Key="AppMenuCheckUpdate">检查更新</sys:String>
+    <sys:String x:Key="AppMenuHideWindow">关闭窗口</sys:String>
+    <sys:String x:Key="TitleBarMinimize">最小化</sys:String>
+    <sys:String x:Key="TitleBarClose">关闭（收起到托盘）</sys:String>
+
+    <!-- 关于对话框（应用菜单「关于 ClashBarX」的落点；设置页关于卡 1.0.0 移除后版本信息在此展示） -->
+    <sys:String x:Key="AboutWindowTitle">关于 ClashBarX</sys:String>
+    <sys:String x:Key="AboutAppVersionLabel">应用版本</sys:String>
+    <sys:String x:Key="AboutKernelVersionLabel">内核版本</sys:String>
+    <sys:String x:Key="AboutActiveConfigLabel">生效配置</sys:String>
+    <sys:String x:Key="AboutDataDirLabel">数据目录</sys:String>
+    <sys:String x:Key="AboutClose">关闭</sys:String>
+
+    <!-- 内网前置代理（Issue #2，源：ui.section.corp_proxy 等 13 key 的 Windows 侧 9 条） -->
+    <sys:String x:Key="CorpProxyTitle">内网前置代理</sys:String>
+    <sys:String x:Key="CorpProxyEnable">启用前置代理</sys:String>
+    <sys:String x:Key="CorpProxyHost">服务器</sys:String>
+    <sys:String x:Key="CorpProxyHostPlaceholder">企业代理地址</sys:String>
+    <sys:String x:Key="CorpProxyPort">端口</sys:String>
+    <sys:String x:Key="CorpProxyUsername">用户名</sys:String>
+    <sys:String x:Key="CorpProxyPassword">密码</sys:String>
+    <sys:String x:Key="CorpProxyOptionalPlaceholder">可选</sys:String>
+    <sys:String x:Key="CorpProxyHint">启用后节点连接与订阅拉取经企业代理拨出，域名解析由代理端完成</sys:String>
+
+    <!-- 无内核安装引导对话框（源：app.core.setup_required.*） -->
+    <sys:String x:Key="GuideCoreTitle">安装 Mihomo 内核</sys:String>
+    <sys:String x:Key="GuideCoreIntro">ClashBarX 不内置代理内核（no-core 策略）。首次使用前，请手动放入 mihomo 内核：</sys:String>
+    <!-- 文件名取自真机核对：官方 zip 里是 mihomo-windows-amd64.exe，必须重命名为 mihomo.exe 才会被识别 -->
+    <sys:String x:Key="GuideCoreStep1">1. 打开发布页 github.com/MetaCubeX/mihomo/releases，下载名为 mihomo-windows-amd64-vX.Y.Z.zip 的文件（例如 mihomo-windows-amd64-v1.19.34.zip；名字里带 compatible、v2、v3、go1xx 的是其它构建，不用选）。</sys:String>
+    <sys:String x:Key="GuideCoreStep2">2. 解压得到 mihomo-windows-amd64.exe，把它重命名为 mihomo.exe，放入下面的目录（点「打开内核目录」会自动创建并打开它）：</sys:String>
+    <sys:String x:Key="GuideCoreStep3">3. 回到 ClashBarX 点「启动内核」。如果还没导入订阅，请先到「网络 → 订阅」导入。</sys:String>
+    <sys:String x:Key="GuideCoreOpenReleasePage">打开发布页</sys:String>
+    <sys:String x:Key="GuideCoreOpenDirectory">打开内核目录</sys:String>
+    <sys:String x:Key="GuideCoreClose">关闭</sys:String>
+
+    <sys:String x:Key="ProvidersTitle">订阅源</sys:String>
+    <sys:String x:Key="ProvidersUpdateAll">更新全部</sys:String>
+    <sys:String x:Key="ProvidersHealthcheck">健康检查（测速全部节点）</sys:String>
+    <sys:String x:Key="ProvidersRefresh">更新此订阅源</sys:String>
+
+    <sys:String x:Key="GroupsTestAllTooltip">测全部可见分组的延迟</sys:String>
+    <sys:String x:Key="GroupsTitle">分组</sys:String>
+    <sys:String x:Key="GroupsCollapseTooltip">折叠 / 展开分组区</sys:String>
+    <sys:String x:Key="GroupsSortByLatency">延迟排序</sys:String>
+    <sys:String x:Key="GroupsLatencyHistory">延迟历史</sys:String>
+    <sys:String x:Key="GroupsShowHidden">显示隐藏分组</sys:String>
+
+    <sys:String x:Key="WebUIOpen">WebUI</sys:String>
+
+    <sys:String x:Key="CoreStatusDefault">内核未启动</sys:String>
+    <sys:String x:Key="CoreStart">启动内核</sys:String>
+    <sys:String x:Key="CoreStop">停止内核</sys:String>
+    <sys:String x:Key="CoreRestart">重启内核</sys:String>
+    <sys:String x:Key="ProxyCopyCommand">复制代理命令</sys:String>
+    <sys:String x:Key="ModeRule">规则</sys:String>
+    <sys:String x:Key="ModeGlobal">全局</sys:String>
+    <sys:String x:Key="ModeDirect">直连</sys:String>
+    <sys:String x:Key="GroupsTestAll">⚡ 全部测速</sys:String>
+    <sys:String x:Key="GroupTest">测速</sys:String>
+    <sys:String x:Key="RulesRefreshProviders">刷新规则集</sys:String>
+    <sys:String x:Key="RulesGroupByPolicy">按策略分组</sys:String>
+    <sys:String x:Key="OverrideTitle">规则覆写</sys:String>
+    <sys:String x:Key="OverridePrependHint">前置规则（插在订阅 rules 最前）</sys:String>
+    <sys:String x:Key="OverrideAppendHint">追加规则（插在 MATCH/FINAL 之前）</sys:String>
+    <sys:String x:Key="OverrideRuleSetsHint">规则集（同名以覆写为准）</sys:String>
+    <sys:String x:Key="OverrideRevert">还原</sys:String>
+    <sys:String x:Key="OverrideOpenFolder">打开覆写目录</sys:String>
+    <sys:String x:Key="ConnectionsListTab">连接</sys:String>
+    <sys:String x:Key="ConnectionsStatsTab">统计</sys:String>
+    <sys:String x:Key="ConnectionsCloseAll">关闭全部</sys:String>
+    <sys:String x:Key="ConnectionsSortDesc">降序</sys:String>
+    <sys:String x:Key="ConnectionsTotal">合计</sys:String>
+    <sys:String x:Key="LogsClear">清空</sys:String>
+    <sys:String x:Key="LogsCopyAll">复制全部</sys:String>
+    <sys:String x:Key="LogsLevelError">错误</sys:String>
+    <sys:String x:Key="LogsLevelWarning">警告</sys:String>
+    <sys:String x:Key="LogsLevelInfo">信息</sys:String>
+    <sys:String x:Key="LogsColTime">时间</sys:String>
+    <sys:String x:Key="LogsColSource">来源</sys:String>
+    <sys:String x:Key="LogsColLevel">等级</sys:String>
+    <sys:String x:Key="LogsColMessage">消息</sys:String>
+    <sys:String x:Key="LogsSearchHint">搜索日志消息（不区分大小写）</sys:String>
+    <sys:String x:Key="LogsMatchedPrefix">匹配 </sys:String>
+    <sys:String x:Key="SubscriptionUpdate">更新</sys:String>
+    <sys:String x:Key="SubscriptionUpdateAll">更新全部</sys:String>
+    <sys:String x:Key="SettingsLaunchAtLoginHint">登录 Windows 时自动启动 ClashBarX</sys:String>
+    <sys:String x:Key="SettingsCoreSection">核心设置</sys:String>
+    <sys:String x:Key="SettingsAllowLan">允许局域网连接（allow-lan）</sys:String>
+    <sys:String x:Key="SettingsTcpConcurrent">TCP 并发（tcp-concurrent）</sys:String>
+    <sys:String x:Key="SettingsCloseConnections">切换节点时关闭旧连接</sys:String>
+    <sys:String x:Key="SettingsLogLevel">日志等级</sys:String>
+    <sys:String x:Key="SettingsProxyPorts">代理端口</sys:String>
+    <sys:String x:Key="SettingsProxyPortsHint">修改后自动保存（750ms 防抖；填 0 表示关闭该端口）</sys:String>
+    <sys:String x:Key="SettingsMixedPort">混合端口</sys:String>
+    <sys:String x:Key="SettingsHttpPort">HTTP 代理端口</sys:String>
+    <sys:String x:Key="SettingsSocksPort">SOCKS5 端口</sys:String>
+    <sys:String x:Key="SettingsRedirPort">透明代理端口</sys:String>
+    <sys:String x:Key="SettingsTproxyPort">TProxy 端口</sys:String>
+    <sys:String x:Key="SettingsMaintenance">维护</sys:String>
+    <sys:String x:Key="MaintenanceFlushFakeIP">清 FakeIP 缓存</sys:String>
+    <sys:String x:Key="MaintenanceFlushDNS">清 DNS 缓存</sys:String>
+    <sys:String x:Key="MaintenanceOpenCoreDir">打开内核目录</sys:String>
+    <sys:String x:Key="SettingsAbout">关于</sys:String>
+    <sys:String x:Key="MachineTooltipUnknown">未知</sys:String>
+    <sys:String x:Key="ConnectionsCloseOne">关闭连接</sys:String>
+    <sys:String x:Key="GroupsHideUnavailable">隐藏不可用节点</sys:String>
+    <sys:String x:Key="ProvidersNodeCount"> 节点</sys:String>
+    <sys:String x:Key="OverrideCountEntries"> 条</sys:String>
+    <sys:String x:Key="OverrideCountSets"> 个</sys:String>
+    <sys:String x:Key="OverrideApplyNow">立即应用</sys:String>
+    <sys:String x:Key="CommonProcessing">执行中…</sys:String>
+    <sys:String x:Key="CommonEnable">启用</sys:String>
+    <!-- info 小图标的无障碍名称（提示正文取自该图标的 ToolTip） -->
+    <sys:String x:Key="InfoHintName">说明</sys:String>
+    <sys:String x:Key="GuardCheckNow">立即检查</sys:String>
+    <sys:String x:Key="CommonChecking">检查中…</sys:String>
+    <sys:String x:Key="MaintenanceUpdateGeo">更新 GEO 数据</sys:String>
+    <sys:String x:Key="MaintenanceUpgradeCore">升级内核</sys:String>
+    <sys:String x:Key="AboutVersionPrefix">版本 </sys:String>
+    <sys:String x:Key="MachineSecretKeepHint">留空保持原密钥不变</sys:String>
+    <sys:String x:Key="NetworkSubscriptionImportLocal">导入本地文件</sys:String>
+    <sys:String x:Key="NetworkSubscriptionImportLocalHint">选择本地 YAML 配置文件，复制到配置目录并启用</sys:String>
+    <sys:String x:Key="NetworkSubscriptionImportHint">输入订阅 URL 下载导入</sys:String>
+    <sys:String x:Key="SubscriptionUpdateHint">重新下载当前选中的订阅（选中项即列表中高亮的配置）</sys:String>
+    <sys:String x:Key="SubscriptionUpdateAllHint">重新下载全部订阅</sys:String>
+    <sys:String x:Key="NetworkSubscriptionEnableHint">启用列表中选中的配置（切换生效配置）</sys:String>
+    <sys:String x:Key="NetworkSubscriptionRemoveHint">删除列表中选中的配置文件</sys:String>
+    <!-- 消息对话框按钮（源：WPF 走系统 MessageBox 的自绘对应） -->
+    <sys:String x:Key="DialogOk">确定</sys:String>
+    <sys:String x:Key="DialogYes">是</sys:String>
+    <sys:String x:Key="DialogNo">否</sys:String>
+</ResourceDictionary>

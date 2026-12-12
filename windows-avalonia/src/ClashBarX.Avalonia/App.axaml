@@ -3,11 +3,14 @@
              x:Class="ClashBarX.Avalonia.App"
              RequestedThemeVariant="Dark">
     <!-- 主题色板字典走 Resources（ThemeDictionaries 随 RequestedThemeVariant 切换重解析）；
-         控件外壳走 Styles（StyleInclude 单数——复数是 WPF 语法，Avalonia 编译期即报错） -->
+         控件外壳走 Styles（StyleInclude 单数——复数是 WPF 语法，Avalonia 编译期即报错）。
+         语言字典默认 zh-Hans（含标记键 ClashBarX.Strings——AppearanceManager 启动时按持久化
+         语言整本替换为 en，DynamicResource 即时重解析） -->
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://ClashBarX.Avalonia/Themes/Theme.axaml" />
+                <ResourceInclude Source="avares://ClashBarX.Avalonia/Strings/zh-Hans.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

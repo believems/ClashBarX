@@ -1,0 +1,219 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="using:System">
+    <!-- English strings (core UI surfaces; VM dynamic text localization is a follow-up) -->
+    <!-- 标记键：AppearanceManager 定位整本替换的锚（值=语言码） -->
+    <sys:String x:Key="ClashBarX.Strings">en</sys:String>
+    <sys:String x:Key="TabProxy">Proxy</sys:String>
+    <sys:String x:Key="TabRules">Rules</sys:String>
+    <sys:String x:Key="TabConnections">Connections</sys:String>
+    <sys:String x:Key="TabLogs">Logs</sys:String>
+    <sys:String x:Key="TabNetwork">Network</sys:String>
+    <sys:String x:Key="TabSettings">Settings</sys:String>
+
+    <sys:String x:Key="NetworkSystemProxyTitle">System Proxy</sys:String>
+    <sys:String x:Key="NetworkSystemProxyEnable">Enable</sys:String>
+    <sys:String x:Key="NetworkBypassHint">Bypass list (written to Windows proxy exceptions; only listed hosts skip the proxy)</sys:String>
+    <sys:String x:Key="NetworkBypassAdd">Add</sys:String>
+    <sys:String x:Key="NetworkBypassRemove">Remove</sys:String>
+    <sys:String x:Key="NetworkBypassReset">Reset to defaults</sys:String>
+    <sys:String x:Key="NetworkBypassSave">Save</sys:String>
+    <sys:String x:Key="NetworkGuardTitle">Auto Proxy Guard</sys:String>
+    <sys:String x:Key="NetworkGuardHint">Switches to a working node automatically: probes connectivity on an interval and, on repeated failures, switches within the group and self-heals subscriptions</sys:String>
+    <sys:String x:Key="NetworkGuardInterval">Probe interval (seconds)</sys:String>
+    <sys:String x:Key="NetworkGuardCheckNow">Check now</sys:String>
+    <sys:String x:Key="NetworkGuardChecking">Checking…</sys:String>
+    <sys:String x:Key="NetworkSubscriptionTitle">Subscriptions</sys:String>
+    <sys:String x:Key="NetworkSubscriptionImport">Import</sys:String>
+    <sys:String x:Key="NetworkSubscriptionImporting">Importing…</sys:String>
+    <sys:String x:Key="NetworkSubscriptionUrlPlaceholder">Paste subscription URL…</sys:String>
+    <sys:String x:Key="NetworkSubscriptionEmptyHint">No subscription yet: paste a URL above and click Import, or use Import Local File to pick a YAML config</sys:String>
+    <sys:String x:Key="NetworkSubscriptionEnable">Enable</sys:String>
+    <sys:String x:Key="NetworkSubscriptionRemove">Remove</sys:String>
+    <!-- Subscription merge pipeline (Issue #3): subscription item context entry + personalization editor -->
+    <sys:String x:Key="NetworkSubscriptionPersonalize">Personalize…</sys:String>
+    <sys:String x:Key="MergeEditorWindowTitle">Subscription Personalization</sys:String>
+    <sys:String x:Key="MergeEditorTitle">Subscription Merge Override</sys:String>
+    <sys:String x:Key="MergeEditorUnsaved">Unsaved</sys:String>
+    <sys:String x:Key="MergeEditorRevert">Revert</sys:String>
+    <sys:String x:Key="MergeEditorSave">Save &amp; Reload</sys:String>
+    <sys:String x:Key="MergeEditorClose">Close</sys:String>
+
+    <sys:String x:Key="SettingsAppearanceTitle">Appearance</sys:String>
+    <sys:String x:Key="SettingsLanguageTitle">Language</sys:String>
+    <sys:String x:Key="SettingsLaunchAtLoginTitle">Launch at login</sys:String>
+    <sys:String x:Key="SettingsLaunchAtLoginFailed">Failed to write the registry; reverted</sys:String>
+    <sys:String x:Key="SettingsSilentStartupTitle">Silent startup</sys:String>
+    <sys:String x:Key="SettingsSilentStartupHint">Start without showing the main window; only the tray icon stays. Applies to both manual launch and launch at login; running the app again brings the window back (on by default)</sys:String>
+    <sys:String x:Key="SettingsTrafficOverviewTitle">Traffic overview</sys:String>
+    <sys:String x:Key="SettingsTrafficOverviewHint">Show live rates and connection summary at the top of the proxy page</sys:String>
+    <sys:String x:Key="SettingsBasicSection">Basics</sys:String>
+    <sys:String x:Key="SettingsGeneralTitle">General</sys:String>
+    <sys:String x:Key="SettingsTrafficOverviewShort">Live rate on the proxy tab</sys:String>
+    <sys:String x:Key="AboutOpenRelease">Releases ↗</sys:String>
+    <sys:String x:Key="AboutKernelTitle">mihomo kernel </sys:String>
+
+    <sys:String x:Key="ProxyTunMode">TUN Mode</sys:String>
+    <sys:String x:Key="ProxyTunToggle">Enable</sys:String>
+    <sys:String x:Key="ProxyTunStackHint">TUN stack; switching restarts TUN and requires administrator privileges</sys:String>
+
+    <sys:String x:Key="MachineManagerTitle">Remote Machines</sys:String>
+    <sys:String x:Key="MachineLocal">Local</sys:String>
+    <sys:String x:Key="MachineAdd">Add Machine</sys:String>
+    <sys:String x:Key="MachineEdit">Edit</sys:String>
+    <sys:String x:Key="MachineDelete">Delete</sys:String>
+    <sys:String x:Key="MachineSwitch">Switch</sys:String>
+    <sys:String x:Key="MachineManage">Manage</sys:String>
+    <sys:String x:Key="MachineFieldName">Name</sys:String>
+    <sys:String x:Key="MachineFieldHost">Host</sys:String>
+    <sys:String x:Key="MachineFieldPort">Port</sys:String>
+    <sys:String x:Key="MachineFieldSecret">API Secret</sys:String>
+    <sys:String x:Key="MachineFieldHttps">HTTPS connection</sys:String>
+    <sys:String x:Key="MachineSave">Save</sys:String>
+    <sys:String x:Key="MachineRemoteReadonly">Remote, read-only (local config locked)</sys:String>
+
+    <sys:String x:Key="SsidStrategyTitle">SSID Auto Switch</sys:String>
+    <sys:String x:Key="SsidStrategyToggle">Enable</sys:String>
+    <sys:String x:Key="SsidStrategyHint">Automatically switch to the bound config when the Wi-Fi name changes (hot reload)</sys:String>
+    <sys:String x:Key="SsidStrategyBindCurrent">Bind current Wi-Fi → current config</sys:String>
+    <sys:String x:Key="SsidEmptyHint">No Wi-Fi bindings yet. Use the button below to bind the Wi-Fi you are on to the active config; switching networks then hot-reloads automatically.</sys:String>
+    <sys:String x:Key="SsidStrategyUnbind">Unbind</sys:String>
+
+    <sys:String x:Key="AboutVersionTooltip">Open the releases page</sys:String>
+    <sys:String x:Key="AboutCheckUpdate">Check for updates</sys:String>
+
+    <!-- App icon menu (source: titlebar appmenu) -->
+    <sys:String x:Key="AppMenuTooltip">App menu</sys:String>
+    <sys:String x:Key="AppMenuAbout">About ClashBarX</sys:String>
+    <sys:String x:Key="AppMenuCheckUpdate">Check for updates</sys:String>
+    <sys:String x:Key="AppMenuHideWindow">Close window</sys:String>
+    <sys:String x:Key="TitleBarMinimize">Minimize</sys:String>
+    <sys:String x:Key="TitleBarClose">Close (minimize to tray)</sys:String>
+
+    <!-- About dialog (opened from the app menu; version info lives here since the settings About card was removed in 1.0.0) -->
+    <sys:String x:Key="AboutWindowTitle">About ClashBarX</sys:String>
+    <sys:String x:Key="AboutAppVersionLabel">App version</sys:String>
+    <sys:String x:Key="AboutKernelVersionLabel">Core version</sys:String>
+    <sys:String x:Key="AboutActiveConfigLabel">Active config</sys:String>
+    <sys:String x:Key="AboutDataDirLabel">Data folder</sys:String>
+    <sys:String x:Key="AboutClose">Close</sys:String>
+
+    <!-- Corporate forward proxy (Issue #2; Windows side of the 13 Mac keys) -->
+    <sys:String x:Key="CorpProxyTitle">Corporate Forward Proxy</sys:String>
+    <sys:String x:Key="CorpProxyEnable">Enable Forward Proxy</sys:String>
+    <sys:String x:Key="CorpProxyHost">Server</sys:String>
+    <sys:String x:Key="CorpProxyHostPlaceholder">Corporate proxy address</sys:String>
+    <sys:String x:Key="CorpProxyPort">Port</sys:String>
+    <sys:String x:Key="CorpProxyUsername">Username</sys:String>
+    <sys:String x:Key="CorpProxyPassword">Password</sys:String>
+    <sys:String x:Key="CorpProxyOptionalPlaceholder">Optional</sys:String>
+    <sys:String x:Key="CorpProxyHint">When enabled, node connections and subscription downloads dial out via the corporate proxy; DNS resolution happens proxy-side</sys:String>
+
+    <!-- No-core setup guide dialog (source: app.core.setup_required.*) -->
+    <sys:String x:Key="GuideCoreTitle">Install the Mihomo core</sys:String>
+    <sys:String x:Key="GuideCoreIntro">ClashBarX ships without a proxy core (no-core policy). Add the mihomo core before first use:</sys:String>
+    <!-- File name verified against the official zip: it contains mihomo-windows-amd64.exe, which must be renamed to mihomo.exe -->
+    <sys:String x:Key="GuideCoreStep1">1. Open github.com/MetaCubeX/mihomo/releases and download the file named mihomo-windows-amd64-vX.Y.Z.zip (for example mihomo-windows-amd64-v1.19.34.zip; names containing compatible, v2, v3 or go1xx are other builds — leave them).</sys:String>
+    <sys:String x:Key="GuideCoreStep2">2. Extract mihomo-windows-amd64.exe, rename it to mihomo.exe, and put it into the folder below ("Open core folder" creates and opens it for you):</sys:String>
+    <sys:String x:Key="GuideCoreStep3">3. Back in ClashBarX, click "Start Core". If you have not imported a subscription yet, do that first under Network → Subscriptions.</sys:String>
+    <sys:String x:Key="GuideCoreOpenReleasePage">Open releases page</sys:String>
+    <sys:String x:Key="GuideCoreOpenDirectory">Open core folder</sys:String>
+    <sys:String x:Key="GuideCoreClose">Close</sys:String>
+
+    <sys:String x:Key="ProvidersTitle">Providers</sys:String>
+    <sys:String x:Key="ProvidersUpdateAll">Update All</sys:String>
+    <sys:String x:Key="ProvidersHealthcheck">Health check (test all nodes)</sys:String>
+    <sys:String x:Key="ProvidersRefresh">Update this provider</sys:String>
+
+    <sys:String x:Key="GroupsTestAllTooltip">Test latency of all visible groups</sys:String>
+    <sys:String x:Key="GroupsTitle">Groups</sys:String>
+    <sys:String x:Key="GroupsCollapseTooltip">Collapse / expand the group list</sys:String>
+    <sys:String x:Key="GroupsSortByLatency">Sort by latency</sys:String>
+    <sys:String x:Key="GroupsLatencyHistory">Latency history</sys:String>
+    <sys:String x:Key="GroupsShowHidden">Show hidden</sys:String>
+
+    <sys:String x:Key="WebUIOpen">WebUI</sys:String>
+
+    <sys:String x:Key="CoreStatusDefault">Core not running</sys:String>
+    <sys:String x:Key="CoreStart">Start Core</sys:String>
+    <sys:String x:Key="CoreStop">Stop Core</sys:String>
+    <sys:String x:Key="CoreRestart">Restart Core</sys:String>
+    <sys:String x:Key="ProxyCopyCommand">Copy proxy command</sys:String>
+    <sys:String x:Key="ModeRule">Rule</sys:String>
+    <sys:String x:Key="ModeGlobal">Global</sys:String>
+    <sys:String x:Key="ModeDirect">Direct</sys:String>
+    <sys:String x:Key="GroupsTestAll">⚡ Test All</sys:String>
+    <sys:String x:Key="GroupTest">Test</sys:String>
+    <sys:String x:Key="RulesRefreshProviders">Refresh rule sets</sys:String>
+    <sys:String x:Key="RulesGroupByPolicy">Group by policy</sys:String>
+    <sys:String x:Key="OverrideTitle">Rule Override</sys:String>
+    <sys:String x:Key="OverridePrependHint">Prepend rules (inserted before subscription rules)</sys:String>
+    <sys:String x:Key="OverrideAppendHint">Append rules (inserted before MATCH/FINAL)</sys:String>
+    <sys:String x:Key="OverrideRuleSetsHint">Rule sets (override wins on name clash)</sys:String>
+    <sys:String x:Key="OverrideRevert">Revert</sys:String>
+    <sys:String x:Key="OverrideOpenFolder">Open override folder</sys:String>
+    <sys:String x:Key="ConnectionsListTab">List</sys:String>
+    <sys:String x:Key="ConnectionsStatsTab">Stats</sys:String>
+    <sys:String x:Key="ConnectionsCloseAll">Close All</sys:String>
+    <sys:String x:Key="ConnectionsSortDesc">Descending</sys:String>
+    <sys:String x:Key="ConnectionsTotal">Total</sys:String>
+    <sys:String x:Key="LogsClear">Clear</sys:String>
+    <sys:String x:Key="LogsCopyAll">Copy All</sys:String>
+    <sys:String x:Key="LogsLevelError">Error</sys:String>
+    <sys:String x:Key="LogsLevelWarning">Warning</sys:String>
+    <sys:String x:Key="LogsLevelInfo">Info</sys:String>
+    <sys:String x:Key="LogsColTime">Time</sys:String>
+    <sys:String x:Key="LogsColSource">Source</sys:String>
+    <sys:String x:Key="LogsColLevel">Level</sys:String>
+    <sys:String x:Key="LogsColMessage">Message</sys:String>
+    <sys:String x:Key="LogsSearchHint">Search log messages (case-insensitive)</sys:String>
+    <sys:String x:Key="LogsMatchedPrefix">Matched </sys:String>
+    <sys:String x:Key="SubscriptionUpdate">Update</sys:String>
+    <sys:String x:Key="SubscriptionUpdateAll">Update All</sys:String>
+    <sys:String x:Key="SettingsLaunchAtLoginHint">Start ClashBarX automatically when signing in to Windows</sys:String>
+    <sys:String x:Key="SettingsCoreSection">Core Settings</sys:String>
+    <sys:String x:Key="SettingsAllowLan">Allow LAN connections (allow-lan)</sys:String>
+    <sys:String x:Key="SettingsTcpConcurrent">TCP concurrency (tcp-concurrent)</sys:String>
+    <sys:String x:Key="SettingsCloseConnections">Close old connections when switching nodes</sys:String>
+    <sys:String x:Key="SettingsLogLevel">Log level</sys:String>
+    <sys:String x:Key="SettingsProxyPorts">Proxy ports</sys:String>
+    <sys:String x:Key="SettingsProxyPortsHint">Saved automatically after changes (750ms debounce; 0 disables the port)</sys:String>
+    <sys:String x:Key="SettingsMixedPort">Mixed port</sys:String>
+    <sys:String x:Key="SettingsHttpPort">HTTP port</sys:String>
+    <sys:String x:Key="SettingsSocksPort">SOCKS5 port</sys:String>
+    <sys:String x:Key="SettingsRedirPort">Transparent proxy port</sys:String>
+    <sys:String x:Key="SettingsTproxyPort">TProxy port</sys:String>
+    <sys:String x:Key="SettingsMaintenance">Maintenance</sys:String>
+    <sys:String x:Key="MaintenanceFlushFakeIP">Flush FakeIP cache</sys:String>
+    <sys:String x:Key="MaintenanceFlushDNS">Flush DNS cache</sys:String>
+    <sys:String x:Key="MaintenanceOpenCoreDir">Open core folder</sys:String>
+    <sys:String x:Key="SettingsAbout">About</sys:String>
+    <sys:String x:Key="MachineTooltipUnknown">Unknown</sys:String>
+    <sys:String x:Key="ConnectionsCloseOne">Close connection</sys:String>
+    <sys:String x:Key="GroupsHideUnavailable">Hide unavailable</sys:String>
+    <sys:String x:Key="ProvidersNodeCount"> nodes</sys:String>
+    <sys:String x:Key="OverrideCountEntries"> entries</sys:String>
+    <sys:String x:Key="OverrideCountSets"> sets</sys:String>
+    <sys:String x:Key="OverrideApplyNow">Apply Now</sys:String>
+    <sys:String x:Key="CommonProcessing">Processing…</sys:String>
+    <sys:String x:Key="CommonEnable">Enable</sys:String>
+    <!-- Accessible name of the info icons (the hint text itself comes from each icon's ToolTip) -->
+    <sys:String x:Key="InfoHintName">Info</sys:String>
+    <sys:String x:Key="GuardCheckNow">Check Now</sys:String>
+    <sys:String x:Key="CommonChecking">Checking…</sys:String>
+    <sys:String x:Key="MaintenanceUpdateGeo">Update GEO data</sys:String>
+    <sys:String x:Key="MaintenanceUpgradeCore">Upgrade core</sys:String>
+    <sys:String x:Key="AboutVersionPrefix">Version </sys:String>
+    <sys:String x:Key="MachineSecretKeepHint">Leave empty to keep the current secret</sys:String>
+    <sys:String x:Key="NetworkSubscriptionImportLocal">Import Local File</sys:String>
+    <sys:String x:Key="NetworkSubscriptionImportLocalHint">Pick a local YAML config, copy it into the configs folder and activate</sys:String>
+    <sys:String x:Key="NetworkSubscriptionImportHint">Download a subscription from a URL</sys:String>
+    <sys:String x:Key="SubscriptionUpdateHint">Re-download the selected subscription (the highlighted row)</sys:String>
+    <sys:String x:Key="SubscriptionUpdateAllHint">Re-download all subscriptions</sys:String>
+    <sys:String x:Key="NetworkSubscriptionEnableHint">Activate the selected config row</sys:String>
+    <sys:String x:Key="NetworkSubscriptionRemoveHint">Delete the selected config file</sys:String>
+    <!-- 消息对话框按钮（源：WPF 走系统 MessageBox 的自绘对应） -->
+    <sys:String x:Key="DialogOk">OK</sys:String>
+    <sys:String x:Key="DialogYes">Yes</sys:String>
+    <sys:String x:Key="DialogNo">No</sys:String>
+</ResourceDictionary>

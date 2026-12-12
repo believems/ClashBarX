@@ -1,159 +1,970 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
+        xmlns:local="clr-namespace:ClashBarX.Avalonia"
         x:Class="ClashBarX.Avalonia.MainWindow"
-        Width="760" Height="540" MinWidth="640" MinHeight="480"
+        Width="760" Height="486" CanResize="False"
+        SystemDecorations="None"
+        ShowInTaskbar="True"
         Background="{DynamicResource ThemeWindowBrush}"
-        Title="ClashBarX（Avalonia 壳）· IL29G5 批2">
-    <DockPanel>
-        <!-- 顶栏：壳标题 + 深浅主题实时切换（ThemeDictionaries + RequestedThemeVariant） -->
-        <Border Background="{DynamicResource ThemeSurfaceBrush}"
-                BorderBrush="{DynamicResource ThemeBorderBrush}"
-                BorderThickness="0,0,0,1" DockPanel.Dock="Top" Padding="12,8">
-            <DockPanel>
-                <TextBlock Text="ClashBarX Avalonia 壳 · 14 控件族主题样本"
-                           Foreground="{DynamicResource ThemeSecondaryTextBrush}"
-                           VerticalAlignment="Center" />
-                <Button Content="诊断自检" DockPanel.Dock="Right" Margin="0,0,8,0"
-                        Click="OnSelfTest" ToolTip.Tip="Win32 四件套中系统代理/自启链路的隔离路径自检（落 shell-fatal.log）" />
-                <ToggleButton x:Name="ThemeToggle" Content="切换浅色 / 深色"
-                              DockPanel.Dock="Right" Click="OnToggleTheme" />
+        Foreground="{DynamicResource ThemeTextBrush}"
+        Title="ClashBarX">
+    <!-- 主窗（源：WPF MainWindow.xaml 2282 行的批3a 落面——网络+设置两页真身，代理/规则/连接/日志
+         归子批 3b/3c 占位）：自绘标题栏（拖动/最小化/关闭=收托盘）+ 头部（内核互斥钮+机器切换器）
+         + 状态栏（状态/速率/连接内存+右下版本项）+ 六页 TabControl。
+         WPF Trigger/DisplayMemberPath 等改写口径见 README 归档。 -->
+    <Border BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1">
+        <DockPanel>
+            <!-- 自绘标题栏：LOGO（应用菜单）+ 应用名 | 最小化/关闭；拖动移窗（窗口固定尺寸，无最大化） -->
+            <DockPanel x:Name="TitleBarRoot"
+                       DockPanel.Dock="Top"
+                       Height="34"
+                       Background="{DynamicResource ThemeWindowBrush}"
+                       PointerPressed="OnTitleBarPointerPressed">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="—"
+                            Classes="titlebar"
+                            ToolTip.Tip="{DynamicResource TitleBarMinimize}"
+                            Click="OnMinimizeClick" />
+                    <Button Content="✕"
+                            Classes="titlebar"
+                            ToolTip.Tip="{DynamicResource TitleBarClose}"
+                            Click="OnCloseClick" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                    <Button x:Name="AppMenuButton"
+                            Click="OnAppMenuClick"
+                            AutomationProperties.Name="{DynamicResource AppMenuTooltip}"
+                            ToolTip.Tip="{DynamicResource AppMenuTooltip}"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Padding="2"
+                            VerticalAlignment="Center"
+                            Cursor="Hand">
+                        <Image Source="avares://ClashBarX.Avalonia/Assets/app.png" Width="20" Height="20" />
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="{DynamicResource AppMenuAbout}" Click="OnAppAboutClick" />
+                                <MenuItem Header="{DynamicResource AppMenuCheckUpdate}" Click="OnAppCheckUpdateClick" />
+                                <Separator />
+                                <MenuItem Header="{DynamicResource AppMenuHideWindow}" Click="OnAppHideWindowClick" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <TextBlock Text="ClashBarX"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeTextBrush}"
+                               VerticalAlignment="Center"
+                               Margin="6,0,0,0" />
+                </StackPanel>
             </DockPanel>
-        </Border>
+            <DockPanel Margin="12">
+                <!-- 底部状态栏：状态 | 速率 | 连接+内存+版本（右对齐；头部状态文本全部下沉至此）。
+                     须先于 TabControl 声明（dock Bottom）——TabControl 作为最后子元素 Fill 剩余空间 -->
+                <Border Classes="statusbar" DockPanel.Dock="Bottom" Padding="8,4">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <TextBlock x:Name="StatusStripMisc" FontSize="11" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                            <TextBlock x:Name="StatusStripVersion" FontSize="11" Margin="12,0,0,0"
+                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" Text="—" />
+                            <!-- 右下角版本项（源：footerVersionInfo）：有更新=accent 可点下载箭头+新版本号，
+                                 点击打开发布页；无更新回退纯文本（批3a 落面——状态栏收尾在 3c） -->
+                            <Button x:Name="StatusStripVersionUpdate" Classes="linklike" FontSize="11"
+                                    IsVisible="False" Click="OnStatusStripVersionUpdateClick">
+                                <TextBlock FontSize="11" Foreground="{DynamicResource ThemeAccentBrush}">
+                                    <Run Text="⭳ " /><Run x:Name="StatusStripVersionUpdateText" Text="—" />
+                                </TextBlock>
+                            </Button>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="StatusStripText" Text="{DynamicResource CoreStatusDefault}" FontSize="11" />
+                            <TextBlock x:Name="StatusStripRate" FontSize="11" Margin="10,0,0,0"
+                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" Text="—" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
 
-        <!-- StatusBar 族等价承载（Avalonia 无 WPF StatusBar 控件，Border.statusbar + 主题刷） -->
-        <Border Classes="statusbar" DockPanel.Dock="Bottom" Padding="10,5">
-            <DockPanel>
-                <TextBlock Text="壳样本 · 双轨并存（WPF 保底轨不动）"
-                           Foreground="{DynamicResource ThemeSecondaryTextBrush}"
-                           FontSize="12" />
-                <TextBlock Text="冷启动口径：spawn → 主窗可见"
-                           Foreground="{DynamicResource ThemeMutedTextBrush}"
-                           FontSize="12" HorizontalAlignment="Right" />
+                <!-- 头部行：内核状态点 + 互斥内核按钮（左）；远程机器切换器 + WebUI 右置 -->
+                <DockPanel DockPanel.Dock="Top">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="MachineStatusDot"
+                                 Width="8" Height="8"
+                                 Fill="{DynamicResource ThemeMutedTextBrush}"
+                                 VerticalAlignment="Center"
+                                 Margin="0,0,6,0"
+                                 ToolTip.Tip="{DynamicResource MachineTooltipUnknown}" />
+                        <ComboBox x:Name="MachineTargetSelector"
+                                  Width="170"
+                                  FontSize="11"
+                                  VerticalAlignment="Center"
+                                  SelectionChanged="OnMachineTargetSelectionChanged" />
+                        <Button x:Name="ManageMachinesButton"
+                                Content="{DynamicResource MachineManage}"
+                                FontSize="11"
+                                Padding="8,2"
+                                Margin="6,0,0,0"
+                                VerticalAlignment="Center"
+                                Click="OnManageMachinesClick" />
+                        <Button Content="{DynamicResource WebUIOpen}"
+                                FontSize="11"
+                                Padding="8,2"
+                                Margin="6,0,0,0"
+                                VerticalAlignment="Center"
+                                Click="OnOpenWebUIClick" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="CoreStatusDot"
+                                 Width="10" Height="10"
+                                 Fill="{DynamicResource ThemeMutedTextBrush}"
+                                 Margin="10,0,0,0"
+                                 VerticalAlignment="Center"
+                                 ToolTip.Tip="{DynamicResource CoreStatusDefault}" />
+                        <Button x:Name="StartCoreButton"
+                                Content="{DynamicResource CoreStart}"
+                                FontSize="11"
+                                Padding="8,2"
+                                Margin="10,0,0,0"
+                                VerticalAlignment="Center"
+                                IsVisible="True"
+                                Click="OnCoreStartClick" />
+                        <Button x:Name="StopCoreButton"
+                                Content="{DynamicResource CoreStop}"
+                                FontSize="11"
+                                Padding="8,2"
+                                Margin="6,0,0,0"
+                                VerticalAlignment="Center"
+                                IsVisible="False"
+                                Click="OnCoreStopClick" />
+                        <Button x:Name="RestartCoreButton"
+                                Content="{DynamicResource CoreRestart}"
+                                FontSize="11"
+                                Padding="8,2"
+                                Margin="6,0,0,0"
+                                VerticalAlignment="Center"
+                                IsVisible="False"
+                                Click="OnCoreRestartClick" />
+                    </StackPanel>
+                </DockPanel>
+
+                <TabControl x:Name="MainTabs" Margin="0,8,0,0">
+                    <!-- ==== 代理页（子批 3b 迁移；本批占位保六页导航骨架） ==== -->
+                    <TabItem Header="{DynamicResource TabProxy}">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="代理页迁移排期：子批 3b（分组卡/Provider/TUN）"
+                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        </StackPanel>
+                    </TabItem>
+
+                    <!-- ==== 规则页（子批 3b 迁移） ==== -->
+                    <TabItem Header="{DynamicResource TabRules}">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="规则页迁移排期：子批 3b（规则列表/规则覆写）"
+                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        </StackPanel>
+                    </TabItem>
+
+                    <!-- ==== 连接页（子批 3c 迁移） ==== -->
+                    <TabItem Header="{DynamicResource TabConnections}">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="连接页迁移排期：子批 3c（列表/统计）"
+                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        </StackPanel>
+                    </TabItem>
+
+                    <!-- ==== 日志页（子批 3c 迁移） ==== -->
+                    <TabItem Header="{DynamicResource TabLogs}">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="日志页迁移排期：子批 3c（过滤/表格）"
+                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        </StackPanel>
+                    </TabItem>
+
+                    <!-- ==== 网络页（批3a 真身：系统代理+绕过列表 / 代理端口+守护 / 订阅 / 服务连通性） ==== -->
+                    <TabItem Header="{DynamicResource TabNetwork}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <Grid Margin="4,4,4,2">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <!-- 第一行双列自然高顶对齐（WPF 同款紧凑口径） -->
+                                <Grid Grid.Row="0" VerticalAlignment="Top">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <!-- 左列：系统代理 + 绕过列表 -->
+                                    <Border x:Name="SystemProxySectionRoot" x:DataType="vm:SystemProxySectionViewModel"
+                                            Grid.Column="0"
+                                            Padding="8"
+                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Background="{DynamicResource ThemeSurfaceBrush}"
+                                            Margin="0,0,4,0">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <DockPanel Grid.Row="0">
+                                                <CheckBox DockPanel.Dock="Right"
+                                                          Content="{DynamicResource NetworkSystemProxyEnable}"
+                                                          FontSize="12"
+                                                          IsChecked="{Binding IsEnabled}" />
+                                                <!-- 绕过列表说明（原标题下方文字）收进 info 图标 ToolTip（仓库铁律） -->
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{DynamicResource NetworkSystemProxyTitle}"
+                                                               FontWeight="SemiBold"
+                                                               FontSize="12"
+                                                               VerticalAlignment="Center" />
+                                                    <ContentControl Classes="infohint" Margin="5,0,0,0"
+                                                                    ToolTip.Tip="{DynamicResource NetworkBypassHint}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <!-- 绕过列表：双列排布（默认 8 条 4 行全显示，超过 16 条才卡内滚） -->
+                                            <ScrollViewer Grid.Row="1"
+                                                          VerticalScrollBarVisibility="Auto"
+                                                          MinHeight="44"
+                                                          MaxHeight="224"
+                                                          Margin="16,4,0,0">
+                                                <ItemsControl ItemsSource="{Binding Exceptions}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <UniformGrid Columns="2" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:BypassEntryViewModel">
+                                                            <DockPanel Margin="0,2,6,2">
+                                                                <Button DockPanel.Dock="Right"
+                                                                        Content="✕"
+                                                                        Padding="5,0"
+                                                                        FontSize="11"
+                                                                        ToolTip.Tip="{DynamicResource NetworkBypassRemove}"
+                                                                        Command="{Binding $parent[ItemsControl].((vm:SystemProxySectionViewModel)DataContext).RemoveExceptionCommand}"
+                                                                        CommandParameter="{Binding}" />
+                                                                <TextBox Text="{Binding Value}"
+                                                                         Padding="4,2"
+                                                                         VerticalContentAlignment="Center" />
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                            <DockPanel Grid.Row="2" Margin="16,4,0,0">
+                                                <Button DockPanel.Dock="Right"
+                                                        Content="{DynamicResource NetworkBypassAdd}"
+                                                        Padding="8,1"
+                                                        FontSize="11"
+                                                        Command="{Binding AddExceptionCommand}"
+                                                        IsEnabled="{Binding CanAddException}" />
+                                                <TextBox Text="{Binding NewException}"
+                                                         VerticalContentAlignment="Center"
+                                                         Padding="4,2" />
+                                            </DockPanel>
+                                            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="16,6,0,0">
+                                                <Button Content="{DynamicResource NetworkBypassReset}"
+                                                        Padding="10,2"
+                                                        FontSize="11"
+                                                        Margin="0,0,8,0"
+                                                        Command="{Binding ResetExceptionsCommand}" />
+                                                <Button Content="{DynamicResource NetworkBypassSave}"
+                                                        Padding="10,2"
+                                                        FontSize="11"
+                                                        Command="{Binding SaveExceptionsCommand}"
+                                                        IsEnabled="{Binding HasPendingChanges}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <!-- 右列：代理端口（上）+ 守护（下） -->
+                                    <Grid Grid.Column="1" Margin="4,0,0,0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <!-- 代理端口卡（CoreSettings 跨页共享 VM；750ms 防抖自动保存） -->
+                                        <Border x:Name="ProxyPortsRoot" Grid.Row="0"
+                                                Padding="4"
+                                                Margin="0,0,0,4"
+                                                BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Background="{DynamicResource ThemeSurfaceBrush}">
+                                            <StackPanel x:DataType="vm:CoreSettingsViewModel">
+                                                <StackPanel Orientation="Horizontal" Margin="0">
+                                                    <TextBlock Text="{DynamicResource SettingsProxyPorts}"
+                                                               FontWeight="SemiBold"
+                                                               FontSize="12"
+                                                               VerticalAlignment="Center" />
+                                                    <ContentControl Classes="infohint" Margin="5,0,0,0"
+                                                                    ToolTip.Tip="{DynamicResource SettingsProxyPortsHint}" />
+                                                </StackPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="90" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+                                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource SettingsMixedPort}" FontSize="12" VerticalAlignment="Center" Margin="0,3" />
+                                                    <TextBox Grid.Row="0" Grid.Column="1" Width="90" Text="{Binding MixedPortText}" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource SettingsHttpPort}" FontSize="12" VerticalAlignment="Center" Margin="0,3" />
+                                                    <TextBox Grid.Row="1" Grid.Column="1" Width="90" Text="{Binding PortText}" />
+                                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource SettingsSocksPort}" FontSize="12" VerticalAlignment="Center" Margin="0,3" />
+                                                    <TextBox Grid.Row="2" Grid.Column="1" Width="90" Text="{Binding SocksPortText}" />
+                                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource SettingsRedirPort}" FontSize="12" VerticalAlignment="Center" Margin="0,3" />
+                                                    <TextBox Grid.Row="3" Grid.Column="1" Width="90" Text="{Binding RedirPortText}" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource SettingsTproxyPort}" FontSize="12" VerticalAlignment="Center" Margin="0,3" />
+                                                    <TextBox Grid.Row="4" Grid.Column="1" Width="90" Text="{Binding TproxyPortText}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                        <!-- 自动代理守护卡（开关 + 周期 + 立即检查 + 结果反馈行） -->
+                                        <Border x:Name="GuardSettingsRoot" x:DataType="vm:ProxyGuardSettingsViewModel"
+                                                Grid.Row="1"
+                                                Padding="4"
+                                                BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Background="{DynamicResource ThemeSurfaceBrush}">
+                                            <StackPanel>
+                                                <!-- 卡头：左=开关标题，右=结果反馈（无结果不占位；WPF DataTrigger
+                                                     变色改双层叠放：底层 success 色随文本非空显、顶层 warning 色
+                                                     命中 warning 盖上——主题刷各自 DynamicResource 随主题切换） -->
+                                                <DockPanel>
+                                                    <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                        <TextBlock Text="{Binding OutcomeText}" FontSize="11"
+                                                                   Foreground="{DynamicResource ThemeSuccessBrush}"
+                                                                   IsVisible="{Binding OutcomeText, Converter={x:Static local:StringNotEmptyToVisibleConverter.Instance}}" />
+                                                        <TextBlock Text="{Binding OutcomeText}" FontSize="11"
+                                                                   Foreground="{DynamicResource ThemeWarningBrush}"
+                                                                   IsVisible="{Binding OutcomeLevel, Converter={x:Static local:KindMatchesConverter.Instance}, ConverterParameter=warning}" />
+                                                    </Grid>
+                                                    <CheckBox IsChecked="{Binding IsGuardEnabled}"
+                                                              AutomationProperties.Name="{DynamicResource NetworkGuardTitle}"
+                                                              FontWeight="SemiBold"
+                                                              FontSize="12">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{DynamicResource NetworkGuardTitle}" VerticalAlignment="Center" />
+                                                            <ContentControl Classes="infohint" Margin="5,0,0,0"
+                                                                            ToolTip.Tip="{DynamicResource NetworkGuardHint}" />
+                                                        </StackPanel>
+                                                    </CheckBox>
+                                                </DockPanel>
+                                                <!-- 配置区常驻：关闭时整体置灰不折叠（块高不跳） -->
+                                                <StackPanel Classes="dim-when-disabled" Margin="16,4,0,0"
+                                                            IsEnabled="{Binding IsGuardEnabled}">
+                                                    <DockPanel Margin="0">
+                                                        <!-- 检查中换文案+置灰：WPF DataTrigger Content 切换改叠层双按钮 -->
+                                                        <Grid DockPanel.Dock="Right" MinWidth="96">
+                                                            <Button Padding="10,2"
+                                                                    Command="{Binding CheckNowCommand}"
+                                                                    Content="{DynamicResource GuardCheckNow}"
+                                                                    IsVisible="{Binding !IsProbing}" />
+                                                            <Button Padding="10,2"
+                                                                    IsEnabled="False"
+                                                                    Content="{DynamicResource CommonChecking}"
+                                                                    IsVisible="{Binding IsProbing}" />
+                                                        </Grid>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{DynamicResource NetworkGuardInterval}" VerticalAlignment="Center" FontSize="12" />
+                                                            <TextBox Text="{Binding IntervalText}"
+                                                                     Width="64"
+                                                                     Margin="8,0,0,0"
+                                                                     Padding="4,2"
+                                                                     VerticalContentAlignment="Center" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Grid>
+
+                                <!-- 第二行双栏：左=订阅（1.8*），右=服务连通性（*） -->
+                                <Grid Grid.Row="1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.8*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <!-- 订阅管理（code-behind 驱动，无 VM——WPF 同构） -->
+                                    <Border x:Name="SubscriptionSectionRoot"
+                                            Grid.Column="0"
+                                            Padding="8"
+                                            Margin="0,6,4,0"
+                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Background="{DynamicResource ThemeSurfaceBrush}">
+                                        <DockPanel>
+                                            <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+                                                <TextBlock x:Name="RemoteReadonlyHint"
+                                                           DockPanel.Dock="Right"
+                                                           Text="{DynamicResource MachineRemoteReadonly}"
+                                                           FontSize="11"
+                                                           Foreground="{DynamicResource ThemeWarningBrush}"
+                                                           VerticalAlignment="Center"
+                                                           IsVisible="False" />
+                                                <TextBlock Text="{DynamicResource NetworkSubscriptionTitle}"
+                                                           FontWeight="SemiBold"
+                                                           FontSize="12" />
+                                            </DockPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <!-- 左栏：导入行 + 订阅列表 -->
+                                                <DockPanel Grid.Column="0" Margin="0,0,8,0">
+                                                    <DockPanel DockPanel.Dock="Top">
+                                                        <Button x:Name="ImportLocalButton"
+                                                                DockPanel.Dock="Right"
+                                                                Content="{DynamicResource NetworkSubscriptionImportLocal}"
+                                                                Padding="10,2"
+                                                                MinWidth="60"
+                                                                Margin="6,0,0,0"
+                                                                ToolTip.Tip="{DynamicResource NetworkSubscriptionImportLocalHint}"
+                                                                Click="OnImportLocalClick" />
+                                                        <Button x:Name="ImportButton"
+                                                                DockPanel.Dock="Right"
+                                                                Content="{DynamicResource NetworkSubscriptionImport}"
+                                                                Padding="10,2"
+                                                                MinWidth="60"
+                                                                ToolTip.Tip="{DynamicResource NetworkSubscriptionImportHint}"
+                                                                Click="OnImportClick" />
+                                                        <Grid>
+                                                            <TextBox x:Name="SubscriptionUrlBox"
+                                                                     VerticalContentAlignment="Center"
+                                                                     Padding="4,2" />
+                                                            <TextBlock x:Name="SubscriptionUrlPlaceholder"
+                                                                       Text="{DynamicResource NetworkSubscriptionUrlPlaceholder}"
+                                                                       Foreground="{DynamicResource ThemeMutedTextBrush}"
+                                                                       FontSize="12"
+                                                                       Margin="6,0,0,0"
+                                                                       VerticalAlignment="Center"
+                                                                       IsHitTestVisible="False"
+                                                                       IsVisible="False" />
+                                                        </Grid>
+                                                    </DockPanel>
+                                                    <Grid Margin="0,6,0,0">
+                                                        <ListBox x:Name="ConfigFilesBox" MinHeight="64" />
+                                                        <TextBlock Text="{DynamicResource NetworkSubscriptionEmptyHint}"
+                                                                   Foreground="{DynamicResource ThemeMutedTextBrush}"
+                                                                   FontSize="12"
+                                                                   TextWrapping="Wrap"
+                                                                   TextAlignment="Center"
+                                                                   Margin="12"
+                                                                   IsHitTestVisible="False"
+                                                                   IsVisible="{Binding #ConfigFilesBox.ItemCount, Converter={x:Static local:ZeroToTrueConverter.Instance}}" />
+                                                    </Grid>
+                                                </DockPanel>
+                                                <!-- 右栏：操作按钮列 -->
+                                                <StackPanel Grid.Column="1" Width="100">
+                                                    <Button x:Name="UpdateSubscriptionButton"
+                                                            Content="{DynamicResource SubscriptionUpdate}"
+                                                            ToolTip.Tip="{DynamicResource SubscriptionUpdateHint}"
+                                                            Padding="10,2"
+                                                            Margin="0,0,0,6"
+                                                            Click="OnRefreshSubscriptionClick" />
+                                                    <Button x:Name="UpdateAllSubscriptionsButton"
+                                                            Content="{DynamicResource SubscriptionUpdateAll}"
+                                                            ToolTip.Tip="{DynamicResource SubscriptionUpdateAllHint}"
+                                                            Padding="10,2"
+                                                            Margin="0,0,0,6"
+                                                            Click="OnRefreshAllSubscriptionsClick" />
+                                                    <Button x:Name="EnableConfigButton"
+                                                            Content="{DynamicResource NetworkSubscriptionEnable}"
+                                                            ToolTip.Tip="{DynamicResource NetworkSubscriptionEnableHint}"
+                                                            Padding="10,2"
+                                                            Margin="0,0,0,6"
+                                                            Click="OnEnableClick" />
+                                                    <Button x:Name="RemoveConfigButton"
+                                                            Content="{DynamicResource NetworkSubscriptionRemove}"
+                                                            ToolTip.Tip="{DynamicResource NetworkSubscriptionRemoveHint}"
+                                                            Padding="10,2"
+                                                            Click="OnRemoveClick" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <!-- 服务连通性（IL28TN：纯观察探测；右键菜单行操作；表单回车确认） -->
+                                    <Border x:Name="ServiceChecksSectionRoot" x:DataType="vm:ServiceChecksSectionViewModel"
+                                            Grid.Column="1"
+                                            Padding="8"
+                                            Margin="0,6,0,0"
+                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Background="{DynamicResource ThemeSurfaceBrush}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right"
+                                                        Content="{Binding AddLabel}"
+                                                        Padding="10,2"
+                                                        FontSize="11"
+                                                        Margin="8,0,0,0"
+                                                        Command="{Binding BeginAddCommand}" />
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding SectionTitle}"
+                                                               FontWeight="SemiBold"
+                                                               FontSize="12"
+                                                               VerticalAlignment="Center" />
+                                                    <ContentControl Classes="infohint" Margin="5,0,0,0"
+                                                                    ToolTip.Tip="{Binding SectionToolTip}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding EmptyText}"
+                                                       FontSize="12"
+                                                       Margin="0,6,0,0"
+                                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}"
+                                                       IsVisible="{Binding HasNoEntries}" />
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                                          MaxHeight="220"
+                                                          Margin="0,6,0,0"
+                                                          IsVisible="{Binding HasEntries}">
+                                                <ItemsControl ItemsSource="{Binding Rows}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:ServiceCheckRowViewModel">
+                                                            <DockPanel Classes="dim-when-disabled" Margin="0,2"
+                                                                       IsEnabled="{Binding IsEnabled}">
+                                                                <DockPanel.ContextMenu>
+                                                                    <ContextMenu>
+                                                                        <MenuItem Header="{Binding EditLabel}" Command="{Binding EditCommand}" />
+                                                                        <MenuItem Header="{Binding ToggleLabel}" Command="{Binding ToggleCommand}" />
+                                                                        <MenuItem Header="{Binding RemoveLabel}" Command="{Binding RemoveCommand}" />
+                                                                    </ContextMenu>
+                                                                </DockPanel.ContextMenu>
+                                                                <Button DockPanel.Dock="Right"
+                                                                        Content="✕"
+                                                                        Padding="5,0"
+                                                                        FontSize="11"
+                                                                        Command="{Binding RemoveCommand}"
+                                                                        ToolTip.Tip="{Binding RemoveLabel}" />
+                                                                <!-- 状态文本（WPF DataTrigger 变色改三层叠放：默认灰/ok 次级/failed 红） -->
+                                                                <Grid DockPanel.Dock="Right" MinWidth="90" Margin="8,0,0,0">
+                                                                    <TextBlock Text="{Binding StatusText}" FontSize="11"
+                                                                               Foreground="{DynamicResource ThemeMutedTextBrush}"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               VerticalAlignment="Center"
+                                                                               ToolTip.Tip="{Binding StatusToolTip}" />
+                                                                    <TextBlock Text="{Binding StatusText}" FontSize="11"
+                                                                               Foreground="{DynamicResource ThemeSecondaryTextBrush}"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               VerticalAlignment="Center"
+                                                                               ToolTip.Tip="{Binding StatusToolTip}"
+                                                                               IsVisible="{Binding StatusKind, Converter={x:Static local:KindMatchesConverter.Instance}, ConverterParameter=ok}" />
+                                                                    <TextBlock Text="{Binding StatusText}" FontSize="11"
+                                                                               Foreground="{DynamicResource ThemeErrorBrush}"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               VerticalAlignment="Center"
+                                                                               ToolTip.Tip="{Binding StatusToolTip}"
+                                                                               IsVisible="{Binding StatusKind, Converter={x:Static local:KindMatchesConverter.Instance}, ConverterParameter=failed}" />
+                                                                </Grid>
+                                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                    <!-- 状态点（6px 圆三色叠放：灰=Pending/停用、绿=Ok、红=Failed） -->
+                                                                    <Grid Width="6" Height="6" VerticalAlignment="Center">
+                                                                        <Ellipse Fill="{DynamicResource ThemeMutedTextBrush}" />
+                                                                        <Ellipse Fill="{DynamicResource ThemeSuccessBrush}"
+                                                                                 IsVisible="{Binding StatusKind, Converter={x:Static local:KindMatchesConverter.Instance}, ConverterParameter=ok}" />
+                                                                        <Ellipse Fill="{DynamicResource ThemeErrorBrush}"
+                                                                                 IsVisible="{Binding StatusKind, Converter={x:Static local:KindMatchesConverter.Instance}, ConverterParameter=failed}" />
+                                                                    </Grid>
+                                                                    <TextBlock Text="{Binding Name}"
+                                                                               FontSize="12"
+                                                                               FontWeight="Medium"
+                                                                               Margin="6,0,0,0"
+                                                                               VerticalAlignment="Center"
+                                                                               TextTrimming="CharacterEllipsis" />
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                            <!-- 添加/编辑共用两字段表单（占位随空值显隐——Avalonia TextBox 有 Watermark 直取） -->
+                                            <Grid Margin="0,6,0,0" IsVisible="{Binding IsFormVisible}">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <Grid Grid.Row="0">
+                                                    <TextBox x:Name="ServiceCheckNameBox"
+                                                             Text="{Binding DraftName}"
+                                                             Watermark="{Binding NamePlaceholder}"
+                                                             Padding="4,2"
+                                                             VerticalContentAlignment="Center"
+                                                             KeyDown="OnServiceCheckBoxKeyDown" />
+                                                </Grid>
+                                                <Grid Grid.Row="1" Margin="0,4,0,0">
+                                                    <TextBox x:Name="ServiceCheckUrlBox"
+                                                             Text="{Binding DraftUrl}"
+                                                             Watermark="{Binding UrlPlaceholder}"
+                                                             Padding="4,2"
+                                                             VerticalContentAlignment="Center"
+                                                             KeyDown="OnServiceCheckBoxKeyDown" />
+                                                </Grid>
+                                                <DockPanel Grid.Row="2" Margin="0,6,0,0">
+                                                    <Button DockPanel.Dock="Left"
+                                                            Content="{Binding CancelLabel}"
+                                                            Padding="10,2"
+                                                            FontSize="11"
+                                                            Command="{Binding CancelFormCommand}"
+                                                            IsVisible="{Binding IsEditing}" />
+                                                    <Button DockPanel.Dock="Right"
+                                                            Content="{Binding ConfirmTitle}"
+                                                            Padding="10,2"
+                                                            FontSize="11"
+                                                            Command="{Binding ConfirmCommand}" />
+                                                </DockPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- ==== 设置页（批3a 真身：常规/维护/核心设置/SSID 2×2 + 内网前置代理全宽） ==== -->
+                    <TabItem Header="{DynamicResource TabSettings}">
+                        <ScrollViewer x:Name="SettingsRoot" x:DataType="vm:SettingsPageViewModel"
+                                      VerticalScrollBarVisibility="Auto" Margin="4,8,4,4">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <!-- 常规卡 -->
+                                    <Border Grid.Row="0" Grid.Column="0" Margin="0,0,6,8" Padding="6"
+                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Background="{DynamicResource ThemeSurfaceBrush}">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource SettingsGeneralTitle}"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="12"
+                                                       Margin="0,0,0,2" />
+                                            <DockPanel Margin="0,3">
+                                                <ComboBox DockPanel.Dock="Right"
+                                                          Width="150"
+                                                          ItemsSource="{Binding AppearanceLabels}"
+                                                          SelectedItem="{Binding SelectedAppearanceLabel}" />
+                                                <TextBlock Text="{DynamicResource SettingsAppearanceTitle}"
+                                                           FontSize="12"
+                                                           VerticalAlignment="Center" />
+                                            </DockPanel>
+                                            <DockPanel Margin="0,3">
+                                                <ComboBox DockPanel.Dock="Right"
+                                                          Width="150"
+                                                          ItemsSource="{Binding LanguageLabels}"
+                                                          SelectedItem="{Binding SelectedLanguageLabel}" />
+                                                <TextBlock Text="{DynamicResource SettingsLanguageTitle}"
+                                                           FontSize="12"
+                                                           VerticalAlignment="Center" />
+                                            </DockPanel>
+                                            <!-- 开机自启说明收 info 图标 ToolTip；勾选框文案统一「启用」 -->
+                                            <DockPanel Margin="0,3">
+                                                <CheckBox DockPanel.Dock="Right"
+                                                          Content="{DynamicResource CommonEnable}"
+                                                          FontSize="12"
+                                                          IsChecked="{Binding LaunchAtLogin}" />
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{DynamicResource SettingsLaunchAtLoginTitle}" FontSize="12" />
+                                                    <ContentControl Classes="infohint" Margin="5,0,0,0"
+                                                                    ToolTip.Tip="{DynamicResource SettingsLaunchAtLoginHint}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <TextBlock Text="{DynamicResource SettingsLaunchAtLoginFailed}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource ThemeErrorBrush}"
+                                                       Margin="0,2,0,0"
+                                                       IsVisible="{Binding LaunchAtLoginFailed}" />
+                                            <!-- 静默启动开关（默认开）：说明收 tooltip（仓库铁律） -->
+                                            <DockPanel Margin="0,3">
+                                                <CheckBox DockPanel.Dock="Right"
+                                                          Content="{DynamicResource CommonEnable}"
+                                                          FontSize="12"
+                                                          IsChecked="{Binding SilentStartupEnabled}" />
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{DynamicResource SettingsSilentStartupTitle}" FontSize="12" />
+                                                    <ContentControl Classes="infohint" Margin="5,0,0,0"
+                                                                    ToolTip.Tip="{DynamicResource SettingsSilentStartupHint}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <!-- 启动时自动开启系统代理（IL28TQ）：标题绑定 VM（远程目标追加「(本地)」） -->
+                                            <DockPanel Margin="0,3">
+                                                <CheckBox DockPanel.Dock="Right"
+                                                          Content="{DynamicResource CommonEnable}"
+                                                          FontSize="12"
+                                                          AutomationProperties.Name="{Binding AutoEnableSystemProxyTitle}"
+                                                          IsChecked="{Binding AutoEnableSystemProxy}" />
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding AutoEnableSystemProxyTitle}" FontSize="12" />
+                                                    <ContentControl Classes="infohint" Margin="5,0,0,0"
+                                                                    ToolTip.Tip="{Binding AutoEnableSystemProxyHint}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <DockPanel Margin="0,3">
+                                                <CheckBox DockPanel.Dock="Right"
+                                                          Content="{DynamicResource SettingsTrafficOverviewShort}"
+                                                          FontSize="11"
+                                                          IsChecked="{Binding ShowTrafficOverview}" />
+                                                <TextBlock Text="{DynamicResource SettingsTrafficOverviewTitle}"
+                                                           FontSize="12"
+                                                           VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </Border>
+                                    <!-- 维护卡（六按钮 3×2；进行中状态按动作独立换文案置灰——叠层双按钮） -->
+                                    <Border x:Name="MaintenanceCard"
+                                            Grid.Row="1" Grid.Column="0" Margin="0,0,6,0"
+                                            Padding="8"
+                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Background="{DynamicResource ThemeSurfaceBrush}">
+                                        <StackPanel VerticalAlignment="Top">
+                                            <TextBlock Text="{DynamicResource SettingsMaintenance}"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="12"
+                                                       Margin="0,0,0,6" />
+                                            <UniformGrid Columns="3" Margin="0,0,-6,-6">
+                                                <Grid>
+                                                    <Button Padding="8,2" Margin="0,0,6,6" FontSize="11"
+                                                            Command="{Binding CheckUpdateCommand}"
+                                                            Content="{DynamicResource AboutCheckUpdate}"
+                                                            IsVisible="{Binding !IsCheckingUpdate}" />
+                                                    <Button Padding="8,2" Margin="0,0,6,6" FontSize="11"
+                                                            IsEnabled="False"
+                                                            Content="{DynamicResource CommonChecking}"
+                                                            IsVisible="{Binding IsCheckingUpdate}" />
+                                                </Grid>
+                                                <Grid>
+                                                    <Button Padding="8,2" Margin="0,0,6,6" FontSize="11"
+                                                            Command="{Binding UpgradeCoreCommand}"
+                                                            Content="{DynamicResource MaintenanceUpgradeCore}"
+                                                            IsVisible="{Binding !IsUpgradingCore}" />
+                                                    <Button Padding="8,2" Margin="0,0,6,6" FontSize="11"
+                                                            IsEnabled="False"
+                                                            Content="{DynamicResource CommonProcessing}"
+                                                            IsVisible="{Binding IsUpgradingCore}" />
+                                                </Grid>
+                                                <Grid>
+                                                    <Button Padding="8,2" Margin="0,0,6,6" FontSize="11"
+                                                            Command="{Binding UpgradeGeoCommand}"
+                                                            Content="{DynamicResource MaintenanceUpdateGeo}"
+                                                            IsVisible="{Binding !IsUpdatingGeo}" />
+                                                    <Button Padding="8,2" Margin="0,0,6,6" FontSize="11"
+                                                            IsEnabled="False"
+                                                            Content="{DynamicResource CommonProcessing}"
+                                                            IsVisible="{Binding IsUpdatingGeo}" />
+                                                </Grid>
+                                                <Button Padding="8,2" Margin="0,0,6,6" FontSize="11"
+                                                        Command="{Binding FlushFakeIPCommand}"
+                                                        IsEnabled="{Binding !IsFlushingFakeIp}"
+                                                        Content="{DynamicResource MaintenanceFlushFakeIP}" />
+                                                <Button Padding="8,2" Margin="0,0,6,6" FontSize="11"
+                                                        Command="{Binding FlushDNSCommand}"
+                                                        IsEnabled="{Binding !IsFlushingDns}"
+                                                        Content="{DynamicResource MaintenanceFlushDNS}" />
+                                                <Button Padding="8,2" Margin="0,0,6,6" FontSize="11"
+                                                        Content="{DynamicResource MaintenanceOpenCoreDir}"
+                                                        Click="OnOpenCoreDirectoryClick" />
+                                            </UniformGrid>
+                                        </StackPanel>
+                                    </Border>
+                                    <!-- 核心设置卡（DataContext 走 XAML 绑定注入：CoreSettings 子 VM） -->
+                                    <Border Grid.Row="0" Grid.Column="1" Margin="6,0,0,8"
+                                            Padding="6"
+                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Background="{DynamicResource ThemeSurfaceBrush}"
+                                            DataContext="{Binding CoreSettings}">
+                                        <DockPanel x:DataType="vm:CoreSettingsViewModel">
+                                            <TextBlock DockPanel.Dock="Top"
+                                                       Text="{DynamicResource SettingsCoreSection}"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="12"
+                                                       Margin="0,0,0,2" />
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+                                                <CheckBox Grid.Row="0" Content="{DynamicResource SettingsAllowLan}"
+                                                          FontSize="12"
+                                                          VerticalAlignment="Center"
+                                                          IsChecked="{Binding AllowLan}" />
+                                                <CheckBox Grid.Row="1" Content="IPv6"
+                                                          FontSize="12"
+                                                          VerticalAlignment="Center"
+                                                          IsChecked="{Binding Ipv6}" />
+                                                <CheckBox Grid.Row="2" Content="{DynamicResource SettingsTcpConcurrent}"
+                                                          FontSize="12"
+                                                          VerticalAlignment="Center"
+                                                          IsChecked="{Binding TcpConcurrent}" />
+                                                <CheckBox Grid.Row="3" Content="{DynamicResource SettingsCloseConnections}"
+                                                          FontSize="12"
+                                                          VerticalAlignment="Center"
+                                                          IsChecked="{Binding CloseConnections}" />
+                                                <StackPanel Grid.Row="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{DynamicResource SettingsLogLevel}"
+                                                               FontSize="12"
+                                                               VerticalAlignment="Center" />
+                                                    <ComboBox Width="110"
+                                                              Margin="10,0,0,0"
+                                                              ItemsSource="{Binding LogLevelLabels}"
+                                                              SelectedItem="{Binding SelectedLogLevelLabel}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DockPanel>
+                                    </Border>
+                                    <!-- SSID 策略卡（注入 VM；行删除走 code-behind 事件） -->
+                                    <Border x:Name="SsidStrategyRoot" x:DataType="vm:SsidStrategySectionViewModel"
+                                            Grid.Row="1" Grid.Column="1"
+                                            Padding="8"
+                                            Margin="6,0,0,0"
+                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Background="{DynamicResource ThemeSurfaceBrush}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <CheckBox DockPanel.Dock="Right"
+                                                          Content="{DynamicResource SsidStrategyToggle}"
+                                                          FontSize="12"
+                                                          IsChecked="{Binding IsEnabled}" />
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{DynamicResource SsidStrategyTitle}"
+                                                               FontWeight="SemiBold"
+                                                               FontSize="12"
+                                                               VerticalAlignment="Center" />
+                                                    <ContentControl Classes="infohint" Margin="5,0,0,0"
+                                                                    ToolTip.Tip="{DynamicResource SsidStrategyHint}" />
+                                                    <TextBlock Text="{Binding CurrentSsidText}"
+                                                               FontSize="11"
+                                                               Foreground="{DynamicResource ThemeSecondaryTextBrush}"
+                                                               Margin="10,0,0,0"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <ItemsControl ItemsSource="{Binding Bindings}" Margin="0,10,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:SsidBindingRowViewModel">
+                                                        <DockPanel Margin="0,3">
+                                                            <Button DockPanel.Dock="Right"
+                                                                    Content="✕"
+                                                                    Padding="5,0"
+                                                                    FontSize="11"
+                                                                    ToolTip.Tip="{DynamicResource SsidStrategyUnbind}"
+                                                                    Click="OnSsidUnbindClick" />
+                                                            <TextBlock FontSize="11"
+                                                                       VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}">
+                                                                <Run Text="{Binding Ssid}" FontWeight="SemiBold" />
+                                                                <Run Text=" → " />
+                                                                <Run Text="{Binding ConfigFileName}" />
+                                                            </TextBlock>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Button Content="{DynamicResource SsidStrategyBindCurrent}"
+                                                    FontSize="11"
+                                                    Padding="10,4"
+                                                    ToolTip.Tip="{DynamicResource SsidEmptyHint}"
+                                                    Margin="0,14,0,0"
+                                                    HorizontalAlignment="Left"
+                                                    IsEnabled="{Binding IsEnabled}"
+                                                    Click="OnSsidBindCurrentClick" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <!-- 内网前置代理（全宽单行紧凑卡；字段回车/失焦提交热重载——code-behind 同步） -->
+                                <Border x:Name="CorpProxySectionRoot" x:DataType="vm:CorpProxySectionViewModel"
+                                        Grid.Row="1"
+                                        Padding="8"
+                                        Margin="0,8,0,0"
+                                        BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Background="{DynamicResource ThemeSurfaceBrush}">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <CheckBox DockPanel.Dock="Right"
+                                                      Content="{DynamicResource CorpProxyEnable}"
+                                                      FontSize="12"
+                                                      VerticalAlignment="Center"
+                                                      IsChecked="{Binding IsEnabled}" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{DynamicResource CorpProxyTitle}"
+                                                           FontWeight="SemiBold"
+                                                           FontSize="12"
+                                                           VerticalAlignment="Center" />
+                                                <ContentControl Classes="infohint" Margin="5,0,0,0"
+                                                                ToolTip.Tip="{DynamicResource CorpProxyHint}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <!-- 配置区常驻：关闭时置灰不折叠（Avalonia TextBox 有 Watermark 直取占位） -->
+                                        <StackPanel Classes="dim-when-disabled" Orientation="Horizontal"
+                                                    IsEnabled="{Binding IsEnabled}">
+                                            <TextBlock Text="{DynamicResource CorpProxyHost}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <TextBox x:Name="CorpHostBox"
+                                                     Width="180" Margin="0,0,12,0"
+                                                     Watermark="{DynamicResource CorpProxyHostPlaceholder}"
+                                                     VerticalContentAlignment="Center"
+                                                     Padding="4,2" />
+                                            <TextBlock Text="{DynamicResource CorpProxyPort}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <TextBox x:Name="CorpPortBox"
+                                                     Width="90"
+                                                     Margin="0,0,12,0"
+                                                     VerticalContentAlignment="Center"
+                                                     Padding="4,2" />
+                                            <TextBlock Text="{DynamicResource CorpProxyUsername}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <TextBox x:Name="CorpUserBox"
+                                                     Width="140" Margin="0,0,12,0"
+                                                     Watermark="{DynamicResource CorpProxyOptionalPlaceholder}"
+                                                     VerticalContentAlignment="Center"
+                                                     Padding="4,2" />
+                                            <TextBlock Text="{DynamicResource CorpProxyPassword}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <TextBox x:Name="CorpPassBox"
+                                                     Width="140"
+                                                     PasswordChar="●"
+                                                     VerticalContentAlignment="Center"
+                                                     Padding="4,2" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
             </DockPanel>
-        </Border>
-
-        <TabControl Margin="12">
-            <TabItem Header="输入">
-                <ScrollViewer Padding="16">
-                    <StackPanel Spacing="10" MaxWidth="420" HorizontalAlignment="Left">
-                        <TextBlock Text="TextBox（编辑面 + 焦点强调边）" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <TextBox x:Name="DemoTextBox" Watermark="可输入（TextPresenter TwoWay 回写）" TextChanged="OnDemoTextBoxChanged" />
-                        <TextBox Text="禁用态" IsEnabled="False" />
-                        <TextBlock Text="PasswordBox 族＝TextBox + PasswordChar（Avalonia 等价形态）"
-                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <TextBox PasswordChar="●" Watermark="密码输入" />
-                        <TextBlock Text="ComboBox（下拉弹层含滚动，POC 弹层坑已归档）"
-                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <ComboBox x:Name="DemoComboBox" SelectedIndex="0" MaxDropDownHeight="180">
-                            <ComboBoxItem>直连</ComboBoxItem>
-                            <ComboBoxItem>规则</ComboBoxItem>
-                            <ComboBoxItem>全局</ComboBoxItem>
-                            <ComboBoxItem>区域一：香港</ComboBoxItem>
-                            <ComboBoxItem>区域二：台湾</ComboBoxItem>
-                            <ComboBoxItem>区域三：日本</ComboBoxItem>
-                            <ComboBoxItem>区域四：新加坡</ComboBoxItem>
-                            <ComboBoxItem>区域五：美国</ComboBoxItem>
-                            <ComboBoxItem>区域六：欧洲</ComboBoxItem>
-                            <ComboBoxItem>区域七：其他</ComboBoxItem>
-                            <ComboBoxItem>轮询下载</ComboBoxItem>
-                            <ComboBoxItem>手动选择</ComboBoxItem>
-                        </ComboBox>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="程序化开下拉" Click="OnOpenDropdown" />
-                            <Button Content="程序化选新加坡" Click="OnSelectItem" />
-                        </StackPanel>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <TabItem Header="选择">
-                <ScrollViewer Padding="16">
-                    <StackPanel Spacing="10" MaxWidth="420" HorizontalAlignment="Left">
-                        <TextBlock Text="Button / ToggleButton（选中态=按压面+强调字）"
-                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="普通按钮" Click="OnSampleButtonClick" />
-                            <Button Content="禁用" IsEnabled="False" />
-                            <ToggleButton Content="过滤项开关" IsChecked="True" />
-                        </StackPanel>
-                        <TextBlock Text="CheckBox（自绘勾）" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <CheckBox IsChecked="True" Content="启用系统代理（样本）" />
-                        <CheckBox IsEnabled="False" Content="禁用样本" />
-                        <TextBlock Text="RadioButton（自绘点）" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <RadioButton IsChecked="True" Content="规则模式（样本）" />
-                        <RadioButton Content="全局模式（样本）" />
-                        <TextBlock Text="ListBox（悬停/选中行色，选中=强调面反色字）"
-                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <ListBox Height="140">
-                            <ListBoxItem>连接 1 · 127.0.0.1:443</ListBoxItem>
-                            <ListBoxItem>连接 2 · api.github.com:443</ListBoxItem>
-                            <ListBoxItem IsSelected="True">连接 3 · raw.githubusercontent.com:443</ListBoxItem>
-                            <ListBoxItem>连接 4 · 192.168.1.1:80</ListBoxItem>
-                            <ListBoxItem>连接 5 · 10.0.0.2:53</ListBoxItem>
-                            <ListBoxItem>连接 6 · 172.16.0.10:8080</ListBoxItem>
-                            <ListBoxItem>连接 7 · 8.8.8.8:53</ListBoxItem>
-                            <ListBoxItem>连接 8 · 1.1.1.1:53</ListBoxItem>
-                        </ListBox>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <TabItem Header="容器">
-                <ScrollViewer Padding="16">
-                    <StackPanel Spacing="10" MaxWidth="440" HorizontalAlignment="Left">
-                        <TextBlock Text="Expander（圆圈+旋转箭头）" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <Expander Header="订阅详情（样本）" IsExpanded="True" Padding="4">
-                            <StackPanel Spacing="6" Margin="2">
-                                <TextBlock Text="流量：12.4 GB / 100 GB"
-                                           Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                                <ProgressBar Value="12.4" Maximum="100" Height="12" />
-                                <TextBlock Text="到期：2027-01-01"
-                                           Foreground="{DynamicResource ThemeMutedTextBrush}" FontSize="11" />
-                            </StackPanel>
-                        </Expander>
-                        <TextBlock Text="ProgressBar（配额语义色样本）"
-                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <ProgressBar Value="78" Maximum="100" Height="12"
-                                     Foreground="{DynamicResource ThemeWarningBrush}" />
-                        <ProgressBar Value="100" Maximum="100" Height="12"
-                                     Foreground="{DynamicResource ThemeErrorBrush}" />
-                        <TextBlock Text="ToolTip（悬停「悬停我」）/ ScrollBar（右侧窄条滚块）"
-                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <Button Content="悬停我" ToolTip.Tip="深浅主题下均为菜单面色（默认模板取系统浅色窗色）" />
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <TabItem Header="主题与托盘">
-                <ScrollViewer Padding="16">
-                    <StackPanel Spacing="10" MaxWidth="440" HorizontalAlignment="Left">
-                        <TextBlock Text="深浅主题切换按钮在窗口顶栏（toggled 取证行落 shell-fatal.log）"
-                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <TextBlock Text="托盘菜单（TrayMenu 模板：右键托盘图标或本区域查看样式）"
-                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                        <Border Background="{DynamicResource ThemeSurfaceBrush}"
-                                BorderBrush="{DynamicResource ThemeBorderBrush}"
-                                BorderThickness="1" CornerRadius="4" Padding="12,10">
-                            <TextBlock Text="在托盘图标上右键：显示主窗 / 主题（子菜单） / 诊断自检 / 退出。本区域也可右键（同款 TrayMenu 样式）。"
-                                       Foreground="{DynamicResource ThemeTextBrush}"
-                                       TextWrapping="Wrap" />
-                            <Border.ContextMenu>
-                                <ContextMenu>
-                                    <MenuItem Header="示例菜单项（勾选）" ToggleType="CheckBox" IsChecked="True" />
-                                    <MenuItem Header="示例子菜单" Classes="hassubmenu">
-                                        <MenuItem Header="二级项一" />
-                                        <MenuItem Header="二级项二" />
-                                    </MenuItem>
-                                    <Separator />
-                                    <MenuItem Header="禁用项样本" IsEnabled="False" />
-                                </ContextMenu>
-                            </Border.ContextMenu>
-                        </Border>
-                        <TextBlock Text="全局异常日志：%LOCALAPPDATA%\ClashBarX\logs\shell-fatal.log（文件+事件日志双通道）"
-                                   Foreground="{DynamicResource ThemeMutedTextBrush}" FontSize="11" TextWrapping="Wrap" />
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-        </TabControl>
-    </DockPanel>
+        </DockPanel>
+    </Border>
 </Window>
