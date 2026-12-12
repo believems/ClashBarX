@@ -158,3 +158,22 @@ infobar 四档/行族 Border 类）、TrayMenu.axaml ctx 菜单视觉、Icons.cs
   不在视觉/UIA 树（须先切页取证）；SetForegroundWindow 后的首个鼠标点击
   用于激活窗口不路由客户区（CUA AXPress 无此问题）——取证切页优先走
   UIA/AXPress 路径
+
+- **批3 B-3 新坑（网络/设置页重排）**：
+  1. ResourceDictionary 重复键在运行时才炸（AVLN 编译期不查——
+     SettingsTrafficOverviewHint 双份导致 App.Initialize 抛 ArgumentException
+     静默闪退，日志在 LocalAppData logs/shell-fatal.log）；追加 Strings 键
+     前先 grep 既有键名。
+  2. Height="Auto" 复发新形态：srow 行要 MinHeight=36/40 弹性行高时，
+     Border（非 RowDefinition）上写 Height="Auto" 报 AVLN1000——只留
+     MinHeight 即可（srow 样式自带 64 固定高，弹性行才需要 MinHeight 覆写）。
+  3. 托盘菜单项坐标点击在离屏/CUA 会话不可达：UIA BoundingRectangle 被
+     虚拟化错位（菜单 rect 落屏幕左上 x=10），SetProcessDPIAware 亦不救
+     （坐标由 UIA 代理层虚拟化，非调用进程）；键盘 SendKeys 无焦点承接。
+     verify-traymenu A 项在此环境 FAIL 属环境性（B 项弹层 PASS + 托盘链
+     零 diff 佐证非回归）——E 子批托盘菜单重做时换程序化判据复核。
+  4. 静默启动（默认开）下冒烟：二次运行实例经单实例消息唤出主窗
+     （SingleInstanceGuard.ShowWindowMessageName）——冒烟脚本先 spawn 后
+     二次运行，别等首实例自显。
+  5. 组名标签对齐原型：SettingsCoreSection→内核 / SsidStrategyTitle→SSID
+     策略 / SettingsMaintenance→系统维护（zh/en 双侧同步改，键名不动）。

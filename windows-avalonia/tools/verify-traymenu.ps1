@@ -17,6 +17,16 @@ Remove-Item $logPath -ErrorAction SilentlyContinue
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
+public static class Win32DpiAware {
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+}
+"@
+# 坐标点击前的 DPI 觉知（200% 缩放真机：非 aware 进程的 UIA/光标坐标被 96-DPI 虚拟化错位——点击落左上）
+$null = [Win32DpiAware]::SetProcessDPIAware()
+
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
 public static class Win32Tray {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string cls, IntPtr title);
     [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr hWnd, uint msg, IntPtr w, IntPtr l);

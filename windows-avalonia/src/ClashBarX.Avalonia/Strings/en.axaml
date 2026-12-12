@@ -46,7 +46,7 @@
     <sys:String x:Key="SettingsSilentStartupTitle">Silent startup</sys:String>
     <sys:String x:Key="SettingsSilentStartupHint">Start without showing the main window; only the tray icon stays. Applies to both manual launch and launch at login; running the app again brings the window back (on by default)</sys:String>
     <sys:String x:Key="SettingsTrafficOverviewTitle">Traffic overview</sys:String>
-    <sys:String x:Key="SettingsTrafficOverviewHint">Show live rates and connection summary at the top of the proxy page</sys:String>
+    <sys:String x:Key="SettingsTrafficOverviewHint">Show live speed and traffic curve in status bar and tray</sys:String>
     <sys:String x:Key="SettingsBasicSection">Basics</sys:String>
     <sys:String x:Key="SettingsGeneralTitle">General</sys:String>
     <sys:String x:Key="SettingsTrafficOverviewShort">Live rate on the proxy tab</sys:String>
@@ -72,7 +72,7 @@
     <sys:String x:Key="MachineSave">Save</sys:String>
     <sys:String x:Key="MachineRemoteReadonly">Remote, read-only (local config locked)</sys:String>
 
-    <sys:String x:Key="SsidStrategyTitle">SSID Auto Switch</sys:String>
+    <sys:String x:Key="SsidStrategyTitle">SSID Policy</sys:String>
     <sys:String x:Key="SsidStrategyToggle">Enable</sys:String>
     <sys:String x:Key="SsidStrategyHint">Automatically switch to the bound config when the Wi-Fi name changes (hot reload)</sys:String>
     <sys:String x:Key="SsidStrategyBindCurrent">Bind current Wi-Fi → current config</sys:String>
@@ -129,6 +129,9 @@
     <sys:String x:Key="ProxyCopyCmdPrompt">CMD</sys:String>
     <sys:String x:Key="ProxyCopyCmdPowershell">PowerShell</sys:String>
     <sys:String x:Key="ProxyCopyCmdBash">Bash</sys:String>
+    <sys:String x:Key="NetworkBypassTitle">Bypass list · addresses that connect directly without proxy</sys:String>
+    <sys:String x:Key="NetworkBypassPlaceholder">New bypass entry, e.g. *.example.com</sys:String>
+    <sys:String x:Key="SettingsAllowLanHint">Allow other devices on the LAN to use this machine as proxy</sys:String>
     <sys:String x:Key="ProvidersTitle">Providers</sys:String>
     <sys:String x:Key="ProvidersUpdateAll">Update All</sys:String>
     <sys:String x:Key="ProvidersHealthcheck">Health check (test all nodes)</sys:String>
@@ -181,7 +184,7 @@
     <sys:String x:Key="SubscriptionUpdate">Update</sys:String>
     <sys:String x:Key="SubscriptionUpdateAll">Update All</sys:String>
     <sys:String x:Key="SettingsLaunchAtLoginHint">Start ClashBarX automatically when signing in to Windows</sys:String>
-    <sys:String x:Key="SettingsCoreSection">Core Settings</sys:String>
+    <sys:String x:Key="SettingsCoreSection">Core</sys:String>
     <sys:String x:Key="SettingsAllowLan">Allow LAN connections (allow-lan)</sys:String>
     <sys:String x:Key="SettingsTcpConcurrent">TCP concurrency (tcp-concurrent)</sys:String>
     <sys:String x:Key="SettingsCloseConnections">Close old connections when switching nodes</sys:String>
@@ -190,10 +193,10 @@
     <sys:String x:Key="SettingsProxyPortsHint">Saved automatically after changes (750ms debounce; 0 disables the port)</sys:String>
     <sys:String x:Key="SettingsMixedPort">Mixed port</sys:String>
     <sys:String x:Key="SettingsHttpPort">HTTP port</sys:String>
-    <sys:String x:Key="SettingsSocksPort">SOCKS5 port</sys:String>
-    <sys:String x:Key="SettingsRedirPort">Transparent proxy port</sys:String>
-    <sys:String x:Key="SettingsTproxyPort">TProxy port</sys:String>
-    <sys:String x:Key="SettingsMaintenance">Maintenance</sys:String>
+    <sys:String x:Key="SettingsSocksPort">SOCKS port</sys:String>
+    <sys:String x:Key="SettingsRedirPort">Redirect port</sys:String>
+    <sys:String x:Key="SettingsTproxyPort">Transparent (TProxy) port</sys:String>
+    <sys:String x:Key="SettingsMaintenance">System maintenance</sys:String>
     <sys:String x:Key="MaintenanceFlushFakeIP">Flush FakeIP cache</sys:String>
     <sys:String x:Key="MaintenanceFlushDNS">Flush DNS cache</sys:String>
     <sys:String x:Key="MaintenanceOpenCoreDir">Open core folder</sys:String>
@@ -226,4 +229,36 @@
     <sys:String x:Key="DialogOk">OK</sys:String>
     <sys:String x:Key="DialogYes">Yes</sys:String>
     <sys:String x:Key="DialogNo">No</sys:String>
+    <!-- Batch3 B-3 settings page relayout (prototype srow two-line copy + theme seg + advanced/maintenance rows) -->
+    <sys:String x:Key="SettingsAdvancedTitle">Advanced</sys:String>
+    <sys:String x:Key="SettingsThemeTitle">Theme</sys:String>
+    <sys:String x:Key="SettingsCurrentWifiTitle">Current Wi-Fi</sys:String>
+    <sys:String x:Key="SsidStrategyBindHint">Bind the current Wi-Fi to the active config</sys:String>
+    <sys:String x:Key="CommonOpen">Open</sys:String>
+    <sys:String x:Key="SettingsThemeSystem">Follow system</sys:String>
+    <sys:String x:Key="SettingsThemeLight">Light</sys:String>
+    <sys:String x:Key="SettingsThemeDark">Dark</sys:String>
+    <sys:String x:Key="SettingsThemeHint">Choose light, dark, or follow Windows</sys:String>
+    <sys:String x:Key="SettingsLanguageHint">UI language, applies immediately</sys:String>
+    <sys:String x:Key="SettingsCheckUpdateHint">Check for ClashBarX updates and channel</sys:String>
+    <sys:String x:Key="SettingsIpv6Title">IPv6</sys:String>
+    <sys:String x:Key="SettingsIpv6Hint">Core listens on IPv6 and allows v6 outbound</sys:String>
+    <sys:String x:Key="SettingsTcpConcurrentHint">Dial multiple addresses concurrently to cut latency</sys:String>
+    <sys:String x:Key="SettingsCloseConnectionsHint">Close active connections going through the old node on switch</sys:String>
+    <sys:String x:Key="SettingsLogLevelHint">Verbosity of core log output</sys:String>
+    <sys:String x:Key="SettingsRemoteMachinesTitle">Remote machines</sys:String>
+    <sys:String x:Key="SettingsRemoteMachinesHint">Manage other ClashBarX instances on the LAN</sys:String>
+    <sys:String x:Key="SettingsRemoteManage">Manage</sys:String>
+    <sys:String x:Key="CorpProxyConfig">Configure</sys:String>
+    <sys:String x:Key="MaintenanceOpenDataDir">Open data folder</sys:String>
+    <sys:String x:Key="MaintenanceOpenDataDirHint">Configs, subscriptions and runtime data</sys:String>
+    <sys:String x:Key="MaintenanceResetApp">Reset app</sys:String>
+    <sys:String x:Key="MaintenanceResetAppHint">Clear all configs and subscriptions, restore defaults</sys:String>
+    <sys:String x:Key="MaintenanceUpgradeCoreHint">mihomo core upgrade and version check</sys:String>
+    <sys:String x:Key="MaintenanceUpdateGeoHint">Update GeoIP/GeoSite databases</sys:String>
+    <sys:String x:Key="MaintenanceFlushFakeIPHint">Clear fake-ip domain mappings</sys:String>
+    <sys:String x:Key="MaintenanceFlushDNSHint">Clear core DNS cache</sys:String>
+    <sys:String x:Key="MaintenanceOpenCoreDirHint">mihomo binary and runtime directory</sys:String>
+    <sys:String x:Key="SettingsResetConfirm">This clears all configs and subscriptions and restores defaults. The core will stop; a restart is recommended. Continue?</sys:String>
+    <sys:String x:Key="SettingsResetDone">Reset done. Restarting ClashBarX is recommended.</sys:String>
 </ResourceDictionary>

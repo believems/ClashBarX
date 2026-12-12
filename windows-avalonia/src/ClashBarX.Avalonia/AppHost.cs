@@ -236,6 +236,59 @@ internal sealed class AppHost : IDisposable
             _settingsPage?.CheckUpdateCommand.Execute(null);
         });
         _mainWindow.StatusStripReleaseOpenRequested += OpenReleasePageUrl;
+        _mainWindow.ResetAppRequested += () => _ = ResetAppAsync();
+    }
+
+    /// <summary>重置应用（原型维护组 danger 行）：停内核→关系统代理→清数据目录（保 core/）→提示重启。</summary>
+    private async Task ResetAppAsync()
+    {
+        AppendLog("[reset] 重置应用：停内核并关闭系统代理…");
+        await StopCoreManualAsync();
+        try
+        {
+            _systemProxy?.Disable();
+        }
+        catch (Exception error)
+        {
+            AppendLog($"[reset] 关闭系统代理失败：{error.Message}");
+        }
+
+        try
+        {
+            string root = Persistence.ClashBarXPaths.AppDataRoot();
+            foreach (string entry in Directory.EnumerateFileSystemEntries(root))
+            {
+                // core/ 保留（mihomo 二进制与 GEO 资源非用户数据；settings.json 随根清空恢复默认）
+                if (string.Equals(Path.GetFileName(entry), "core", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (Directory.Exists(entry))
+                    {
+                        Directory.Delete(entry, recursive: true);
+                    }
+                    else
+                    {
+                        File.Delete(entry);
+                    }
+                }
+                catch (Exception error)
+                {
+                    AppendLog($"[reset] 清理 {Path.GetFileName(entry)} 失败：{error.Message}");
+                }
+            }
+
+            AppendLog("[reset] 数据目录已清空（保留内核），建议重启应用");
+            await Dispatcher.UIThread.InvokeAsync(() => MessageDialog.ShowAsync(
+                _mainWindow, Res("SettingsResetDone") ?? "已重置，建议重启 ClashBarX。", MessageDialogButtons.Ok));
+        }
+        catch (Exception error)
+        {
+            AppendLog($"[reset] 重置失败：{error.Message}");
+        }
     }
 
     // ---- 托盘（批2 裸 Shell_NotifyIcon 链 + 系统代理菜单项；完整托盘对齐归 3c） ----
@@ -287,6 +340,12 @@ internal sealed class AppHost : IDisposable
     // ---- L10n 与版本 ----
 
     private static string L(string key, params object?[] args) => CoreL10n.T(key, args);
+
+    /// <summary>取 Avalonia 资源字典字符串（App 层装配文案兜底；缺键返回 null）。</summary>
+    private static string? Res(string key) =>
+        Application.Current?.TryGetResource(key, null, out object? value) is true && value is string text
+            ? text
+            : null;
 
     private static string CurrentAppVersionText() =>
         typeof(AppHost).Assembly.GetName().Version?.ToString(3) is { Length: > 0 } version ? version : "0.0.1";

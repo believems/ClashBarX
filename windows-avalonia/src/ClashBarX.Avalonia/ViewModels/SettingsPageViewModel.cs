@@ -69,8 +69,49 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
         {
             if (SetProperty(ref _appearanceMode, value))
             {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAppearanceSystem)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAppearanceLight)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAppearanceDark)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedAppearanceLabel)));
                 AppearanceChanged?.Invoke(value);
+            }
+        }
+    }
+
+    // ---- 外观 seg 三选（原型 themeSeg：互斥 RadioButton 绑定；false 置位来自组内切换，忽略） ----
+
+    public bool IsAppearanceSystem
+    {
+        get => _appearanceMode == AppAppearanceMode.System;
+        set
+        {
+            if (value)
+            {
+                AppearanceMode = AppAppearanceMode.System;
+            }
+        }
+    }
+
+    public bool IsAppearanceLight
+    {
+        get => _appearanceMode == AppAppearanceMode.Light;
+        set
+        {
+            if (value)
+            {
+                AppearanceMode = AppAppearanceMode.Light;
+            }
+        }
+    }
+
+    public bool IsAppearanceDark
+    {
+        get => _appearanceMode == AppAppearanceMode.Dark;
+        set
+        {
+            if (value)
+            {
+                AppearanceMode = AppAppearanceMode.Dark;
             }
         }
     }

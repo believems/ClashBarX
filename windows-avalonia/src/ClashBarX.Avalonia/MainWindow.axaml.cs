@@ -71,6 +71,9 @@ public partial class MainWindow : Window
     /// <summary>用户请求打开远程机器管理窗（管理窗归子批 3c）。</summary>
     public event Action? ManageMachinesRequested;
 
+    /// <summary>用户确认重置应用（App 层停内核/关系统代理/清数据目录/重置 settings）。</summary>
+    public event Action? ResetAppRequested;
+
     /// <summary>用户请求打开控制器 WebUI（源：openControllerWebUI）。</summary>
     public event Action? OpenWebUIRequested;
 
@@ -513,6 +516,24 @@ public partial class MainWindow : Window
     /// <summary>打开内核目录（与无内核安装引导共用同一入口）。</summary>
     private void OnOpenCoreDirectoryClick(object? sender, RoutedEventArgs e) =>
         _ = ShellNavigator.TryOpenDirectory(Persistence.ClashBarXPaths.CoreDirectory(), out _);
+
+    /// <summary>打开数据目录（原型维护组行——配置、订阅与运行时数据根）。</summary>
+    private void OnOpenDataDirectoryClick(object? sender, RoutedEventArgs e) =>
+        _ = ShellNavigator.TryOpenDirectory(Persistence.ClashBarXPaths.AppDataRoot(), out _);
+
+    /// <summary>内网前置代理字段区展开/收起（原型收进配置弹窗；辅助窗归子批 G，暂为行内展开）。</summary>
+    private void OnCorpProxyConfigToggle(object? sender, RoutedEventArgs e) =>
+        CorpProxyFieldsHost.IsVisible = !CorpProxyFieldsHost.IsVisible;
+
+    /// <summary>重置应用（原型维护组 danger 行）：确认后上抛 AppHost 执行清空链。</summary>
+    private async void OnResetAppClick(object? sender, RoutedEventArgs e)
+    {
+        string confirm = TryGetString("SettingsResetConfirm") ?? "确定重置应用？";
+        if (await MessageDialog.ShowAsync(this, confirm, MessageDialogButtons.YesNo) == MessageDialogResult.Yes)
+        {
+            ResetAppRequested?.Invoke();
+        }
+    }
 
     // ---- 远程机器切换器（原型 machine-btn：点击弹菜单，Radio 勾选目标 + 管理入口） ----
 
