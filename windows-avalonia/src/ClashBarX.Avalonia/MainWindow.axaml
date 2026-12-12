@@ -602,7 +602,7 @@
                         </StackPanel>
                     </TabItem>
 
-                    <!-- ==== 连接页（子批 B/C 迁移） ==== -->
+                    <!-- ==== 连接页（子批 B-2b 真身：FR-C01-15；原型 markup index.html:960-1050） ==== -->
                     <TabItem AutomationProperties.Name="{DynamicResource TabConnections}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7">
@@ -610,9 +610,108 @@
                                 <TextBlock Text="{DynamicResource TabConnections}" />
                             </StackPanel>
                         </TabItem.Header>
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="连接页 · 子批 B（列表/双视图/统计）"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <StackPanel x:Name="ConnectionsPageRoot" Spacing="16" x:DataType="vm:ConnectionsPageViewModel">
+                            <!-- 头行：双视图 seg（FR-C01）+ 摘要（FR-C08）+ 关闭全部（FR-C09） -->
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Classes="page-title" Text="{DynamicResource TabConnections}" />
+                                <Border Classes="seg">
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <RadioButton Classes="seg-item" GroupName="connView"
+                                                     IsChecked="{Binding ShowsList, Mode=TwoWay}"
+                                                     Content="{DynamicResource ConnectionsListTab}" />
+                                        <RadioButton Classes="seg-item" GroupName="connView"
+                                                     IsChecked="{Binding ShowsStatistics, Mode=TwoWay}"
+                                                     Content="{DynamicResource ConnectionsStatsTab}" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Classes="sub" Text="{Binding SummaryText}" VerticalAlignment="Center" />
+                                <Panel />
+                                <Button Classes="danger sm" Command="{Binding CloseAllConnectionsCommand}"
+                                        AutomationProperties.Name="{DynamicResource ConnectionsCloseAll}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                                        <TextBlock Text="{DynamicResource ConnectionsCloseAll}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+
+                            <!-- 列表视图：过滤行（FR-C04/C05/C06/C07）+ 连接行（FR-C10/C11/C12） -->
+                            <StackPanel Spacing="12" IsVisible="{Binding ShowsList}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <ComboBox Width="110" ItemsSource="{Binding TransportFilterOptions}"
+                                              SelectedItem="{Binding SelectedTransportOption}" />
+                                    <TextBox Classes="search" Text="{Binding FilterText}" />
+                                    <Panel />
+                                    <ComboBox Width="130" ItemsSource="{Binding SortKeyOptions}"
+                                              SelectedItem="{Binding SelectedSortKeyOption}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <ToggleButton Classes="switch mini" IsChecked="{Binding IsSortDescending}"
+                                                      AutomationProperties.Name="{DynamicResource ConnectionsSortDesc}" />
+                                        <TextBlock Classes="sub" Text="{DynamicResource ConnectionsSortDesc}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <!-- 悬停暂停重排（FR-C12 必补⑪） -->
+                                <Border Classes="card" ClipToBounds="True"
+                                        PointerEntered="OnConnListPointerEntered" PointerExited="OnConnListPointerExited">
+                                    <ItemsControl ItemsSource="{Binding Connections}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ConnectionRowViewModel">
+                                                <Border Classes="conn-row2">
+                                                    <DockPanel>
+                                                        <Button DockPanel.Dock="Right" Classes="icon-btn"
+                                                                Command="{Binding CloseConnectionCommand}">
+                                                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                                                        </Button>
+                                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                <TextBlock Text="{Binding Host}" Classes="mono"
+                                                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                                <ContentControl Classes="pill">
+                                                                    <TextBlock Text="{Binding Rule}" />
+                                                                </ContentControl>
+                                                            </StackPanel>
+                                                            <TextBlock Classes="sub" TextTrimming="CharacterEllipsis">
+                                                                <Run Text="{Binding Started}" /> · <Run Text="{Binding Network}" /> · ↑<Run Text="{Binding UploadRate}" /> ↓<Run Text="{Binding DownloadRate}" /> · ↑<Run Text="{Binding Upload}" /> ↓<Run Text="{Binding Download}" />
+                                                            </TextBlock>
+                                                            <TextBlock Classes="sub" TextTrimming="CharacterEllipsis"
+                                                                       Text="{Binding Chain}" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- 统计视图：维度（FR-C02）+ 口径提示（FR-C03）+ 统计行（FR-C13） -->
+                            <StackPanel Spacing="12" IsVisible="{Binding ShowsStatistics}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <ComboBox Width="130" ItemsSource="{Binding DimensionOptions}"
+                                              SelectedItem="{Binding SelectedDimensionOption}" />
+                                    <TextBlock Classes="sub" Text="{Binding StatisticsHint}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Border Classes="card" ClipToBounds="True">
+                                    <ItemsControl ItemsSource="{Binding StatisticsRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:StatisticRowViewModel">
+                                                <Border Classes="stat-row">
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Right" Classes="sub" Width="92"
+                                                                   Text="{Binding DownloadText}" TextAlignment="Right" />
+                                                        <TextBlock DockPanel.Dock="Right" Classes="sub" Width="92"
+                                                                   Text="{Binding UploadText}" TextAlignment="Right" />
+                                                        <TextBlock DockPanel.Dock="Right" Width="92"
+                                                                   Text="{Binding TotalText}" TextAlignment="Right" />
+                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center" />
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </StackPanel>
                         </StackPanel>
                     </TabItem>
 
