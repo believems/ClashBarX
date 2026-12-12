@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Diagnostics;
 using System.Security.Principal;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -23,6 +24,7 @@ using ClashBarX.Core.Models;
 using ClashBarX.Core.Mihomo;
 using ClashBarX.Core.Overrides;
 using ClashBarX.Core.Proxies;
+using ClashBarX.Core.Rules;
 using ClashBarX.Core.ProxyGuard;
 using ClashBarX.Core.Remote;
 using ClashBarX.Core.Runtime;
@@ -101,6 +103,12 @@ internal sealed class AppHost : IDisposable
     private string? _lastProxyRefreshError;
     private TunControlService? _tunControl;
     private TunSectionViewModel? _tunSection;
+    private RulesBoardService? _rulesBoard;
+    private RulesPageViewModel? _rulesPage;
+    private RuleOverrideViewModel? _ruleOverridePage;
+    private System.Threading.Timer? _rulesRefreshTimer;
+    private int _rulesRefreshInFlight;
+    private string? _lastRulesRefreshError;
     private volatile int _guardIntervalSeconds = 300;
     private string _trayCoreStatus = CoreL10n.T("tray.core_status.stopped");
     private string _trayTraffic = string.Empty;
@@ -185,6 +193,7 @@ internal sealed class AppHost : IDisposable
         SetupProxyGuard();
         SetupProxyPage();   // _apiClient 已由 StartApiPolling 同步创建，此处可直接装配
         SetupTunSection();
+        SetupRulesPage();
         SetupSettingsPage();
         SetupConfigMonitoring();
     }
@@ -2569,6 +2578,149 @@ internal sealed class AppHost : IDisposable
 
     // ---- 清理 ----
 
+
+    // ---- 规则页 + 规则覆写（批3 子批 B-2：FR-R01-18；WPF App.xaml.cs 1940-2010 平移） ----
+
+    private void SetupRulesPage()
+    {
+        _rulesBoard = new RulesBoardService(_apiClient!);
+        _rulesPage = new RulesPageViewModel(
+            () => RefreshRulesAsync(useProvidersRefresh: true),
+            () => _processManager?.IsRunning == true);
+        _mainWindow.SetRulesPage(_rulesPage);
+
+        // 规则 tab 前台低频轮询（20s；3s 初延迟——源 refreshLowFrequency）
+        _rulesRefreshTimer = new System.Threading.Timer(
+            _ => Dispatcher.UIThread.Post(() => _ = RefreshRulesAsync(useProvidersRefresh: false)),
+            null,
+            TimeSpan.FromSeconds(3),
+            TimeSpan.FromSeconds(20));
+
+        // tab 激活即刷（切到规则页立即拉取，不等下一周期；刷新内部自判窗口可见+规则页选中+内核在跑）
+        _mainWindow.TabSelectionChanged += (_, _) =>
+            Dispatcher.UIThread.Post(() => _ = RefreshRulesAsync(useProvidersRefresh: false));
+
+        SetupRuleOverride();
+    }
+
+    private async Task RefreshRulesAsync(bool useProvidersRefresh)
+    {
+        if (!_mainWindow.IsVisible || !_mainWindow.IsRulesTabSelected || _processManager?.IsRunning != true)
+        {
+            return;
+        }
+
+        // 防重入：tab 激活即刷/20s 定时器三源叠加时只保留一次在途请求
+        if (Interlocked.CompareExchange(ref _rulesRefreshInFlight, 1, 0) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            RulesBoard board = useProvidersRefresh
+                ? await _rulesBoard!.RefreshProvidersAsync()
+                : await _rulesBoard!.RefreshAsync();
+            _rulesPage?.ApplyBoard(board);
+            _lastRulesRefreshError = null;
+        }
+        catch (Exception error)
+        {
+            string fingerprint = error.GetType().FullName + ":" + error.Message;
+            if (_lastRulesRefreshError != fingerprint)
+            {
+                _lastRulesRefreshError = fingerprint;
+                AppendLog(L("log.rules.board_refresh_failed", error.Message));
+            }
+        }
+        finally
+        {
+            Volatile.Write(ref _rulesRefreshInFlight, 0);
+        }
+    }
+
+    private void SetupRuleOverride()
+    {
+        _ruleOverridePage = new RuleOverrideViewModel(
+            _ruleOverride!,
+            ApplyRuleOverridesAsync,
+            () => _processManager?.IsRunning == true,
+            message => Dispatcher.UIThread.Post(() => AppendLog(message)),
+            OpenOverridesFolder);
+        _ruleOverridePage.Restore(_settingsStore.Load().RuleOverrideEnabled);
+        _ruleOverridePage.ReloadFromFilesystem();
+        _ruleOverridePage.EnabledToggled += enabled =>
+        {
+            Dispatcher.UIThread.Post(SaveCurrentSettings);
+            if (enabled)
+            {
+                Dispatcher.UIThread.Post(() => _ = ApplyRuleOverridesAsync());
+            }
+        };
+        _mainWindow.SetRuleOverride(_ruleOverridePage);
+    }
+
+    private async Task ApplyRuleOverridesAsync()
+    {
+        if (!_ruleOverridePage?.IsEnabled == true || _remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        if (_processManager?.IsRunning != true)
+        {
+            _ruleOverridePage?.MarkPending();
+            return;
+        }
+
+        try
+        {
+            string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+            RuleOverrideContent content = _ruleOverride!.LoadContent();
+            if (content.Counts.IsEmpty)
+            {
+                _ruleOverridePage?.MarkEmpty();
+                return;
+            }
+
+            // 重载走完整组装链（覆写→前置代理注入）：推 payload 全文
+            (string launchPath, string? _) = ResolveCoreLaunchConfig(configPath);
+            string payload = await File.ReadAllTextAsync(launchPath).ConfigureAwait(false);
+            await _apiClient!.RequestNoResponseAsync(
+                MihomoEndpoint.PutConfigs(force: false, path: launchPath, payload: payload))
+                .ConfigureAwait(false);
+            RuleOverrideCounts counts = content.Counts;
+            Dispatcher.UIThread.Post(() =>
+            {
+                _ruleOverridePage?.MarkApplied(Path.GetFileName(configPath), counts);
+                AppendLog(L("log.override.applied_running", Path.GetFileName(launchPath)));
+            });
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                _ruleOverridePage?.MarkFailed(error.Message);
+                AppendLog(L("log.override.apply_failed", error.Message));
+            });
+        }
+    }
+
+    /// <summary>打开覆写目录（不存在则先创建）。</summary>
+    private void OpenOverridesFolder()
+    {
+        try
+        {
+            string directory = ClashBarXPaths.OverridesDirectory();
+            _ruleOverride?.EnsureOverridesDirectory();
+            Process.Start(new ProcessStartInfo("explorer.exe", directory) { UseShellExecute = true });
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.override.open_folder_failed", error.Message));
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -2578,6 +2730,7 @@ internal sealed class AppHost : IDisposable
 
         _disposed = true;
         _proxyRefreshTimer?.Dispose();
+        _rulesRefreshTimer?.Dispose();
         _streams?.Dispose();   // traffic WS（连接/重连循环随会话取消收尾）
         _ssidMonitor?.Dispose();
         _serviceCheckStore?.Dispose();

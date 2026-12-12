@@ -149,3 +149,12 @@ infobar 四档/行族 Border 类）、TrayMenu.axaml ctx 菜单视觉、Icons.cs
   上声明 x:DataType 即可，无需退 ReflectionBinding（AOT 死路）
 - **链式 $parent 语法不支持**：`$parent[ListBox].$parent[ItemsControl]` 解析
   失败——一次 $parent + 强转型 `((vm:Xxx)DataContext)` 按层取，或换绑定根
+
+- **TabItem 的 a11y 名必须挂在 TabItem 自身**：header StackPanel 上的
+  AutomationProperties.Name 不被 TabItemPeer 透传（树里仍显示
+  Avalonia.Controls.StackPanel 类型名）；六签现已按 TabXxx 键命名，
+  UIA/取证/无障碍三通
+- **后台窗首次坐标点击被激活吞噬 + TabControl 惰性呈现**：未选中页内容
+  不在视觉/UIA 树（须先切页取证）；SetForegroundWindow 后的首个鼠标点击
+  用于激活窗口不路由客户区（CUA AXPress 无此问题）——取证切页优先走
+  UIA/AXPress 路径

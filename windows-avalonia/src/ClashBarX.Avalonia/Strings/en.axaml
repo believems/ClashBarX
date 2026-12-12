@@ -160,6 +160,7 @@
     <sys:String x:Key="OverrideAppendHint">Append rules (inserted before MATCH/FINAL)</sys:String>
     <sys:String x:Key="OverrideRuleSetsHint">Rule sets (override wins on name clash)</sys:String>
     <sys:String x:Key="OverrideRevert">Revert</sys:String>
+    <sys:String x:Key="OverrideSave">Save</sys:String>
     <sys:String x:Key="OverrideOpenFolder">Open override folder</sys:String>
     <sys:String x:Key="ConnectionsListTab">List</sys:String>
     <sys:String x:Key="ConnectionsStatsTab">Stats</sys:String>

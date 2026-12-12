@@ -204,6 +204,15 @@ public sealed class RuleOverrideViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEnabled)));
     }
 
+    /// <summary>前置区标签（批3：三文件区 Radio 的 Content 适配——标题+计数）。</summary>
+    public string PrependLabel => $"{FileSection(RuleOverrideFile.Prepend).Title} {FileSection(RuleOverrideFile.Prepend).CountText}";
+
+    /// <summary>后置区标签。</summary>
+    public string AppendLabel => $"{FileSection(RuleOverrideFile.Append).Title} {FileSection(RuleOverrideFile.Append).CountText}";
+
+    /// <summary>规则集区标签。</summary>
+    public string ProvidersLabel => $"{FileSection(RuleOverrideFile.RuleProviders).Title} {FileSection(RuleOverrideFile.RuleProviders).CountText}";
+
     /// <summary>文件区行的展示数据。</summary>
     public (string Title, string Glyph, string CountText) FileSection(RuleOverrideFile file) => file switch
     {
@@ -319,6 +328,9 @@ public sealed class RuleOverrideViewModel : INotifyPropertyChanged
         }
 
         CountsChanged?.Invoke();
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PrependLabel)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AppendLabel)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ProvidersLabel)));
     }
 
     private string SafeEditableText(RuleOverrideFile file)
