@@ -1337,9 +1337,8 @@
                 <Grid Margin="4,4,4,2">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <!-- 订阅行 *：列表弹性填满，吸收页间高度差（BOSS 2026-11-28 面板高度一致化） -->
+                        <!-- 第二行双栏 *：列表弹性填满，吸收页间高度差（BOSS 2026-11-28 面板高度一致化） -->
                         <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <!-- 双列自然高顶对齐（真机反馈：拉伸到视口高会在左列列表区留大片空白；紧凑优先）。
                          BOSS 定稿 2026-11-27：双栏行距压紧、列表区压低，腾出的高度给挪入本页第二行的订阅区 -->
@@ -1436,7 +1435,8 @@
                                 </StackPanel>
                             </Grid>
                         </Border>
-                        <!-- 右列：守护 + 代理端口卡（Mac systemTab 语义归位；自然高与左列配平） -->
+                        <!-- 右列：代理端口 + 守护（BOSS 2026-12-12 拍板：端口上/守护下；列内间距加大
+                             吃掉列底留白，右列总高与左列配平关系不变） -->
                         <Grid Grid.Column="1" Margin="4,0,0,0">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -1444,26 +1444,46 @@
                             </Grid.RowDefinitions>
                         <!-- 自动代理守护（M3-3 区块挪入网络页；开关 + 周期 + 立即检查 + 结果反馈行） -->
                         <Border x:Name="GuardSettingsRoot"
-                                Grid.Row="0"
+                                Grid.Row="1"
                                 Padding="4"
                                 BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
-                                Background="{DynamicResource ThemeSurfaceBrush}"
-                                Margin="0,0,0,4">
+                                Background="{DynamicResource ThemeSurfaceBrush}">
                             <StackPanel>
-                                <!-- 标题括号说明与关闭态说明收进 info 图标 ToolTip；
-                                     内容换成容器后勾选框不再有文字名，显式补自动化名称供读屏识别 -->
-                                <CheckBox IsChecked="{Binding IsGuardEnabled}"
-                                          AutomationProperties.Name="{DynamicResource NetworkGuardTitle}"
-                                          FontWeight="SemiBold"
-                                          FontSize="12">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{DynamicResource NetworkGuardTitle}" VerticalAlignment="Center" />
-                                        <ContentControl Style="{StaticResource InfoHintStyle}"
-                                                        ToolTip="{DynamicResource NetworkGuardHint}" />
-                                    </StackPanel>
-                                </CheckBox>
+                                <!-- 卡头：左=开关标题，右=结果反馈（BOSS 2026-12-12：挪到标题右侧且无结果不占位——
+                                     空文本 Collapsed，点了「立即检查」出结果才显示，卡高恒定不跳动） -->
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right"
+                                               VerticalAlignment="Center"
+                                               Margin="8,0,0,0"
+                                               FontSize="11"
+                                               Text="{Binding OutcomeText}"
+                                               Visibility="{Binding OutcomeText, Converter={StaticResource StringToVis}}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource ThemeSuccessBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding OutcomeLevel}" Value="warning">
+                                                        <Setter Property="Foreground" Value="{DynamicResource ThemeWarningBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <!-- 标题括号说明与关闭态说明收进 info 图标 ToolTip；
+                                         内容换成容器后勾选框不再有文字名，显式补自动化名称供读屏识别 -->
+                                    <CheckBox IsChecked="{Binding IsGuardEnabled}"
+                                              AutomationProperties.Name="{DynamicResource NetworkGuardTitle}"
+                                              FontWeight="SemiBold"
+                                              FontSize="12">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{DynamicResource NetworkGuardTitle}" VerticalAlignment="Center" />
+                                            <ContentControl Style="{StaticResource InfoHintStyle}"
+                                                            ToolTip="{DynamicResource NetworkGuardHint}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DockPanel>
                                 <!-- 配置区常驻：开关关闭时整体置灰（IsEnabled 绑定 + 降低不透明度）而非折叠——
                                      块高不随开关跳动，与左列的底边对齐保持稳定；说明文字在标题 info 图标的 ToolTip -->
                                 <StackPanel Margin="16,4,0,0"
@@ -1504,30 +1524,16 @@
                                                      VerticalContentAlignment="Center" />
                                         </StackPanel>
                                     </DockPanel>
-                                    <!-- 结果行：无结果时零高度（BOSS 截图标注 2026-11-27：预留空行删掉）；
-                                         结果到达时卡片长高一行的跳动换取整页紧凑 -->
-                                    <TextBlock Margin="0"
-                                               FontSize="12"
-                                               Text="{Binding OutcomeText}">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{DynamicResource ThemeSuccessBrush}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding OutcomeLevel}" Value="warning">
-                                                        <Setter Property="Foreground" Value="{DynamicResource ThemeWarningBrush}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                         <!-- 代理端口独立卡（源：Mac systemTabView 的 proxy_ports section；
-                             750ms 防抖自动保存；单列右值；DataContext 经 code-behind 注入 CoreSettings） -->
+                             750ms 防抖自动保存；单列右值；DataContext 经 code-behind 注入 CoreSettings；
+                             BOSS 2026-12-12 挪为右列顶卡，字段行距加大「0,3」） -->
                         <Border x:Name="ProxyPortsRoot"
-                                Grid.Row="1"
+                                Grid.Row="0"
                                 Padding="4"
+                                Margin="0,0,0,4"
                                 BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
@@ -1554,15 +1560,15 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource SettingsMixedPort}" FontSize="12" VerticalAlignment="Center" Margin="0" />
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource SettingsMixedPort}" FontSize="12" VerticalAlignment="Center" Margin="0,3" />
                                     <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource PortFieldStyle}" Text="{Binding MixedPortText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource SettingsHttpPort}" FontSize="12" VerticalAlignment="Center" Margin="0" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource SettingsHttpPort}" FontSize="12" VerticalAlignment="Center" Margin="0,3" />
                                     <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource PortFieldStyle}" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource SettingsSocksPort}" FontSize="12" VerticalAlignment="Center" Margin="0" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource SettingsSocksPort}" FontSize="12" VerticalAlignment="Center" Margin="0,3" />
                                     <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource PortFieldStyle}" Text="{Binding SocksPortText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource SettingsRedirPort}" FontSize="12" VerticalAlignment="Center" Margin="0" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource SettingsRedirPort}" FontSize="12" VerticalAlignment="Center" Margin="0,3" />
                                     <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource PortFieldStyle}" Text="{Binding RedirPortText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource SettingsTproxyPort}" FontSize="12" VerticalAlignment="Center" Margin="0" />
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource SettingsTproxyPort}" FontSize="12" VerticalAlignment="Center" Margin="0,3" />
                                     <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource PortFieldStyle}" Text="{Binding TproxyPortText, UpdateSourceTrigger=PropertyChanged}" />
                                 </Grid>
                             </StackPanel>
@@ -1570,13 +1576,20 @@
                         </Grid>
                     </Grid>
 
+                    <!-- 第二行双栏（BOSS 2026-12-12 拍板）：左 2/3=订阅、右 1/3=服务连通性，
+                         同行等高（订阅列表弹性吸收页高差，服务连通卡顶对齐自然高） -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                     <!-- 订阅管理（M2-3；2026-11-27 BOSS 定稿从设置页挪至网络页第二行——双栏压紧后本页放得下，
                          订阅与系统代理/代理端口同属网络语义；双栏——左=导入行+订阅列表，右=操作按钮列；
                          原与按钮同行的说明文字收进各按钮 ToolTip；远程目标时整体只读） -->
                     <Border x:Name="SubscriptionSectionRoot"
-                            Grid.Row="1"
+                            Grid.Column="0"
                             Padding="8"
-                            Margin="0,6,0,0"
+                            Margin="0,6,4,0"
                             BorderBrush="{DynamicResource ThemeBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="4"
@@ -1690,9 +1703,10 @@
 
                     <!-- 服务连通性（IL28TN）：纯观察探测（主窗显示期间自动探，关窗即停，零守护/代理联动）。
                          落点对齐 Mac network scope 末尾；空态放极短状态句，说明语义收在区块头 ToolTip
-                         （对齐 d357dc1 拍板）；条目多时区块内滚动上限约 8 行防撑爆窗口 -->
+                         （对齐 d357dc1 拍板）；条目多时区块内滚动上限约 8 行防撑爆窗口；
+                         2026-12-12 BOSS 拍板挪第二行右 1/3 栏（与订阅同行等高） -->
                     <Border x:Name="ServiceChecksSectionRoot"
-                            Grid.Row="2"
+                            Grid.Column="1"
                             Padding="8"
                             Margin="0,6,0,0"
                             BorderBrush="{DynamicResource ThemeBorderBrush}"
@@ -1859,6 +1873,7 @@
                             </Grid>
                         </StackPanel>
                     </Border>
+                    </Grid>
                 </Grid>
                 </ScrollViewer>
             </TabItem>
@@ -1892,8 +1907,8 @@
                             <TextBlock Text="{DynamicResource SettingsGeneralTitle}"
                                        FontWeight="SemiBold"
                                        FontSize="12"
-                                       Margin="0,0,0,6" />
-                            <DockPanel Margin="0,6">
+                                       Margin="0,0,0,4" />
+                            <DockPanel Margin="0,4">
                                 <ComboBox DockPanel.Dock="Right"
                                           Width="150"
                                           ItemsSource="{Binding AppearanceOptions}"
@@ -1904,7 +1919,7 @@
                                            FontSize="12"
                                            VerticalAlignment="Center" />
                             </DockPanel>
-                            <DockPanel Margin="0,6">
+                            <DockPanel Margin="0,4">
                                 <ComboBox DockPanel.Dock="Right"
                                           Width="150"
                                           ItemsSource="{Binding LanguageOptions}"
@@ -1916,7 +1931,7 @@
                                            VerticalAlignment="Center" />
                             </DockPanel>
                             <!-- 开机自启说明文字收进 info 图标 ToolTip；勾选框文案统一为「启用」 -->
-                            <DockPanel Margin="0,6">
+                            <DockPanel Margin="0,4">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource CommonEnable}"
                                           FontSize="12"
@@ -1932,7 +1947,7 @@
                                        Foreground="{DynamicResource ThemeErrorBrush}"
                                        Margin="0,2,0,0"
                                        Visibility="{Binding LaunchAtLoginFailed, Converter={StaticResource BoolToVis}}" />
-                            <DockPanel Margin="0,6">
+                            <DockPanel Margin="0,4">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource SettingsTrafficOverviewShort}"
                                           FontSize="11"
@@ -2044,23 +2059,23 @@
                                 <TextBlock Text="{DynamicResource SettingsCoreSection}"
                                            FontWeight="SemiBold"
                                            FontSize="12"
-                                           Margin="0,0,0,6" />
+                                           Margin="0,0,0,4" />
                                 <CheckBox Content="{DynamicResource SettingsAllowLan}"
                                           FontSize="12"
                                           IsChecked="{Binding AllowLan}" />
                                 <CheckBox Content="IPv6"
                                           FontSize="12"
-                                          Margin="0,10,0,0"
+                                          Margin="0,6,0,0"
                                           IsChecked="{Binding Ipv6}" />
                                 <CheckBox Content="{DynamicResource SettingsTcpConcurrent}"
                                           FontSize="12"
-                                          Margin="0,10,0,0"
+                                          Margin="0,6,0,0"
                                           IsChecked="{Binding TcpConcurrent}" />
                                 <CheckBox Content="{DynamicResource SettingsCloseConnections}"
                                           FontSize="12"
-                                          Margin="0,10,0,0"
+                                          Margin="0,6,0,0"
                                           IsChecked="{Binding CloseConnections}" />
-                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                     <TextBlock Text="{DynamicResource SettingsLogLevel}"
                                                FontSize="12"
                                                VerticalAlignment="Center" />
