@@ -30,7 +30,7 @@ public class ProxyGroupViewOptionsTests
 
         public Task<T> RequestAsync<T>(ClashBarX.Core.Mihomo.MihomoEndpoint endpoint,
             CancellationToken cancellationToken = default)
-            where T : class => throw new NotSupportedException();
+            where T : class, ClashBarX.Core.Json.IJsonRoot => throw new NotSupportedException();
 
         public Task RequestNoResponseAsync(ClashBarX.Core.Mihomo.MihomoEndpoint endpoint,
             CancellationToken cancellationToken = default) => Task.CompletedTask;

@@ -12,9 +12,10 @@ namespace ClashBarX.Core.ServiceChecks;
 /// </summary>
 public sealed class ServiceCheckStore : IDisposable
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         // camelCase 输出 + 大小写不敏感读：对齐 Mac Codable 的字段形态（id/name/url/isEnabled）
+        TypeInfoResolver = Json.ClashBarJsonContext.Default,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
     };

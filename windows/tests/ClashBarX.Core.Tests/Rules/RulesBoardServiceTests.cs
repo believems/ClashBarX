@@ -1,3 +1,4 @@
+using ClashBarX.Core.Json;
 using ClashBarX.Core.Mihomo;
 using ClashBarX.Core.Models;
 using ClashBarX.Core.Rules;
@@ -16,7 +17,7 @@ public class RulesBoardServiceTests
         public void UpdateCredentials(string controller, string? secret) { }
 
         public Task<T> RequestAsync<T>(MihomoEndpoint endpoint, CancellationToken cancellationToken = default)
-            where T : class
+            where T : class, IJsonRoot
         {
             Requests.Add(endpoint);
             if (FailKinds.Contains(endpoint.Kind))

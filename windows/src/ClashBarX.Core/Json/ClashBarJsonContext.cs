@@ -1,0 +1,44 @@
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using ClashBarX.Core.Models;
+using ClashBarX.Core.Remote;
+using ClashBarX.Core.ServiceChecks;
+using ClashBarX.Core.Subscriptions;
+
+namespace ClashBarX.Core.Json;
+
+/// <summary>
+/// 全仓 STJ source-gen 上下文（NativeAOT 反射死点的解法，蓝本：avalonia-poc 判据② 的 PocJsonContext 试编）。
+/// 规则：凡走 JsonSerializer 的根类型必须在此登记。泛型入口（RequestAsync&lt;T&gt;）以 IJsonRoot 标记接口
+/// 做编译期强制枚举；具体类型调用点漏登记时 JIT 下即抛「metadata for type ... was not provided」，
+/// 测试期就能暴露（AOT 无反射兜底，JIT 也不设兜底，两者行为一致）。JsonContextCoverageTests
+/// 反射核对 IJsonRoot 实现集与注册集闭环。
+/// </summary>
+[JsonSourceGenerationOptions(PropertyNameCaseInsensitive = false)]
+[JsonSerializable(typeof(LogLine))]
+[JsonSerializable(typeof(LogsResponse))]
+[JsonSerializable(typeof(DelayMeasurement))]
+[JsonSerializable(typeof(GroupDelayMeasurement))]
+[JsonSerializable(typeof(VersionInfo))]
+[JsonSerializable(typeof(CoreUpgradeResponse))]
+[JsonSerializable(typeof(ProxyGroupsResponse))]
+[JsonSerializable(typeof(ProxyGroup))]
+[JsonSerializable(typeof(ProviderSummary))]
+[JsonSerializable(typeof(RulesSummary))]
+[JsonSerializable(typeof(ConfigSnapshot))]
+[JsonSerializable(typeof(ConnectionsSnapshot))]
+[JsonSerializable(typeof(ConnectionSummary))]
+[JsonSerializable(typeof(TrafficSnapshot))]
+[JsonSerializable(typeof(MemorySnapshot))]
+[JsonSerializable(typeof(ProviderDetail))]
+[JsonSerializable(typeof(ProviderProxyNode))]
+[JsonSerializable(typeof(ProviderSubscriptionInfo))]
+[JsonSerializable(typeof(SubscriptionStore))]
+[JsonSerializable(typeof(SubscriptionInfo))]
+[JsonSerializable(typeof(ServiceCheckEntry))]
+[JsonSerializable(typeof(List<ServiceCheckEntry>))]
+[JsonSerializable(typeof(RemoteMachineStorage))]
+[JsonSerializable(typeof(JsonObject))]
+[JsonSerializable(typeof(JsonArray))]
+[JsonSerializable(typeof(JsonNode))]
+internal sealed partial class ClashBarJsonContext : JsonSerializerContext;

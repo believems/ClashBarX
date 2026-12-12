@@ -29,7 +29,7 @@ public class ProxyPageViewModelTests
 
         public Task<T> RequestAsync<T>(ClashBarX.Core.Mihomo.MihomoEndpoint endpoint,
             CancellationToken cancellationToken = default)
-            where T : class => Task.FromResult((T)(object)new ProxyGroupsResponse(
+            where T : class, ClashBarX.Core.Json.IJsonRoot => Task.FromResult((T)(object)new ProxyGroupsResponse(
             new Dictionary<string, ProxyGroup>()));
 
         public Task RequestNoResponseAsync(ClashBarX.Core.Mihomo.MihomoEndpoint endpoint,

@@ -18,7 +18,7 @@ public sealed record LogsResponse(
 /// 两者都不可用则为 null（源：Log.swift 的 DelayMeasurement）。
 /// </summary>
 [JsonConverter(typeof(DelayMeasurementConverter))]
-public sealed record DelayMeasurement(int? Value)
+public sealed record DelayMeasurement(int? Value) : IJsonRoot
 {
     public static DelayMeasurement FromJson(JsonElement element)
     {
@@ -61,7 +61,7 @@ public sealed class DelayMeasurementConverter : JsonConverter<DelayMeasurement>
 
 /// <summary>组测速结果：节点名 → 延迟毫秒数；无法解析时为空表（源：Log.swift 的 GroupDelayMeasurement）。</summary>
 [JsonConverter(typeof(GroupDelayMeasurementConverter))]
-public sealed record GroupDelayMeasurement(IReadOnlyDictionary<string, int> Values)
+public sealed record GroupDelayMeasurement(IReadOnlyDictionary<string, int> Values) : IJsonRoot
 {
     public static readonly GroupDelayMeasurement Empty = new(new Dictionary<string, int>());
 

@@ -6,7 +6,7 @@ namespace ClashBarX.Core.Models;
 
 /// <summary>代理组集合（源：Proxy.swift 的 ProxyGroupsResponse，键为组名）。</summary>
 public sealed record ProxyGroupsResponse(
-    [property: JsonPropertyName("proxies")] IReadOnlyDictionary<string, ProxyGroup> Proxies);
+    [property: JsonPropertyName("proxies")] IReadOnlyDictionary<string, ProxyGroup> Proxies) : IJsonRoot;
 
 /// <summary>
 /// 代理组（源：Proxy.swift 的 ProxyGroup）。name 缺省 Unknown；all 缺省为空；

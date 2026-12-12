@@ -208,13 +208,14 @@ public sealed class MihomoEndpoint
 
     private byte[]? BuildBody() => Kind switch
     {
-        // payload 存在时优先（源：Endpoint.body 的 putConfigs 分支）
+        // payload 存在时优先（源：Endpoint.body 的 putConfigs 分支）；
+        // 匿名类型序列化依赖反射（NativeAOT 死点），统一走 JsonObject DOM
         MihomoEndpointKind.PutConfigs => _arguments.ConfigPayload is not null
-            ? SerializeJson(new { payload = _arguments.ConfigPayload })
-            : SerializeJson(new { path = _arguments.ConfigPath }),
+            ? SerializeJsonNode(new JsonObject { ["payload"] = _arguments.ConfigPayload })
+            : SerializeJsonNode(new JsonObject { ["path"] = _arguments.ConfigPath }),
 
         MihomoEndpointKind.PatchConfigs => SerializeJsonNode(_arguments.PatchBody!),
-        MihomoEndpointKind.SwitchProxy => SerializeJson(new { name = _arguments.Target }),
+        MihomoEndpointKind.SwitchProxy => SerializeJsonNode(new JsonObject { ["name"] = _arguments.Target }),
         MihomoEndpointKind.UpgradeCore or MihomoEndpointKind.UpgradeGeo => CoreUpgradeRequestBody,
         _ => null,
     };
@@ -253,8 +254,6 @@ public sealed class MihomoEndpoint
 
         return new[] { new KeyValuePair<string, string>(name, value) };
     }
-
-    private static byte[] SerializeJson<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, JsonSharedOptions.Json);
 
     private static byte[] SerializeJsonNode(JsonObject body) =>
         JsonSerializer.SerializeToUtf8Bytes(body, JsonSharedOptions.Json);

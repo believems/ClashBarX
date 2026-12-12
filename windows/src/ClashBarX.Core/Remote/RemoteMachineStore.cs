@@ -28,8 +28,9 @@ public sealed class RemoteMachineStore : IDisposable
     /// <summary>周期检查间隔（源：startPeriodicConnectivityChecks 的 5s）。</summary>
     public static readonly TimeSpan PeriodicCheckInterval = TimeSpan.FromSeconds(5);
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
+        TypeInfoResolver = Json.ClashBarJsonContext.Default,
         WriteIndented = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
