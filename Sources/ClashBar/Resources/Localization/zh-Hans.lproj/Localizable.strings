@@ -402,7 +402,6 @@
 "log.core.orphan.auth_declined" = "已取消管理员授权，残留内核进程未清理，本次不启动内核";
 "log.core.orphan.helper_escalated" = "常规清理未能清掉残留内核进程，改用管理员授权兜底: %@";
 "log.core.orphan.install_failed" = "残留内核已清理，但安装新版 Helper 失败: %@";
-"log.core.orphan.cleanup_failed" = "清理残留内核进程失败: %@";
 "log.core.handshake.waiting" = "正在等待内核就绪…";
 "log.core.handshake.timeout" = "内核就绪握手超时（%d 秒），外部控制端口无响应";
 

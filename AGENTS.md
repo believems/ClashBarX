@@ -24,8 +24,8 @@ swift build -c release
 ```
 
 - 提交前至少跑 `swift build`；改动涉及格式时跑 `make format`（先 format 再 lint，两者必须都通过）。
+- 仓库已有测试 target（`Tests/ClashBarTests`，纯逻辑单测）。Mac 侧改动四步验证缺一不可：`swiftformat --lint` / `swiftlint`（对照基线计数零恶化）、`swift build`、`swift test`——lint 过≠编译过。
 - 打包链路：`Scripts/build.sh <preprocess|package|dmg|app|all>`，内部串联 `preprocess.sh`（下载 / 校验 mihomo、生成 `.icns`）、`package_app.sh`（组装 `.app`）、`make_dmg.sh`。
-- 仓库没有测试 target，也没有单元测试。验证方式以编译通过 + 手工运行 `.app` 为主，不要假装存在测试套件。
 - 文档站位于 `docs/`（Next.js + Fumadocs，pnpm）：`cd docs && pnpm dev`，校验用 `pnpm types:check`。
 
 ## 代码结构
@@ -54,7 +54,7 @@ docs/               文档站
 - 与 mihomo 的所有 HTTP 调用都走 `MihomoAPIService` 的 `Endpoint` 枚举；新增接口就在枚举里加 case，并补 `method` / `path` / `queryItems` / `body` / `timeoutInterval`。
 - WebSocket 长连接统一由 `StreamCoordinator` 管理重连与去抖，不要在 View 层自己建任务。
 - 系统代理与 TUN 需要特权：App 通过 `AdministratorShell`（osascript 管理员授权）安装 `ProxyHelper` 到 `/Library/PrivilegedHelperTools`，XPC 走 `ProxyHelperShared` 协议。改动 Helper 时同时考虑版本号（`ProxyHelperConstants.helperVersion`）与升级重装路径。
-- 运行时数据目录：`~/Library/Application Support/clashbar`，内置内核复制到该目录下 `core/mihomo`。
+- 运行时数据目录：`~/.config/clashbar`（`~/Library/Application Support/clashbar` 为 legacy 迁移来源），内置内核复制到 `~/.config/clashbar/core/mihomo`。
 
 ## 编码约定
 
