@@ -44,24 +44,45 @@ while ([DateTime]::UtcNow -lt $deadline) {
     Start-Sleep -Milliseconds 50
 }
 
-# --- A. self-test via top-bar button (UIA InvokePattern; Button supports it) ---
+# --- A. self-test via tray menu item（批3：自检入口在托盘菜单——旧顶栏自检钮为批2 脚手架已随新壳消失；
+#      Avalonia MenuItemPeer 无 InvokePattern，走 UIA ClickablePoint + Win32 坐标点击，口径同 verify-pages3a） ---
 $testOk = $false
 $testDetail = 'n/a'
 try {
     Add-Type -AssemblyName UIAutomationClient
-    $root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
-    $btnName = [string]::Join('', @([char]0x8BCA, [char]0x65AD, [char]0x81EA, [char]0x68C0))
-    $btn = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $btnName)))
-    if ($btn) {
-        $inv = $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern) -as [System.Windows.Automation.InvokePattern]
-        $inv.Invoke()
+    Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class Win32Click {
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+}
+"@
+    # 时序坑：主窗句柄可见 ≠ 托盘菜单控制器就绪——等「托盘初始化 ok」日志再开菜单
+    $trayReady = Wait-Log ([string]::Join('', @([char]0x6258, [char]0x76D8, [char]0x521D, [char]0x59CB, [char]0x5316, ' ok'))) 15000
+    $trayHwndA = [Win32Tray]::FindWindowW('ClashBarX.Avalonia.TrayWnd', [IntPtr]::Zero)
+    $null = [Win32Tray]::PostMessageW($trayHwndA, 0x8001, [IntPtr]::Zero, [IntPtr]0x0205)
+    Start-Sleep -Milliseconds 1200
+    $desktop = [System.Windows.Automation.AutomationElement]::RootElement
+    $diagName = [string]::Join('', @([char]0x8BCA, [char]0x65AD, [char]0x81EA, [char]0x68C0))
+    $diagItem = $null
+    foreach ($child in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+        $diagItem = $child.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+            (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $diagName)))
+        if ($diagItem) { break }
+    }
+    if ($diagItem) {
+        $clickable = $diagItem.GetClickablePoint()
+        $null = [Win32Click]::SetCursorPos([int]$clickable.X, [int]$clickable.Y)
+        Start-Sleep -Milliseconds 120
+        [Win32Click]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+        [Win32Click]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
         $proxyOk = Wait-Log ([string]::Join('', @([char]0x7CFB, [char]0x7EDF, [char]0x4EE3, [char]0x7406, [char]0x81EA, [char]0x68C0)))
         $autoOk = Wait-Log ([string]::Join('', @([char]0x81EA, [char]0x542F, [char]0x81EA, [char]0x68C0)))
         $testOk = $proxyOk -and $autoOk
-        $testDetail = "uia-invoked proxy-log=$proxyOk autostart-log=$autoOk"
+        $testDetail = "coordinate-clicked tray-ready=$trayReady proxy-log=$proxyOk autostart-log=$autoOk"
     } else {
-        $testDetail = 'self-test button not found'
+        $testDetail = "tray menu item not found (tray-ready=$trayReady)"
     }
 } catch {
     $testDetail = "uia-failed: $($_.Exception.Message)"

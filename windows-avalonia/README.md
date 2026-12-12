@@ -95,3 +95,49 @@ SsidStrategyRule STJ 注册（782 测试全绿实证）。页面 XAML 按新设�
 - WPF DataTrigger 变色/换文案族 → 叠层多实例 + `IsVisible` 绑定（各自
   DynamicResource 常驻，主题切换即时跟随）——转换器只做种类命中判定
 
+
+## 批3 A+B壳 工作现场（2026-12-13 复工·子批 A 主题 token 化 + B 主窗新形态）
+
+按新设计三基线（规格/FR 262/原型 index.html）落地：Theme.axaml 语义 token 层
+（~40 token × Light/Dark + 字体族三资源）、Controls.axaml 原型组件族重写
+（btn 族/pill/dot/seg/switch 三尺寸/field 焦点环/tabs 下划线/row 选中条/
+infobar 四档/行族 Border 类）、TrayMenu.axaml ctx 菜单视觉、Icons.cs 图标
+双轨（Segoe Fluent 码点 + 原型线稿 Path）、MainWindow 880×600 可缩放新壳
+（44h 标题栏全件/40h 六页签/32h 状态栏/机器钮菜单化/主题钮/最大化+双击）、
+九个页 VM 平移入库。本节坑索引按踩中顺序归档：
+
+- **DPI 虚拟化采样坑（像素取证必读）**：PowerShell 默认 DPI-unaware，
+  `GetWindowRect`/`CopyFromScreen` 拿到的是逻辑坐标（本机 880×600，真实物理
+  1760×1200 @200%），GDI 隐式拉伸把像素平均出鬼色（accent #0067C0 的 logo
+  采出 404141 深灰、Fluent 灰 ECECEE 混染）——取证脚本必须先
+  `SetProcessDPIAware()` 再按物理像素（logical×2）采样
+- **跨类型逗号选择器属性面并集坑**：`TextBlock.ico.acc, Path.ico.acc` 要求
+  setter 在两型全部可解析——TextBlock 无 Stroke、Path 无 Foreground，
+  AVLN2000 编译错；配色类必须分型写两条样式
+- **控件级 BoxShadow 坑**：BoxShadow 是 Border 专属属性；往 ToggleButton
+  （seg-item 选中浮起）控件级写 BoxShadow 编译错，走
+  `RadioButton.seg-item:checked /template/ Border#Bd` 模板件
+- **样式序即覆盖序**：同文件内 Style 按出现序生效（无 CSS 特异性）——
+  `RadioButton` 经典模板必须排在 `RadioButton.seg-item` 之前，否则分段项
+  模板被后到的经典模板覆盖回圆环
+- **DockPanel 是纯布局件**：无边框三件套（Background/BorderBrush/Padding）
+  ——44h 标题栏这类需要描边+内衬的容器要 Border 包 DockPanel
+- **Path 笔帽**：只有单一 `StrokeLineCap` + `StrokeJoin`，无 WPF 分立
+  StrokeStartLineCap/StrokeEndLineCap（AVLN2000）
+- **AvaloniaObject.PropertyChanged 参数**：`AvaloniaPropertyChangedEventArgs`
+  用 `e.Property == XxxProperty` 比对（无 PropertyName 字符串）——
+  ActualThemeVariant / WindowState 监听都走它；GetObservable().Subscribe
+  依旧没有 lambda 重载（无 System.Reactive）
+- **UIA 探针时序坑（托盘）**：主窗句柄可见 ≠ 托盘菜单控制器就绪——注入
+  右键前必须等「托盘初始化 ok」日志，否则菜单未建、探针空手
+- **verify-shell/verify-traymenu 判据换代**：批2 的 'opened:' 日志与顶栏
+  「诊断自检」钮随新壳消失——窗口项判据改 'smoke-fields'、自检项改托盘菜单
+  「诊断自检」（MenuItem 无 InvokePattern，走 ClickablePoint 坐标点击）、
+  主题钮 UIA 名随变体换名（切深/切浅两态名 → OrCondition + theme-applied
+  行数差判据）
+
+**遗留观察项（子批 B 打磨清单）**：页签选中下划线已确证存在（实心
+#0067C0）但精确几何（2.5px 高、22%~82% 跨度）与像素测量值偏差（实测约
+6px 高/更窄）且页签区疑似多 8px 高——待子批 B 页面重做时连同 TabControl
+布局一并目检校准；机器钮 AutomationProperties.Name 绑 MachineTooltipUnknown
+（"未知"）语义待换更贴切的键。

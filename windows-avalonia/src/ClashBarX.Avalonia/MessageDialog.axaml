@@ -4,13 +4,13 @@
         Width="400" SizeToContent="Height" CanResize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         SystemDecorations="BorderOnly"
-        Background="{DynamicResource ThemeWindowBrush}"
+        Background="{DynamicResource WindowBackgroundBrush}"
         Title="ClashBarX">
     <!-- 模态反馈对话框（源：WPF MessageBox 的自绘对应——Avalonia 无内置 MessageBox；
          维护/检查更新反馈走此通道，标题固定 ClashBarX） -->
     <StackPanel Margin="16,14,16,16">
         <TextBlock x:Name="MessageText" TextWrapping="Wrap" FontSize="12"
-                   Foreground="{DynamicResource ThemeTextBrush}" />
+                   Foreground="{DynamicResource PrimaryTextBrush}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="NoButton" MinWidth="80" Margin="0,0,8,0" IsVisible="False" Click="OnNoClick">
                 <TextBlock Text="—" />
