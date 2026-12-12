@@ -1932,6 +1932,18 @@
                                        Foreground="{DynamicResource ThemeErrorBrush}"
                                        Margin="0,2,0,0"
                                        Visibility="{Binding LaunchAtLoginFailed, Converter={StaticResource BoolToVis}}" />
+                            <!-- 静默启动开关（默认开）：启动只进托盘不弹主窗；说明收 tooltip（仓库铁律） -->
+                            <DockPanel Margin="0,6">
+                                <CheckBox DockPanel.Dock="Right"
+                                          Content="{DynamicResource CommonEnable}"
+                                          FontSize="12"
+                                          IsChecked="{Binding SilentStartupEnabled}" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource SettingsSilentStartupTitle}" FontSize="12" />
+                                    <ContentControl Style="{StaticResource InfoHintStyle}"
+                                                    ToolTip="{DynamicResource SettingsSilentStartupHint}" />
+                                </StackPanel>
+                            </DockPanel>
                             <DockPanel Margin="0,6">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource SettingsTrafficOverviewShort}"

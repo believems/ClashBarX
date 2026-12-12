@@ -11,6 +11,7 @@ public class SettingsPageViewModelTests
         public List<AppAppearanceMode> Appearances = new();
         public List<AppLanguage> Languages = new();
         public List<bool> TrafficOverviews = new();
+        public List<bool> SilentStartups = new();
         public List<bool> LaunchWrites = new();
         public bool FailLaunchWrite;
 
@@ -36,6 +37,7 @@ public class SettingsPageViewModelTests
             ViewModel.AppearanceChanged += Appearances.Add;
             ViewModel.LanguageChanged += Languages.Add;
             ViewModel.TrafficOverviewChanged += TrafficOverviews.Add;
+            ViewModel.SilentStartupChanged += SilentStartups.Add;
         }
     }
 
@@ -85,6 +87,18 @@ public class SettingsPageViewModelTests
         Assert.Equal(new[] { false }, harness.TrafficOverviews);
     }
 
+    [Fact]
+    public void 静默启动开关上抛且同值不重复()
+    {
+        var harness = new Harness();
+
+        Assert.True(harness.ViewModel.SilentStartupEnabled);   // 默认开（静默进托盘）
+        harness.ViewModel.SilentStartupEnabled = false;
+        harness.ViewModel.SilentStartupEnabled = false;   // 同值不触发
+
+        Assert.Equal(new[] { false }, harness.SilentStartups);
+    }
+
     // ---- 外观选项文案随语言重建（修复前：英文模式下选项仍是中文——文案在构造时按默认语言固化） ----
 
     [Fact]
@@ -124,7 +138,8 @@ public class SettingsPageViewModelTests
         var harness = new Harness();
 
         harness.ViewModel.Restore(
-            AppAppearanceMode.Light, AppLanguage.English, launchAtLogin: false, showTrafficOverview: true);
+            AppAppearanceMode.Light, AppLanguage.English, launchAtLogin: false, showTrafficOverview: true,
+            silentStartupEnabled: true);
 
         Assert.Equal(new[] { "Follow system", "Light", "Dark" }, harness.ViewModel.AppearanceOptions.Select(option => option.Label));
         Assert.Empty(harness.Languages);
@@ -253,14 +268,17 @@ public class SettingsPageViewModelTests
         var harness = new Harness();
 
         harness.ViewModel.Restore(
-            AppAppearanceMode.Dark, AppLanguage.English, launchAtLogin: true, showTrafficOverview: false);
+            AppAppearanceMode.Dark, AppLanguage.English, launchAtLogin: true, showTrafficOverview: false,
+            silentStartupEnabled: false);
 
         Assert.Equal(AppAppearanceMode.Dark, harness.ViewModel.AppearanceMode);
         Assert.Equal(AppLanguage.English, harness.ViewModel.Language);
         Assert.True(harness.ViewModel.LaunchAtLogin);
         Assert.False(harness.ViewModel.ShowTrafficOverview);
+        Assert.False(harness.ViewModel.SilentStartupEnabled);
         Assert.Empty(harness.Appearances);
         Assert.Empty(harness.Languages);
+        Assert.Empty(harness.SilentStartups);
         Assert.Empty(harness.LaunchWrites);
     }
 }

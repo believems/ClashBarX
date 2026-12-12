@@ -25,7 +25,8 @@ public sealed record AppSettings(
     int CorpProxyPort = 8080,
     string CorpProxyUsername = "",
     string CorpProxyPassword = "",
-    string ServiceChecksEntriesJson = "[]")
+    string ServiceChecksEntriesJson = "[]",
+    bool SilentStartupEnabled = true)
 {
     public static readonly AppSettings Default = new(false);
 }

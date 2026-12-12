@@ -41,6 +41,8 @@
     <sys:String x:Key="SettingsLanguageTitle">Language</sys:String>
     <sys:String x:Key="SettingsLaunchAtLoginTitle">Launch at login</sys:String>
     <sys:String x:Key="SettingsLaunchAtLoginFailed">Failed to write the registry; reverted</sys:String>
+    <sys:String x:Key="SettingsSilentStartupTitle">Silent startup</sys:String>
+    <sys:String x:Key="SettingsSilentStartupHint">Start without showing the main window; only the tray icon stays. Applies to both manual launch and launch at login; running the app again brings the window back (on by default)</sys:String>
     <sys:String x:Key="SettingsTrafficOverviewTitle">Traffic overview</sys:String>
     <sys:String x:Key="SettingsTrafficOverviewHint">Show live rates and connection summary at the top of the proxy page</sys:String>
     <sys:String x:Key="SettingsBasicSection">Basics</sys:String>

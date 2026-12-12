@@ -40,6 +40,7 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
     private bool _launchAtLogin;
     private bool _launchAtLoginFailed;
     private bool _showTrafficOverview = true;
+    private bool _silentStartupEnabled = true;
 
     /// <summary>外观变化（App 层应用主题字典）。</summary>
     public event Action<AppAppearanceMode>? AppearanceChanged;
@@ -52,6 +53,9 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
 
     /// <summary>流量概览显隐变化（代理页摘要绑定）。</summary>
     public event Action<bool>? TrafficOverviewChanged;
+
+    /// <summary>静默启动开关变化（App 层持久化；下次启动生效）。</summary>
+    public event Action<bool>? SilentStartupChanged;
 
     public AppAppearanceMode AppearanceMode
     {
@@ -108,6 +112,19 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
             if (SetProperty(ref _showTrafficOverview, value))
             {
                 TrafficOverviewChanged?.Invoke(value);
+            }
+        }
+    }
+
+    /// <summary>启动时静默进托盘（默认开；关=启动弹主窗——下次启动生效）。</summary>
+    public bool SilentStartupEnabled
+    {
+        get => _silentStartupEnabled;
+        set
+        {
+            if (SetProperty(ref _silentStartupEnabled, value))
+            {
+                SilentStartupChanged?.Invoke(value);
             }
         }
     }
@@ -548,18 +565,21 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
         AppAppearanceMode appearance,
         AppLanguage language,
         bool launchAtLogin,
-        bool showTrafficOverview)
+        bool showTrafficOverview,
+        bool silentStartupEnabled)
     {
         _appearanceMode = appearance;
         _language = language;
         _launchAtLogin = launchAtLogin;
         _showTrafficOverview = showTrafficOverview;
+        _silentStartupEnabled = silentStartupEnabled;
         // 选项文案按保存的语言重建（此刻 App 层尚未切换全局字典，不能用全局语言）
         ReloadLocalizedOptions(ToCoreLanguage(language));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AppearanceMode)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Language)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LaunchAtLogin)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowTrafficOverview)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SilentStartupEnabled)));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

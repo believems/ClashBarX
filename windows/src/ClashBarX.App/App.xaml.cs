@@ -272,9 +272,10 @@ public partial class App : Application
             }
         });
 
-        // 启动即显示主窗（可见反馈）；静默启动（--minimized）只进托盘；
-        // 关闭主窗 = 隐藏到托盘，退出走托盘菜单
-        if (!_startMinimized)
+        // 启动即显示主窗（可见反馈）；静默形态只进托盘（--minimized 自启参数显式静默，
+        // 或默认静默进托盘开关开着——IL28TK）；关闭主窗 = 隐藏到托盘，退出走托盘菜单；
+        // 二次启动经 ActivateInstance 唤窗不受此判定影响
+        if (StartupWindowPolicy.ShouldShowMainWindow(_startMinimized, _settingsStore.Load().SilentStartupEnabled))
         {
             _mainWindow.Show();
         }
@@ -391,6 +392,8 @@ public partial class App : Application
             AppearanceManager.ApplyTheme(mode);
             SaveCurrentSettings();
         };
+        // 静默启动开关即时落盘（下次启动生效）
+        _settingsPage.SilentStartupChanged += _ => SaveCurrentSettings();
         _settingsPage.LanguageChanged += languageChanged =>
         {
             AppearanceManager.ApplyLanguage(languageChanged);
@@ -433,7 +436,7 @@ public partial class App : Application
 
             SaveCurrentSettings();
         };
-        _settingsPage.Restore(appearance, language, saved.LaunchAtLogin, saved.ShowTrafficOverview);
+        _settingsPage.Restore(appearance, language, saved.LaunchAtLogin, saved.ShowTrafficOverview, saved.SilentStartupEnabled);
         _proxyPage!.ShowTrafficOverview = saved.ShowTrafficOverview;
         AppearanceManager.ApplyTheme(appearance);   // 启动应用持久化外观
         AppearanceManager.ApplyLanguage(language);   // 启动应用持久化语言
@@ -2570,6 +2573,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             Language = _settingsPage?.Language == AppLanguage.English ? "en" : "zh-Hans",
             LaunchAtLogin = _settingsPage?.LaunchAtLogin ?? saved.LaunchAtLogin,
             ShowTrafficOverview = _settingsPage?.ShowTrafficOverview ?? saved.ShowTrafficOverview,
+            SilentStartupEnabled = _settingsPage?.SilentStartupEnabled ?? saved.SilentStartupEnabled,
             CloseConnectionsOnSwitch = _settingsPage?.CoreSettings.CloseConnections ?? saved.CloseConnectionsOnSwitch,
             TunEnabled = _tunSection?.IsTunEnabled ?? saved.TunEnabled,
             TunStack = string.IsNullOrWhiteSpace(_tunSection?.SelectedStack) ? saved.TunStack : _tunSection!.SelectedStack!,
