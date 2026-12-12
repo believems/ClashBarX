@@ -1,0 +1,13 @@
+# .NET 构建产物（对齐 windows/.gitignore；根仓库 .gitignore 无 bin/obj 规则，POC 期间曾因此积 3422 个 untracked）
+bin/
+obj/
+TestResults/
+artifacts/
+*.binlog
+publish/
+
+# IDE
+.vs/
+.idea/
+*.user
+*.suo

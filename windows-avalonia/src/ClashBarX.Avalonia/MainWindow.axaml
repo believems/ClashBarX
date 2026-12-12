@@ -1,0 +1,159 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ClashBarX.Avalonia.MainWindow"
+        Width="760" Height="540" MinWidth="640" MinHeight="480"
+        Background="{DynamicResource ThemeWindowBrush}"
+        Title="ClashBarX（Avalonia 壳）· IL29G5 批2">
+    <DockPanel>
+        <!-- 顶栏：壳标题 + 深浅主题实时切换（ThemeDictionaries + RequestedThemeVariant） -->
+        <Border Background="{DynamicResource ThemeSurfaceBrush}"
+                BorderBrush="{DynamicResource ThemeBorderBrush}"
+                BorderThickness="0,0,0,1" DockPanel.Dock="Top" Padding="12,8">
+            <DockPanel>
+                <TextBlock Text="ClashBarX Avalonia 壳 · 14 控件族主题样本"
+                           Foreground="{DynamicResource ThemeSecondaryTextBrush}"
+                           VerticalAlignment="Center" />
+                <Button Content="诊断自检" DockPanel.Dock="Right" Margin="0,0,8,0"
+                        Click="OnSelfTest" ToolTip.Tip="Win32 四件套中系统代理/自启链路的隔离路径自检（落 shell-fatal.log）" />
+                <ToggleButton x:Name="ThemeToggle" Content="切换浅色 / 深色"
+                              DockPanel.Dock="Right" Click="OnToggleTheme" />
+            </DockPanel>
+        </Border>
+
+        <!-- StatusBar 族等价承载（Avalonia 无 WPF StatusBar 控件，Border.statusbar + 主题刷） -->
+        <Border Classes="statusbar" DockPanel.Dock="Bottom" Padding="10,5">
+            <DockPanel>
+                <TextBlock Text="壳样本 · 双轨并存（WPF 保底轨不动）"
+                           Foreground="{DynamicResource ThemeSecondaryTextBrush}"
+                           FontSize="12" />
+                <TextBlock Text="冷启动口径：spawn → 主窗可见"
+                           Foreground="{DynamicResource ThemeMutedTextBrush}"
+                           FontSize="12" HorizontalAlignment="Right" />
+            </DockPanel>
+        </Border>
+
+        <TabControl Margin="12">
+            <TabItem Header="输入">
+                <ScrollViewer Padding="16">
+                    <StackPanel Spacing="10" MaxWidth="420" HorizontalAlignment="Left">
+                        <TextBlock Text="TextBox（编辑面 + 焦点强调边）" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <TextBox x:Name="DemoTextBox" Watermark="可输入（TextPresenter TwoWay 回写）" TextChanged="OnDemoTextBoxChanged" />
+                        <TextBox Text="禁用态" IsEnabled="False" />
+                        <TextBlock Text="PasswordBox 族＝TextBox + PasswordChar（Avalonia 等价形态）"
+                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <TextBox PasswordChar="●" Watermark="密码输入" />
+                        <TextBlock Text="ComboBox（下拉弹层含滚动，POC 弹层坑已归档）"
+                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <ComboBox x:Name="DemoComboBox" SelectedIndex="0" MaxDropDownHeight="180">
+                            <ComboBoxItem>直连</ComboBoxItem>
+                            <ComboBoxItem>规则</ComboBoxItem>
+                            <ComboBoxItem>全局</ComboBoxItem>
+                            <ComboBoxItem>区域一：香港</ComboBoxItem>
+                            <ComboBoxItem>区域二：台湾</ComboBoxItem>
+                            <ComboBoxItem>区域三：日本</ComboBoxItem>
+                            <ComboBoxItem>区域四：新加坡</ComboBoxItem>
+                            <ComboBoxItem>区域五：美国</ComboBoxItem>
+                            <ComboBoxItem>区域六：欧洲</ComboBoxItem>
+                            <ComboBoxItem>区域七：其他</ComboBoxItem>
+                            <ComboBoxItem>轮询下载</ComboBoxItem>
+                            <ComboBoxItem>手动选择</ComboBoxItem>
+                        </ComboBox>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="程序化开下拉" Click="OnOpenDropdown" />
+                            <Button Content="程序化选新加坡" Click="OnSelectItem" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="选择">
+                <ScrollViewer Padding="16">
+                    <StackPanel Spacing="10" MaxWidth="420" HorizontalAlignment="Left">
+                        <TextBlock Text="Button / ToggleButton（选中态=按压面+强调字）"
+                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="普通按钮" Click="OnSampleButtonClick" />
+                            <Button Content="禁用" IsEnabled="False" />
+                            <ToggleButton Content="过滤项开关" IsChecked="True" />
+                        </StackPanel>
+                        <TextBlock Text="CheckBox（自绘勾）" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <CheckBox IsChecked="True" Content="启用系统代理（样本）" />
+                        <CheckBox IsEnabled="False" Content="禁用样本" />
+                        <TextBlock Text="RadioButton（自绘点）" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <RadioButton IsChecked="True" Content="规则模式（样本）" />
+                        <RadioButton Content="全局模式（样本）" />
+                        <TextBlock Text="ListBox（悬停/选中行色，选中=强调面反色字）"
+                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <ListBox Height="140">
+                            <ListBoxItem>连接 1 · 127.0.0.1:443</ListBoxItem>
+                            <ListBoxItem>连接 2 · api.github.com:443</ListBoxItem>
+                            <ListBoxItem IsSelected="True">连接 3 · raw.githubusercontent.com:443</ListBoxItem>
+                            <ListBoxItem>连接 4 · 192.168.1.1:80</ListBoxItem>
+                            <ListBoxItem>连接 5 · 10.0.0.2:53</ListBoxItem>
+                            <ListBoxItem>连接 6 · 172.16.0.10:8080</ListBoxItem>
+                            <ListBoxItem>连接 7 · 8.8.8.8:53</ListBoxItem>
+                            <ListBoxItem>连接 8 · 1.1.1.1:53</ListBoxItem>
+                        </ListBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="容器">
+                <ScrollViewer Padding="16">
+                    <StackPanel Spacing="10" MaxWidth="440" HorizontalAlignment="Left">
+                        <TextBlock Text="Expander（圆圈+旋转箭头）" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <Expander Header="订阅详情（样本）" IsExpanded="True" Padding="4">
+                            <StackPanel Spacing="6" Margin="2">
+                                <TextBlock Text="流量：12.4 GB / 100 GB"
+                                           Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                                <ProgressBar Value="12.4" Maximum="100" Height="12" />
+                                <TextBlock Text="到期：2027-01-01"
+                                           Foreground="{DynamicResource ThemeMutedTextBrush}" FontSize="11" />
+                            </StackPanel>
+                        </Expander>
+                        <TextBlock Text="ProgressBar（配额语义色样本）"
+                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <ProgressBar Value="78" Maximum="100" Height="12"
+                                     Foreground="{DynamicResource ThemeWarningBrush}" />
+                        <ProgressBar Value="100" Maximum="100" Height="12"
+                                     Foreground="{DynamicResource ThemeErrorBrush}" />
+                        <TextBlock Text="ToolTip（悬停「悬停我」）/ ScrollBar（右侧窄条滚块）"
+                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <Button Content="悬停我" ToolTip.Tip="深浅主题下均为菜单面色（默认模板取系统浅色窗色）" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="主题与托盘">
+                <ScrollViewer Padding="16">
+                    <StackPanel Spacing="10" MaxWidth="440" HorizontalAlignment="Left">
+                        <TextBlock Text="深浅主题切换按钮在窗口顶栏（toggled 取证行落 shell-fatal.log）"
+                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <TextBlock Text="托盘菜单（TrayMenu 模板：右键托盘图标或本区域查看样式）"
+                                   Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                        <Border Background="{DynamicResource ThemeSurfaceBrush}"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                BorderThickness="1" CornerRadius="4" Padding="12,10">
+                            <TextBlock Text="在托盘图标上右键：显示主窗 / 主题（子菜单） / 诊断自检 / 退出。本区域也可右键（同款 TrayMenu 样式）。"
+                                       Foreground="{DynamicResource ThemeTextBrush}"
+                                       TextWrapping="Wrap" />
+                            <Border.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="示例菜单项（勾选）" ToggleType="CheckBox" IsChecked="True" />
+                                    <MenuItem Header="示例子菜单" Classes="hassubmenu">
+                                        <MenuItem Header="二级项一" />
+                                        <MenuItem Header="二级项二" />
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="禁用项样本" IsEnabled="False" />
+                                </ContextMenu>
+                            </Border.ContextMenu>
+                        </Border>
+                        <TextBlock Text="全局异常日志：%LOCALAPPDATA%\ClashBarX\logs\shell-fatal.log（文件+事件日志双通道）"
+                                   Foreground="{DynamicResource ThemeMutedTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

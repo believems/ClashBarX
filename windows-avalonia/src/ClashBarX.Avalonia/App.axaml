@@ -1,0 +1,20 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ClashBarX.Avalonia.App"
+             RequestedThemeVariant="Dark">
+    <!-- 主题色板字典走 Resources（ThemeDictionaries 随 RequestedThemeVariant 切换重解析）；
+         控件外壳走 Styles（StyleInclude 单数——复数是 WPF 语法，Avalonia 编译期即报错） -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://ClashBarX.Avalonia/Themes/Theme.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://ClashBarX.Avalonia/Themes/Controls.axaml" />
+        <StyleInclude Source="avares://ClashBarX.Avalonia/Themes/TrayMenu.axaml" />
+    </Application.Styles>
+</Application>
