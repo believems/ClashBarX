@@ -12,6 +12,7 @@ public class SettingsPageViewModelTests
         public List<AppLanguage> Languages = new();
         public List<bool> TrafficOverviews = new();
         public List<bool> SilentStartups = new();
+        public List<bool> AutoEnableSystemProxies = new();
         public List<bool> LaunchWrites = new();
         public bool FailLaunchWrite;
 
@@ -38,6 +39,7 @@ public class SettingsPageViewModelTests
             ViewModel.LanguageChanged += Languages.Add;
             ViewModel.TrafficOverviewChanged += TrafficOverviews.Add;
             ViewModel.SilentStartupChanged += SilentStartups.Add;
+            ViewModel.AutoEnableSystemProxyChanged += AutoEnableSystemProxies.Add;
         }
     }
 
@@ -99,6 +101,40 @@ public class SettingsPageViewModelTests
         Assert.Equal(new[] { false }, harness.SilentStartups);
     }
 
+    // ---- 启动时自动开启系统代理（IL28TQ；默认关 opt-in，开关关路径零变化） ----
+
+    [Fact]
+    public void 启动自动开启系统代理开关默认关且上抛不重复()
+    {
+        var harness = new Harness();
+
+        Assert.False(harness.ViewModel.AutoEnableSystemProxy);   // 默认关（旧 JSON 缺字段语义对齐 AppSettings 默认）
+        harness.ViewModel.AutoEnableSystemProxy = true;
+        harness.ViewModel.AutoEnableSystemProxy = true;   // 同值不触发
+
+        Assert.Equal(new[] { true }, harness.AutoEnableSystemProxies);
+    }
+
+    [Fact]
+    public void 开关行标题远程目标追加本地标注()
+    {
+        var viewModel = new SettingsPageViewModel();
+        string title = CoreL10n.T("settings.auto_enable_system_proxy");
+        string localLabel = CoreL10n.T("machine.local_only_label");
+
+        Assert.Equal(title, viewModel.AutoEnableSystemProxyTitle);   // 本机目标：无后缀
+        viewModel.IsRemoteTarget = true;
+        Assert.Equal($"{title} ({localLabel})", viewModel.AutoEnableSystemProxyTitle);   // 远程目标：「(本地)」后缀
+    }
+
+    [Fact]
+    public void 开关行说明取tooltip文案()
+    {
+        var viewModel = new SettingsPageViewModel();
+
+        Assert.Equal(CoreL10n.T("settings.auto_enable_system_proxy.help"), viewModel.AutoEnableSystemProxyHint);
+    }
+
     // ---- 外观选项文案随语言重建（修复前：英文模式下选项仍是中文——文案在构造时按默认语言固化） ----
 
     [Fact]
@@ -139,7 +175,7 @@ public class SettingsPageViewModelTests
 
         harness.ViewModel.Restore(
             AppAppearanceMode.Light, AppLanguage.English, launchAtLogin: false, showTrafficOverview: true,
-            silentStartupEnabled: true);
+            silentStartupEnabled: true, autoEnableSystemProxy: false);
 
         Assert.Equal(new[] { "Follow system", "Light", "Dark" }, harness.ViewModel.AppearanceOptions.Select(option => option.Label));
         Assert.Empty(harness.Languages);
@@ -269,16 +305,18 @@ public class SettingsPageViewModelTests
 
         harness.ViewModel.Restore(
             AppAppearanceMode.Dark, AppLanguage.English, launchAtLogin: true, showTrafficOverview: false,
-            silentStartupEnabled: false);
+            silentStartupEnabled: false, autoEnableSystemProxy: true);
 
         Assert.Equal(AppAppearanceMode.Dark, harness.ViewModel.AppearanceMode);
         Assert.Equal(AppLanguage.English, harness.ViewModel.Language);
         Assert.True(harness.ViewModel.LaunchAtLogin);
         Assert.False(harness.ViewModel.ShowTrafficOverview);
         Assert.False(harness.ViewModel.SilentStartupEnabled);
+        Assert.True(harness.ViewModel.AutoEnableSystemProxy);
         Assert.Empty(harness.Appearances);
         Assert.Empty(harness.Languages);
         Assert.Empty(harness.SilentStartups);
+        Assert.Empty(harness.AutoEnableSystemProxies);
         Assert.Empty(harness.LaunchWrites);
     }
 }

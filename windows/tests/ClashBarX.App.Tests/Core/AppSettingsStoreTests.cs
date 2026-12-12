@@ -46,6 +46,25 @@ public class AppSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void 旧版JSON缺启动自动开启系统代理字段时默认关()
+    {
+        File.WriteAllText(_path, "{\"SystemProxyEnabled\":true}");
+
+        AppSettings settings = new AppSettingsStore(_path).Load();
+
+        Assert.False(settings.AutoEnableSystemProxyOnLaunch);   // opt-in：升级用户不会被静默改行为（IL28TQ）
+    }
+
+    [Fact]
+    public void 启动自动开启系统代理开启态可往返()
+    {
+        var store = new AppSettingsStore(_path);
+        store.Save(store.Load() with { AutoEnableSystemProxyOnLaunch = true });
+
+        Assert.True(new AppSettingsStore(_path).Load().AutoEnableSystemProxyOnLaunch);
+    }
+
+    [Fact]
     public void 静默启动关闭态可往返()
     {
         var store = new AppSettingsStore(_path);

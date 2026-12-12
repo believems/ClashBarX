@@ -55,6 +55,8 @@ public partial class App : Application
     private ApiStatusPoller? _poller;
     private SystemProxyService? _systemProxy;
     private SystemProxySectionViewModel? _systemProxySection;
+    /// <summary>启动自动开启系统代理的挂起意图台账（源：SystemProxyLaunchRestoreMachine——只记账，执行走既有恢复链）。</summary>
+    private SystemProxyLaunchRestoreMachine _launchRestore = new();
     private RegistryWatcher? _proxyWatcher;
     private TrayIconService? _tray;
     private MainWindow? _mainWindow;
@@ -200,6 +202,7 @@ public partial class App : Application
                 _mainWindow?.AppendLog(L("log.merge.core_exit_hint", exitCode));
             }
 
+            NoteLaunchRestoreCoreTermination();   // 源：onTermination 的 note 触点（与启动失败共用幂等位，开关开才记）
             RefreshPresentationState();
         });
 
@@ -293,6 +296,8 @@ public partial class App : Application
         RefreshMachineSelector();
         ApplyRemoteReadonlyState();
 
+        // 启动自动开启系统代理求值（IL28TQ）：先于自动拉起挂起意图（失败记账看来源）
+        EvaluateLaunchRestoreAtStartup();
         _ = StartCoreAtStartupAsync();
         StartApiPolling();
         SetupSystemProxy();
@@ -394,9 +399,12 @@ public partial class App : Application
         };
         // 静默启动开关即时落盘（下次启动生效）
         _settingsPage.SilentStartupChanged += _ => SaveCurrentSettings();
+        // 启动时自动开启系统代理开关即时落盘（下次启动生效）
+        _settingsPage.AutoEnableSystemProxyChanged += _ => SaveCurrentSettings();
         _settingsPage.LanguageChanged += languageChanged =>
         {
             AppearanceManager.ApplyLanguage(languageChanged);
+            _settingsPage?.ReloadLocalizedTexts();   // 开关行标题/说明随语言即时重推（代码侧动态文案）
             SaveCurrentSettings();
             RefreshPresentationState();   // 托盘 tooltip 与状态行随语言即时更新（评审 P2）
             _serviceChecks?.RefreshLanguage();   // 服务连通性区块文案随语言即时更新
@@ -436,7 +444,8 @@ public partial class App : Application
 
             SaveCurrentSettings();
         };
-        _settingsPage.Restore(appearance, language, saved.LaunchAtLogin, saved.ShowTrafficOverview, saved.SilentStartupEnabled);
+        _settingsPage.Restore(appearance, language, saved.LaunchAtLogin, saved.ShowTrafficOverview, saved.SilentStartupEnabled, saved.AutoEnableSystemProxyOnLaunch);
+        _settingsPage.IsRemoteTarget = _remoteStore?.IsRemoteTarget == true;   // 远程目标下开关行追加「(本地)」标注
         _proxyPage!.ShowTrafficOverview = saved.ShowTrafficOverview;
         AppearanceManager.ApplyTheme(appearance);   // 启动应用持久化外观
         AppearanceManager.ApplyLanguage(language);   // 启动应用持久化语言
@@ -556,6 +565,7 @@ public partial class App : Application
         if (!IsCoreBinaryPresent())
         {
             _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory(), ClashBarXPaths.DefaultConfigPath()));
+            NoteLaunchRestoreCoreFailure();   // 内核就绪无望：挂起意图记账一条「请手动开启」（开关开才记）
             // 延后到启动流程收尾再弹：模态对话框的嵌套消息循环不能卡在 OnStartup 中间（显式丢弃返回值，不发 CS4014）
             _ = Dispatcher.BeginInvoke(
                 DispatcherPriority.ApplicationIdle,
@@ -568,6 +578,7 @@ public partial class App : Application
         if (!HasRunnableConfig())
         {
             _mainWindow?.AppendLog(L("log.start.no_config_hint"));
+            NoteLaunchRestoreCoreFailure();   // 同上：内核就绪无望，挂起意图记账
             return;
         }
 
@@ -588,10 +599,12 @@ public partial class App : Application
         catch (MihomoBinaryResolutionException)
         {
 _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory(), ClashBarXPaths.DefaultConfigPath()));
+            NoteLaunchRestoreCoreFailure();   // 同上：内核就绪无望，挂起意图记账
         }
         catch (Exception error)
         {
             _mainWindow?.AppendLog($"[startup] {error.Message}");
+            NoteLaunchRestoreCoreFailure();   // 源：reportCoreStartFailure 的 note 触点（开关开才记，幂等）
         }
         finally
         {
@@ -619,6 +632,13 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             if (status == ApiHealth.Healthy && !_coreSettingsLoaded)
             {
                 Dispatcher.BeginInvoke(() => _ = LoadCoreSettingsSnapshotAsync());
+            }
+
+            // 内核就绪信号消费（源：coreBootstrapCompleted→applyRestore，复用「就绪即拉」先例）：
+            // 挂起意图未消费时走既有恢复链开系统代理（含切回本机补拉内核后的就绪；状态迁移才触发非轮询）
+            if (status == ApiHealth.Healthy)
+            {
+                Dispatcher.BeginInvoke(() => _ = ConsumeLaunchRestoreOnCoreReadyAsync());
             }
 
             // API 转健康即刷规则页（源：就绪即拉）：启动后首轮数据不再等 20s 定时器第二跳
@@ -667,10 +687,76 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         _tray?.SetSystemProxyChecked(snapshot.Enabled);
         _systemProxySection?.SetEnabled(snapshot.Enabled);
 
-        // 启动恢复开启意图（源：startup repair 语义）：等待 API 就绪后拉取混合端口
-        if (_settingsStore.Load().SystemProxyEnabled)
+        // 既有退出记忆恢复链（源：startup repair 语义）：开关关时保持启动即发零变化；
+        // 开关开时收编为就绪后消费（求值已在 OnStartup 前段完成，就绪信号触发
+        // ConsumeLaunchRestoreOnCoreReadyAsync）——启动路径不直设系统代理（护栏：内核未就绪不设置）
+        AppSettings saved = _settingsStore.Load();
+        if (saved.SystemProxyEnabled && !saved.AutoEnableSystemProxyOnLaunch)
         {
             _ = EnableSystemProxyFromCoreConfigAsync(reason: "startup restore");
+        }
+    }
+
+    /// <summary>
+    /// 启动求值（源：evaluateSystemProxyLaunchRestore——开关快照×退出记忆，启动早期只挂起意图不直设）：
+    /// 必须先于 StartCoreAtStartupAsync（其无内核/无配置同步早退路径的失败记账要看挂起来源，对齐 Mac
+    /// startupRefreshTask 求值先于 attemptAutoStart 的时序）；消费由就绪信号（API 转健康）触发走既有
+    /// 恢复链；来源含启动开关才记「等待内核就绪」info 日志（排队到启动同步块后——SetupLogsPage 装配
+    /// 在 OnStartup 序后段，直发会被丢弃）。
+    /// </summary>
+    private void EvaluateLaunchRestoreAtStartup()
+    {
+        AppSettings saved = _settingsStore.Load();
+        foreach (SystemProxyLaunchRestoreAction action in _launchRestore.EvaluateAtLaunch(
+                     saved.AutoEnableSystemProxyOnLaunch, saved.SystemProxyEnabled))
+        {
+            if (action == SystemProxyLaunchRestoreAction.LogArmed)
+            {
+                Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_armed")));
+            }
+        }
+    }
+
+    /// <summary>
+    /// 就绪信号消费（源：restoreCoreFeaturesAfterStartupIfNeeded 的 isRuntimeRunning guard + 机器
+    /// coreBootstrapCompleted→applyRestore）：API 转健康=内核就绪；远程目标挂起不设置（退出即消失）。
+    /// 设置成功即消费清账；失败仅由既有链记日志，不自愈（状态机事件驱动重放，无紧轮询循环）。
+    /// </summary>
+    private async Task ConsumeLaunchRestoreOnCoreReadyAsync()
+    {
+        if (_remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        if (!_launchRestore.NoteCoreBootstrapCompleted().Contains(SystemProxyLaunchRestoreAction.ApplyRestore))
+        {
+            return;
+        }
+
+        if (await EnableSystemProxyFromCoreConfigAsync(reason: "startup restore"))
+        {
+            _launchRestore.RestoreConsumed();
+        }
+    }
+
+    /// <summary>内核启动失败记账（源：noteSystemProxyLaunchRestoreCoreFailure——归并 Mac reportCoreStartFailure 触点）：
+    /// 仅挂起来源含启动开关且未记过时记一条「请手动开启」warning（幂等一次；无内核/无配置等同步早退路径
+    /// 早于日志页装配，日志一律排队到启动同步块后补记）。</summary>
+    private void NoteLaunchRestoreCoreFailure()
+    {
+        if (_launchRestore.NoteCoreStartFailed().Contains(SystemProxyLaunchRestoreAction.LogSkipped))
+        {
+            Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_skipped")));
+        }
+    }
+
+    /// <summary>内核意外退出记账（源：noteSystemProxyLaunchRestoreCoreTermination；与启动失败共用幂等位）。</summary>
+    private void NoteLaunchRestoreCoreTermination()
+    {
+        if (_launchRestore.NoteCoreTerminatedUnexpectedly().Contains(SystemProxyLaunchRestoreAction.LogSkipped))
+        {
+            Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_skipped")));
         }
     }
 
@@ -737,8 +823,8 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
     }
 
-    /// <summary>开启系统代理：从 GET /configs 取混合端口后写入期望目标。</summary>
-    private async Task EnableSystemProxyFromCoreConfigAsync(string reason)
+    /// <summary>开启系统代理：从 GET /configs 取混合端口后写入期望目标；返回是否设置成功（消费方记账用）。</summary>
+    private async Task<bool> EnableSystemProxyFromCoreConfigAsync(string reason)
     {
         try
         {
@@ -752,7 +838,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                     _tray?.SetSystemProxyChecked(false);
                 });
                 _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = false });
-                return;
+                return false;
             }
 
             // 绕过列表优先用持久化值（源：saveSystemProxyExceptions 后的启用链路）
@@ -763,10 +849,12 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             _systemProxy?.Enable(new SystemProxyTarget(proxyHost, mixedPort, bypass));
             _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = true });
             _tray?.ShowTransientMessage(L("log.system_proxy.enabled", proxyHost, mixedPort));
+            return true;
         }
         catch (Exception error)
         {
             _mainWindow?.AppendLog($"[system proxy] {reason}: {error.Message}");
+            return false;
         }
     }
 
@@ -955,6 +1043,10 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         bool isRemote = _remoteStore?.IsRemoteTarget == true;
         _mainWindow?.SetRemoteReadonly(isRemote);
         _tray?.SetRemoteDisabled(isRemote);   // 定稿：远程目标下托盘内核操作组整组置灰
+        if (_settingsPage is not null)
+        {
+            _settingsPage.IsRemoteTarget = isRemote;   // 设置页「启动自动开启系统代理」行的「(本地)」标注
+        }
         if (_mergeEditor is not null)
         {
             _mergeEditor.IsRemote = isRemote;   // 远程目标下覆写保存禁用（源：isRemoteTarget guard）
@@ -2574,6 +2666,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             LaunchAtLogin = _settingsPage?.LaunchAtLogin ?? saved.LaunchAtLogin,
             ShowTrafficOverview = _settingsPage?.ShowTrafficOverview ?? saved.ShowTrafficOverview,
             SilentStartupEnabled = _settingsPage?.SilentStartupEnabled ?? saved.SilentStartupEnabled,
+            AutoEnableSystemProxyOnLaunch = _settingsPage?.AutoEnableSystemProxy ?? saved.AutoEnableSystemProxyOnLaunch,
             CloseConnectionsOnSwitch = _settingsPage?.CoreSettings.CloseConnections ?? saved.CloseConnectionsOnSwitch,
             TunEnabled = _tunSection?.IsTunEnabled ?? saved.TunEnabled,
             TunStack = string.IsNullOrWhiteSpace(_tunSection?.SelectedStack) ? saved.TunStack : _tunSection!.SelectedStack!,
@@ -3110,6 +3203,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         if (!IsCoreBinaryPresent())
         {
             _mainWindow?.AppendLog(L("log.core.binary_missing", ClashBarXPaths.CoreDirectory()));
+            NoteLaunchRestoreCoreFailure();   // 源：reportCoreStartFailure 覆盖手动触发（开关开才记，幂等）
             ShowCoreSetupGuide(CoreSetupGuideTrigger.Manual);
             return;
         }
@@ -3117,6 +3211,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         // 首次使用引导链 ②：还没有可启动的配置（还没导入订阅）→ 引导去导入
         if (!HasRunnableConfig())
         {
+            NoteLaunchRestoreCoreFailure();   // 同上：内核就绪无望，挂起意图记账
             ShowNoConfigPrompt();
             return;
         }
@@ -3133,10 +3228,12 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         catch (MihomoBinaryResolutionException)
         {
             _mainWindow?.AppendLog(L("log.core.binary_missing", ClashBarXPaths.CoreDirectory()));
+            NoteLaunchRestoreCoreFailure();   // 同上：内核就绪无望，挂起意图记账
         }
         catch (Exception error)
         {
             _mainWindow?.AppendLog(L("log.core.start_failed", error.Message));
+            NoteLaunchRestoreCoreFailure();   // 源：reportCoreStartFailure 覆盖手动触发（开关开才记，幂等）
         }
         finally
         {

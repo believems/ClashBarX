@@ -41,6 +41,8 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
     private bool _launchAtLoginFailed;
     private bool _showTrafficOverview = true;
     private bool _silentStartupEnabled = true;
+    private bool _autoEnableSystemProxy;
+    private bool _isRemoteTarget;
 
     /// <summary>外观变化（App 层应用主题字典）。</summary>
     public event Action<AppAppearanceMode>? AppearanceChanged;
@@ -56,6 +58,9 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
 
     /// <summary>静默启动开关变化（App 层持久化；下次启动生效）。</summary>
     public event Action<bool>? SilentStartupChanged;
+
+    /// <summary>启动时自动开启系统代理开关变化（App 层持久化；下次启动生效）。</summary>
+    public event Action<bool>? AutoEnableSystemProxyChanged;
 
     public AppAppearanceMode AppearanceMode
     {
@@ -129,6 +134,40 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>启动时自动开启系统代理（默认关 opt-in；开=每次启动内核就绪后自动开系统代理）。</summary>
+    public bool AutoEnableSystemProxy
+    {
+        get => _autoEnableSystemProxy;
+        set
+        {
+            if (SetProperty(ref _autoEnableSystemProxy, value))
+            {
+                AutoEnableSystemProxyChanged?.Invoke(value);
+            }
+        }
+    }
+
+    /// <summary>当前是否远程目标（App 层喂；仅驱动本开关行的「(本地)」标注）。</summary>
+    public bool IsRemoteTarget
+    {
+        get => _isRemoteTarget;
+        set
+        {
+            if (SetProperty(ref _isRemoteTarget, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AutoEnableSystemProxyTitle)));
+            }
+        }
+    }
+
+    /// <summary>开关行标题（远程目标追加「(本地)」后缀——源：SystemTabView 的 localOnly 标注）。</summary>
+    public string AutoEnableSystemProxyTitle => IsRemoteTarget
+        ? $"{CoreL10n.T("settings.auto_enable_system_proxy")} ({CoreL10n.T("machine.local_only_label")})"
+        : CoreL10n.T("settings.auto_enable_system_proxy");
+
+    /// <summary>开关行说明（InfoHint tooltip 文案，随语言即时重取）。</summary>
+    public string AutoEnableSystemProxyHint => CoreL10n.T("settings.auto_enable_system_proxy.help");
+
     private IReadOnlyList<EnumOption<AppAppearanceMode>> _appearanceOptions = CreateAppearanceOptions(CoreL10n.Language);
 
     /// <summary>
@@ -144,6 +183,13 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
     /// <summary>按界面语言重建外观选项文案（选中值由绑定保持，不在此处改动）。</summary>
     public void ReloadLocalizedOptions(CoreLanguage language) =>
         AppearanceOptions = CreateAppearanceOptions(language);
+
+    /// <summary>语言切换后重推代码侧动态文案（App 层应用全局字典后调用，取值即新语言）。</summary>
+    public void ReloadLocalizedTexts()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AutoEnableSystemProxyTitle)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AutoEnableSystemProxyHint)));
+    }
 
     private static CoreLanguage ToCoreLanguage(AppLanguage language) =>
         language == AppLanguage.English ? CoreLanguage.English : CoreLanguage.ChineseSimplified;
@@ -566,13 +612,15 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
         AppLanguage language,
         bool launchAtLogin,
         bool showTrafficOverview,
-        bool silentStartupEnabled)
+        bool silentStartupEnabled,
+        bool autoEnableSystemProxy)
     {
         _appearanceMode = appearance;
         _language = language;
         _launchAtLogin = launchAtLogin;
         _showTrafficOverview = showTrafficOverview;
         _silentStartupEnabled = silentStartupEnabled;
+        _autoEnableSystemProxy = autoEnableSystemProxy;
         // 选项文案按保存的语言重建（此刻 App 层尚未切换全局字典，不能用全局语言）
         ReloadLocalizedOptions(ToCoreLanguage(language));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AppearanceMode)));
@@ -580,6 +628,7 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LaunchAtLogin)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowTrafficOverview)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SilentStartupEnabled)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AutoEnableSystemProxy)));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
