@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- TrayIconNative 的 delegate* unmanaged 函数指针与 WNDCLASSEXW 结构体需要 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>Assets\tray.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 主线共享内核（与 WPF 版同一 Core 工程，双轨并存） -->
+    <ProjectReference Include="..\..\..\windows\src\ClashBarX.Core\ClashBarX.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- LoadImageW 按磁盘路径加载托盘图标，发布目录直落（POC 同款口径） -->
+    <Content Include="Assets\tray.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

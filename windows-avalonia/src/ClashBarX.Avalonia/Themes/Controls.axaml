@@ -1,0 +1,503 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- WPF Controls.xaml（599 行 14 控件族）全量翻译：默认 Fluent 模板是系统浅色 Chrome，
+         深色下「黑壳白芯」，故统一自绘扁平模板，颜色全部 DynamicResource 主题刷。
+         WPF Trigger → Avalonia 伪类 selector（:pointerover/:pressed/:disabled/:checked/:selected/:focus），
+         视觉态写在控件级（TemplateBinding 自动跟随模板 Bd），与 Fluent 同构。
+         归档坑（POC 实证）：Popup 必须显式 PlacementTarget 指向模板内命名元素，漏则在
+         NativeAOT 下开弹层即 0xC0000409 fail-fast；TextBox 模板必须含 PART_TextPresenter。 -->
+
+    <!-- ==== ① Button（WPF ControlBaseStyle + FlatButtonTemplate 直译） ==== -->
+    <Style Selector="Button">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ThemeControlBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Bd"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Foreground="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ThemeControlHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlHoverBorderBrush}" />
+    </Style>
+    <Style Selector="Button:pressed">
+        <Setter Property="Background" Value="{DynamicResource ThemeControlPressedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlHoverBorderBrush}" />
+    </Style>
+    <Style Selector="Button:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- ==== ② ToggleButton（同 Button 模板；选中态＝按压面 + 强调色文字） ==== -->
+    <Style Selector="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ThemeControlBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Bd"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Foreground="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ToggleButton:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ThemeControlHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlHoverBorderBrush}" />
+    </Style>
+    <Style Selector="ToggleButton:pressed">
+        <Setter Property="Background" Value="{DynamicResource ThemeControlPressedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlHoverBorderBrush}" />
+    </Style>
+    <Style Selector="ToggleButton:checked">
+        <Setter Property="Background" Value="{DynamicResource ThemeControlPressedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlHoverBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeAccentBrush}" />
+    </Style>
+    <Style Selector="ToggleButton:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- ==== ③ CheckBox（自绘勾：默认模板白盒在深色下刺眼） ==== -->
+    <Style Selector="CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel Orientation="Horizontal" Background="Transparent">
+                    <Border Name="Box" Width="14" Height="14"
+                            Background="{DynamicResource ThemeEditorBrush}"
+                            BorderBrush="{DynamicResource ThemeMutedTextBrush}"
+                            BorderThickness="1"
+                            VerticalAlignment="Center">
+                        <Path Name="Check" Data="M 2.5,7 L 5.5,10 L 11.5,3"
+                              Stroke="{DynamicResource ThemeTextBrush}" StrokeThickness="1.6"
+                              IsVisible="False" Stretch="None" />
+                    </Border>
+                    <ContentPresenter Margin="5,0,0,0"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Foreground="{TemplateBinding Foreground}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Path#Check">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="CheckBox:pointerover /template/ Border#Box">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBrush}" />
+    </Style>
+    <Style Selector="CheckBox:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- ==== ④ RadioButton（自绘点） ==== -->
+    <Style Selector="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel Orientation="Horizontal" Background="Transparent">
+                    <Border Name="Ring" Width="14" Height="14" CornerRadius="7"
+                            Background="{DynamicResource ThemeEditorBrush}"
+                            BorderBrush="{DynamicResource ThemeMutedTextBrush}"
+                            BorderThickness="1"
+                            VerticalAlignment="Center">
+                        <Ellipse Name="Dot" Width="6" Height="6"
+                                 Fill="{DynamicResource ThemeTextBrush}"
+                                 IsVisible="False" />
+                    </Border>
+                    <ContentPresenter Margin="5,0,0,0"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Foreground="{TemplateBinding Foreground}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton:checked /template/ Ellipse#Dot">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="RadioButton:pointerover /template/ Border#Ring">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBrush}" />
+    </Style>
+    <Style Selector="RadioButton:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- ==== ⑤ TextBox（WPF FieldTemplate/FieldBaseStyle 直译；PasswordBox 在 Avalonia 即
+         TextBox + PasswordChar，同一模板覆盖，见主窗样本页） ====
+         Border 直接绑 Padding（WPF 不绑是 ScrollContentPresenter 会双吃同值 Margin 的
+         WPF 特有坑，Avalonia 无此通路） -->
+    <Style Selector="TextBox">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ThemeEditorBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="CaretBrush" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource ThemeRowSelectedBrush}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Bd"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}">
+                    <ScrollViewer Name="PART_ContentHost"
+                                  HorizontalScrollBarVisibility="Hidden"
+                                  VerticalScrollBarVisibility="Hidden"
+                                  IsTabStop="False">
+                        <TextPresenter Name="PART_TextPresenter"
+                                       Text="{TemplateBinding Text, Mode=TwoWay}"
+                                       PasswordChar="{TemplateBinding PasswordChar}"
+                                       CaretBrush="{TemplateBinding CaretBrush}"
+                                       SelectionBrush="{TemplateBinding SelectionBrush}" />
+                    </ScrollViewer>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TextBox:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlHoverBorderBrush}" />
+    </Style>
+    <Style Selector="TextBox:focus">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBrush}" />
+    </Style>
+    <Style Selector="TextBox:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- ==== ⑥ ComboBox（编辑面外壳 + 下拉弹层；Avalonia 无需 WPF 的透明 ToggleSite
+         开合搭桥——控件内建点击开合，模板仅需 PART_Popup。PlacementTarget 坑见文件头） ==== -->
+    <Style Selector="ComboBox">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ThemeEditorBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="6,3" />
+        <Setter Property="MaxDropDownHeight" Value="180" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" />
+                    <Grid Margin="{TemplateBinding Padding}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter Grid.Column="0"
+                                          Content="{TemplateBinding SelectedItem}"
+                                          VerticalAlignment="Center"
+                                          Foreground="{TemplateBinding Foreground}" />
+                        <Path Grid.Column="1" Data="M 0,0 L 4,4 L 8,0"
+                              Stroke="{DynamicResource ThemeMutedTextBrush}" StrokeThickness="1.2"
+                              Stretch="None" Width="8" Height="4"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <Popup Name="PART_Popup"
+                           IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}"
+                           IsLightDismissEnabled="True"
+                           Placement="Bottom"
+                           PlacementTarget="Bd"
+                           InheritsTransform="True"
+                           WindowManagerAddShadowHint="False"
+                           MinWidth="{CompiledBinding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
+                           MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                        <Border Background="{DynamicResource ThemeMenuBrush}"
+                                BorderBrush="{DynamicResource ThemeMenuBorderBrush}"
+                                BorderThickness="1"
+                                Padding="2">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ComboBox:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlHoverBorderBrush}" />
+    </Style>
+    <Style Selector="ComboBox:focus">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBrush}" />
+    </Style>
+    <Style Selector="ComboBox:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- ==== ⑦ ComboBoxItem（WPF IsHighlighted→:pointerover、IsSelected→:selected） ==== -->
+    <Style Selector="ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Padding" Value="6,3" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ThemeControlHoverBrush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource ThemeRowSelectedBrush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- ==== ⑧ TabControl（WPF DockPanel+TabPanel 结构直译：页签条透明露窗底，
+         选中页签与内容面板同面相连；Avalonia 部件约定 PART_ItemsPresenter /
+         PART_SelectedContentHost，ItemsPanel 默认水平排列对齐 WPF TabPanel 行为） ==== -->
+    <Style Selector="TabControl">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <DockPanel>
+                    <ItemsPresenter Name="PART_ItemsPresenter"
+                                    DockPanel.Dock="Top"
+                                    Margin="4,0,0,0" />
+                    <Border Background="{DynamicResource ThemeEditorBrush}"
+                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                            BorderThickness="0,1,1,1">
+                        <ContentPresenter Name="PART_SelectedContentHost"
+                                          Content="{TemplateBinding SelectedContent}"
+                                          ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
+                    </Border>
+                </DockPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- ==== ⑨ TabItem（Avalonia 11 TabControl 页签容器为 TabItem（派生自 TabStripItem，
+         Header/HeaderTemplate 在 TabItem 层）。BorderBrush/Background 由控件级伪类样式
+         驱动，模板 Bd 走 TemplateBinding 跟随） ==== -->
+    <Style Selector="TabItem">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryTextBrush}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Bd"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1,1,1,0"
+                        CornerRadius="3,3,0,0"
+                        Padding="12,3"
+                        Margin="0,0,3,0">
+                    <ContentPresenter Content="{TemplateBinding Header}"
+                                      ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                      VerticalAlignment="Center"
+                                      Foreground="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TabItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ThemeControlHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+    </Style>
+    <Style Selector="TabItem:selected">
+        <Setter Property="Background" Value="{DynamicResource ThemeEditorBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+    </Style>
+
+    <!-- ==== ⑩ StatusBar（Avalonia 无 WPF StatusBar 控件，等价承载＝Border + 主题刷，
+         见主窗样本页底部状态条；WPF 版 StatusBarPanel 的右对齐面板语义由 DockPanel 承接） ==== -->
+    <Style Selector="Border.statusbar">
+        <Setter Property="Background" Value="{DynamicResource ThemeStatusBarBrush}" />
+    </Style>
+
+    <!-- ==== ⑪ ScrollBar（窄条 10px + 主题滑块；Fluent 模板部件：Thumb 无名可径选、
+         RepeatButton=PART_Line*/PART_Page*、箭头为模板内 Path —— 部件级着色而非整模板
+         重写，行为面由框架保留） ==== -->
+    <Style Selector="ScrollBar">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ScrollBar:vertical">
+        <Setter Property="Width" Value="10" />
+    </Style>
+    <Style Selector="ScrollBar:horizontal">
+        <Setter Property="Height" Value="10" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb">
+        <Setter Property="Background" Value="{DynamicResource ThemeScrollThumbBrush}" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Margin" Value="2" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ThemeMutedTextBrush}" />
+    </Style>
+    <Style Selector="ScrollBar /template/ RepeatButton">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Path">
+        <Setter Property="Stroke" Value="{DynamicResource ThemeMutedTextBrush}" />
+    </Style>
+
+    <!-- ==== ⑫ Expander（圆圈 + 旋转箭头，WPF ExpanderHeaderTemplate 直译；
+         Avalonia Expander 部件约定 ToggleButton#ExpanderHeader + ContentPresenter#PART_ContentPresenter，
+         展开绑定走 TemplateBinding IsExpanded, Mode=TwoWay —— Fluent 同款写法） ==== -->
+    <Styles.Resources>
+        <ControlTemplate x:Key="ExpanderHeaderTemplate" TargetType="ToggleButton">
+            <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                <DockPanel>
+                    <Border Name="Circle" DockPanel.Dock="Left"
+                            Width="16" Height="16" CornerRadius="8"
+                            BorderBrush="{DynamicResource ThemeMutedTextBrush}" BorderThickness="1"
+                            VerticalAlignment="Center" Margin="0,0,6,0">
+                        <Path Name="Arrow" Data="M 0,0 L 4,4 L 0,8"
+                              Stroke="{DynamicResource ThemeTextBrush}" StrokeThickness="1.4"
+                              Stretch="None" Width="4" Height="8"
+                              RenderTransformOrigin="0.5,0.5" />
+                    </Border>
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      VerticalAlignment="Center"
+                                      Foreground="{TemplateBinding Foreground}" />
+                </DockPanel>
+            </Border>
+        </ControlTemplate>
+    </Styles.Resources>
+    <Style Selector="Expander">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Background="{TemplateBinding Background}">
+                    <DockPanel>
+                        <ToggleButton Name="ExpanderHeader"
+                                      DockPanel.Dock="Top"
+                                      IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}"
+                                      Content="{TemplateBinding Header}"
+                                      ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                      Template="{StaticResource ExpanderHeaderTemplate}"
+                                      Padding="{TemplateBinding Padding}"
+                                      HorizontalContentAlignment="Stretch"
+                                      Background="Transparent"
+                                      BorderThickness="0"
+                                      Foreground="{TemplateBinding Foreground}" />
+                        <Border Name="ExpanderContent" IsVisible="{TemplateBinding IsExpanded, Mode=TwoWay}">
+                            <ContentPresenter Name="PART_ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                    </DockPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton#ExpanderHeader:checked /template/ Path#Arrow">
+        <Setter Property="RenderTransform">
+            <RotateTransform Angle="90" />
+        </Setter>
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton#ExpanderHeader:pointerover /template/ Border#Circle">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBrush}" />
+    </Style>
+
+    <!-- ==== ⑬ ProgressBar（轨道=控件面，指示条吃 Foreground；Avalonia 部件约定
+         PART_Indicator 由框架按值换算尺寸，PART_Track 仅为 WPF 结构等价的布局容器） ==== -->
+    <Style Selector="ProgressBar">
+        <Setter Property="Background" Value="{DynamicResource ThemeControlBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeAccentBrush}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" CornerRadius="2" ClipToBounds="True">
+                    <Border Name="PART_Track">
+                        <Border Name="PART_Indicator"
+                                Background="{TemplateBinding Foreground}"
+                                CornerRadius="2"
+                                HorizontalAlignment="Left" />
+                    </Border>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- ==== ⑭ ListBox（编辑面 + 悬停/选中行色；选中行=强调面+反色文字，区别于
+         ComboBoxItem 的 RowSelected 行色 —— 与 WPF 版逐字对齐） ==== -->
+    <Style Selector="ListBox">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ThemeEditorBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}">
+                    <ScrollViewer>
+                        <ItemsPresenter />
+                    </ScrollViewer>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Padding" Value="6,3" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBoxItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ThemeControlHoverBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource ThemeAccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeOnAccentBrush}" />
+    </Style>
+
+    <!-- ==== ⑮ ToolTip（默认模板取系统浅色窗色，深色下突兀） ==== -->
+    <Style Selector="ToolTip">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ThemeMenuBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeMenuBorderBrush}" />
+        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Foreground="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>
