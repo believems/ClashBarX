@@ -687,13 +687,14 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
 
         // 启动求值（源：evaluateSystemProxyLaunchRestore——开关快照×退出记忆，启动早期只挂起意图不直设）：
         // 消费由就绪信号（API 转健康）触发走既有恢复链；来源含启动开关才记「等待内核就绪」info 日志
+        //（日志排队到启动同步块后——本方法在 OnStartup 序中先于 SetupLogsPage 装配，直发会被丢弃）
         AppSettings saved = _settingsStore.Load();
         foreach (SystemProxyLaunchRestoreAction action in _launchRestore.EvaluateAtLaunch(
                      saved.AutoEnableSystemProxyOnLaunch, saved.SystemProxyEnabled))
         {
             if (action == SystemProxyLaunchRestoreAction.LogArmed)
             {
-                _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_armed"));
+                Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_armed")));
             }
         }
 
@@ -730,12 +731,13 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
     }
 
     /// <summary>内核启动失败记账（源：noteSystemProxyLaunchRestoreCoreFailure——归并 Mac reportCoreStartFailure 触点）：
-    /// 仅挂起来源含启动开关且未记过时记一条「请手动开启」warning（幂等一次）。</summary>
+    /// 仅挂起来源含启动开关且未记过时记一条「请手动开启」warning（幂等一次；无内核/无配置等同步早退路径
+    /// 早于日志页装配，日志一律排队到启动同步块后补记）。</summary>
     private void NoteLaunchRestoreCoreFailure()
     {
         if (_launchRestore.NoteCoreStartFailed().Contains(SystemProxyLaunchRestoreAction.LogSkipped))
         {
-            _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_skipped"));
+            Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_skipped")));
         }
     }
 
@@ -744,7 +746,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
     {
         if (_launchRestore.NoteCoreTerminatedUnexpectedly().Contains(SystemProxyLaunchRestoreAction.LogSkipped))
         {
-            _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_skipped"));
+            Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_skipped")));
         }
     }
 
