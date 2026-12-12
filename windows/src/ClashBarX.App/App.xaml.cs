@@ -296,6 +296,8 @@ public partial class App : Application
         RefreshMachineSelector();
         ApplyRemoteReadonlyState();
 
+        // 启动自动开启系统代理求值（IL28TQ）：先于自动拉起挂起意图（失败记账看来源）
+        EvaluateLaunchRestoreAtStartup();
         _ = StartCoreAtStartupAsync();
         StartApiPolling();
         SetupSystemProxy();
@@ -685,9 +687,25 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         _tray?.SetSystemProxyChecked(snapshot.Enabled);
         _systemProxySection?.SetEnabled(snapshot.Enabled);
 
-        // 启动求值（源：evaluateSystemProxyLaunchRestore——开关快照×退出记忆，启动早期只挂起意图不直设）：
-        // 消费由就绪信号（API 转健康）触发走既有恢复链；来源含启动开关才记「等待内核就绪」info 日志
-        //（日志排队到启动同步块后——本方法在 OnStartup 序中先于 SetupLogsPage 装配，直发会被丢弃）
+        // 既有退出记忆恢复链（源：startup repair 语义）：开关关时保持启动即发零变化；
+        // 开关开时收编为就绪后消费（求值已在 OnStartup 前段完成，就绪信号触发
+        // ConsumeLaunchRestoreOnCoreReadyAsync）——启动路径不直设系统代理（护栏：内核未就绪不设置）
+        AppSettings saved = _settingsStore.Load();
+        if (saved.SystemProxyEnabled && !saved.AutoEnableSystemProxyOnLaunch)
+        {
+            _ = EnableSystemProxyFromCoreConfigAsync(reason: "startup restore");
+        }
+    }
+
+    /// <summary>
+    /// 启动求值（源：evaluateSystemProxyLaunchRestore——开关快照×退出记忆，启动早期只挂起意图不直设）：
+    /// 必须先于 StartCoreAtStartupAsync（其无内核/无配置同步早退路径的失败记账要看挂起来源，对齐 Mac
+    /// startupRefreshTask 求值先于 attemptAutoStart 的时序）；消费由就绪信号（API 转健康）触发走既有
+    /// 恢复链；来源含启动开关才记「等待内核就绪」info 日志（排队到启动同步块后——SetupLogsPage 装配
+    /// 在 OnStartup 序后段，直发会被丢弃）。
+    /// </summary>
+    private void EvaluateLaunchRestoreAtStartup()
+    {
         AppSettings saved = _settingsStore.Load();
         foreach (SystemProxyLaunchRestoreAction action in _launchRestore.EvaluateAtLaunch(
                      saved.AutoEnableSystemProxyOnLaunch, saved.SystemProxyEnabled))
@@ -696,14 +714,6 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             {
                 Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_armed")));
             }
-        }
-
-        // 既有退出记忆恢复链（源：startup repair 语义）：开关关时保持启动即发零变化；
-        // 开关开时收编为就绪后消费（就绪信号触发 ConsumeLaunchRestoreOnCoreReadyAsync）——
-        // 启动路径不直设系统代理（护栏：内核未就绪不设置）
-        if (saved.SystemProxyEnabled && !saved.AutoEnableSystemProxyOnLaunch)
-        {
-            _ = EnableSystemProxyFromCoreConfigAsync(reason: "startup restore");
         }
     }
 
