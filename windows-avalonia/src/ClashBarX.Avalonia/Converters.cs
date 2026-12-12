@@ -70,3 +70,43 @@ public sealed class KindMatchesConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         AvaloniaProperty.UnsetValue;
 }
+
+/// <summary>字符串等值判定（ConverterParameter 命中→true；日志 pill 三色/来源 accent 用）。</summary>
+public sealed class StringEqualsConverter : global::Avalonia.Data.Converters.IValueConverter
+{
+    public static readonly StringEqualsConverter Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        string.Equals(value as string, parameter as string, StringComparison.OrdinalIgnoreCase);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>字符串不属集合判定（ConverterParameter 逗号分隔；非命中档→true）。</summary>
+public sealed class StringNotEqualsAnyConverter : global::Avalonia.Data.Converters.IValueConverter
+{
+    public static readonly StringNotEqualsAnyConverter Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+    {
+        string? text = value as string;
+        if (parameter is not string list || string.IsNullOrEmpty(list))
+        {
+            return true;
+        }
+
+        foreach (string item in list.Split(','))
+        {
+            if (string.Equals(text, item.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
+}

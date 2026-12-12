@@ -715,7 +715,7 @@
                         </StackPanel>
                     </TabItem>
 
-                    <!-- ==== 日志页（子批 B/C 迁移） ==== -->
+                    <!-- ==== 日志页（子批 B-2c 真身：FR-L01-13；原型 log-table 段） ==== -->
                     <TabItem AutomationProperties.Name="{DynamicResource TabLogs}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7">
@@ -723,9 +723,123 @@
                                 <TextBlock Text="{DynamicResource TabLogs}" />
                             </StackPanel>
                         </TabItem.Header>
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="日志页 · 子批 B（过滤/表格）"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <StackPanel x:Name="LogsPageRoot" Spacing="16" x:DataType="vm:LogsPageViewModel">
+                            <!-- 工具栏：来源双 toggle（FR-L01）+ 等级三 toggle（FR-L02）+ 等级快捷下拉
+                                 （FR-L05 含 silent 第五档·必补③）+ 搜索（FR-L03）+ 计数（FR-L04）+
+                                 复制全部（FR-L06）/ 清空（FR-L07） -->
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Border Classes="seg">
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsMihomoSourceSelected}"
+                                                      Content="Mihomo" />
+                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsClashBarSourceSelected}"
+                                                      Content="ClashBarX" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Classes="seg">
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsErrorSelected}"
+                                                      Content="{DynamicResource LogsLevelError}" />
+                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsWarningSelected}"
+                                                      Content="{DynamicResource LogsLevelWarning}" />
+                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsInfoSelected}"
+                                                      Content="{DynamicResource LogsLevelInfo}" />
+                                    </StackPanel>
+                                </Border>
+                                <ComboBox Width="110" ItemsSource="{Binding LogLevelOptions}"
+                                          SelectedItem="{Binding SelectedLogLevelOption}" />
+                                <TextBox Classes="search" Text="{Binding SearchText}" />
+                                <Panel />
+                                <ContentControl Classes="pill">
+                                    <TextBlock Text="{Binding MatchedCountText}" />
+                                </ContentControl>
+                                <Button Classes="icon-btn" Click="OnCopyAllLogsClick"
+                                        ToolTip.Tip="{DynamicResource LogsCopyAll}"
+                                        AutomationProperties.Name="{DynamicResource LogsCopyAll}">
+                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+                                </Button>
+                                <Button Classes="icon-btn" Command="{Binding ClearAllCommand}"
+                                        ToolTip.Tip="{DynamicResource LogsClear}"
+                                        AutomationProperties.Name="{DynamicResource LogsClear}">
+                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Delete}" />
+                                </Button>
+                            </StackPanel>
+
+                            <!-- 日志表格卡（FR-L08 四列吸顶表头 + FR-L09 行 + FR-L10 斑马纹/悬停/虚拟化） -->
+                            <Border Classes="card" ClipToBounds="True">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" MinHeight="240" />
+                                    </Grid.RowDefinitions>
+                                    <!-- 表头（吸顶=首行固定；列宽与行体对齐） -->
+                                    <Border Grid.Row="0" Background="{DynamicResource SubtleFillSecondaryBrush}"
+                                            Padding="12,8" BorderBrush="{DynamicResource RowDividerBrush}"
+                                            BorderThickness="0,0,0,1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="72" />
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="72" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Classes="sub" FontWeight="SemiBold"
+                                                       Text="{DynamicResource LogsColTime}" />
+                                            <TextBlock Grid.Column="1" Classes="sub" FontWeight="SemiBold"
+                                                       Text="{DynamicResource LogsColSource}" />
+                                            <TextBlock Grid.Column="2" Classes="sub" FontWeight="SemiBold"
+                                                       Text="{DynamicResource LogsColLevel}" />
+                                            <TextBlock Grid.Column="3" Classes="sub" FontWeight="SemiBold"
+                                                       Text="{DynamicResource LogsColMessage}" />
+                                        </Grid>
+                                    </Border>
+                                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding VisibleLogs}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:LogEntryViewModel">
+                                                    <Border Classes="svc-row" MinHeight="28"
+                                                            Padding="12,6" ToolTip.Tip="{Binding Message}">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="72" />
+                                                                <ColumnDefinition Width="92" />
+                                                                <ColumnDefinition Width="72" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Classes="mono sub"
+                                                                       Text="{Binding Timestamp}" VerticalAlignment="Center" />
+                                                            <ContentControl Grid.Column="1" Classes="pill"
+                                                                            Classes.accent="{Binding Source, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=Mihomo}"
+                                                                            VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Source}" />
+                                                            </ContentControl>
+                                                            <ContentControl Grid.Column="2" Classes="pill danger"
+                                                                            VerticalAlignment="Center"
+                                                                            IsVisible="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=error}">
+                                                                <TextBlock Text="{Binding Level}" />
+                                                            </ContentControl>
+                                                            <ContentControl Grid.Column="2" Classes="pill warn"
+                                                                            VerticalAlignment="Center"
+                                                                            IsVisible="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=warning}">
+                                                                <TextBlock Text="{Binding Level}" />
+                                                            </ContentControl>
+                                                            <ContentControl Grid.Column="2" Classes="pill"
+                                                                            VerticalAlignment="Center"
+                                                                            IsVisible="{Binding Level, Converter={x:Static local:StringNotEqualsAnyConverter.Instance}, ConverterParameter='error,warning'}">
+                                                                <TextBlock Text="{Binding Level}" />
+                                                            </ContentControl>
+                                                            <TextBlock Grid.Column="3" Classes="mono"
+                                                                       Text="{Binding Message}"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       VerticalAlignment="Center" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
                         </StackPanel>
                     </TabItem>
 

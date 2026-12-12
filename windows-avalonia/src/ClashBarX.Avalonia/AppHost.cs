@@ -20,6 +20,7 @@ using ClashBarX.Core.Connections;
 using ClashBarX.Core.CorpProxy;
 using ClashBarX.Core.Json;
 using ClashBarX.Core.L10n;
+using ClashBarX.Core.Logging;
 using ClashBarX.Core.Maintenance;
 using ClashBarX.Core.Models;
 using ClashBarX.Core.Mihomo;
@@ -104,6 +105,8 @@ internal sealed class AppHost : IDisposable
     private string? _lastProxyRefreshError;
     private TunControlService? _tunControl;
     private TunSectionViewModel? _tunSection;
+    private LogsPageViewModel? _logsPage;
+    private global::Avalonia.Threading.DispatcherTimer? _mihomoLogFlushTimer;
     private ConnectionStatisticsService? _connectionStatistics;
     private ConnectionsPageViewModel? _connectionsPage;
     private volatile bool _connectionsUiVisible;
@@ -202,6 +205,7 @@ internal sealed class AppHost : IDisposable
         SetupTunSection();
         SetupRulesPage();
         SetupConnectionsPage();
+        SetupLogsPage();
         SetupSettingsPage();
         SetupConfigMonitoring();
     }
@@ -287,7 +291,11 @@ internal sealed class AppHost : IDisposable
     private static string CurrentAppVersionText() =>
         typeof(AppHost).Assembly.GetName().Version?.ToString(3) is { Length: > 0 } version ? version : "0.0.1";
 
-    private void AppendLog(string line) => _mainWindow.AppendLog(line);
+    private void AppendLog(string line)
+    {
+        _mainWindow.AppendLog(line);
+        _logsPage?.AppendClashBarLog(line);
+    }
 
     // ---- API 轮询与启动链 ----
 
@@ -2829,6 +2837,81 @@ internal sealed class AppHost : IDisposable
     private Task CloseAllConnectionsAsync() =>
         _apiClient!.RequestNoResponseAsync(MihomoEndpoint.CloseAllConnections());
 
+
+    // ---- 日志页（批3 子批 B-2c：FR-L01-13；WPF App.xaml.cs 2358-2400 平移） ----
+
+    private void SetupLogsPage()
+    {
+        _logsPage = new LogsPageViewModel();
+        _logsPage.LogLevelChanged += level =>
+        {
+            _settingsPage?.CoreSettings.SyncLogLevel(level);   // 设置页同步显示（不重复 PATCH）
+            _ = PatchLogLevelAsync(level);
+        };
+        _mainWindow.SetLogsPage(_logsPage);
+
+        // mihomo 日志 150ms 批量刷（FR-L11：40 条缓冲）
+        _mihomoLogFlushTimer = new global::Avalonia.Threading.DispatcherTimer
+        {
+            Interval = LogsPageViewModel.MihomoLogFlushInterval,
+        };
+        _mihomoLogFlushTimer.Tick += (_, _) => _logsPage.FlushPendingMihomoLogs();
+        _mihomoLogFlushTimer.Start();
+
+        // 面板可见性：隐藏或最小化时收紧内存上限到 20（FR-L12）
+        _mainWindow.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == global::Avalonia.Controls.Window.IsVisibleProperty
+                || e.Property == global::Avalonia.Controls.Window.WindowStateProperty)
+            {
+                UpdateLogsPanelVisibility();
+            }
+        };
+        UpdateLogsPanelVisibility();
+
+        StartLogsStream();
+    }
+
+    private void UpdateLogsPanelVisibility() =>
+        _logsPage?.SetPanelVisible(
+            _mainWindow is { IsVisible: true, WindowState: not global::Avalonia.Controls.WindowState.Minimized });
+
+    private async Task PatchLogLevelAsync(string level)
+    {
+        try
+        {
+            await _apiClient!.RequestNoResponseAsync(MihomoEndpoint.PatchConfigs(
+                new JsonObject { ["log-level"] = level })).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.logs.handle_failed", error.Message));
+        }
+    }
+
+    private void StartLogsStream()
+    {
+        _streams!.Start(
+            "logs",
+            () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Logs(level: null)),
+            async payload =>
+            {
+                try
+                {
+                    if (MihomoLogDecoder.TryDecode(payload.Span, out string level, out string message))
+                    {
+                        // 守护开启时统计「TCP 走代理的拨号失败」（日志流常开为即时触发源）
+                        _proxyGuard?.NoteKernelLogLine(level, message);
+                        Dispatcher.UIThread.Post(() => _logsPage?.QueueMihomoLog(level, message));
+                    }
+                }
+                catch (Exception error)
+                {
+                    Dispatcher.UIThread.Post(() => AppendLog(L("log.logs.handle_failed", error.Message)));
+                }
+            });
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -2839,6 +2922,7 @@ internal sealed class AppHost : IDisposable
         _disposed = true;
         _proxyRefreshTimer?.Dispose();
         _rulesRefreshTimer?.Dispose();
+        _mihomoLogFlushTimer?.Stop();
         _streams?.Dispose();   // traffic WS（连接/重连循环随会话取消收尾）
         _ssidMonitor?.Dispose();
         _serviceCheckStore?.Dispose();

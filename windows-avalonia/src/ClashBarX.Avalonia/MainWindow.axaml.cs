@@ -813,6 +813,25 @@ public partial class MainWindow : Window
     /// <summary>注入规则覆写卡模型。</summary>
     public void SetRuleOverride(RuleOverrideViewModel viewModel) => RuleOverrideRoot.DataContext = viewModel;
 
+    /// <summary>注入日志页模型。</summary>
+    public void SetLogsPage(LogsPageViewModel viewModel) => LogsPageRoot.DataContext = viewModel;
+
+    /// <summary>复制全部日志（FR-L06：当前可见行拼接进剪贴板）。</summary>
+    private async void OnCopyAllLogsClick(object? sender, RoutedEventArgs e)
+    {
+        if (LogsPageRoot.DataContext is not LogsPageViewModel vm || vm.VisibleLogs.Count == 0)
+        {
+            return;
+        }
+
+        string text = string.Join("\n", vm.VisibleLogs.Select(entry =>
+            $"{entry.Timestamp} {entry.Source} {entry.Level} {entry.Message}"));
+        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync(text);
+        }
+    }
+
     /// <summary>注入连接页模型。</summary>
     public void SetConnectionsPage(ConnectionsPageViewModel viewModel) => ConnectionsPageRoot.DataContext = viewModel;
 
