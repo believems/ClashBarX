@@ -56,6 +56,10 @@ actor ServiceStatusChecker: ServiceStatusChecking {
         await owned?.close()
     }
 
+    func directSessionProcessIdentifier() -> Int32? {
+        self.direct?.currentProcessIdentifier
+    }
+
     func measure(_ endpoint: ServiceEndpoint, kind: ServiceProbeKind) async throws -> ServiceProbeResult {
         try Task.checkCancellation()
         guard let url = ServiceEndpoint.validatedURL(endpoint.url) else {

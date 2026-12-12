@@ -8,7 +8,7 @@ public enum ProxyHelperConstants {
     public static let installedHelperPath = "/Library/PrivilegedHelperTools/com.clashbar.helper"
     public static let installedPlistPath = "/Library/LaunchDaemons/com.clashbar.helper.plist"
     public static let installedVersionPath = "/Library/PrivilegedHelperTools/com.clashbar.helper.version"
-    public static let helperVersion = 5
+    public static let helperVersion = 6
     public static let allowedClientBundleIdentifiers = ["com.clashbar", "ClashBar"]
     public static let allowedClientRequirement = allowedClientBundleIdentifiers
         .map { "identifier \"\($0)\"" }
@@ -35,4 +35,5 @@ public protocol ProxyHelperProtocol {
         completion: @escaping (Bool, Bool, String?) -> Void)
     func getSystemProxyExceptions(completion: @escaping (Bool, String?, String?) -> Void)
     func setSystemProxyExceptions(serializedExceptions: String, completion: @escaping (Bool, String?) -> Void)
+    func terminateProcess(pid: Int32, expectedPath: String, completion: @escaping (Bool, String?) -> Void)
 }

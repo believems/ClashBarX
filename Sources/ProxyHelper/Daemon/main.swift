@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import ProxyHelperShared
 import Security
@@ -585,6 +586,66 @@ private final class ProxyHelperService: NSObject, ProxyHelperProtocol {
         } catch {
             completion(false, error.localizedDescription)
         }
+    }
+
+    func terminateProcess(pid: Int32, expectedPath: String, completion: @escaping (Bool, String?) -> Void) {
+        // 两段 SIGTERM / SIGKILL 等待最长约 3 秒，转到全局并发队列执行，避免阻塞 XPC 连接队列。
+        // XPC 回执线程安全、可在任意线程调用，nonisolated(unsafe) 向编译器声明该保证。
+        nonisolated(unsafe) let reply = completion
+        DispatchQueue.global(qos: .userInitiated).async {
+            let (success, failure) = Self.terminateValidatedProcess(pid: pid, expectedPath: expectedPath)
+            reply(success, failure)
+        }
+    }
+
+    private static func terminateValidatedProcess(pid: Int32, expectedPath: String) -> (Bool, String?) {
+        let trimmedPath = expectedPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard pid > 0, !trimmedPath.isEmpty else {
+            return (false, "invalid terminate request")
+        }
+
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        let length = proc_pidpath(pid, &buffer, UInt32(MAXPATHLEN))
+        guard length > 0 else { return (true, nil) }
+        let actual = Self.pathString(fromBuffer: buffer, length: length)
+        // root helper 只杀可执行路径校验通过的目标，防滥用。
+        guard Self.pathsMatch(actual, trimmedPath) else {
+            return (false, "process \(pid) path mismatch: \(actual)")
+        }
+
+        kill(pid, SIGTERM)
+        Self.waitUntilNotAlive(pid: pid, expectedPath: trimmedPath, timeout: 2)
+        // SIGTERM 超时后、升级 SIGKILL 前重新校验路径：pid 被复用即按已了结处理，不再杀。
+        guard Self.isTargetAlive(pid: pid, expectedPath: trimmedPath) else { return (true, nil) }
+        kill(pid, SIGKILL)
+        Self.waitUntilNotAlive(pid: pid, expectedPath: trimmedPath, timeout: 1)
+        guard Self.isTargetAlive(pid: pid, expectedPath: trimmedPath) else { return (true, nil) }
+        return (false, "process \(pid) did not exit after SIGTERM and SIGKILL")
+    }
+
+    private static func isTargetAlive(pid: Int32, expectedPath: String) -> Bool {
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        let length = proc_pidpath(pid, &buffer, UInt32(MAXPATHLEN))
+        guard length > 0 else { return false }
+        return Self.pathsMatch(Self.pathString(fromBuffer: buffer, length: length), expectedPath)
+    }
+
+    private static func pathString(fromBuffer buffer: [CChar], length: Int32) -> String {
+        // swiftlint:disable:next optional_data_string_conversion
+        String(decoding: buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) }, as: UTF8.self)
+    }
+
+    private static func waitUntilNotAlive(pid: Int32, expectedPath: String, timeout: TimeInterval) {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline, Self.isTargetAlive(pid: pid, expectedPath: expectedPath) {
+            usleep(50000)
+        }
+    }
+
+    private static func pathsMatch(_ lhs: String, _ rhs: String) -> Bool {
+        if lhs == rhs { return true }
+        return URL(fileURLWithPath: lhs).resolvingSymlinksInPath().path
+            == URL(fileURLWithPath: rhs).resolvingSymlinksInPath().path
     }
 }
 

@@ -92,10 +92,32 @@ final class ServiceDirectSession: @unchecked Sendable {
     let proxyPort: Int
     let network: Network
     var isRunning: Bool { self.process.isRunning }
+    var currentProcessIdentifier: Int32? {
+        self.process.isRunning ? self.process.processIdentifier : nil
+    }
+
     private let process: Process
     private let directory: URL
     private let log: FileHandle
     private var terminationObserver: NSObjectProtocol?
+
+    private static let liveSessionsLock = NSLock()
+    /// 注册表读写均由 liveSessionsLock 保护，nonisolated(unsafe) 声明该外部同步保证。
+    private nonisolated(unsafe) static var liveSessionPids: Set<Int32> = []
+
+    static func liveSessionProcessIdentifiers() -> Set<Int32> {
+        self.liveSessionsLock.withLock { Self.liveSessionPids }
+    }
+
+    private static func trackLiveSession(pid: Int32) {
+        guard pid > 0 else { return }
+        self.liveSessionsLock.withLock { _ = Self.liveSessionPids.insert(pid) }
+    }
+
+    private static func untrackLiveSession(pid: Int32) {
+        guard pid > 0 else { return }
+        self.liveSessionsLock.withLock { _ = Self.liveSessionPids.remove(pid) }
+    }
 
     private init(proxyPort: Int, network: Network, process: Process, directory: URL, log: FileHandle) {
         self.proxyPort = proxyPort
@@ -110,6 +132,7 @@ final class ServiceDirectSession: @unchecked Sendable {
         { [weak self] _ in
             guard let self else { return }
             if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+            Self.untrackLiveSession(pid: process.processIdentifier)
             try? FileManager.default.removeItem(at: directory)
         }
     }
@@ -179,6 +202,7 @@ final class ServiceDirectSession: @unchecked Sendable {
             // Do not inherit environment proxy settings or alternate core config.
             process.environment = ["PATH": "/usr/bin:/bin", "HOME": directory.path]
             try process.run()
+            Self.trackLiveSession(pid: process.processIdentifier)
             for _ in 0..<100 {
                 try Task.checkCancellation()
                 guard process.isRunning else { throw DirectError.startupFailed }
@@ -199,6 +223,7 @@ final class ServiceDirectSession: @unchecked Sendable {
     func close() async {
         if self.process.isRunning { self.process.terminate() }
         await ServiceProbeProcess.waitForExit(self.process)
+        Self.untrackLiveSession(pid: self.process.processIdentifier)
         try? self.log.close()
         try? FileManager.default.removeItem(at: self.directory)
     }
@@ -206,6 +231,7 @@ final class ServiceDirectSession: @unchecked Sendable {
     deinit {
         if let terminationObserver { NotificationCenter.default.removeObserver(terminationObserver) }
         if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+        Self.untrackLiveSession(pid: process.processIdentifier)
         try? log.close()
         try? FileManager.default.removeItem(at: directory)
     }
