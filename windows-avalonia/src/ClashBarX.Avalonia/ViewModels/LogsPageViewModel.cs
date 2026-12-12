@@ -169,6 +169,19 @@ public sealed class LogsPageViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>内核日志等级下拉选中项（批3：ComboBox 需选项对象适配；含 silent 第五档——必补③）。</summary>
+    public PolicyOption? SelectedLogLevelOption
+    {
+        get => LogLevelOptions.FirstOrDefault(option => option.Value == _logLevel);
+        set
+        {
+            if (value is { } option)
+            {
+                LogLevel = option.Value;
+            }
+        }
+    }
+
     public IReadOnlyList<PolicyOption> LogLevelOptions { get; } = new[]
     {
         new PolicyOption("debug", "debug"),
