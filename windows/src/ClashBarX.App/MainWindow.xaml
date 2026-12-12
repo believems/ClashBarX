@@ -1931,7 +1931,7 @@
                                            VerticalAlignment="Center" />
                             </DockPanel>
                             <!-- 开机自启说明文字收进 info 图标 ToolTip；勾选框文案统一为「启用」 -->
-                            <DockPanel Margin="0,3">
+                            <DockPanel Margin="0,5">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource CommonEnable}"
                                           FontSize="12"
@@ -1947,7 +1947,7 @@
                                        Foreground="{DynamicResource ThemeErrorBrush}"
                                        Margin="0,2,0,0"
                                        Visibility="{Binding LaunchAtLoginFailed, Converter={StaticResource BoolToVis}}" />
-                            <DockPanel Margin="0,3">
+                            <DockPanel Margin="0,5">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource SettingsTrafficOverviewShort}"
                                           FontSize="11"
@@ -2055,27 +2055,39 @@
                                 CornerRadius="4"
                                 Background="{DynamicResource ThemeSurfaceBrush}"
                                 DataContext="{Binding CoreSettings}">
-                            <StackPanel>
-                                <TextBlock Text="{DynamicResource SettingsCoreSection}"
+                            <!-- 内容行 Grid 均分（BOSS 2026-12-12：行距随卡高自适应填满卡身，
+                                 与左列常规卡同行等高时零留白——不追固定间距数字） -->
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top"
+                                           Text="{DynamicResource SettingsCoreSection}"
                                            FontWeight="SemiBold"
                                            FontSize="12"
                                            Margin="0,0,0,4" />
-                                <CheckBox Content="{DynamicResource SettingsAllowLan}"
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                <CheckBox Grid.Row="0" Content="{DynamicResource SettingsAllowLan}"
                                           FontSize="12"
+                                          VerticalAlignment="Center"
                                           IsChecked="{Binding AllowLan}" />
-                                <CheckBox Content="IPv6"
+                                <CheckBox Grid.Row="1" Content="IPv6"
                                           FontSize="12"
-                                          Margin="0,10,0,0"
+                                          VerticalAlignment="Center"
                                           IsChecked="{Binding Ipv6}" />
-                                <CheckBox Content="{DynamicResource SettingsTcpConcurrent}"
+                                <CheckBox Grid.Row="2" Content="{DynamicResource SettingsTcpConcurrent}"
                                           FontSize="12"
-                                          Margin="0,10,0,0"
+                                          VerticalAlignment="Center"
                                           IsChecked="{Binding TcpConcurrent}" />
-                                <CheckBox Content="{DynamicResource SettingsCloseConnections}"
+                                <CheckBox Grid.Row="3" Content="{DynamicResource SettingsCloseConnections}"
                                           FontSize="12"
-                                          Margin="0,10,0,0"
+                                          VerticalAlignment="Center"
                                           IsChecked="{Binding CloseConnections}" />
-                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <StackPanel Grid.Row="4" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="{DynamicResource SettingsLogLevel}"
                                                FontSize="12"
                                                VerticalAlignment="Center" />
@@ -2086,8 +2098,8 @@
                                               SelectedValuePath="Value"
                                               SelectedValue="{Binding LogLevel}" />
                                 </StackPanel>
-
-                            </StackPanel>
+                                </Grid>
+                            </DockPanel>
                         </Border>
                         <!-- SSID 策略（M5-3：源 ProxyTabView 的 ssidStrategy 快捷项——开关 + 当前 SSID + 绑定管理；
                              设置页右列第二卡——Mac 的 ssidStrategy 设置语义归位） -->
