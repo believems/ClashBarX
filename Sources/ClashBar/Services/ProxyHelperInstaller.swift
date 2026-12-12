@@ -53,7 +53,10 @@ enum ProxyHelperInstaller {
             executableURL: executableURL)?.binaryURL
     }
 
-    static func installBundledHelper(prefixCommands: [String] = []) async throws {
+    static func installBundledHelper(
+        prefixCommands: [String] = [],
+        authorizationPrompt: String? = nil) async throws
+    {
         guard let source = self.resolveHelperSource() else {
             throw SystemProxyServiceError.helperNotBundled
         }
@@ -85,6 +88,7 @@ enum ProxyHelperInstaller {
         try await Task.detached(priority: .userInitiated) {
             try AdministratorShell.run(
                 command,
+                prompt: authorizationPrompt,
                 cancelled: SystemProxyServiceError.helperAuthorizationCancelled,
                 failed: SystemProxyServiceError.helperInstallFailed)
         }.value

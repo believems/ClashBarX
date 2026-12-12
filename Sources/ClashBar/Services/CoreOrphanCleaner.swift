@@ -92,6 +92,7 @@ struct CoreOrphanCleaner: Sendable {
 
     func cleanBeforeLaunch(
         managedBinaryPath: String,
+        authorizationPrompt: String,
         protectedPids: Set<Int32>,
         onEvent: @Sendable (Event) -> Void) async throws -> Outcome
     {
@@ -112,7 +113,10 @@ struct CoreOrphanCleaner: Sendable {
             await self.directTerminate(pids: orphans)
             if await self.hasResidualOrphans(pattern: pattern, excluding: protectedPids) {
                 onEvent(.helperEscalatedToAuthorization(reason: "direct termination left residual core processes"))
-                try await self.terminateViaAdministrator(pattern: pattern, onEvent: onEvent)
+                try await self.terminateViaAdministrator(
+                    pattern: pattern,
+                    authorizationPrompt: authorizationPrompt,
+                    onEvent: onEvent)
             }
         case .privilegedHelper:
             var failureMessages: [String] = []
@@ -136,10 +140,16 @@ struct CoreOrphanCleaner: Sendable {
                     failureMessages.joined(separator: "; ")
                 }
                 onEvent(.helperEscalatedToAuthorization(reason: reason))
-                try await self.terminateViaAdministrator(pattern: pattern, onEvent: onEvent)
+                try await self.terminateViaAdministrator(
+                    pattern: pattern,
+                    authorizationPrompt: authorizationPrompt,
+                    onEvent: onEvent)
             }
         case .administratorAuthorization:
-            try await self.terminateViaAdministrator(pattern: pattern, onEvent: onEvent)
+            try await self.terminateViaAdministrator(
+                pattern: pattern,
+                authorizationPrompt: authorizationPrompt,
+                onEvent: onEvent)
         }
 
         if await self.hasResidualOrphans(pattern: pattern, excluding: protectedPids) {
@@ -235,16 +245,23 @@ struct CoreOrphanCleaner: Sendable {
         kill(pid, 0) == 0 || errno == EPERM
     }
 
-    private func terminateViaAdministrator(pattern: String, onEvent: @Sendable (Event) -> Void) async throws {
+    private func terminateViaAdministrator(
+        pattern: String,
+        authorizationPrompt: String,
+        onEvent: @Sendable (Event) -> Void) async throws
+    {
         onEvent(.requestingAuthorization)
         let killCommand = Self.adminKillShellCommand(pattern: pattern)
         do {
             if ProxyHelperInstaller.helperSourceAvailable() {
-                try await ProxyHelperInstaller.installBundledHelper(prefixCommands: [killCommand])
+                try await ProxyHelperInstaller.installBundledHelper(
+                    prefixCommands: [killCommand],
+                    authorizationPrompt: authorizationPrompt)
             } else {
                 try await Task.detached(priority: .userInitiated) {
                     try AdministratorShell.run(
                         killCommand,
+                        prompt: authorizationPrompt,
                         cancelled: CoreOrphanCleanupError.authorizationDeclined,
                         failed: { CoreOrphanCleanupError.cleanupFailed($0) })
                 }.value

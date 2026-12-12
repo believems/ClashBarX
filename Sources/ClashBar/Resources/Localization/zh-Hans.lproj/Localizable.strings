@@ -398,6 +398,7 @@
 "log.core.orphan.detected" = "检测到残留内核进程（pid %@），启动前将先清理";
 "log.core.orphan.terminated" = "残留内核进程已清理（pid %@）";
 "log.core.orphan.auth_requested" = "清理残留内核进程需要管理员授权，即将请求授权";
+"ui.core.orphan.auth_prompt" = "ClashBarX 需要清理上次异常退出的内核进程";
 "log.core.orphan.auth_declined" = "已取消管理员授权，残留内核进程未清理，本次不启动内核";
 "log.core.orphan.helper_escalated" = "常规清理未能清掉残留内核进程，改用管理员授权兜底: %@";
 "log.core.orphan.install_failed" = "残留内核已清理，但安装新版 Helper 失败: %@";

@@ -396,6 +396,7 @@
 "log.core.orphan.detected" = "Residual core process detected (pid %@); it will be cleaned before starting";
 "log.core.orphan.terminated" = "Residual core process terminated (pid %@)";
 "log.core.orphan.auth_requested" = "Administrator authorization is required to clean the residual core process; requesting it now";
+"ui.core.orphan.auth_prompt" = "ClashBarX needs to clean up core processes left over from a previous crash";
 "log.core.orphan.auth_declined" = "Administrator authorization was cancelled; the residual core process was not cleaned, so the core was not started this time";
 "log.core.orphan.helper_escalated" = "The previous cleanup route did not clear the residual core process; falling back to administrator authorization: %@";
 "log.core.orphan.install_failed" = "Residual core processes were cleaned, but installing the updated helper failed: %@";

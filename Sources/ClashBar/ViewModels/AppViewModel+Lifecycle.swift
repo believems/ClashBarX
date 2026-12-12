@@ -410,6 +410,7 @@ extension AppViewModel {
         }
         _ = try await self.coreOrphanCleaner.cleanBeforeLaunch(
             managedBinaryPath: self.workingDirectoryManager.managedMihomoBinaryURL.path,
+            authorizationPrompt: tr("ui.core.orphan.auth_prompt"),
             protectedPids: protectedPids)
         { [weak self] event in
             Task { @MainActor in

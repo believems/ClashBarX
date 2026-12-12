@@ -1,8 +1,16 @@
 import Foundation
 
 enum AdministratorShell {
-    static func run(_ shellCommand: String, cancelled: Error, failed: (String) -> Error) throws {
-        let script = "do shell script \"\(self.appleScriptEscaped(shellCommand))\" with administrator privileges"
+    static func run(
+        _ shellCommand: String,
+        prompt: String? = nil,
+        cancelled: Error,
+        failed: (String) -> Error) throws
+    {
+        var script = "do shell script \"\(self.appleScriptEscaped(shellCommand))\" with administrator privileges"
+        if let prompt {
+            script += " with prompt \"\(self.appleScriptEscaped(prompt))\""
+        }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
         process.arguments = ["-e", script]
