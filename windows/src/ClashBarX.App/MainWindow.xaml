@@ -1907,8 +1907,8 @@
                             <TextBlock Text="{DynamicResource SettingsGeneralTitle}"
                                        FontWeight="SemiBold"
                                        FontSize="12"
-                                       Margin="0,0,0,4" />
-                            <DockPanel Margin="0,4">
+                                       Margin="0,0,0,3" />
+                            <DockPanel Margin="0,3">
                                 <ComboBox DockPanel.Dock="Right"
                                           Width="150"
                                           ItemsSource="{Binding AppearanceOptions}"
@@ -1919,7 +1919,7 @@
                                            FontSize="12"
                                            VerticalAlignment="Center" />
                             </DockPanel>
-                            <DockPanel Margin="0,4">
+                            <DockPanel Margin="0,3">
                                 <ComboBox DockPanel.Dock="Right"
                                           Width="150"
                                           ItemsSource="{Binding LanguageOptions}"
@@ -1931,7 +1931,7 @@
                                            VerticalAlignment="Center" />
                             </DockPanel>
                             <!-- 开机自启说明文字收进 info 图标 ToolTip；勾选框文案统一为「启用」 -->
-                            <DockPanel Margin="0,4">
+                            <DockPanel Margin="0,3">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource CommonEnable}"
                                           FontSize="12"
@@ -1947,7 +1947,7 @@
                                        Foreground="{DynamicResource ThemeErrorBrush}"
                                        Margin="0,2,0,0"
                                        Visibility="{Binding LaunchAtLoginFailed, Converter={StaticResource BoolToVis}}" />
-                            <DockPanel Margin="0,4">
+                            <DockPanel Margin="0,3">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource SettingsTrafficOverviewShort}"
                                           FontSize="11"
@@ -2065,17 +2065,17 @@
                                           IsChecked="{Binding AllowLan}" />
                                 <CheckBox Content="IPv6"
                                           FontSize="12"
-                                          Margin="0,6,0,0"
+                                          Margin="0,10,0,0"
                                           IsChecked="{Binding Ipv6}" />
                                 <CheckBox Content="{DynamicResource SettingsTcpConcurrent}"
                                           FontSize="12"
-                                          Margin="0,6,0,0"
+                                          Margin="0,10,0,0"
                                           IsChecked="{Binding TcpConcurrent}" />
                                 <CheckBox Content="{DynamicResource SettingsCloseConnections}"
                                           FontSize="12"
-                                          Margin="0,6,0,0"
+                                          Margin="0,10,0,0"
                                           IsChecked="{Binding CloseConnections}" />
-                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                     <TextBlock Text="{DynamicResource SettingsLogLevel}"
                                                FontSize="12"
                                                VerticalAlignment="Center" />
