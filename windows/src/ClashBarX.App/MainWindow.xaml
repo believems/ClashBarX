@@ -156,7 +156,7 @@
             </StackPanel>
         </DockPanel>
         <DockPanel Margin="12">
-        <!-- 底部状态栏：状态+版本 | 速率 | 连接+内存（右对齐；头部状态文本全部下沉至此）。
+        <!-- 底部状态栏：状态 | 速率 | 连接+内存+版本（右对齐；头部状态文本全部下沉至此）。
              须先于 TabControl 声明（dock Bottom）——TabControl 作为最后子元素 Fill 剩余空间；
              声明在 TabControl 之后会被 LastChildFill 拉伸成右侧竖条（真机实测） -->
         <StatusBar DockPanel.Dock="Bottom">
@@ -167,8 +167,23 @@
             <StatusBarItem>
                 <TextBlock x:Name="StatusStripRate" FontSize="11" Foreground="{DynamicResource ThemeSecondaryTextBrush}" Text="—" />
             </StatusBarItem>
+            <!-- 右下角版本项（源：footerVersionInfo）：无更新=纯文本当前版本；有更新=accent 色
+                 可点「v{新版本}」+下载箭头，点击打开发布页。挂在末位右对齐 item 内而非另立
+                 StatusBarItem——另立会让本项脱离「最后一个子元素」填充位、连接+内存跳去左侧 -->
             <StatusBarItem HorizontalAlignment="Right">
-                <TextBlock x:Name="StatusStripMisc" FontSize="11" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="StatusStripMisc" FontSize="11" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                    <TextBlock x:Name="StatusStripVersion" FontSize="11" Margin="12,0,0,0"
+                               Foreground="{DynamicResource ThemeSecondaryTextBrush}" Text="—" />
+                    <TextBlock x:Name="StatusStripVersionUpdate" FontSize="11" Margin="12,0,0,0" Visibility="Collapsed"
+                               AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
+                        <Hyperlink Click="OnStatusStripVersionUpdateClick"
+                                   Foreground="{DynamicResource ThemeAccentBrush}">
+                            <Run Text="&#xE896; " FontFamily="Segoe MDL2 Assets" />
+                            <Run x:Name="StatusStripVersionUpdateText" Text="—" />
+                        </Hyperlink>
+                    </TextBlock>
+                </StackPanel>
             </StatusBarItem>
         </StatusBar>
 
