@@ -18,6 +18,7 @@ using ClashBarX.Core.Overrides;
 using ClashBarX.Core.Proxies;
 using ClashBarX.Core.ProxyGuard;
 using ClashBarX.Core.Remote;
+using ClashBarX.Core.ServiceChecks;
 using ClashBarX.Core.Ssid;
 using ClashBarX.Core.Rules;
 using ClashBarX.Core.Runtime;
@@ -67,6 +68,8 @@ public partial class App : Application
     private bool _isSwitchingMachine;
     private WlanSsidMonitor? _ssidMonitor;
     private SsidStrategySectionViewModel? _ssidStrategy;
+    private ServiceCheckStore? _serviceCheckStore;
+    private ServiceChecksSectionViewModel? _serviceChecks;
     /// <summary>SSID 策略日志指纹去重（源：ssidStrategyLastLogFingerprint）。</summary>
     private string? _ssidStrategyLastLogFingerprint;
     private AppReleaseService? _releaseService;
@@ -291,6 +294,7 @@ public partial class App : Application
         SetupProxyPage();
         SetupTunSection();
         SetupSsidStrategy();
+        SetupServiceChecks();
         SetupRulesPage();
         SetupSubscriptionMerge();
         SetupConnectionsPage();
@@ -388,6 +392,7 @@ public partial class App : Application
             AppearanceManager.ApplyLanguage(languageChanged);
             SaveCurrentSettings();
             RefreshPresentationState();   // 托盘 tooltip 与状态行随语言即时更新（评审 P2）
+            _serviceChecks?.RefreshLanguage();   // 服务连通性区块文案随语言即时更新
         };
 
         // 关于与更新检查（源：refreshLatestAppRelease + availableAppUpdate + footer 链接）。
@@ -504,6 +509,7 @@ public partial class App : Application
         _proxyRefreshTimer?.Dispose();
         _rulesRefreshTimer?.Dispose();
         _ssidMonitor?.Dispose();
+        _serviceCheckStore?.Dispose();   // 停周期与在途探测（探测为纯观察，无需其他收尾）
         _releaseService?.Dispose();
         _mihomoReleaseService?.Dispose();
         _configWatcher?.Dispose();
@@ -1178,6 +1184,56 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             _ssidMonitor.Start();
         }
     }
+
+    // ---- 服务连通性（IL28TN：源 ServiceCheckStore/ServiceCheckEngine/ServiceChecksSectionView）。
+    //      纯观察不动作：任何结果零联动（不改代理、不触碰守护、不发通知）；探测启停挂主窗
+    //      可见性（开窗即全量刷+60s 周期，关窗即停），与 IL28TK 静默进托盘衔接（--minimized
+    //      启动不 Show，探测不触发）；持久化走既有 settings 存储（key 语义 service_checks.entries.v1） ----
+
+    private void SetupServiceChecks()
+    {
+        _serviceCheckStore = new ServiceCheckStore(
+            new ServiceCheckEngine(),
+            loadJson: () => _settingsStore.Load().ServiceChecksEntriesJson,
+            persistJson: json => _settingsStore.Save(_settingsStore.Load() with { ServiceChecksEntriesJson = json }));
+
+        _serviceChecks = new ServiceChecksSectionViewModel(id => _serviceCheckStore.FindEntry(id));
+        _serviceChecks.ApplyEntries(_serviceCheckStore.Entries);
+        _serviceChecks.EntryCommitRequested += draft =>
+        {
+            // 编辑态带原 id（VM 已保留原 isEnabled）；新 id 走添加
+            if (_serviceCheckStore.FindEntry(draft.Id) is not null)
+            {
+                _serviceCheckStore.UpdateEntry(draft);
+            }
+            else
+            {
+                _serviceCheckStore.AddEntry(draft);
+            }
+        };
+        _serviceChecks.EntryToggleRequested += id => _serviceCheckStore.ToggleEnabled(id);
+        _serviceChecks.EntryRemoveRequested += id => _serviceCheckStore.RemoveEntry(id);
+        _mainWindow!.SetServiceChecksSection(_serviceChecks);
+
+        // 状态回填编组到 UI 线程（StatusChanged 可能从探测线程发出，对齐 RemoteMachineStore 口径）
+        _serviceCheckStore.EntriesChanged += () =>
+            Dispatcher.BeginInvoke(() => _serviceChecks?.ApplyEntries(_serviceCheckStore!.Entries));
+        _serviceCheckStore.StatusChanged += id =>
+            Dispatcher.BeginInvoke(() => _serviceChecks?.ApplyStatus(id, _serviceCheckStore!.StatusOf(id)));
+
+        // 面板可见性（口径对齐日志页先例：最小化时 IsVisible 不变，联动 StateChanged——
+        // 面板关闭即停的语义）
+        _mainWindow.IsVisibleChanged += (_, _) => UpdateServiceChecksPanelPresented();
+        _mainWindow.StateChanged += (_, _) => UpdateServiceChecksPanelPresented();
+        // 启动即显示主窗时 Show 早于本订阅（OnStartup 序：270 行 Show 在前），可见性事件已
+        // 错过——主动对齐一次，否则开窗状态丢失、探测不发起（幂等 guard 保证只生效一次）
+        UpdateServiceChecksPanelPresented();
+    }
+
+    /// <summary>服务连通性探测启停挂钩（主窗显示=面板打开；隐藏/最小化=面板关闭）。</summary>
+    private void UpdateServiceChecksPanelPresented() =>
+        _serviceCheckStore?.SetPanelPresented(
+            _mainWindow is { IsVisible: true, WindowState: not WindowState.Minimized });
 
     /// <summary>SSID 变化（源：handleSSIDMonitorSnapshot——回填显示并触发策略应用）。</summary>
     private void OnSsidChanged(string? ssid)
