@@ -88,6 +88,10 @@
     <sys:String x:Key="AppMenuCheckUpdate">检查更新</sys:String>
     <sys:String x:Key="AppMenuHideWindow">关闭窗口</sys:String>
     <sys:String x:Key="TitleBarMinimize">最小化</sys:String>
+    <sys:String x:Key="TitleBarMaximize">最大化</sys:String>
+    <sys:String x:Key="TitleBarRestore">还原</sys:String>
+    <sys:String x:Key="TitleBarThemeDark">切换深色主题</sys:String>
+    <sys:String x:Key="TitleBarThemeLight">切换浅色主题</sys:String>
     <sys:String x:Key="TitleBarClose">关闭（收起到托盘）</sys:String>
 
     <!-- 关于对话框（应用菜单「关于 ClashBarX」的落点；设置页关于卡 1.0.0 移除后版本信息在此展示） -->

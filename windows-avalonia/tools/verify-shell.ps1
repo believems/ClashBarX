@@ -46,11 +46,12 @@ while ($sw.Elapsed.TotalSeconds -lt 30) {
     Start-Sleep -Milliseconds 10
 }
 $mainVisibleMs = [math]::Round($sw.Elapsed.TotalMilliseconds)
-$openedLog = Wait-Log 'opened:'
+# 批3 新壳：窗口 ctor 必达的 smoke-fields 行取代旧批2 的 'opened:' 标记
+$openedLog = Wait-Log 'smoke-fields'
 $trayLog = Wait-Log ([char]0x6258 + [char]0x76D8 + [char]0x521D + [char]0x59CB + [char]0x5316 + ' ok')
 $results += [pscustomobject]@{
     Item = '1 main window + tray resident'; Pass = (($handle -ne [IntPtr]::Zero) -and $openedLog -and $trayLog)
-    Detail = "spawn->visible ${mainVisibleMs}ms handle!=0 opened=$openedLog tray-ok=$trayLog"
+    Detail = "spawn->visible ${mainVisibleMs}ms handle!=0 smoke-fields=$openedLog tray-ok=$trayLog"
 }
 
 # --- 2. second instance: exit code 2 + first instance shows window ---
@@ -63,28 +64,31 @@ $results += [pscustomobject]@{
     Detail = "second-exit-code=$secondExit wake-log=$showLog"
 }
 
-# --- 3. theme toggle via UIA (top bar toggle, window still visible) ---
+# --- 3. theme toggle via UIA (titlebar theme button, window still visible) ---
+# 批3 新壳：主题钮为标题栏 icon-btn（AutomationProperties.Name 随当前变体在「切换深色主题/
+# 切换浅色主题」间换名），点击走 AppHost→设置 VM→AppearanceChanged→ApplyTheme，日志判据
+# 是 theme-applied 行数较点击前 +1（启动本就有一行 theme-applied）。
 $themePass = $false
 $themeDetail = 'n/a'
 try {
     Add-Type -AssemblyName UIAutomationClient
     $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
-    $btnName = [string]::Join('', @([char]0x5207, [char]0x6362, [char]0x6D45, [char]0x8272, ' / ', [char]0x6DF1, [char]0x8272))
-    $btn = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $btnName)))
+    $nameDark = [string]::Join('', @([char]0x5207, [char]0x6362, [char]0x6DF1, [char]0x8272, [char]0x4E3B, [char]0x9898))
+    $nameLight = [string]::Join('', @([char]0x5207, [char]0x6362, [char]0x6D45, [char]0x8272, [char]0x4E3B, [char]0x9898))
+    $cond = New-Object System.Windows.Automation.OrCondition(
+        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nameDark)),
+        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nameLight)))
+    $btn = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
     if ($btn) {
-        # ToggleButton exposes TogglePattern (InvokePattern is unsupported on it)
-        $patterns = $btn.GetSupportedPatterns()
-        if ($patterns -contains [System.Windows.Automation.TogglePattern]::Pattern) {
-            $tog = $btn.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern) -as [System.Windows.Automation.TogglePattern]
-            $tog.Toggle()
-        } else {
-            $inv = $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern) -as [System.Windows.Automation.InvokePattern]
-            $inv.Invoke()
-        }
+        $before = 0
+        if (Test-Path $logPath) { $before = @(Select-String -Path $logPath -Pattern 'theme-applied').Count }
+        $inv = $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern) -as [System.Windows.Automation.InvokePattern]
+        $inv.Invoke()
         Start-Sleep -Milliseconds 800
-        $themePass = Wait-Log 'toggled' 5000
-        $themeDetail = 'uia-invoked'
+        $after = 0
+        if (Test-Path $logPath) { $after = @(Select-String -Path $logPath -Pattern 'theme-applied').Count }
+        $themePass = ($after - $before -ge 1)
+        $themeDetail = "uia-invoked theme-applied $before->$after"
     } else {
         $themeDetail = 'button not found'
     }

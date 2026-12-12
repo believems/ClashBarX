@@ -977,6 +977,15 @@ internal sealed class AppHost : IDisposable
             AppearanceManager.ApplyTheme(mode);
             SaveCurrentSettings();
         };
+        // 标题栏主题钮：按实际变体取反 → 经设置 VM 落显式档（AppearanceChanged 链自动应用+持久化，
+        // 「跟随系统」档点击后转为显式 Light/Dark——与 WPF 设置页行为一致）
+        _mainWindow.ThemeToggleRequested += () =>
+        {
+            var current = Application.Current?.ActualThemeVariant;
+            _settingsPage.AppearanceMode = current == global::Avalonia.Styling.ThemeVariant.Dark
+                ? AppAppearanceMode.Light
+                : AppAppearanceMode.Dark;
+        };
         _settingsPage.SilentStartupChanged += _ => SaveCurrentSettings();
         _settingsPage.AutoEnableSystemProxyChanged += _ => SaveCurrentSettings();
         _settingsPage.LanguageChanged += languageChanged =>
@@ -987,6 +996,7 @@ internal sealed class AppHost : IDisposable
             RefreshPresentationState();
             _serviceChecks?.RefreshLanguage();
             _mainWindow.SetStatusStripRelease(_availableAppUpdate);
+            _mainWindow.RefreshChromeTexts();
         };
 
         // 关于与更新检查（应用自身走发版列表按 Windows 资产过滤）
@@ -1128,6 +1138,7 @@ internal sealed class AppHost : IDisposable
         }
 
         _mainWindow.SetConfigFiles(files, selected, personalized);
+        _mainWindow.SetConfigName(selected);
     }
 
     private async void OnSubscriptionImportRequested(string urlText)

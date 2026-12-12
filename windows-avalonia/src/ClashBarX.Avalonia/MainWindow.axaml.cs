@@ -74,6 +74,9 @@ public partial class MainWindow : Window
     /// <summary>用户请求打开控制器 WebUI（源：openControllerWebUI）。</summary>
     public event Action? OpenWebUIRequested;
 
+    /// <summary>用户点击标题栏主题钮（App 层经设置 VM 落显式 Light/Dark 并持久化）。</summary>
+    public event Action? ThemeToggleRequested;
+
     /// <summary>状态栏右下角版本项打开发布页（参数为发版页 URL）。</summary>
     public event Action<string>? StatusStripReleaseOpenRequested;
 
@@ -102,6 +105,29 @@ public partial class MainWindow : Window
         };
         ConfigFilesBox.SelectionChanged += (_, _) => RefreshSubscriptionActionState();
         SubscriptionUrlBox.TextChanged += (_, _) => RefreshImportActionState();
+        // 主题钮图标随实际变体刷新（含「跟随系统」模式下系统深浅切换的联动）。
+        // 坑：GetObservable().Subscribe(lambda) 需 System.Reactive——改 AvaloniaObject.PropertyChanged
+        // 事件（参数 AvaloniaPropertyChangedEventArgs，比对 e.Property 而非 PropertyName；批3a 归档）。
+        if (Application.Current is { } app)
+        {
+            app.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Application.ActualThemeVariantProperty)
+                {
+                    RefreshThemeButton();
+                }
+            };
+        }
+
+        // 最大化态联动窗控图标（E922 最大化 / E923 还原）
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty)
+            {
+                RefreshMaximizeState();
+            }
+        };
+        RefreshThemeButton();
         FatalLog.Info($"smoke-fields MainTabs={MainTabs is not null} ConfigFilesBox={ConfigFilesBox is not null} SubscriptionUrlBox={SubscriptionUrlBox is not null} StatusStripText={StatusStripText is not null}");
         RefreshImportActionState();
     }
@@ -149,19 +175,70 @@ public partial class MainWindow : Window
         base.OnClosing(e);
     }
 
-    // ---- 自绘标题栏窗控（拖动移窗/最小化/关闭；窗口固定尺寸，不提供最大化） ----
+    // ---- 自绘标题栏窗控（拖动移窗/双击切最大化/最小化/最大化/关闭=收托盘） ----
 
     private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
+            // 双击标题栏 = 最大化/还原切换（规格 §0.2；单击仍为拖动移窗）
+            if (e.ClickCount == 2)
+            {
+                ToggleMaximize();
+                e.Handled = true;
+                return;
+            }
+
             BeginMoveDrag(e);
         }
     }
 
     private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
+    private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximize();
+
+    private void ToggleMaximize() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    /// <summary>最大化态联动：窗控图标换 E923 还原、tooltip 换「还原」。</summary>
+    private void RefreshMaximizeState()
+    {
+        bool maximized = WindowState == WindowState.Maximized;
+        WinMaxIcon.Text = maximized ? Icons.ChromeRestore : Icons.ChromeMaximize;
+        ToolTip.SetTip(WinMaxButton, maximized
+            ? TryGetString("TitleBarRestore") ?? "还原"
+            : TryGetString("TitleBarMaximize") ?? "最大化");
+    }
+
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();   // OnClosing 取消并隐藏（托盘常驻）
+
+    // ---- 标题栏主题钮 ----
+
+    private void OnThemeClick(object? sender, RoutedEventArgs e) => ThemeToggleRequested?.Invoke();
+
+    /// <summary>主题钮图标/提示随实际变体：浅色显月（切深色）、深色显日（切浅色）。</summary>
+    private void RefreshThemeButton()
+    {
+        bool dark = Application.Current?.ActualThemeVariant == global::Avalonia.Styling.ThemeVariant.Dark;
+        ThemeSunIcon.IsVisible = dark;
+        ThemeMoonIcon.IsVisible = !dark;
+        string tipKey = dark ? "TitleBarThemeLight" : "TitleBarThemeDark";
+        ToolTip.SetTip(ThemeButton, TryGetString(tipKey));
+    }
+
+    /// <summary>语言切换后由 AppHost 调用：重取窗控/主题钮提示文案（本地值覆盖动态资源后的补刷）。</summary>
+    public void RefreshChromeTexts()
+    {
+        RefreshThemeButton();
+        RefreshMaximizeState();
+    }
+
+    /// <summary>从 Application 资源取字符串键（语言字典热换后即时取当前语言值）。</summary>
+    private static string? TryGetString(string key) =>
+        Application.Current?.TryGetResource(key, null, out object? value) == true && value is string text ? text : null;
+
+    /// <summary>配置 pill 显示当前配置名（AppHost 在配置启用/切换时推送）。</summary>
+    public void SetConfigName(string? configName) => ConfigName.Text = string.IsNullOrWhiteSpace(configName) ? "—" : configName;
 
     // ---- 应用菜单（左上角 App 图标） ----
 
@@ -188,6 +265,7 @@ public partial class MainWindow : Window
     {
         StatusStripText.Text = status;
         ToolTip.SetTip(CoreStatusDot, status);
+        ToolTip.SetTip(StatusStripDot, status);
     }
 
     /// <summary>互斥内核按钮（未运行=启动单项；运行中=停止+重启）。</summary>
@@ -198,9 +276,13 @@ public partial class MainWindow : Window
         RestartCoreButton.IsVisible = running;
     }
 
-    /// <summary>内核状态点颜色（绿=运行+API 正常 / 黄=API 未就绪 / 灰=未运行）。</summary>
-    public void SetCoreStatusDot(string colorHex) =>
-        CoreStatusDot.Fill = new ImmutableSolidColorBrush(Color.Parse(colorHex));
+    /// <summary>内核状态点颜色（绿=运行+API 正常 / 黄=API 未就绪 / 灰=未运行；标题栏+状态栏双点同刷）。</summary>
+    public void SetCoreStatusDot(string colorHex)
+    {
+        var brush = new ImmutableSolidColorBrush(Color.Parse(colorHex));
+        CoreStatusDot.Fill = brush;
+        StatusStripDot.Fill = brush;
+    }
 
     private void OnCoreStartClick(object? sender, RoutedEventArgs e) => CoreStartRequested?.Invoke();
 
@@ -432,28 +514,40 @@ public partial class MainWindow : Window
     private void OnOpenCoreDirectoryClick(object? sender, RoutedEventArgs e) =>
         _ = ShellNavigator.TryOpenDirectory(Persistence.ClashBarXPaths.CoreDirectory(), out _);
 
-    // ---- 远程机器切换器 ----
+    // ---- 远程机器切换器（原型 machine-btn：点击弹菜单，Radio 勾选目标 + 管理入口） ----
 
-    private void OnMachineTargetSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private void OnMachineBtnClick(object? sender, RoutedEventArgs e)
+    {
+        // 与应用菜单同坑：Click 里同步开菜单会被同一次点击的抬起当作「菜单外点击」当即关闭
+        // （WPF 真机实证闪退；Avalonia 光弹层同机理），延后到当前输入消息处理完再开。
+        if (MachineBtn.ContextMenu is { } menu)
+        {
+            Dispatcher.UIThread.Post(() => menu.Open(MachineBtn), DispatcherPriority.Input);
+        }
+    }
+
+    private void OnMachineTargetSelectionChanged(object? sender, RoutedEventArgs e)
     {
         if (_suppressMachineTargetEvents)
         {
             return;
         }
 
-        if (MachineTargetSelector.SelectedItem is ComboBoxItem item)
+        if (sender is MenuItem { Tag: Guid or null } item && item.Tag is Guid machineId)
         {
-            // Tag 为装箱 Guid（机器项）或 null（本机项）
-            Guid? machineId = item.Tag is Guid id ? id : null;
             MachineTargetSwitchRequested?.Invoke(machineId);
+        }
+        else if (sender is MenuItem { Tag: null })
+        {
+            MachineTargetSwitchRequested?.Invoke(null);
         }
     }
 
     private void OnManageMachinesClick(object? sender, RoutedEventArgs e) => ManageMachinesRequested?.Invoke();
 
     /// <summary>
-    /// 程序化重建目标下拉（本机 + 机器项）并选中当前目标（不回环触发切换事件）。
-    /// machineItems 为（id, 名称）对；activeMachineId 为 null 时选本机。
+    /// 程序化重建机器目标菜单（本机 + 机器项 Radio 勾选 + 管理机器入口）并刷新按钮标签。
+    /// machineItems 为（id, 名称）对；activeMachineId 为 null 时勾选本机。
     /// </summary>
     public void SetMachineTargets(
         string localLabel,
@@ -463,22 +557,48 @@ public partial class MainWindow : Window
         _suppressMachineTargetEvents = true;
         try
         {
-            var items = new List<ComboBoxItem>();
-            var localItem = new ComboBoxItem { Content = localLabel, Tag = (Guid?)null };
-            items.Add(localItem);
-            ComboBoxItem? activeItem = localItem;
+            string activeLabel = localLabel;
+            var menu = new ContextMenu();
+            var localItem = new MenuItem
+            {
+                Header = localLabel,
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = activeMachineId is null,
+                Tag = null,
+            };
+            localItem.Click += OnMachineTargetSelectionChanged;
+            menu.Items.Add(localItem);
             foreach ((Guid id, string name) in machineItems)
             {
-                var item = new ComboBoxItem { Content = name, Tag = (Guid?)id };
-                items.Add(item);
+                var item = new MenuItem
+                {
+                    Header = name,
+                    ToggleType = MenuItemToggleType.Radio,
+                    IsChecked = id == activeMachineId,
+                    Tag = id,
+                };
+                item.Click += OnMachineTargetSelectionChanged;
+                menu.Items.Add(item);
                 if (id == activeMachineId)
                 {
-                    activeItem = item;
+                    activeLabel = name;
                 }
             }
 
-            MachineTargetSelector.ItemsSource = items;
-            MachineTargetSelector.SelectedItem = activeItem;
+            menu.Items.Add(new Separator());
+            var manageItem = new MenuItem
+            {
+                Header = TryGetString("MachineManage") ?? "管理机器…",
+                Icon = new TextBlock
+                {
+                    Classes = { "ico", "sm" },
+                    Text = Icons.Settings,
+                },
+            };
+            manageItem.Click += OnManageMachinesClick;
+            menu.Items.Add(manageItem);
+            MachineBtn.ContextMenu = menu;
+            MachineBtnLabel.Text = activeLabel;
         }
         finally
         {
@@ -493,12 +613,8 @@ public partial class MainWindow : Window
         ToolTip.SetTip(MachineStatusDot, toolTip);
     }
 
-    /// <summary>目标切换中（禁用下拉与管理入口）。</summary>
-    public void SetMachineSwitching(bool switching)
-    {
-        MachineTargetSelector.IsEnabled = !switching;
-        ManageMachinesButton.IsEnabled = !switching;
-    }
+    /// <summary>目标切换中（禁用机器钮及其菜单内的管理入口）。</summary>
+    public void SetMachineSwitching(bool switching) => MachineBtn.IsEnabled = !switching;
 
     /// <summary>远程目标的只读联动（订阅区显示「远程只读」提示；内核动作/守护/SSID 禁用）。</summary>
     public void SetRemoteReadonly(bool isRemote)

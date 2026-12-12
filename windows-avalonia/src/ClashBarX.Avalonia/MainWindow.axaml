@@ -3,186 +3,245 @@
         xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
         xmlns:local="clr-namespace:ClashBarX.Avalonia"
         x:Class="ClashBarX.Avalonia.MainWindow"
-        Width="760" Height="486" CanResize="False"
+        Width="880" Height="600" MinWidth="720" MinHeight="480" CanResize="True"
         SystemDecorations="None"
         ShowInTaskbar="True"
-        Background="{DynamicResource ThemeWindowBrush}"
-        Foreground="{DynamicResource ThemeTextBrush}"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource PrimaryTextBrush}"
         Title="ClashBarX">
-    <!-- 主窗（源：WPF MainWindow.xaml 2282 行的批3a 落面——网络+设置两页真身，代理/规则/连接/日志
-         归子批 3b/3c 占位）：自绘标题栏（拖动/最小化/关闭=收托盘）+ 头部（内核互斥钮+机器切换器）
-         + 状态栏（状态/速率/连接内存+右下版本项）+ 六页 TabControl。
-         WPF Trigger/DisplayMemberPath 等改写口径见 README 归档。 -->
-    <Border BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1">
+    <!-- 主窗（批3 §0.2 形态：880×600 可缩放+最大化+双击标题栏切换，最小 720×480）。
+         原型标题栏 44h 全件（logo 菜单/配置 pill/内核钮组/机器钮/WebUI/主题/窗控）+ 40h 六页签
+         （图标+等宽 UniformGrid+下划线）+ 32h 状态栏（状态/速率/连接内存+右下版本项）。
+         页内为批3a 网络设置两页接线保全（token 已改语义层，页内布局按原型重排归子批 B），
+         代理/规则/连接/日志四页为子批 B/C 占位。WPF Trigger/DisplayMemberPath 改写口径见 README。 -->
+    <Border x:Name="WindowFrame"
+            BorderBrush="{DynamicResource CardStrokeBrush}"
+            BorderThickness="1"
+            CornerRadius="8"
+            ClipToBounds="True">
         <DockPanel>
-            <!-- 自绘标题栏：LOGO（应用菜单）+ 应用名 | 最小化/关闭；拖动移窗（窗口固定尺寸，无最大化） -->
-            <DockPanel x:Name="TitleBarRoot"
-                       DockPanel.Dock="Top"
-                       Height="34"
-                       Background="{DynamicResource ThemeWindowBrush}"
-                       PointerPressed="OnTitleBarPointerPressed">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Content="—"
-                            Classes="titlebar"
-                            ToolTip.Tip="{DynamicResource TitleBarMinimize}"
-                            Click="OnMinimizeClick" />
-                    <Button Content="✕"
-                            Classes="titlebar"
-                            ToolTip.Tip="{DynamicResource TitleBarClose}"
-                            Click="OnCloseClick" />
+            <!-- 自绘标题栏 44h（原型 titlebar 全件）：logo 菜钮 + 应用名 + 配置 pill | 内核点 + 内核钮组 +
+                 机器钮 + WebUI + 主题 + 窗控（最小化=收托盘 / 最大化 / 关闭=收托盘）；拖动移窗、双击切最大化 -->
+            <Border x:Name="TitleBarRoot"
+                    DockPanel.Dock="Top"
+                    Height="44"
+                    Background="{DynamicResource TitleBarBackgroundBrush}"
+                    BorderBrush="{DynamicResource CardStrokeBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="14,0,8,0"
+                    PointerPressed="OnTitleBarPointerPressed">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="0">
+                    <Button Classes="win-btn" ToolTip.Tip="{DynamicResource TitleBarMinimize}"
+                            AutomationProperties.Name="{DynamicResource TitleBarMinimize}"
+                            Click="OnMinimizeClick">
+                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeMinimize}" />
+                    </Button>
+                    <Button x:Name="WinMaxButton" Classes="win-btn"
+                            ToolTip.Tip="{DynamicResource TitleBarMaximize}"
+                            AutomationProperties.Name="{DynamicResource TitleBarMaximize}"
+                            Click="OnMaximizeClick">
+                        <TextBlock x:Name="WinMaxIcon" Classes="ico sm" Text="{x:Static local:Icons.ChromeMaximize}" />
+                    </Button>
+                    <Button Classes="win-btn close" ToolTip.Tip="{DynamicResource TitleBarClose}"
+                            AutomationProperties.Name="{DynamicResource TitleBarClose}"
+                            Click="OnCloseClick">
+                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                    </Button>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                     <Button x:Name="AppMenuButton"
                             Click="OnAppMenuClick"
                             AutomationProperties.Name="{DynamicResource AppMenuTooltip}"
                             ToolTip.Tip="{DynamicResource AppMenuTooltip}"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Padding="2"
-                            VerticalAlignment="Center"
-                            Cursor="Hand">
-                        <Image Source="avares://ClashBarX.Avalonia/Assets/app.png" Width="20" Height="20" />
+                            Classes="app-logo"
+                            VerticalAlignment="Center">
+                        <Path Data="{x:Static local:Geo.Logo}" Stroke="{DynamicResource OnAccentBrush}"
+                              StrokeThickness="1.7" Width="13" Height="13"
+                              StrokeLineCap="Round" StrokeJoin="Round" />
                         <Button.ContextMenu>
                             <ContextMenu>
-                                <MenuItem Header="{DynamicResource AppMenuAbout}" Click="OnAppAboutClick" />
-                                <MenuItem Header="{DynamicResource AppMenuCheckUpdate}" Click="OnAppCheckUpdateClick" />
+                                <MenuItem Header="{DynamicResource AppMenuAbout}" Click="OnAppAboutClick">
+                                    <MenuItem.Icon>
+                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Info}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{DynamicResource AppMenuCheckUpdate}" Click="OnAppCheckUpdateClick">
+                                    <MenuItem.Icon>
+                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Download}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <Separator />
-                                <MenuItem Header="{DynamicResource AppMenuHideWindow}" Click="OnAppHideWindowClick" />
+                                <MenuItem Header="{DynamicResource AppMenuHideWindow}" Click="OnAppHideWindowClick">
+                                    <MenuItem.Icon>
+                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Hide}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
-                    <TextBlock Text="ClashBarX"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource ThemeTextBrush}"
-                               VerticalAlignment="Center"
-                               Margin="6,0,0,0" />
-                </StackPanel>
-            </DockPanel>
-            <DockPanel Margin="12">
-                <!-- 底部状态栏：状态 | 速率 | 连接+内存+版本（右对齐；头部状态文本全部下沉至此）。
-                     须先于 TabControl 声明（dock Bottom）——TabControl 作为最后子元素 Fill 剩余空间 -->
-                <Border Classes="statusbar" DockPanel.Dock="Bottom" Padding="8,4">
-                    <DockPanel>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <TextBlock x:Name="StatusStripMisc" FontSize="11" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
-                            <TextBlock x:Name="StatusStripVersion" FontSize="11" Margin="12,0,0,0"
-                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" Text="—" />
-                            <!-- 右下角版本项（源：footerVersionInfo）：有更新=accent 可点下载箭头+新版本号，
-                                 点击打开发布页；无更新回退纯文本（批3a 落面——状态栏收尾在 3c） -->
-                            <Button x:Name="StatusStripVersionUpdate" Classes="linklike" FontSize="11"
-                                    IsVisible="False" Click="OnStatusStripVersionUpdateClick">
-                                <TextBlock FontSize="11" Foreground="{DynamicResource ThemeAccentBrush}">
-                                    <Run Text="⭳ " /><Run x:Name="StatusStripVersionUpdateText" Text="—" />
-                                </TextBlock>
+                    <TextBlock Text="ClashBarX" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <!-- 配置 pill：当前配置名（AppHost 推送；原为纯展示，切换入口在网络页订阅列表） -->
+                    <ContentControl Classes="pill accent" VerticalAlignment="Center"
+                                    AutomationProperties.Name="ConfigPill">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="ico" FontSize="11" Text="{x:Static local:Icons.Globe}" />
+                            <TextBlock x:Name="ConfigName" Text="—" />
+                        </StackPanel>
+                    </ContentControl>
+                    <Panel />
+                    <Ellipse x:Name="CoreStatusDot" Classes="dot muted" Width="9" Height="9"
+                             VerticalAlignment="Center" ToolTip.Tip="{DynamicResource CoreStatusDefault}" />
+                    <Border Classes="core-btns" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button x:Name="StartCoreButton" Classes="icon-btn"
+                                    ToolTip.Tip="{DynamicResource CoreStart}"
+                                    AutomationProperties.Name="{DynamicResource CoreStart}"
+                                    Click="OnCoreStartClick">
+                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Play}" />
+                            </Button>
+                            <Button x:Name="StopCoreButton" Classes="icon-btn"
+                                    ToolTip.Tip="{DynamicResource CoreStop}"
+                                    AutomationProperties.Name="{DynamicResource CoreStop}"
+                                    IsVisible="False"
+                                    Click="OnCoreStopClick">
+                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Stop}" />
+                            </Button>
+                            <Button x:Name="RestartCoreButton" Classes="icon-btn"
+                                    ToolTip.Tip="{DynamicResource CoreRestart}"
+                                    AutomationProperties.Name="{DynamicResource CoreRestart}"
+                                    IsVisible="False"
+                                    Click="OnCoreRestartClick">
+                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
                             </Button>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock x:Name="StatusStripText" Text="{DynamicResource CoreStatusDefault}" FontSize="11" />
-                            <TextBlock x:Name="StatusStripRate" FontSize="11" Margin="10,0,0,0"
-                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" Text="—" />
+                    </Border>
+                    <Button x:Name="MachineBtn" Classes="machine-btn" Click="OnMachineBtnClick"
+                            AutomationProperties.Name="{DynamicResource MachineTooltipUnknown}"
+                            ToolTip.Tip="{DynamicResource MachineTooltipUnknown}"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Ellipse x:Name="MachineStatusDot" Classes="dot muted" Width="6" Height="6" />
+                            <TextBlock x:Name="MachineBtnLabel" Text="—" />
+                            <TextBlock Classes="ico" FontSize="12" Text="{x:Static local:Icons.ChevronDown}" />
                         </StackPanel>
-                    </DockPanel>
-                </Border>
-
-                <!-- 头部行：内核状态点 + 互斥内核按钮（左）；远程机器切换器 + WebUI 右置 -->
-                <DockPanel DockPanel.Dock="Top">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse x:Name="MachineStatusDot"
-                                 Width="8" Height="8"
-                                 Fill="{DynamicResource ThemeMutedTextBrush}"
-                                 VerticalAlignment="Center"
-                                 Margin="0,0,6,0"
-                                 ToolTip.Tip="{DynamicResource MachineTooltipUnknown}" />
-                        <ComboBox x:Name="MachineTargetSelector"
-                                  Width="170"
-                                  FontSize="11"
-                                  VerticalAlignment="Center"
-                                  SelectionChanged="OnMachineTargetSelectionChanged" />
-                        <Button x:Name="ManageMachinesButton"
-                                Content="{DynamicResource MachineManage}"
-                                FontSize="11"
-                                Padding="8,2"
-                                Margin="6,0,0,0"
-                                VerticalAlignment="Center"
-                                Click="OnManageMachinesClick" />
-                        <Button Content="{DynamicResource WebUIOpen}"
-                                FontSize="11"
-                                Padding="8,2"
-                                Margin="6,0,0,0"
-                                VerticalAlignment="Center"
-                                Click="OnOpenWebUIClick" />
+                        <Button.ContextMenu>
+                            <!-- 机器目标菜单由 SetMachineTargets 程序化重建（本机 + 机器项 + 管理入口） -->
+                            <ContextMenu />
+                        </Button.ContextMenu>
+                    </Button>
+                    <Button x:Name="WebUiButton" Classes="icon-btn" Click="OnOpenWebUIClick"
+                            ToolTip.Tip="{DynamicResource WebUIOpen}"
+                            AutomationProperties.Name="{DynamicResource WebUIOpen}">
+                        <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Globe}" />
+                    </Button>
+                    <Button x:Name="ThemeButton" Classes="icon-btn" Click="OnThemeClick"
+                            ToolTip.Tip="{DynamicResource TitleBarThemeDark}"
+                            AutomationProperties.Name="{DynamicResource TitleBarThemeDark}">
+                        <Panel>
+                            <Path x:Name="ThemeSunIcon" Classes="ico" Data="{x:Static local:Geo.Sun}" IsVisible="False" />
+                            <Path x:Name="ThemeMoonIcon" Classes="ico" Data="{x:Static local:Geo.Moon}" />
+                        </Panel>
+                    </Button>
+                </StackPanel>
+                </DockPanel>
+            </Border>
+            <!-- 底部状态栏 32h（原型 statusbar：状态点+粗体状态 | 速率 | 连接+内存+版本项）。
+                 须先于 TabControl 声明（dock Bottom）——TabControl 作为最后子元素 Fill 剩余空间 -->
+            <Border Classes="statusbar" DockPanel.Dock="Bottom" Height="32" Padding="14,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <TextBlock x:Name="StatusStripMisc" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <!-- 右下角版本项（源：footerVersionInfo/原型 ver-item）：无更新=纯文本，
+                             有更新=accent 半粗 + 下载图标可点（悬停 accent 软面），点击打开发布页 -->
+                        <Grid>
+                            <TextBlock x:Name="StatusStripVersion" FontSize="11.5" Text="—"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                            <Button x:Name="StatusStripVersionUpdate" Classes="ver-item"
+                                    IsVisible="False" Click="OnStatusStripVersionUpdateClick"
+                                    AutomationProperties.Name="StatusStripVersionUpdate">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <TextBlock Classes="ico" FontSize="13" Text="{x:Static local:Icons.Download}" />
+                                    <TextBlock x:Name="StatusStripVersionUpdateText" Text="—" FontSize="11.5" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse x:Name="CoreStatusDot"
-                                 Width="10" Height="10"
-                                 Fill="{DynamicResource ThemeMutedTextBrush}"
-                                 Margin="10,0,0,0"
-                                 VerticalAlignment="Center"
-                                 ToolTip.Tip="{DynamicResource CoreStatusDefault}" />
-                        <Button x:Name="StartCoreButton"
-                                Content="{DynamicResource CoreStart}"
-                                FontSize="11"
-                                Padding="8,2"
-                                Margin="10,0,0,0"
-                                VerticalAlignment="Center"
-                                IsVisible="True"
-                                Click="OnCoreStartClick" />
-                        <Button x:Name="StopCoreButton"
-                                Content="{DynamicResource CoreStop}"
-                                FontSize="11"
-                                Padding="8,2"
-                                Margin="6,0,0,0"
-                                VerticalAlignment="Center"
-                                IsVisible="False"
-                                Click="OnCoreStopClick" />
-                        <Button x:Name="RestartCoreButton"
-                                Content="{DynamicResource CoreRestart}"
-                                FontSize="11"
-                                Padding="8,2"
-                                Margin="6,0,0,0"
-                                VerticalAlignment="Center"
-                                IsVisible="False"
-                                Click="OnCoreRestartClick" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Ellipse x:Name="StatusStripDot" Classes="dot muted" />
+                        <TextBlock x:Name="StatusStripText" Text="{DynamicResource CoreStatusDefault}"
+                                   FontWeight="SemiBold" />
+                        <TextBlock x:Name="StatusStripRate" FontSize="11.5" Margin="0,0,0,0"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" Text="—" />
                     </StackPanel>
                 </DockPanel>
+            </Border>
 
-                <TabControl x:Name="MainTabs" Margin="0,8,0,0">
-                    <!-- ==== 代理页（子批 3b 迁移；本批占位保六页导航骨架） ==== -->
-                    <TabItem Header="{DynamicResource TabProxy}">
+            <TabControl x:Name="MainTabs">
+                    <!-- ==== 代理页（子批 B 全量；本批占位保六页导航骨架——文案为过渡占位非终态） ==== -->
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Globe}" />
+                                <TextBlock Text="{DynamicResource TabProxy}" />
+                            </StackPanel>
+                        </TabItem.Header>
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="代理页迁移排期：子批 3b（分组卡/Provider/TUN）"
-                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                            <TextBlock Text="代理页 · 子批 B（分组卡/订阅源/工具栏）"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" />
                         </StackPanel>
                     </TabItem>
 
-                    <!-- ==== 规则页（子批 3b 迁移） ==== -->
-                    <TabItem Header="{DynamicResource TabRules}">
+                    <!-- ==== 规则页（子批 B 迁移） ==== -->
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Rules}" />
+                                <TextBlock Text="{DynamicResource TabRules}" />
+                            </StackPanel>
+                        </TabItem.Header>
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="规则页迁移排期：子批 3b（规则列表/规则覆写）"
-                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                            <TextBlock Text="规则页 · 子批 B（规则列表/规则覆写）"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" />
                         </StackPanel>
                     </TabItem>
 
-                    <!-- ==== 连接页（子批 3c 迁移） ==== -->
-                    <TabItem Header="{DynamicResource TabConnections}">
+                    <!-- ==== 连接页（子批 B/C 迁移） ==== -->
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Link}" />
+                                <TextBlock Text="{DynamicResource TabConnections}" />
+                            </StackPanel>
+                        </TabItem.Header>
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="连接页迁移排期：子批 3c（列表/统计）"
-                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                            <TextBlock Text="连接页 · 子批 B（列表/双视图/统计）"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" />
                         </StackPanel>
                     </TabItem>
 
-                    <!-- ==== 日志页（子批 3c 迁移） ==== -->
-                    <TabItem Header="{DynamicResource TabLogs}">
+                    <!-- ==== 日志页（子批 B/C 迁移） ==== -->
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Document}" />
+                                <TextBlock Text="{DynamicResource TabLogs}" />
+                            </StackPanel>
+                        </TabItem.Header>
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="日志页迁移排期：子批 3c（过滤/表格）"
-                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+                            <TextBlock Text="日志页 · 子批 B（过滤/表格）"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" />
                         </StackPanel>
                     </TabItem>
 
                     <!-- ==== 网络页（批3a 真身：系统代理+绕过列表 / 代理端口+守护 / 订阅 / 服务连通性） ==== -->
-                    <TabItem Header="{DynamicResource TabNetwork}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Network}" />
+                                <TextBlock Text="{DynamicResource TabNetwork}" />
+                            </StackPanel>
+                        </TabItem.Header>
                             <Grid Margin="4,4,4,2">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -198,10 +257,10 @@
                                     <Border x:Name="SystemProxySectionRoot" x:DataType="vm:SystemProxySectionViewModel"
                                             Grid.Column="0"
                                             Padding="8"
-                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderBrush="{DynamicResource CardStrokeBrush}"
                                             BorderThickness="1"
                                             CornerRadius="4"
-                                            Background="{DynamicResource ThemeSurfaceBrush}"
+                                            Background="{DynamicResource CardBackgroundBrush}"
                                             Margin="0,0,4,0">
                                         <Grid>
                                             <Grid.RowDefinitions>
@@ -290,10 +349,10 @@
                                         <Border x:Name="ProxyPortsRoot" Grid.Row="0"
                                                 Padding="4"
                                                 Margin="0,0,0,4"
-                                                BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                                BorderBrush="{DynamicResource CardStrokeBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="4"
-                                                Background="{DynamicResource ThemeSurfaceBrush}">
+                                                Background="{DynamicResource CardBackgroundBrush}">
                                             <StackPanel x:DataType="vm:CoreSettingsViewModel">
                                                 <StackPanel Orientation="Horizontal" Margin="0">
                                                     <TextBlock Text="{DynamicResource SettingsProxyPorts}"
@@ -332,10 +391,10 @@
                                         <Border x:Name="GuardSettingsRoot" x:DataType="vm:ProxyGuardSettingsViewModel"
                                                 Grid.Row="1"
                                                 Padding="4"
-                                                BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                                BorderBrush="{DynamicResource CardStrokeBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="4"
-                                                Background="{DynamicResource ThemeSurfaceBrush}">
+                                                Background="{DynamicResource CardBackgroundBrush}">
                                             <StackPanel>
                                                 <!-- 卡头：左=开关标题，右=结果反馈（无结果不占位；WPF DataTrigger
                                                      变色改双层叠放：底层 success 色随文本非空显、顶层 warning 色
@@ -343,10 +402,10 @@
                                                 <DockPanel>
                                                     <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0">
                                                         <TextBlock Text="{Binding OutcomeText}" FontSize="11"
-                                                                   Foreground="{DynamicResource ThemeSuccessBrush}"
+                                                                   Foreground="{DynamicResource SuccessBrush}"
                                                                    IsVisible="{Binding OutcomeText, Converter={x:Static local:StringNotEmptyToVisibleConverter.Instance}}" />
                                                         <TextBlock Text="{Binding OutcomeText}" FontSize="11"
-                                                                   Foreground="{DynamicResource ThemeWarningBrush}"
+                                                                   Foreground="{DynamicResource CautionBrush}"
                                                                    IsVisible="{Binding OutcomeLevel, Converter={x:Static local:KindMatchesConverter.Instance}, ConverterParameter=warning}" />
                                                     </Grid>
                                                     <CheckBox IsChecked="{Binding IsGuardEnabled}"
@@ -401,17 +460,17 @@
                                             Grid.Column="0"
                                             Padding="8"
                                             Margin="0,6,4,0"
-                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderBrush="{DynamicResource CardStrokeBrush}"
                                             BorderThickness="1"
                                             CornerRadius="4"
-                                            Background="{DynamicResource ThemeSurfaceBrush}">
+                                            Background="{DynamicResource CardBackgroundBrush}">
                                         <DockPanel>
                                             <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
                                                 <TextBlock x:Name="RemoteReadonlyHint"
                                                            DockPanel.Dock="Right"
                                                            Text="{DynamicResource MachineRemoteReadonly}"
                                                            FontSize="11"
-                                                           Foreground="{DynamicResource ThemeWarningBrush}"
+                                                           Foreground="{DynamicResource CautionBrush}"
                                                            VerticalAlignment="Center"
                                                            IsVisible="False" />
                                                 <TextBlock Text="{DynamicResource NetworkSubscriptionTitle}"
@@ -447,7 +506,7 @@
                                                                      Padding="4,2" />
                                                             <TextBlock x:Name="SubscriptionUrlPlaceholder"
                                                                        Text="{DynamicResource NetworkSubscriptionUrlPlaceholder}"
-                                                                       Foreground="{DynamicResource ThemeMutedTextBrush}"
+                                                                       Foreground="{DynamicResource TertiaryTextBrush}"
                                                                        FontSize="12"
                                                                        Margin="6,0,0,0"
                                                                        VerticalAlignment="Center"
@@ -458,7 +517,7 @@
                                                     <Grid Margin="0,6,0,0">
                                                         <ListBox x:Name="ConfigFilesBox" MinHeight="64" />
                                                         <TextBlock Text="{DynamicResource NetworkSubscriptionEmptyHint}"
-                                                                   Foreground="{DynamicResource ThemeMutedTextBrush}"
+                                                                   Foreground="{DynamicResource TertiaryTextBrush}"
                                                                    FontSize="12"
                                                                    TextWrapping="Wrap"
                                                                    TextAlignment="Center"
@@ -502,10 +561,10 @@
                                             Grid.Column="1"
                                             Padding="8"
                                             Margin="0,6,0,0"
-                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderBrush="{DynamicResource CardStrokeBrush}"
                                             BorderThickness="1"
                                             CornerRadius="4"
-                                            Background="{DynamicResource ThemeSurfaceBrush}">
+                                            Background="{DynamicResource CardBackgroundBrush}">
                                         <StackPanel>
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right"
@@ -526,7 +585,7 @@
                                             <TextBlock Text="{Binding EmptyText}"
                                                        FontSize="12"
                                                        Margin="0,6,0,0"
-                                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
                                                        IsVisible="{Binding HasNoEntries}" />
                                             <ScrollViewer VerticalScrollBarVisibility="Auto"
                                                           MaxHeight="220"
@@ -553,18 +612,18 @@
                                                                 <!-- 状态文本（WPF DataTrigger 变色改三层叠放：默认灰/ok 次级/failed 红） -->
                                                                 <Grid DockPanel.Dock="Right" MinWidth="90" Margin="8,0,0,0">
                                                                     <TextBlock Text="{Binding StatusText}" FontSize="11"
-                                                                               Foreground="{DynamicResource ThemeMutedTextBrush}"
+                                                                               Foreground="{DynamicResource TertiaryTextBrush}"
                                                                                TextTrimming="CharacterEllipsis"
                                                                                VerticalAlignment="Center"
                                                                                ToolTip.Tip="{Binding StatusToolTip}" />
                                                                     <TextBlock Text="{Binding StatusText}" FontSize="11"
-                                                                               Foreground="{DynamicResource ThemeSecondaryTextBrush}"
+                                                                               Foreground="{DynamicResource SecondaryTextBrush}"
                                                                                TextTrimming="CharacterEllipsis"
                                                                                VerticalAlignment="Center"
                                                                                ToolTip.Tip="{Binding StatusToolTip}"
                                                                                IsVisible="{Binding StatusKind, Converter={x:Static local:KindMatchesConverter.Instance}, ConverterParameter=ok}" />
                                                                     <TextBlock Text="{Binding StatusText}" FontSize="11"
-                                                                               Foreground="{DynamicResource ThemeErrorBrush}"
+                                                                               Foreground="{DynamicResource CriticalBrush}"
                                                                                TextTrimming="CharacterEllipsis"
                                                                                VerticalAlignment="Center"
                                                                                ToolTip.Tip="{Binding StatusToolTip}"
@@ -573,10 +632,10 @@
                                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                                     <!-- 状态点（6px 圆三色叠放：灰=Pending/停用、绿=Ok、红=Failed） -->
                                                                     <Grid Width="6" Height="6" VerticalAlignment="Center">
-                                                                        <Ellipse Fill="{DynamicResource ThemeMutedTextBrush}" />
-                                                                        <Ellipse Fill="{DynamicResource ThemeSuccessBrush}"
+                                                                        <Ellipse Fill="{DynamicResource TertiaryTextBrush}" />
+                                                                        <Ellipse Fill="{DynamicResource SuccessBrush}"
                                                                                  IsVisible="{Binding StatusKind, Converter={x:Static local:KindMatchesConverter.Instance}, ConverterParameter=ok}" />
-                                                                        <Ellipse Fill="{DynamicResource ThemeErrorBrush}"
+                                                                        <Ellipse Fill="{DynamicResource CriticalBrush}"
                                                                                  IsVisible="{Binding StatusKind, Converter={x:Static local:KindMatchesConverter.Instance}, ConverterParameter=failed}" />
                                                                     </Grid>
                                                                     <TextBlock Text="{Binding Name}"
@@ -632,18 +691,17 @@
                                     </Border>
                                 </Grid>
                             </Grid>
-                        </ScrollViewer>
                     </TabItem>
 
                     <!-- ==== 设置页（批3a 真身：常规/维护/核心设置/SSID 2×2 + 内网前置代理全宽） ==== -->
-                    <TabItem Header="{DynamicResource TabSettings}">
-                        <ScrollViewer x:Name="SettingsRoot" x:DataType="vm:SettingsPageViewModel"
-                                      VerticalScrollBarVisibility="Auto" Margin="4,8,4,4">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Settings}" />
+                                <TextBlock Text="{DynamicResource TabSettings}" />
+                            </StackPanel>
+                        </TabItem.Header>
+                        <StackPanel x:Name="SettingsRoot" x:DataType="vm:SettingsPageViewModel">
                                 <Grid Grid.Row="0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -655,10 +713,10 @@
                                     </Grid.RowDefinitions>
                                     <!-- 常规卡 -->
                                     <Border Grid.Row="0" Grid.Column="0" Margin="0,0,6,8" Padding="6"
-                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderBrush="{DynamicResource CardStrokeBrush}"
                                             BorderThickness="1"
                                             CornerRadius="4"
-                                            Background="{DynamicResource ThemeSurfaceBrush}">
+                                            Background="{DynamicResource CardBackgroundBrush}">
                                         <StackPanel>
                                             <TextBlock Text="{DynamicResource SettingsGeneralTitle}"
                                                        FontWeight="SemiBold"
@@ -696,7 +754,7 @@
                                             </DockPanel>
                                             <TextBlock Text="{DynamicResource SettingsLaunchAtLoginFailed}"
                                                        FontSize="11"
-                                                       Foreground="{DynamicResource ThemeErrorBrush}"
+                                                       Foreground="{DynamicResource CriticalBrush}"
                                                        Margin="0,2,0,0"
                                                        IsVisible="{Binding LaunchAtLoginFailed}" />
                                             <!-- 静默启动开关（默认开）：说明收 tooltip（仓库铁律） -->
@@ -739,10 +797,10 @@
                                     <Border x:Name="MaintenanceCard"
                                             Grid.Row="1" Grid.Column="0" Margin="0,0,6,0"
                                             Padding="8"
-                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderBrush="{DynamicResource CardStrokeBrush}"
                                             BorderThickness="1"
                                             CornerRadius="4"
-                                            Background="{DynamicResource ThemeSurfaceBrush}">
+                                            Background="{DynamicResource CardBackgroundBrush}">
                                         <StackPanel VerticalAlignment="Top">
                                             <TextBlock Text="{DynamicResource SettingsMaintenance}"
                                                        FontWeight="SemiBold"
@@ -796,10 +854,10 @@
                                     <!-- 核心设置卡（DataContext 走 XAML 绑定注入：CoreSettings 子 VM） -->
                                     <Border Grid.Row="0" Grid.Column="1" Margin="6,0,0,8"
                                             Padding="6"
-                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderBrush="{DynamicResource CardStrokeBrush}"
                                             BorderThickness="1"
                                             CornerRadius="4"
-                                            Background="{DynamicResource ThemeSurfaceBrush}"
+                                            Background="{DynamicResource CardBackgroundBrush}"
                                             DataContext="{Binding CoreSettings}">
                                         <DockPanel x:DataType="vm:CoreSettingsViewModel">
                                             <TextBlock DockPanel.Dock="Top"
@@ -848,10 +906,10 @@
                                             Grid.Row="1" Grid.Column="1"
                                             Padding="8"
                                             Margin="6,0,0,0"
-                                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                            BorderBrush="{DynamicResource CardStrokeBrush}"
                                             BorderThickness="1"
                                             CornerRadius="4"
-                                            Background="{DynamicResource ThemeSurfaceBrush}">
+                                            Background="{DynamicResource CardBackgroundBrush}">
                                         <StackPanel>
                                             <DockPanel>
                                                 <CheckBox DockPanel.Dock="Right"
@@ -867,7 +925,7 @@
                                                                     ToolTip.Tip="{DynamicResource SsidStrategyHint}" />
                                                     <TextBlock Text="{Binding CurrentSsidText}"
                                                                FontSize="11"
-                                                               Foreground="{DynamicResource ThemeSecondaryTextBrush}"
+                                                               Foreground="{DynamicResource SecondaryTextBrush}"
                                                                Margin="10,0,0,0"
                                                                VerticalAlignment="Center" />
                                                 </StackPanel>
@@ -884,7 +942,7 @@
                                                                     Click="OnSsidUnbindClick" />
                                                             <TextBlock FontSize="11"
                                                                        VerticalAlignment="Center"
-                                                                       Foreground="{DynamicResource ThemeSecondaryTextBrush}">
+                                                                       Foreground="{DynamicResource SecondaryTextBrush}">
                                                                 <Run Text="{Binding Ssid}" FontWeight="SemiBold" />
                                                                 <Run Text=" → " />
                                                                 <Run Text="{Binding ConfigFileName}" />
@@ -910,10 +968,10 @@
                                         Grid.Row="1"
                                         Padding="8"
                                         Margin="0,8,0,0"
-                                        BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                        BorderBrush="{DynamicResource CardStrokeBrush}"
                                         BorderThickness="1"
                                         CornerRadius="4"
-                                        Background="{DynamicResource ThemeSurfaceBrush}">
+                                        Background="{DynamicResource CardBackgroundBrush}">
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,6">
                                             <CheckBox DockPanel.Dock="Right"
@@ -958,13 +1016,11 @@
                                                      VerticalContentAlignment="Center"
                                                      Padding="4,2" />
                                         </StackPanel>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+                        </StackPanel>
                     </TabItem>
                 </TabControl>
             </DockPanel>
-        </DockPanel>
     </Border>
 </Window>
