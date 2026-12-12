@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ClashBarX.Core.Json;
 
 namespace ClashBarX.Core.Subscriptions;
 
@@ -30,6 +31,7 @@ internal static class SubscriptionStoreJson
 {
     public static readonly JsonSerializerOptions Options = new()
     {
+        TypeInfoResolver = ClashBarJsonContext.Default,
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         WriteIndented = true,
         PropertyNameCaseInsensitive = true,

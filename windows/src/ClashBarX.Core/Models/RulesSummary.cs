@@ -9,7 +9,7 @@ namespace ClashBarX.Core.Models;
 /// totalCount 统计全量。
 /// </summary>
 [JsonConverter(typeof(RulesSummaryConverter))]
-public sealed record RulesSummary(int TotalCount, IReadOnlyList<RuleItem> Rules)
+public sealed record RulesSummary(int TotalCount, IReadOnlyList<RuleItem> Rules) : IJsonRoot
 {
     public const int RetainedRuleLimit = 20000;
 

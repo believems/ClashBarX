@@ -64,7 +64,7 @@ public sealed class MihomoApiClient : IMihomoApiClient
     }
 
     public async Task<T> RequestAsync<T>(MihomoEndpoint endpoint, CancellationToken cancellationToken = default)
-        where T : class
+        where T : class, IJsonRoot
     {
         byte[] data = await SendAsync(endpoint, cancellationToken).ConfigureAwait(false);
         T? result = JsonSerializer.Deserialize<T>(data, JsonSharedOptions.Json);

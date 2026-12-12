@@ -6,7 +6,7 @@ namespace ClashBarX.Core.Models;
 
 /// <summary>订阅源集合（源：Provider.swift 的 ProviderSummary，代理源与规则源共用此形状）。</summary>
 public sealed record ProviderSummary(
-    [property: JsonPropertyName("providers")] IReadOnlyDictionary<string, ProviderDetail> Providers);
+    [property: JsonPropertyName("providers")] IReadOnlyDictionary<string, ProviderDetail> Providers) : IJsonRoot;
 
 /// <summary>
 /// 订阅源详情（源：Provider.swift 的 ProviderDetail）。ruleCount 按 ruleCount/rulesCount/count
