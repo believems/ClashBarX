@@ -26,7 +26,8 @@ public sealed record AppSettings(
     string CorpProxyUsername = "",
     string CorpProxyPassword = "",
     string ServiceChecksEntriesJson = "[]",
-    bool SilentStartupEnabled = true)
+    bool SilentStartupEnabled = true,
+    bool AutoEnableSystemProxyOnLaunch = false)
 {
     public static readonly AppSettings Default = new(false);
 }

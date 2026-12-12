@@ -1962,6 +1962,20 @@
                                                     ToolTip="{DynamicResource SettingsSilentStartupHint}" />
                                 </StackPanel>
                             </DockPanel>
+                            <!-- 启动时自动开启系统代理（默认关，IL28TQ）：启动早期只求值挂起意图，内核就绪后
+                                 由既有恢复链消费（内核未就绪不设置）；说明收 tooltip（仓库铁律）；标题绑定 VM
+                                 ——远程目标下追加「(本地)」标注（本开关只作用本机） -->
+                            <DockPanel Margin="0,5">
+                                <CheckBox DockPanel.Dock="Right"
+                                          Content="{DynamicResource CommonEnable}"
+                                          FontSize="12"
+                                          IsChecked="{Binding AutoEnableSystemProxy}" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding AutoEnableSystemProxyTitle}" FontSize="12" />
+                                    <ContentControl Style="{StaticResource InfoHintStyle}"
+                                                    ToolTip="{Binding AutoEnableSystemProxyHint}" />
+                                </StackPanel>
+                            </DockPanel>
                             <DockPanel Margin="0,5">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource SettingsTrafficOverviewShort}"
