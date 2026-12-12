@@ -78,6 +78,7 @@ extension AppViewModel {
 
     private func reportCoreStartFailure(message: String, trigger: StartTrigger, markFailedOnManual: Bool) {
         self.appendLog(level: "error", message: message)
+        self.noteSystemProxyLaunchRestoreCoreFailure()
         self.presentCoreFailureAlert(
             title: self.tr("app.core.alert.start_failed.title"),
             message: message,
@@ -433,13 +434,16 @@ extension AppViewModel {
         }
     }
 
-    func seedCoreFeatureRecoveryFromPersistedQuitState() {
+    @discardableResult
+    func seedCoreFeatureRecoveryFromPersistedQuitState() -> Bool {
         let wasSystemProxyEnabled = defaults.bool(forKey: systemProxyEnabledOnQuitKey)
         defaults.removeObject(forKey: systemProxyEnabledOnQuitKey)
-        guard wasSystemProxyEnabled, pendingCoreFeatureRecoveryState == nil else { return }
-        pendingCoreFeatureRecoveryState = CoreFeatureRecoveryState(
-            systemProxyEnabled: true,
-            tunEnabled: false)
+        if wasSystemProxyEnabled, pendingCoreFeatureRecoveryState == nil {
+            pendingCoreFeatureRecoveryState = CoreFeatureRecoveryState(
+                systemProxyEnabled: true,
+                tunEnabled: false)
+        }
+        return wasSystemProxyEnabled
     }
 
     func restoreCoreFeaturesAfterStartupIfNeeded() async {
@@ -500,6 +504,7 @@ extension AppViewModel {
                     host: target.host,
                     ports: target.ports)
                 remainingSystemProxyRecovery = false
+                self.markSystemProxyLaunchRestoreConsumed()
                 self.appendLog(
                     level: "info",
                     message: self.tr("log.system_proxy.toggled", self.tr("log.system_proxy.enabled")))

@@ -534,6 +534,7 @@ final class AppViewModel: ObservableObject {
 
     let defaults = UserDefaults.standard
     @AppStorage("clashbar.auto.start.core") var autoStartCore: Bool = false
+    @AppStorage("clashbar.systemproxy.auto_enable_on_launch") var autoEnableSystemProxyOnLaunch: Bool = false
     @AppStorage("clashbar.ssid.strategy.enabled") var ssidStrategyEnabledStorage: Bool = false
     @AppStorage("clashbar.statusbar.display.mode") private var statusBarDisplayModeRaw: String = StatusBarDisplayMode
         .iconOnly.rawValue
@@ -584,6 +585,7 @@ final class AppViewModel: ObservableObject {
     var isNetworkReachabilityMonitoring = false
     var isSSIDStrategyMonitoring = false
     var pendingCoreFeatureRecoveryState: CoreFeatureRecoveryState?
+    var systemProxyLaunchRestoreMachine = SystemProxyLaunchRestoreMachine()
     var deferredEditableSettingsOverlay: (snapshot: EditableSettingsSnapshot, syncingKey: String)?
     var remoteConfigSubscriptions: [String: RemoteConfigSubscription] = [:]
     var ssidStrategyLastLogFingerprint: String?

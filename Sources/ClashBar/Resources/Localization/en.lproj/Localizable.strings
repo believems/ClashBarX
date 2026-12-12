@@ -400,6 +400,8 @@
 "log.system_proxy.toggle_failed" = "System proxy toggle failed: %@";
 "log.system_proxy.port_synced" = "System proxy port synced to %d";
 "log.system_proxy.port_sync_failed" = "Failed to sync system proxy port: %@";
+"log.system_proxy.auto_enable_armed" = "Auto-enable system proxy on launch is armed, waiting for the core to be ready";
+"log.system_proxy.auto_enable_skipped" = "Core is not ready; system proxy was not auto-enabled on this launch, enable it manually";
 "log.system_proxy.startup_repaired" = "Startup check fixed system proxy to %@:%d";
 "log.system_proxy.startup_repair_failed" = "Startup system proxy check failed: %@";
 "log.system_proxy.helper_failed" = "System proxy helper unhealthy: %@";

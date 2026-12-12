@@ -18,6 +18,7 @@ extension AppViewModel {
                     self?.apiStatus = .failed
                     self?.resetTrafficPresentation()
                     self?.appendLog(level: "error", message: message)
+                    self?.noteSystemProxyLaunchRestoreCoreTermination()
                     self?.cancelPolling()
                     if self?.coreActionState == .idle, let self, !message.isEmpty {
                         self.presentCoreFailureAlert(
@@ -85,10 +86,13 @@ extension AppViewModel {
 
         self.startupRefreshTask = Task { [weak self] in
             guard let self else { return }
+            let quitStateWasEnabled = self.seedCoreFeatureRecoveryFromPersistedQuitState()
+            self.evaluateSystemProxyLaunchRestore(
+                autoEnableOnLaunch: self.autoEnableSystemProxyOnLaunch,
+                quitStateWasEnabled: quitStateWasEnabled)
             await self.resolveMihomoBinaryPathInBackground()
             await self.refreshFromAPI(includeSlowCalls: true)
             await self.applyPendingAppLaunchSettingsOverlayIfNeeded()
-            self.seedCoreFeatureRecoveryFromPersistedQuitState()
             if self.hasSystemProxyOpenIntent {
                 await self.refreshSystemProxyHelperStatus()
                 await self.refreshSystemProxyStatus()

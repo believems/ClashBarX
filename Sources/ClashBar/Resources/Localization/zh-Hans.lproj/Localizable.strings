@@ -402,6 +402,8 @@
 "log.system_proxy.toggle_failed" = "切换系统代理失败: %@";
 "log.system_proxy.port_synced" = "系统代理端口已同步为 %d";
 "log.system_proxy.port_sync_failed" = "同步系统代理端口失败: %@";
+"log.system_proxy.auto_enable_armed" = "已启用启动自动开启系统代理，等待内核就绪";
+"log.system_proxy.auto_enable_skipped" = "内核未就绪，本次启动未自动开启系统代理，请手动开启";
 "log.system_proxy.startup_repaired" = "启动时发现系统代理与目标不一致，已修正为 %@:%d";
 "log.system_proxy.startup_repair_failed" = "启动时校验系统代理失败: %@";
 "log.system_proxy.helper_failed" = "系统代理 helper 状态异常: %@";
