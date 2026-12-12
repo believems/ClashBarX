@@ -141,3 +141,11 @@ infobar 四档/行族 Border 类）、TrayMenu.axaml ctx 菜单视觉、Icons.cs
 6px 高/更窄）且页签区疑似多 8px 高——待子批 B 页面重做时连同 TabControl
 布局一并目检校准；机器钮 AutomationProperties.Name 绑 MachineTooltipUnknown
 （"未知"）语义待换更贴切的键。
+
+- **Style 上 x:DataType 启用 setter 编译绑定**：ListBox 容器选中态双向绑定
+  （`ListBoxItem IsSelected="{Binding IsSelected, Mode=TwoWay}"`）写在
+  `<ListBox.Styles>` 内的 Style 里时，编译绑定找不到起点类型（AVLN2100/
+  错认外层类型）——在 `<Style Selector="ListBoxItem" x:DataType="vm:Xxx">`
+  上声明 x:DataType 即可，无需退 ReflectionBinding（AOT 死路）
+- **链式 $parent 语法不支持**：`$parent[ListBox].$parent[ItemsControl]` 解析
+  失败——一次 $parent + 强转型 `((vm:Xxx)DataContext)` 按层取，或换绑定根
