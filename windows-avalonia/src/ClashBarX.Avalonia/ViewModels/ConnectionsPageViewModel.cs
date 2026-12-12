@@ -125,6 +125,20 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>传输过滤下拉选中项（批3：ComboBox 需选项对象适配）。</summary>
+    public EnumOption<ConnectionsTransportFilter>? SelectedTransportOption
+    {
+        get => TransportFilterOptions.FirstOrDefault(option => option.Value == _transportFilter);
+        set
+        {
+            if (value is { } option)
+            {
+                TransportFilter = option.Value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedTransportOption)));
+            }
+        }
+    }
+
     public ConnectionsTransportFilter TransportFilter
     {
         get => _transportFilter;
@@ -133,6 +147,20 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
             if (SetProperty(ref _transportFilter, value))
             {
                 RebuildRows();
+            }
+        }
+    }
+
+    /// <summary>排序键下拉选中项（批3 适配）。</summary>
+    public EnumOption<ConnectionsSortKey>? SelectedSortKeyOption
+    {
+        get => SortKeyOptions.FirstOrDefault(option => option.Value == _sortKey);
+        set
+        {
+            if (value is { } option)
+            {
+                SortKey = option.Value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedSortKeyOption)));
             }
         }
     }
@@ -205,6 +233,20 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
     }
 
     /// <summary>维度下拉选项（源：ui.statistics.dimension.*）。</summary>
+    /// <summary>维度下拉选中项（批3 适配）。</summary>
+    public EnumOption<TrafficStatisticsDimension>? SelectedDimensionOption
+    {
+        get => DimensionOptions.FirstOrDefault(option => option.Value == _statisticsDimension);
+        set
+        {
+            if (value is { } option)
+            {
+                StatisticsDimension = option.Value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedDimensionOption)));
+            }
+        }
+    }
+
     public IReadOnlyList<EnumOption<TrafficStatisticsDimension>> DimensionOptions { get; } = new[]
     {
         new EnumOption<TrafficStatisticsDimension>("节点", TrafficStatisticsDimension.Node),

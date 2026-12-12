@@ -813,6 +813,25 @@ public partial class MainWindow : Window
     /// <summary>注入规则覆写卡模型。</summary>
     public void SetRuleOverride(RuleOverrideViewModel viewModel) => RuleOverrideRoot.DataContext = viewModel;
 
+    /// <summary>注入连接页模型。</summary>
+    public void SetConnectionsPage(ConnectionsPageViewModel viewModel) => ConnectionsPageRoot.DataContext = viewModel;
+
+    // ---- 连接页悬停暂停重排（FR-C12：指针在列表上时已显示行保持位置） ----
+
+    private void OnConnListPointerEntered(object? sender, global::Avalonia.Input.PointerEventArgs e) =>
+        SetConnReorderingPaused(true);
+
+    private void OnConnListPointerExited(object? sender, global::Avalonia.Input.PointerEventArgs e) =>
+        SetConnReorderingPaused(false);
+
+    private void SetConnReorderingPaused(bool paused)
+    {
+        if (ConnectionsPageRoot.DataContext is ConnectionsPageViewModel vm)
+        {
+            vm.IsReorderingPaused = paused;
+        }
+    }
+
     /// <summary>注入 TUN 快捷区模型（代理页工具栏；开关/stack 上抛事件由 App 层接线）。</summary>
     public void SetTunSection(TunSectionViewModel viewModel) => TunSectionRoot.DataContext = viewModel;
 

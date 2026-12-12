@@ -16,6 +16,7 @@ using ClashBarX.Avalonia.Persistence;
 using ClashBarX.Avalonia.Services;
 using ClashBarX.Avalonia.ViewModels;
 using ClashBarX.Core.Config;
+using ClashBarX.Core.Connections;
 using ClashBarX.Core.CorpProxy;
 using ClashBarX.Core.Json;
 using ClashBarX.Core.L10n;
@@ -103,6 +104,12 @@ internal sealed class AppHost : IDisposable
     private string? _lastProxyRefreshError;
     private TunControlService? _tunControl;
     private TunSectionViewModel? _tunSection;
+    private ConnectionStatisticsService? _connectionStatistics;
+    private ConnectionsPageViewModel? _connectionsPage;
+    private volatile bool _connectionsUiVisible;
+    private volatile bool _connectionsShowsStatistics;
+    private TrafficStatisticsDimension _connectionsStatisticsDimension = TrafficStatisticsDimension.Node;
+    private bool _connectionsProcessMatchingEnabled;
     private RulesBoardService? _rulesBoard;
     private RulesPageViewModel? _rulesPage;
     private RuleOverrideViewModel? _ruleOverridePage;
@@ -194,6 +201,7 @@ internal sealed class AppHost : IDisposable
         SetupProxyPage();   // _apiClient 已由 StartApiPolling 同步创建，此处可直接装配
         SetupTunSection();
         SetupRulesPage();
+        SetupConnectionsPage();
         SetupSettingsPage();
         SetupConfigMonitoring();
     }
@@ -2720,6 +2728,106 @@ internal sealed class AppHost : IDisposable
             AppendLog(L("log.override.open_folder_failed", error.Message));
         }
     }
+
+
+    // ---- 连接页（批3 子批 B-2b：FR-C01-15；WPF App.xaml.cs 2229-2345 平移） ----
+
+    private void SetupConnectionsPage()
+    {
+        _connectionStatistics = new ConnectionStatisticsService();
+        _connectionsPage = new ConnectionsPageViewModel(
+            CloseConnectionAsync,
+            CloseAllConnectionsAsync,
+            message => Dispatcher.UIThread.Post(() => AppendLog(message)));
+        _mainWindow.SetConnectionsPage(_connectionsPage);
+
+        // UI 可见性在 UI 线程上缓存成快照（WS 回调线程直读 UI 属性会跨线程）
+        _mainWindow.TabSelectionChanged += (_, _) => RefreshConnectionsVisibility();
+        _mainWindow.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == global::Avalonia.Controls.Window.IsVisibleProperty
+                || e.Property == global::Avalonia.Controls.Window.WindowStateProperty)
+            {
+                RefreshConnectionsVisibility();
+            }
+        };
+        _connectionsPage.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ConnectionsPageViewModel.ShowsStatistics)
+                || e.PropertyName == nameof(ConnectionsPageViewModel.StatisticsDimension))
+            {
+                RefreshConnectionsVisibility();
+            }
+        };
+        RefreshConnectionsVisibility();
+        StartConnectionsStream();
+    }
+
+    /// <summary>连接页可见性与统计视图态快照（仅 UI 线程调用：tab 选中 + 窗口可见且非最小化）。</summary>
+    private void RefreshConnectionsVisibility()
+    {
+        _connectionsUiVisible = _mainWindow
+            is { IsVisible: true, WindowState: not global::Avalonia.Controls.WindowState.Minimized, IsConnectionsTabSelected: true };
+        _connectionsShowsStatistics = _connectionsPage?.ShowsStatistics == true;
+        _connectionsStatisticsDimension = _connectionsPage?.StatisticsDimension ?? TrafficStatisticsDimension.Node;
+    }
+
+    private void StartConnectionsStream()
+    {
+        _connectionsProcessMatchingEnabled = false;
+        _streams!.Start(
+            "connections",
+            () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Connections(intervalMilliseconds: 1000)),
+            async payload =>
+            {
+                try
+                {
+                    // 首帧确认 controller 就绪后开启进程识别（FR-C14：应用维度统计前提）
+                    if (!_connectionsProcessMatchingEnabled)
+                    {
+                        _connectionsProcessMatchingEnabled = true;
+                        try
+                        {
+                            await _apiClient!.RequestNoResponseAsync(MihomoEndpoint.PatchConfigs(
+                                new JsonObject { ["find-process-mode"] = "always" })).ConfigureAwait(false);
+                        }
+                        catch (Exception error) when (error is not OperationCanceledException)
+                        {
+                            Dispatcher.UIThread.Post(() =>
+                                AppendLog(L("log.connections.process_matching_failed", error.Message)));
+                        }
+                    }
+
+                    // 可见性感知（FR-C15）：列表仅连接页可见且非统计视图时输出；统计视图喂当前维度
+                    bool statisticsVisible = _connectionsUiVisible && _connectionsShowsStatistics;
+                    bool connectionsVisible = _connectionsUiVisible && !_connectionsShowsStatistics;
+                    ConnectionStatisticsUpdate update = _connectionStatistics!.Process(
+                        payload,
+                        includeConnections: connectionsVisible,
+                        statisticsDimension: statisticsVisible ? _connectionsStatisticsDimension : null);
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        _connectionsPage?.IngestSnapshot(update);
+                        _proxyPage?.UpdateConnectionsCount(update.TotalCount);
+                        _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty);
+                    });
+                }
+                catch (JsonException)
+                {
+                    // 噪声/半包 payload 丢弃（normalize 已滤常见噪声）
+                }
+                catch (Exception error)
+                {
+                    Dispatcher.UIThread.Post(() => AppendLog(L("log.connections.handle_failed", error.Message)));
+                }
+            });
+    }
+
+    private Task CloseConnectionAsync(string connectionId) =>
+        _apiClient!.RequestNoResponseAsync(MihomoEndpoint.CloseConnection(connectionId));
+
+    private Task CloseAllConnectionsAsync() =>
+        _apiClient!.RequestNoResponseAsync(MihomoEndpoint.CloseAllConnections());
 
     public void Dispose()
     {
