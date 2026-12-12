@@ -1,0 +1,49 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 判据④：WPF Dark.xaml/Light.xaml 调色板原样翻译为 Avalonia ThemeDictionaries，
+         RequestedThemeVariant 切换时 DynamicResource 自动重解析（对齐 WPF AppearanceManager 换字典） -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="ThemeWindowBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ThemeSurfaceBrush" Color="#FAFAFA" />
+            <SolidColorBrush x:Key="ThemeEditorBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ThemeTextBrush" Color="#1F2328" />
+            <SolidColorBrush x:Key="ThemeSecondaryTextBrush" Color="#5E6B78" />
+            <SolidColorBrush x:Key="ThemeMutedTextBrush" Color="#8A93A0" />
+            <SolidColorBrush x:Key="ThemeBorderBrush" Color="#DDD" />
+            <SolidColorBrush x:Key="ThemeRowBorderBrush" Color="#EAEAEA" />
+            <SolidColorBrush x:Key="ThemeAccentBrush" Color="#0B6BCB" />
+            <SolidColorBrush x:Key="ThemeRowSelectedBrush" Color="#E8F0FE" />
+            <SolidColorBrush x:Key="ThemeControlBrush" Color="#E1E1E1" />
+            <SolidColorBrush x:Key="ThemeControlBorderBrush" Color="#ADADAD" />
+            <SolidColorBrush x:Key="ThemeControlHoverBrush" Color="#E5F1FB" />
+            <SolidColorBrush x:Key="ThemeControlHoverBorderBrush" Color="#0078D7" />
+            <SolidColorBrush x:Key="ThemeControlPressedBrush" Color="#CCE4F7" />
+            <SolidColorBrush x:Key="ThemeMenuBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ThemeMenuBorderBrush" Color="#C3C9D1" />
+            <SolidColorBrush x:Key="ThemeScrollThumbBrush" Color="#CDCDCD" />
+            <SolidColorBrush x:Key="ThemeOnAccentBrush" Color="#FFFFFF" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="ThemeWindowBrush" Color="#1E1E22" />
+            <SolidColorBrush x:Key="ThemeSurfaceBrush" Color="#26262B" />
+            <SolidColorBrush x:Key="ThemeEditorBrush" Color="#2B2B30" />
+            <SolidColorBrush x:Key="ThemeTextBrush" Color="#E6E6EA" />
+            <SolidColorBrush x:Key="ThemeSecondaryTextBrush" Color="#9AA5B1" />
+            <SolidColorBrush x:Key="ThemeMutedTextBrush" Color="#71767F" />
+            <SolidColorBrush x:Key="ThemeBorderBrush" Color="#3A3A40" />
+            <SolidColorBrush x:Key="ThemeRowBorderBrush" Color="#333338" />
+            <SolidColorBrush x:Key="ThemeAccentBrush" Color="#4C9EFF" />
+            <SolidColorBrush x:Key="ThemeRowSelectedBrush" Color="#31405C" />
+            <SolidColorBrush x:Key="ThemeControlBrush" Color="#2A2A30" />
+            <SolidColorBrush x:Key="ThemeControlBorderBrush" Color="#46464E" />
+            <SolidColorBrush x:Key="ThemeControlHoverBrush" Color="#34343C" />
+            <SolidColorBrush x:Key="ThemeControlHoverBorderBrush" Color="#52525C" />
+            <SolidColorBrush x:Key="ThemeControlPressedBrush" Color="#222228" />
+            <SolidColorBrush x:Key="ThemeMenuBrush" Color="#26262B" />
+            <SolidColorBrush x:Key="ThemeMenuBorderBrush" Color="#3A3A40" />
+            <SolidColorBrush x:Key="ThemeScrollThumbBrush" Color="#4A4A52" />
+            <SolidColorBrush x:Key="ThemeOnAccentBrush" Color="#E6E6EA" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

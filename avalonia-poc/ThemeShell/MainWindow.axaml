@@ -1,0 +1,35 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ThemeShell.MainWindow"
+        Width="520" Height="400" CanResize="False"
+        Background="{DynamicResource ThemeWindowBrush}"
+        Title="ThemeShell — 判据④⑤">
+    <StackPanel Margin="16" Spacing="10">
+        <TextBlock Text="判据④：WPF 模板直译（TextBox + ComboBox），双主题切换"
+                   Foreground="{DynamicResource ThemeTextBrush}" FontWeight="Bold" />
+        <ToggleButton x:Name="ThemeToggle" Content="切换浅色 / 深色" Click="OnToggleTheme" />
+        <TextBlock Text="TextBox（编辑面 + 焦点强调边）" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+        <TextBox x:Name="DemoTextBox" Watermark="输入试试" />
+        <TextBox Text="只读态禁用样式" IsReadOnly="True" IsEnabled="False" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="程序化开下拉" Click="OnOpenDropdown" />
+            <Button Content="程序化选新加坡" Click="OnSelectItem" />
+            <Button Content="全链路验证" Click="OnFullVerify" />
+        </StackPanel>
+        <TextBlock Text="ComboBox（下拉弹层含滚动）" Foreground="{DynamicResource ThemeSecondaryTextBrush}" />
+        <ComboBox x:Name="DemoComboBox" SelectedIndex="0">
+            <ComboBoxItem>直连</ComboBoxItem>
+            <ComboBoxItem>规则</ComboBoxItem>
+            <ComboBoxItem>全局</ComboBoxItem>
+            <ComboBoxItem>区域一：香港</ComboBoxItem>
+            <ComboBoxItem>区域二：台湾</ComboBoxItem>
+            <ComboBoxItem>区域三：日本</ComboBoxItem>
+            <ComboBoxItem>区域四：新加坡</ComboBoxItem>
+            <ComboBoxItem>区域五：美国</ComboBoxItem>
+            <ComboBoxItem>区域六：欧洲</ComboBoxItem>
+            <ComboBoxItem>区域七：其他</ComboBoxItem>
+            <ComboBoxItem>轮询下载</ComboBoxItem>
+            <ComboBoxItem>手动选择</ComboBoxItem>
+        </ComboBox>
+    </StackPanel>
+</Window>

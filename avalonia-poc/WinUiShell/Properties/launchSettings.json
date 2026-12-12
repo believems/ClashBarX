@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "WinUiShell (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "WinUiShell (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

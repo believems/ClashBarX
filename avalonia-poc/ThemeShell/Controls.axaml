@@ -1,0 +1,128 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 判据④：WPF Controls.xaml 的 FieldTemplate/FieldBaseStyle 与 ComboBox/ComboBoxItem
+         模板全量翻译。WPF Trigger → Avalonia selector（:pointerover/:focus/:disabled），
+         颜色走 Theme.axaml 的 DynamicResource。 -->
+
+    <!-- ==== TextBox（WPF FieldTemplate + FieldBaseStyle 的直译） ==== -->
+    <Style Selector="TextBox">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ThemeEditorBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="CaretBrush" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource ThemeRowSelectedBrush}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Bd"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}">
+                    <ScrollViewer Name="PART_ContentHost"
+                                  HorizontalScrollBarVisibility="Hidden"
+                                  VerticalScrollBarVisibility="Hidden"
+                                  IsTabStop="False">
+                        <TextPresenter Name="PART_TextPresenter"
+                                       Text="{TemplateBinding Text}"
+                                       CaretBrush="{TemplateBinding CaretBrush}" />
+                    </ScrollViewer>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TextBox:pointerover /template/ Border#Bd">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlHoverBorderBrush}" />
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#Bd">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBrush}" />
+    </Style>
+    <Style Selector="TextBox:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- ==== ComboBox（WPF ComboBox 模板直译；关键差异：Avalonia Popup 必须
+         PlacementTarget 指向模板内命名元素——WPF 不需要，直译时漏了会开弹层即崩） ==== -->
+    <Style Selector="ComboBox">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ThemeEditorBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="6,3" />
+        <Setter Property="MaxDropDownHeight" Value="180" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" />
+                    <Grid Margin="{TemplateBinding Padding}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter Grid.Column="0"
+                                          Content="{TemplateBinding SelectionBoxItem}"
+                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                          VerticalAlignment="Center"
+                                          Foreground="{TemplateBinding Foreground}" />
+                        <Path Grid.Column="1" Data="M 0,0 L 4,4 L 8,0"
+                              Stroke="{DynamicResource ThemeMutedTextBrush}" StrokeThickness="1.2"
+                              Width="8" Height="4" Stretch="None"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <Popup Name="PART_Popup"
+                           IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}"
+                           IsLightDismissEnabled="True"
+                           Placement="Bottom"
+                           PlacementTarget="Bd"
+                           InheritsTransform="True"
+                           WindowManagerAddShadowHint="False"
+                           MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
+                           MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                        <Border Background="{DynamicResource ThemeMenuBrush}"
+                                BorderBrush="{DynamicResource ThemeMenuBorderBrush}"
+                                BorderThickness="1"
+                                Padding="2">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ComboBox:pointerover /template/ Border#Bd">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlHoverBorderBrush}" />
+    </Style>
+    <Style Selector="ComboBox:focus /template/ Border#Bd">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBrush}" />
+    </Style>
+    <Style Selector="ComboBox:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- ==== ComboBoxItem（WPF ComboBoxItem 模板直译） ==== -->
+    <Style Selector="ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+        <Setter Property="Padding" Value="6,3" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ Border#Bd">
+        <Setter Property="Background" Value="{DynamicResource ThemeControlHoverBrush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ Border#Bd">
+        <Setter Property="Background" Value="{DynamicResource ThemeRowSelectedBrush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+</Styles>

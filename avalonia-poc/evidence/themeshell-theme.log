@@ -1,0 +1,7 @@
+[14:04:46.463] opened: variant=Dark window=#ff1e1e22 textbox=#ff2b2b30 combobox=#ff2b2b30
+[14:04:57.267] dropdown-opened: variant=Dark window=#ff1e1e22 textbox=#ff2b2b30 combobox=#ff2b2b30
+[14:04:57.580] full-verify open: IsDropDownOpen=True popup.IsOpen=True 下拉项可见数=0 scrollViewer=无
+[14:04:57.580] selected=Avalonia.Controls.ComboBoxItem
+[14:04:57.781] full-verify select: selected=区域一：香港 popup.IsOpen=True 下拉项可见数=0 scrollViewer=无
+[14:05:21.738] toggled→Light: variant=Light window=White textbox=White combobox=White
+[14:05:22.281] toggled→Dark: variant=Dark window=#ff1e1e22 textbox=#ff2b2b30 combobox=#ff2b2b30

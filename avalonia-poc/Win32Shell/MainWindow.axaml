@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Win32Shell.MainWindow"
+        Width="560" Height="460" CanResize="False"
+        Title="Win32Shell — 判据③ Win32 集成链（Avalonia + NativeAOT）">
+    <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
+        <TextBlock Grid.Row="0" FontWeight="Bold" Margin="0,0,0,8"
+                   Text="判据③：托盘 / 系统代理 / 注册表自启 / 防双开互斥体" />
+        <Button Grid.Row="1" Margin="0,0,0,6" Click="OnTrayTest" Content="托盘：Shell_NotifyIcon P/Invoke" />
+        <Button Grid.Row="2" Margin="0,0,0,6" Click="OnProxyTest" Content="系统代理：wininet InternetSetOption + 注册表（隔离键）" />
+        <Button Grid.Row="3" Margin="0,0,0,6" Click="OnAutostartTest" Content="注册表自启：HKCU Run 写读删" />
+        <Button Grid.Row="4" Margin="0,0,0,8" Click="OnMutexTest" Content="防双开：拉起第二实例（应立即退出）" />
+        <TextBox Grid.Row="5" x:Name="LogBox" TextWrapping="Wrap" IsReadOnly="True"
+                 FontFamily="Consolas, Microsoft YaHei UI" FontSize="12" />
+    </Grid>
+</Window>

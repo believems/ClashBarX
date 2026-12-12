@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PopupProbe.MainWindow"
+        Width="420" Height="260" CanResize="False"
+        Title="PopupProbe — 默认 Fluent ComboBox 弹层 AOT 探针">
+    <StackPanel Margin="16" Spacing="10">
+        <TextBlock Text="纯默认 Fluent 模板 ComboBox：开弹层是否崩" />
+        <ComboBox x:Name="ProbeComboBox" SelectedIndex="0">
+            <ComboBoxItem>甲</ComboBoxItem>
+            <ComboBoxItem>乙</ComboBoxItem>
+            <ComboBoxItem>丙</ComboBoxItem>
+        </ComboBox>
+        <Button Content="程序化开下拉" Click="OnOpen" />
+        <Button Content="程序化开+延时关" Click="OnOpenClose" />
+        <TextBlock x:Name="Status" Text="待命" />
+    </StackPanel>
+</Window>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Page
+    x:Class="WinUiShell.Views.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:WinUiShell"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+    <Page.Content>
+        <StackPanel
+            Margin="16"
+            Spacing="10">
+            <TextBlock
+                FontSize="16"
+                FontWeight="SemiBold"
+                Text="判据⑥：WinUI 3 对照壳（与 ThemeShell 同内容）" />
+            <Button
+                Click="OnOpenClicked"
+                Content="程序化开下拉" />
+            <TextBox
+                Header="TextBox"
+                Text="输入试试" />
+            <TextBox
+                Header="只读态禁用样式"
+                IsEnabled="False"
+                IsReadOnly="True"
+                Text="只读态禁用样式" />
+            <ComboBox
+                x:Name="DemoComboBox"
+                Header="ComboBox"
+                SelectedIndex="0">
+                <ComboBoxItem Content="直连" />
+                <ComboBoxItem Content="规则" />
+                <ComboBoxItem Content="全局" />
+                <ComboBoxItem Content="区域一：香港" />
+                <ComboBoxItem Content="区域二：台湾" />
+                <ComboBoxItem Content="区域三：日本" />
+                <ComboBoxItem Content="区域四：新加坡" />
+                <ComboBoxItem Content="区域五：美国" />
+                <ComboBoxItem Content="区域六：欧洲" />
+                <ComboBoxItem Content="区域七：其他" />
+                <ComboBoxItem Content="轮询下载" />
+                <ComboBoxItem Content="手动选择" />
+            </ComboBox>
+        </StackPanel>
+    </Page.Content>
+</Page>

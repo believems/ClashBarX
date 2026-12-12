@@ -1,0 +1,6 @@
+[13:31:00.221] 启动完成；互斥体 Global\ClashBarX.AvaloniaPoc.Mutex 由本实例持有。AOT=True
+[13:31:50.022] 托盘探针开始（建图标→气泡→驻留 5s→撤图标）……
+[13:31:55.074] 托盘[PASS] NIM_ADD ok / 气泡已发 / 5000ms 内托盘回调 1 条 / NIM_DELETE ok / WndProc 异常 无
+[13:32:09.815] 系统代理[PASS] 写三值+InternetSetOption(39/37)广播 ok / 读回 ProxyServer=127.0.0.1:18080 ProxyEnable=1→0 / 隔离键已清
+[13:32:10.157] 自启[PASS] 写 Run\ClashBarX.AvaloniaPoc ok / 读回一致 / 删除后值为 null（残留已清）
+[13:32:18.954] 互斥体[PASS] 第二实例退出码=2 结果=SECOND_INSTANCE_BLOCKED
