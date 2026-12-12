@@ -36,6 +36,25 @@ public class AppSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void 旧版JSON缺静默启动字段时默认开()
+    {
+        File.WriteAllText(_path, "{\"SystemProxyEnabled\":true}");
+
+        AppSettings settings = new AppSettingsStore(_path).Load();
+
+        Assert.True(settings.SilentStartupEnabled);   // 升级用户默认静默进托盘（IL28TK 默认行为）
+    }
+
+    [Fact]
+    public void 静默启动关闭态可往返()
+    {
+        var store = new AppSettingsStore(_path);
+        store.Save(new AppSettings(SystemProxyEnabled: false, SilentStartupEnabled: false));
+
+        Assert.False(store.Load().SilentStartupEnabled);
+    }
+
+    [Fact]
     public void 无内核引导已展示标记可往返()
     {
         var store = new AppSettingsStore(_path);
