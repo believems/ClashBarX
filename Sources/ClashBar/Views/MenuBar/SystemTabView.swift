@@ -430,6 +430,9 @@ struct SystemTabView: TranslatingView {
                     get: { self.appViewModel.autoStartCoreEnabled },
                     set: { self.appViewModel.autoStartCoreEnabled = $0 })),
         ]
+        let autoEnableSystemProxyTitle = isRemote
+            ? "\(tr("ui.settings.auto_enable_system_proxy")) (\(tr("ui.machine.local_label")))"
+            : tr("ui.settings.auto_enable_system_proxy")
         let coreToggleItems: [(title: String, symbol: String, isOn: Binding<Bool>, help: String?)] = [
             (
                 self.tr("ui.settings.allow_lan"),
@@ -473,6 +476,11 @@ struct SystemTabView: TranslatingView {
                             symbol: item.symbol,
                             isOn: item.isOn)
                     }
+                    self.settingsToggleRow(
+                        autoEnableSystemProxyTitle,
+                        symbol: "arrow.triangle.branch",
+                        isOn: self.$appViewModel.autoEnableSystemProxyOnLaunch,
+                        help: self.tr("ui.settings.auto_enable_system_proxy.help"))
                     self.settingsSelectionRow(.init(
                         title: self.tr("ui.settings.menu_bar_style"),
                         symbol: "menubar.rectangle",

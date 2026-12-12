@@ -193,6 +193,8 @@
 "ui.network.sort.direction.descending" = "降序：从高到低 / 从新到旧";
 "ui.network.sort.direction.ascending" = "升序：从低到高 / 从旧到新";
 
+"ui.settings.auto_enable_system_proxy" = "启动时自动开启系统代理";
+"ui.settings.auto_enable_system_proxy.help" = "开启后，App 启动且内核就绪时自动开启系统代理；内核未就绪或启动失败时不自动设置，请手动开启";
 "ui.settings.auto_start_core" = "内核自启";
 "ui.settings.close_connections_on_proxy_switch" = "切换节点时断开旧连接";
 "ui.settings.close_connections_on_proxy_switch.help" = "切换到新节点后，断开仍经旧节点的连接";

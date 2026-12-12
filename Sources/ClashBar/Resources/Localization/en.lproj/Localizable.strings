@@ -191,6 +191,8 @@
 "ui.network.sort.direction.descending" = "Descending: high to low / newest first";
 "ui.network.sort.direction.ascending" = "Ascending: low to high / oldest first";
 
+"ui.settings.auto_enable_system_proxy" = "Auto Enable System Proxy on Launch";
+"ui.settings.auto_enable_system_proxy.help" = "When enabled, system proxy turns on automatically after the core is ready at app launch; if the core is not ready or fails to start, enable it manually";
 "ui.settings.auto_start_core" = "Auto Start Core";
 "ui.settings.close_connections_on_proxy_switch" = "Close Connections on Proxy Switch";
 "ui.settings.close_connections_on_proxy_switch.help" = "After switching nodes, drop connections still routed via the old node";
