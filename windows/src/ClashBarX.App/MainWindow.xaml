@@ -1900,7 +1900,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Grid.Column="0" Margin="0,0,6,8" Padding="8"
+                        <Border Grid.Row="0" Grid.Column="0" Margin="0,0,6,8" Padding="6"
                                 BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
@@ -1909,7 +1909,7 @@
                             <TextBlock Text="{DynamicResource SettingsGeneralTitle}"
                                        FontWeight="SemiBold"
                                        FontSize="12"
-                                       Margin="0,0,0,3" />
+                                       Margin="0,0,0,2" />
                             <DockPanel Margin="0,3">
                                 <ComboBox DockPanel.Dock="Right"
                                           Width="150"
@@ -1932,8 +1932,9 @@
                                            FontSize="12"
                                            VerticalAlignment="Center" />
                             </DockPanel>
-                            <!-- 开机自启说明文字收进 info 图标 ToolTip；勾选框文案统一为「启用」 -->
-                            <DockPanel Margin="0,5">
+                            <!-- 开机自启说明文字收进 info 图标 ToolTip；勾选框文案统一为「启用」；
+                                 行距统一 0,3（IL28TQ 新增行后压缩常规卡，消除整页滚动条） -->
+                            <DockPanel Margin="0,3">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource CommonEnable}"
                                           FontSize="12"
@@ -1949,9 +1950,8 @@
                                        Foreground="{DynamicResource ThemeErrorBrush}"
                                        Margin="0,2,0,0"
                                        Visibility="{Binding LaunchAtLoginFailed, Converter={StaticResource BoolToVis}}" />
-                            <!-- 静默启动开关（默认开）：启动只进托盘不弹主窗；说明收 tooltip（仓库铁律）；
-                                 行距取 0,5 跟随末三行口径（layout-polish 合流解法） -->
-                            <DockPanel Margin="0,5">
+                            <!-- 静默启动开关（默认开）：启动只进托盘不弹主窗；说明收 tooltip（仓库铁律） -->
+                            <DockPanel Margin="0,3">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource CommonEnable}"
                                           FontSize="12"
@@ -1964,11 +1964,13 @@
                             </DockPanel>
                             <!-- 启动时自动开启系统代理（默认关，IL28TQ）：启动早期只求值挂起意图，内核就绪后
                                  由既有恢复链消费（内核未就绪不设置）；说明收 tooltip（仓库铁律）；标题绑定 VM
-                                 ——远程目标下追加「(本地)」标注（本开关只作用本机） -->
-                            <DockPanel Margin="0,5">
+                                 ——远程目标下追加「(本地)」标注（本开关只作用本机）；勾选框补读屏自动化名称
+                                 （Content=「启用」在多行间有歧义，对齐守护勾选框容器化补名先例） -->
+                            <DockPanel Margin="0,3">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource CommonEnable}"
                                           FontSize="12"
+                                          AutomationProperties.Name="{Binding AutoEnableSystemProxyTitle}"
                                           IsChecked="{Binding AutoEnableSystemProxy}" />
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding AutoEnableSystemProxyTitle}" FontSize="12" />
@@ -1976,7 +1978,7 @@
                                                     ToolTip="{Binding AutoEnableSystemProxyHint}" />
                                 </StackPanel>
                             </DockPanel>
-                            <DockPanel Margin="0,5">
+                            <DockPanel Margin="0,3">
                                 <CheckBox DockPanel.Dock="Right"
                                           Content="{DynamicResource SettingsTrafficOverviewShort}"
                                           FontSize="11"
@@ -2078,20 +2080,20 @@
                         </Border>
                         <!-- 右列两卡并入 2×2 网格：核心设置 row0col1、SSID row1col1（同行等高） -->
                         <Border Grid.Row="0" Grid.Column="1" Margin="6,0,0,8"
-                                Padding="8"
+                                Padding="6"
                                 BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
                                 Background="{DynamicResource ThemeSurfaceBrush}"
                                 DataContext="{Binding CoreSettings}">
                             <!-- 内容行 Grid 均分（BOSS 2026-12-12：行距随卡高自适应填满卡身，
-                                 与左列常规卡同行等高时零留白——不追固定间距数字） -->
+                                 与左列常规卡同行等高时零留白——不追固定间距数字；IL28TQ 内边距随常规卡收紧） -->
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top"
                                            Text="{DynamicResource SettingsCoreSection}"
                                            FontWeight="SemiBold"
                                            FontSize="12"
-                                           Margin="0,0,0,4" />
+                                           Margin="0,0,0,2" />
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="*" />
