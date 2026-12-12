@@ -180,7 +180,7 @@
             <TabControl x:Name="MainTabs">
                     <!-- ==== 代理页（子批 B 真身：FR-P01-26——工具栏/订阅源区/分组区/空态引导；
                          原型 markup index.html:710-896，枚举与文案 FR 逐字） ==== -->
-                    <TabItem>
+                    <TabItem AutomationProperties.Name="{DynamicResource TabProxy}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7">
                                 <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Globe}" />
@@ -469,22 +469,141 @@
                         </StackPanel>
                     </TabItem>
 
-                    <!-- ==== 规则页（子批 B 迁移） ==== -->
-                    <TabItem>
+                    <!-- ==== 规则页（子批 B-2 真身：FR-R01-18；原型 markup index.html:898-958） ==== -->
+                    <TabItem AutomationProperties.Name="{DynamicResource TabRules}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7">
                                 <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Rules}" />
                                 <TextBlock Text="{DynamicResource TabRules}" />
                             </StackPanel>
                         </TabItem.Header>
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="规则页 · 子批 B（规则列表/规则覆写）"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <StackPanel x:Name="RulesPageRoot" Spacing="16" x:DataType="vm:RulesPageViewModel">
+                            <!-- 统计行（FR-R01）+ 按策略分组开关（FR-R02）+ 刷新（FR-R03） -->
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="page-title" Text="{DynamicResource TabRules}" />
+                                <ContentControl Classes="pill">
+                                    <TextBlock Text="{Binding StatsText}" />
+                                </ContentControl>
+                                <Panel />
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <ToggleButton Classes="switch mini" IsChecked="{Binding GroupByPolicy}"
+                                                  AutomationProperties.Name="{DynamicResource RulesGroupByPolicy}" />
+                                    <TextBlock Classes="sub" Text="{DynamicResource RulesGroupByPolicy}" />
+                                </StackPanel>
+                                <Button Classes="icon-btn" Command="{Binding RefreshCommand}"
+                                        IsEnabled="{Binding !IsRefreshing}"
+                                        AutomationProperties.Name="{DynamicResource RulesRefreshProviders}">
+                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Refresh}" />
+                                </Button>
+                            </StackPanel>
+
+                            <!-- 过滤行（FR-R04 类型/FR-R05 策略/FR-R06 搜索/FR-R07 计数） -->
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <ComboBox Width="120" ItemsSource="{Binding TypeFilterOptions}"
+                                          SelectedItem="{Binding SelectedTypeFilterOption}" />
+                                <ComboBox Width="130" ItemsSource="{Binding PolicyOptions}"
+                                          SelectedItem="{Binding PolicyFilter}" />
+                                <TextBox Classes="search" Text="{Binding FilterText}" />
+                                <Panel />
+                                <ContentControl Classes="pill">
+                                    <TextBlock Text="{Binding CountText}" />
+                                </ContentControl>
+                            </StackPanel>
+
+                            <!-- 规则列表（FR-R08 三列行；FR-R02 分组头行） -->
+                            <Border Classes="card" ClipToBounds="True">
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.DataTemplates>
+                                        <DataTemplate x:DataType="vm:RuleRowViewModel">
+                                            <Border Classes="svc-row">
+                                                <DockPanel>
+                                                    <ContentControl DockPanel.Dock="Right" Classes="pill" Width="92">
+                                                        <TextBlock Text="{Binding PolicyText}" />
+                                                    </ContentControl>
+                                                    <TextBlock DockPanel.Dock="Right" Classes="sub" Width="168"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Text="{Binding StatsText}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                        <ContentControl Classes="pill type-badge">
+                                                            <TextBlock Text="{Binding TypeText}" />
+                                                        </ContentControl>
+                                                        <TextBlock Classes="mono" Text="{Binding Target}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                        <DataTemplate x:DataType="vm:RuleGroupHeaderViewModel">
+                                            <Button Classes="rule-ghead" Command="{Binding $parent[ItemsControl].((vm:RulesPageViewModel)DataContext).ToggleGroupCommand}"
+                                                    CommandParameter="{Binding Policy}">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Classes="sub" FontWeight="SemiBold" Text="{Binding Policy}" />
+                                                    <ContentControl Classes="pill">
+                                                        <TextBlock Text="{Binding Count}" />
+                                                    </ContentControl>
+                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronDown}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.DataTemplates>
+                                </ItemsControl>
+                            </Border>
+
+                            <!-- 规则覆写卡（FR-R10-18） -->
+                            <Border x:Name="RuleOverrideRoot" Classes="card pad" x:DataType="vm:RuleOverrideViewModel">
+                                <StackPanel Spacing="12">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock Classes="card-title" Text="{DynamicResource OverrideTitle}" VerticalAlignment="Center" />
+                                        <ToggleButton Classes="switch" IsChecked="{Binding IsEnabled}" />
+                                        <Panel />
+                                        <TextBlock Classes="sub" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
+                                    </StackPanel>
+                                    <!-- 关闭态提示行（FR-R11 必补⑩） -->
+                                    <TextBlock Classes="sub" IsVisible="{Binding !IsEnabled}"
+                                               Text="{Binding DisabledHint}" />
+                                    <StackPanel Spacing="12" Classes="dim-when-disabled" IsEnabled="{Binding IsEnabled}">
+                                        <!-- 三文件区（FR-R12：互斥展开+计数） -->
+                                        <Border Classes="seg">
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <RadioButton Classes="seg-item" GroupName="ovFile"
+                                                             IsChecked="{Binding IsPrependExpanded}"
+                                                             Command="{Binding ToggleFileCommand}" CommandParameter="prepend"
+                                                             Content="{Binding PrependLabel}" />
+                                                <RadioButton Classes="seg-item" GroupName="ovFile"
+                                                             IsChecked="{Binding IsAppendExpanded}"
+                                                             Command="{Binding ToggleFileCommand}" CommandParameter="append"
+                                                             Content="{Binding AppendLabel}" />
+                                                <RadioButton Classes="seg-item" GroupName="ovFile"
+                                                             IsChecked="{Binding IsProvidersExpanded}"
+                                                             Command="{Binding ToggleFileCommand}" CommandParameter="providers"
+                                                             Content="{Binding ProvidersLabel}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <!-- 编辑器（FR-R13） -->
+                                        <TextBox Classes="code" Text="{Binding CurrentDraft, Mode=TwoWay}"
+                                                 AcceptsReturn="True" IsVisible="{Binding HasExpandedFile}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button Classes="sm" Command="{Binding RevertCommand}"
+                                                    IsEnabled="{Binding IsDirty}"
+                                                    Content="{DynamicResource OverrideRevert}" />
+                                            <Button Classes="accent sm" Command="{Binding SaveCommand}"
+                                                    IsEnabled="{Binding IsDirty}"
+                                                    Content="{DynamicResource OverrideSave}" />
+                                            <Button Classes="sm" Command="{Binding ApplyNowCommand}"
+                                                    IsEnabled="{Binding !IsApplying}"
+                                                    Content="{DynamicResource OverrideApplyNow}" />
+                                            <Panel />
+                                            <Button Classes="sm" Command="{Binding OpenFolderCommand}"
+                                                    Content="{DynamicResource OverrideOpenFolder}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </TabItem>
 
                     <!-- ==== 连接页（子批 B/C 迁移） ==== -->
-                    <TabItem>
+                    <TabItem AutomationProperties.Name="{DynamicResource TabConnections}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7">
                                 <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Link}" />
@@ -498,7 +617,7 @@
                     </TabItem>
 
                     <!-- ==== 日志页（子批 B/C 迁移） ==== -->
-                    <TabItem>
+                    <TabItem AutomationProperties.Name="{DynamicResource TabLogs}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7">
                                 <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Document}" />
@@ -512,7 +631,7 @@
                     </TabItem>
 
                     <!-- ==== 网络页（批3a 真身：系统代理+绕过列表 / 代理端口+守护 / 订阅 / 服务连通性） ==== -->
-                    <TabItem>
+                    <TabItem AutomationProperties.Name="{DynamicResource TabNetwork}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7">
                                 <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Network}" />
@@ -971,7 +1090,7 @@
                     </TabItem>
 
                     <!-- ==== 设置页（批3a 真身：常规/维护/核心设置/SSID 2×2 + 内网前置代理全宽） ==== -->
-                    <TabItem>
+                    <TabItem AutomationProperties.Name="{DynamicResource TabSettings}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7">
                                 <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Settings}" />

@@ -1087,6 +1087,19 @@
         <Setter Property="Stroke" Value="{DynamicResource CriticalBrush}" />
     </Style>
 
+    <!-- rule-ghead：规则页按策略分组头行（原型 rule-ghead：28h seg 底 5 圆角半粗 11px） -->
+    <Style Selector="Button.rule-ghead">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Background" Value="{DynamicResource SubtleFillSecondaryBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Margin" Value="4,2" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+
     <!-- ==== ⑰ 信号条（sig：5 根 3px 条；底色 off、.on 点亮） ==== -->
     <Style Selector="Rectangle.sigbar">
         <Setter Property="Width" Value="3" />

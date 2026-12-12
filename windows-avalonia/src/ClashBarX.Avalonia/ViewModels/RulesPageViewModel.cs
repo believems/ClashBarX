@@ -96,6 +96,20 @@ public sealed class RulesPageViewModel : INotifyPropertyChanged
             if (SetProperty(ref _typeFilter, value))
             {
                 RebuildRows();
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedTypeFilterOption)));
+            }
+        }
+    }
+
+    /// <summary>类型过滤下拉选中项（批3：ComboBox 需选项对象，枚举值经此适配）。</summary>
+    public EnumOption<RulesTypeFilter>? SelectedTypeFilterOption
+    {
+        get => TypeFilterOptions.FirstOrDefault(option => option.Value == _typeFilter);
+        set
+        {
+            if (value is { } option)
+            {
+                TypeFilter = option.Value;
             }
         }
     }

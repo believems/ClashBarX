@@ -807,6 +807,12 @@ public partial class MainWindow : Window
         ProxyProvidersRoot.DataContext = viewModel;
     }
 
+    /// <summary>注入规则页模型（列表+过滤+统计）。</summary>
+    public void SetRulesPage(RulesPageViewModel viewModel) => RulesPageRoot.DataContext = viewModel;
+
+    /// <summary>注入规则覆写卡模型。</summary>
+    public void SetRuleOverride(RuleOverrideViewModel viewModel) => RuleOverrideRoot.DataContext = viewModel;
+
     /// <summary>注入 TUN 快捷区模型（代理页工具栏；开关/stack 上抛事件由 App 层接线）。</summary>
     public void SetTunSection(TunSectionViewModel viewModel) => TunSectionRoot.DataContext = viewModel;
 

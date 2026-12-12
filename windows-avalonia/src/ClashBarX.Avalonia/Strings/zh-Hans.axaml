@@ -160,6 +160,7 @@
     <sys:String x:Key="OverrideAppendHint">追加规则（插在 MATCH/FINAL 之前）</sys:String>
     <sys:String x:Key="OverrideRuleSetsHint">规则集（同名以覆写为准）</sys:String>
     <sys:String x:Key="OverrideRevert">还原</sys:String>
+    <sys:String x:Key="OverrideSave">保存</sys:String>
     <sys:String x:Key="OverrideOpenFolder">打开覆写目录</sys:String>
     <sys:String x:Key="ConnectionsListTab">连接</sys:String>
     <sys:String x:Key="ConnectionsStatsTab">统计</sys:String>
