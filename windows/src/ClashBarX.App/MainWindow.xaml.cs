@@ -118,6 +118,58 @@ public partial class MainWindow : Window
     /// <summary>底部状态栏连接+内存段（connections/memory WS 流）。</summary>
     public void SetStatusMisc(string text) => StatusStripMisc.Text = text;
 
+    /// <summary>状态栏版本项打开发布页（参数为发版页 URL；App 层 Process.Start 并记失败日志）。</summary>
+    public event Action<string>? StatusStripReleaseOpenRequested;
+
+    private string _statusStripVersionText = "—";
+    private ClashBarX.Core.Updates.AppReleaseInfo? _statusStripUpdate;
+
+    /// <summary>右下角版本基线（源：footerVersionInfo 无更新形态——纯文本当前版本）。</summary>
+    public void SetStatusStripVersion(string currentVersion)
+    {
+        _statusStripVersionText = currentVersion;
+        RefreshStatusStripVersion();
+    }
+
+    /// <summary>
+    /// 右下角版本项（源：footerVersionInfo）：有新版本=accent 色可点「v{新版本}」+下载箭头
+    /// （悬停提示版本说明、点击打开发布页）；null=回退纯文本当前版本。语言切换后 App 重推
+    /// 同参即可刷新悬停提示文案。
+    /// </summary>
+    public void SetStatusStripRelease(ClashBarX.Core.Updates.AppReleaseInfo? update)
+    {
+        _statusStripUpdate = update;
+        RefreshStatusStripVersion();
+    }
+
+    private void RefreshStatusStripVersion()
+    {
+        if (_statusStripUpdate is { } update)
+        {
+            StatusStripVersionUpdateText.Text = ClashBarX.Core.L10n.CoreL10n.T(
+                "statusbar.version", update.DisplayVersion);
+            StatusStripVersionUpdate.ToolTip = ClashBarX.Core.L10n.CoreL10n.T(
+                "statusbar.version_update_help", update.DisplayVersion);
+            StatusStripVersion.Visibility = Visibility.Collapsed;
+            StatusStripVersionUpdate.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            StatusStripVersion.Text = ClashBarX.Core.L10n.CoreL10n.T(
+                "statusbar.version", _statusStripVersionText);
+            StatusStripVersionUpdate.Visibility = Visibility.Collapsed;
+            StatusStripVersion.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void OnStatusStripVersionUpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (_statusStripUpdate?.ReleaseUrl is { Length: > 0 } url)
+        {
+            StatusStripReleaseOpenRequested?.Invoke(url);
+        }
+    }
+
     private void OnAppMenuClick(object sender, RoutedEventArgs e)
     {
         // 图标点击在按钮下方弹出应用菜单（关闭窗口=收起到托盘）。

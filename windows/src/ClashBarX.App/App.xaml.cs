@@ -74,6 +74,8 @@ public partial class App : Application
     private string? _ssidStrategyLastLogFingerprint;
     private AppReleaseService? _releaseService;
     private AppReleaseService? _mihomoReleaseService;
+    /// <summary>状态栏版本项的可用更新缓存（语言切换重推复用；null=无更新）。</summary>
+    private AppReleaseInfo? _availableAppUpdate;
     /// <summary>WebUI 入口地址（源：controllerUIURL——随配置快照与切换目标刷新）。</summary>
     private string _controllerUiUrl = ControllerWebUiUrl.Build(
         DefaultController, null, externalUiConfigured: false, externalUiName: null);
@@ -246,6 +248,8 @@ public partial class App : Application
             _mainWindow.SelectSettingsTabAtMaintenance();
             _settingsPage?.CheckUpdateCommand.Execute(null);
         });
+        // 状态栏右下角版本项打开发布页（与设置页发布页入口共用 OpenReleasePageUrl）
+        _mainWindow.StatusStripReleaseOpenRequested += OpenReleasePageUrl;
 
         _tray = new TrayIconService();
         _tray.ShowMainWindowRequested += ShowMainWindow;
@@ -393,6 +397,7 @@ public partial class App : Application
             SaveCurrentSettings();
             RefreshPresentationState();   // 托盘 tooltip 与状态行随语言即时更新（评审 P2）
             _serviceChecks?.RefreshLanguage();   // 服务连通性区块文案随语言即时更新
+            _mainWindow?.SetStatusStripRelease(_availableAppUpdate);   // 状态栏版本项悬停提示随语言即时重排
         };
 
         // 关于与更新检查（源：refreshLatestAppRelease + availableAppUpdate + footer 链接）。
@@ -400,9 +405,14 @@ public partial class App : Application
         _releaseService = new AppReleaseService();
         string currentVersion = CurrentAppVersionText();
         _settingsPage.CurrentVersionText = currentVersion;
+        _mainWindow?.SetStatusStripVersion(currentVersion);   // 右下角版本基线（启动查回来前先显当前版本）
         _settingsPage.CheckUpdateRequested = async () =>
-            AppReleaseService.ResolveAvailableUpdate(
+        {
+            AppReleaseInfo? update = AppReleaseService.ResolveAvailableUpdate(
                 await _releaseService!.FetchLatestWindowsReleaseAsync(currentVersion), currentVersion);
+            Dispatcher.BeginInvoke(() => ApplyStatusStripRelease(update));   // 手动查同步喂状态栏版本项
+            return update;
+        };
         // 内核块更新检查（定稿：mihomo releases latest 对比当前内核版本；发现新版后才显示升级按钮）
         _mihomoReleaseService = new AppReleaseService(
             latestReleaseUrl: "https://api.github.com/repos/MetaCubeX/mihomo/releases/latest");
@@ -412,17 +422,7 @@ public partial class App : Application
             return AppReleaseService.ResolveAvailableUpdate(
                 await _mihomoReleaseService.FetchLatestReleaseAsync(kernelVersion), kernelVersion);
         };
-        _settingsPage.OpenReleasePageRequested += url =>
-        {
-            try
-            {
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-            }
-            catch (Exception error)
-            {
-                _mainWindow?.AppendLog(L("log.about.open_failed", error.Message));
-            }
-        };
+        _settingsPage.OpenReleasePageRequested += OpenReleasePageUrl;
         _ = CheckUpdateAtStartupAsync();
         _settingsPage.TrafficOverviewChanged += visible =>
         {
@@ -1130,12 +1130,37 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             AppReleaseInfo? latest = await _releaseService!
                 .FetchLatestWindowsReleaseAsync(CurrentAppVersionText())
                 .ConfigureAwait(true);
-            Dispatcher.BeginInvoke(() => _settingsPage?.ApplyLatestRelease(latest));
+            AppReleaseInfo? update = AppReleaseService.ResolveAvailableUpdate(latest, CurrentAppVersionText());
+            Dispatcher.BeginInvoke(() =>
+            {
+                _settingsPage?.ApplyLatestRelease(latest);
+                ApplyStatusStripRelease(update);   // 状态栏右下角版本项同源喂数（footerVersionInfo）
+            });
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
             // 源：f74e257——失败仅在未取消时记日志（无 UI 打断）
             Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.update_check.fetch_failed", error.Message)));
+        }
+    }
+
+    /// <summary>状态栏版本项回填（源：footerVersionInfo——启动查与设置页手动查两路共喂）。</summary>
+    private void ApplyStatusStripRelease(AppReleaseInfo? update)
+    {
+        _availableAppUpdate = update;
+        _mainWindow?.SetStatusStripRelease(update);
+    }
+
+    /// <summary>打开发布页（设置页入口与状态栏版本项共用；失败记日志）。</summary>
+    private void OpenReleasePageUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception error)
+        {
+            _mainWindow?.AppendLog(L("log.about.open_failed", error.Message));
         }
     }
 
