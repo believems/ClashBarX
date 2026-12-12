@@ -28,6 +28,7 @@ extension AppViewModel {
         settingsOverlay = self.overlayApplyingPendingCoreFeatureRecovery(settingsOverlay)
         preserveLocalSettingsOnNextSync = true
         do {
+            try await self.cleanOrphanedCoreBeforeLaunch()
             guard let configPath = await resolveSelectedConfigPath() else {
                 let message = tr("log.start.no_config")
                 self.reportCoreStartFailure(message: message, trigger: trigger, markFailedOnManual: false)
@@ -59,6 +60,19 @@ extension AppViewModel {
                 controller: launchController)
             self.markRuleOverrideApplied(launch)
 
+            statusText = tr("ui.core.status.starting_handshake")
+            let readiness = await self.waitForCoreReadiness()
+            guard readiness == .ready else {
+                preserveLocalSettingsOnNextSync = false
+                if readiness == .timedOut {
+                    self.reportCoreStartFailure(
+                        message: tr("log.core.handshake.timeout", Int(CoreReadinessHandshake.defaultTimeout)),
+                        trigger: trigger,
+                        markFailedOnManual: true)
+                }
+                return
+            }
+
             await self.completeCoreBootstrap(
                 configPath: configPath,
                 settingsOverlay: settingsOverlay,
@@ -71,7 +85,13 @@ extension AppViewModel {
                     autoTestGroupLatencies: true))
         } catch {
             preserveLocalSettingsOnNextSync = false
-            let message = tr("log.start.failed", self.coreErrorMessage(error))
+            let message = if let cleanupError = error as? CoreOrphanCleanupError,
+                             cleanupError == CoreOrphanCleanupError.authorizationDeclined
+            {
+                tr("log.core.orphan.auth_declined")
+            } else {
+                tr("log.start.failed", self.coreErrorMessage(error))
+            }
             self.reportCoreStartFailure(message: message, trigger: trigger, markFailedOnManual: true)
         }
     }
@@ -140,11 +160,24 @@ extension AppViewModel {
                 transitionKind: .restart,
                 disableRuntimeTunBeforeStop: false)
             let settingsOverlay = self.overlayApplyingPendingCoreFeatureRecovery(currentEditableSettingsSnapshot())
-            _ = try await self.processManager.restart(
+            await self.processManager.stop()
+            try await self.cleanOrphanedCoreBeforeLaunch()
+            _ = try await self.processManager.start(
                 configPath: launch.path,
                 workingDirectory: launch.workingDirectory,
                 controller: launchController)
             self.markRuleOverrideApplied(launch)
+
+            statusText = tr("ui.core.status.starting_handshake")
+            let readiness = await self.waitForCoreReadiness()
+            guard readiness == .ready else {
+                if readiness == .timedOut {
+                    self.reportCoreRestartFailure(
+                        message: tr("log.core.handshake.timeout", Int(CoreReadinessHandshake.defaultTimeout)))
+                }
+                return
+            }
+
             await self.completeCoreBootstrap(
                 configPath: configPath,
                 settingsOverlay: settingsOverlay,
@@ -157,7 +190,14 @@ extension AppViewModel {
                     autoTestGroupLatencies: false))
         } catch {
             preserveLocalSettingsOnNextSync = false
-            self.reportCoreRestartFailure(message: tr("log.restart.failed", self.coreErrorMessage(error)))
+            let message = if let cleanupError = error as? CoreOrphanCleanupError,
+                             cleanupError == CoreOrphanCleanupError.authorizationDeclined
+            {
+                tr("log.core.orphan.auth_declined")
+            } else {
+                tr("log.restart.failed", self.coreErrorMessage(error))
+            }
+            self.reportCoreRestartFailure(message: message)
         }
     }
 
@@ -352,6 +392,71 @@ extension AppViewModel {
         if options.autoTestGroupLatencies {
             Task { [weak self] in
                 await self?.refreshAllGroupLatencies()
+            }
+        }
+    }
+
+    private enum CoreReadinessOutcome {
+        case ready
+        case timedOut
+        case interrupted
+    }
+
+    private func cleanOrphanedCoreBeforeLaunch() async throws {
+        guard !self.processManager.isRunning else { return }
+        var protectedPids = ServiceDirectSession.liveSessionProcessIdentifiers()
+        if case let .running(pid) = self.processManager.status {
+            protectedPids.insert(pid)
+        }
+        _ = try await self.coreOrphanCleaner.cleanBeforeLaunch(
+            managedBinaryPath: self.workingDirectoryManager.managedMihomoBinaryURL.path,
+            protectedPids: protectedPids)
+        { [weak self] event in
+            Task { @MainActor in
+                self?.logCoreOrphanCleanupEvent(event)
+            }
+        }
+    }
+
+    private func logCoreOrphanCleanupEvent(_ event: CoreOrphanCleaner.Event) {
+        switch event {
+        case let .detected(pids):
+            appendLog(level: "info", message: tr("log.core.orphan.detected", Self.orphanPidLabel(pids)))
+        case .requestingAuthorization:
+            appendLog(level: "info", message: tr("log.core.orphan.auth_requested"))
+        case let .helperEscalatedToAuthorization(reason):
+            appendLog(level: "warning", message: tr("log.core.orphan.helper_escalated", reason))
+        case let .terminated(pids):
+            appendLog(level: "info", message: tr("log.core.orphan.terminated", Self.orphanPidLabel(pids)))
+        case let .helperInstallFailed(reason):
+            appendLog(level: "error", message: tr("log.core.orphan.install_failed", reason))
+        }
+    }
+
+    private static func orphanPidLabel(_ pids: [Int32]) -> String {
+        pids.map(String.init).joined(separator: ", ")
+    }
+
+    private func waitForCoreReadiness() async -> CoreReadinessOutcome {
+        self.ensureAPIClient()
+        guard let client = self.apiClient else { return .timedOut }
+        appendLog(level: "info", message: tr("log.core.handshake.waiting"))
+        let startedAt = Date()
+        while true {
+            let versionInfo: VersionInfo? = try? await client.request(.version)
+            switch CoreReadinessHandshake.nextStep(
+                probeSucceeded: versionInfo != nil,
+                elapsed: Date().timeIntervalSince(startedAt),
+                cancelled: Task.isCancelled)
+            {
+            case .ready:
+                return .ready
+            case .interrupted:
+                return .interrupted
+            case .timedOut:
+                return .timedOut
+            case let .retry(after):
+                try? await Task.sleep(for: .seconds(after))
             }
         }
     }

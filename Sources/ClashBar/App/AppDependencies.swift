@@ -3,6 +3,7 @@ import Foundation
 @MainActor
 struct AppDependencies {
     let processManager: any MihomoControlling
+    let coreOrphanCleaner: CoreOrphanCleaner
     let configService: ConfigService
     let systemProxyService: SystemProxyService
     let tunPermissionService: TunPermissionService
@@ -38,6 +39,7 @@ struct AppDependencies {
 
         return AppDependencies(
             processManager: processManager,
+            coreOrphanCleaner: CoreOrphanCleaner(),
             configService: configService,
             systemProxyService: SystemProxyService(),
             tunPermissionService: TunPermissionService(),

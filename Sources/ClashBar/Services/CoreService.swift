@@ -806,3 +806,23 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
         self.stderrHandle = nil
     }
 }
+
+/// 内核就绪握手决策（纯逻辑）：时间与探测结果注入，驱动方在 AppViewModel。
+enum CoreReadinessHandshake {
+    static let defaultInterval: TimeInterval = 0.5
+    static let defaultTimeout: TimeInterval = 10
+
+    enum Step: Equatable {
+        case ready
+        case retry(after: TimeInterval)
+        case timedOut
+        case interrupted
+    }
+
+    static func nextStep(probeSucceeded: Bool, elapsed: TimeInterval, cancelled: Bool) -> Step {
+        if cancelled { return .interrupted }
+        if probeSucceeded { return .ready }
+        if elapsed >= self.defaultTimeout { return .timedOut }
+        return .retry(after: self.defaultInterval)
+    }
+}

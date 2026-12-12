@@ -392,6 +392,16 @@
 "log.core_upgrade.latest" = "Core is already on the latest version";
 "log.core_upgrade.latest_version" = "Core is already on the latest version (%@)";
 "log.core_upgrade.failed" = "Core upgrade failed: %@";
+"ui.core.status.starting_handshake" = "Starting…";
+"log.core.orphan.detected" = "Residual core process detected (pid %@); it will be cleaned before starting";
+"log.core.orphan.terminated" = "Residual core process terminated (pid %@)";
+"log.core.orphan.auth_requested" = "Administrator authorization is required to clean the residual core process; requesting it now";
+"log.core.orphan.auth_declined" = "Administrator authorization was cancelled; the residual core process was not cleaned, so the core was not started this time";
+"log.core.orphan.helper_escalated" = "The previous cleanup route did not clear the residual core process; falling back to administrator authorization: %@";
+"log.core.orphan.install_failed" = "Residual core processes were cleaned, but installing the updated helper failed: %@";
+"log.core.orphan.cleanup_failed" = "Failed to clean residual core processes: %@";
+"log.core.handshake.waiting" = "Waiting for the core to become ready…";
+"log.core.handshake.timeout" = "Core readiness handshake timed out (%d s); the external controller port is not responding";
 
 "log.geo_update.updated" = "Geo database updated successfully";
 "log.geo_update.failed" = "Geo database update failed: %@";

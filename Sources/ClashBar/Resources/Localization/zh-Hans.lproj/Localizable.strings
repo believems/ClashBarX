@@ -394,6 +394,16 @@
 "log.core_upgrade.latest" = "内核已是最新版本";
 "log.core_upgrade.latest_version" = "内核已是最新版本（%@）";
 "log.core_upgrade.failed" = "内核更新失败: %@";
+"ui.core.status.starting_handshake" = "启动中…";
+"log.core.orphan.detected" = "检测到残留内核进程（pid %@），启动前将先清理";
+"log.core.orphan.terminated" = "残留内核进程已清理（pid %@）";
+"log.core.orphan.auth_requested" = "清理残留内核进程需要管理员授权，即将请求授权";
+"log.core.orphan.auth_declined" = "已取消管理员授权，残留内核进程未清理，本次不启动内核";
+"log.core.orphan.helper_escalated" = "常规清理未能清掉残留内核进程，改用管理员授权兜底: %@";
+"log.core.orphan.install_failed" = "残留内核已清理，但安装新版 Helper 失败: %@";
+"log.core.orphan.cleanup_failed" = "清理残留内核进程失败: %@";
+"log.core.handshake.waiting" = "正在等待内核就绪…";
+"log.core.handshake.timeout" = "内核就绪握手超时（%d 秒），外部控制端口无响应";
 
 "log.geo_update.updated" = "Geo 数据库更新成功";
 "log.geo_update.failed" = "Geo 数据库更新失败: %@";

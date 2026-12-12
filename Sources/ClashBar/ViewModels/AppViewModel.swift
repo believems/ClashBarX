@@ -484,6 +484,7 @@ final class AppViewModel: ObservableObject {
     }
 
     let processManager: any MihomoControlling
+    let coreOrphanCleaner: CoreOrphanCleaner
     let configService: ConfigService
     let systemProxyService: SystemProxyService
     let tunPermissionService: TunPermissionService
@@ -601,6 +602,7 @@ final class AppViewModel: ObservableObject {
 
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager
+        self.coreOrphanCleaner = dependencies.coreOrphanCleaner
         self.configService = dependencies.configService
         self.systemProxyService = dependencies.systemProxyService
         self.tunPermissionService = dependencies.tunPermissionService
