@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Principal;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -15,16 +16,19 @@ using ClashBarX.Avalonia.Services;
 using ClashBarX.Avalonia.ViewModels;
 using ClashBarX.Core.Config;
 using ClashBarX.Core.CorpProxy;
+using ClashBarX.Core.Json;
 using ClashBarX.Core.L10n;
 using ClashBarX.Core.Maintenance;
 using ClashBarX.Core.Models;
 using ClashBarX.Core.Mihomo;
 using ClashBarX.Core.Overrides;
+using ClashBarX.Core.Proxies;
 using ClashBarX.Core.ProxyGuard;
 using ClashBarX.Core.Remote;
 using ClashBarX.Core.Runtime;
 using ClashBarX.Core.ServiceChecks;
 using ClashBarX.Core.Ssid;
+using ClashBarX.Core.Streams;
 using ClashBarX.Core.Subscriptions;
 using ClashBarX.Core.SystemProxy;
 using ClashBarX.Core.Tun;
@@ -89,6 +93,14 @@ internal sealed class AppHost : IDisposable
     private readonly ConfigReloadGate _configReloadGate = new();
     private ProxyGuardService? _proxyGuard;
     private ProxyGuardSettingsViewModel? _guardSettings;
+    private ProxyBoardService? _proxyBoard;
+    private ProxyPageViewModel? _proxyPage;
+    private ProxyProvidersSectionViewModel? _proxyProviders;
+    private StreamCoordinator? _streams;
+    private System.Threading.Timer? _proxyRefreshTimer;
+    private string? _lastProxyRefreshError;
+    private TunControlService? _tunControl;
+    private TunSectionViewModel? _tunSection;
     private volatile int _guardIntervalSeconds = 300;
     private string _trayCoreStatus = CoreL10n.T("tray.core_status.stopped");
     private string _trayTraffic = string.Empty;
@@ -171,6 +183,8 @@ internal sealed class AppHost : IDisposable
         SetupSsidStrategy();
         SetupServiceChecks();
         SetupProxyGuard();
+        SetupProxyPage();   // _apiClient 已由 StartApiPolling 同步创建，此处可直接装配
+        SetupTunSection();
         SetupSettingsPage();
         SetupConfigMonitoring();
     }
@@ -368,7 +382,11 @@ internal sealed class AppHost : IDisposable
                 Dispatcher.UIThread.Post(() => _ = ConsumeLaunchRestoreOnCoreReadyAsync());
             }
         };
-        _poller.VersionChanged += _ => Dispatcher.UIThread.Post(RefreshPresentationState);
+        _poller.VersionChanged += _ => Dispatcher.UIThread.Post(() =>
+        {
+            RefreshPresentationState();
+            RefreshTunMipsSupport();   // 内核版本就绪后刷新 mips 门槛（源：isMipsStackSupported）
+        });
         _poller.ErrorLogged += message => Dispatcher.UIThread.Post(() => AppendLog($"[api] {message}"));
         _poller.Start();
     }
@@ -390,6 +408,10 @@ internal sealed class AppHost : IDisposable
                 _settingsPage?.CoreSettings.ApplySnapshot(
                     snapshot.AllowLan, snapshot.Ipv6, snapshot.TcpConcurrent, snapshot.LogLevel,
                     snapshot.MixedPort, snapshot.Port, snapshot.SocksPort, snapshot.RedirPort, snapshot.TproxyPort);
+                _proxyPage?.ApplyMode(snapshot.Mode ?? "rule");
+                // TODO(托盘): _tray?.SetModeChecked(snapshot.Mode ?? "rule") —— TrayMenuController 无该面，托盘菜单重做归子批 E
+                _tunSection?.ApplySnapshot(snapshot.TunEnabled ?? false, snapshot.Tun?.Stack);   // 运行态显示同步（源：AppViewModel+Polling 的 tunStack 同步）
+                _ = RestoreTunAtStartupAsync();   // API 就绪后的 TUN 恢复链路（源：validate/verify/align 三连）
                 ApplyControllerUiUrl(snapshot);
             });
         }
@@ -418,6 +440,236 @@ internal sealed class AppHost : IDisposable
         catch (Exception error)
         {
             AppendLog(L("log.webui.open_failed", error.Message));
+        }
+    }
+
+    // ---- 代理页（M2-4：信息架构源 ProxyTabView 的分组卡；源 WPF App.xaml.cs SetupProxyPage） ----
+
+    private void SetupProxyPage()
+    {
+        _proxyBoard = new ProxyBoardService(_apiClient!);
+        _proxyPage = new ProxyPageViewModel(
+            _proxyBoard,
+            message => Dispatcher.UIThread.Post(() => AppendLog(message)),
+            () => _processManager?.IsRunning == true);
+        _proxyPage.ModeChanged += mode =>
+        {
+            // TODO(托盘): _tray?.SetModeChecked(mode) 子菜单勾选同步（抑制回环）——
+            //   TrayMenuController 无该面，托盘菜单重做归子批 E
+            _ = PatchModeAsync(mode);
+        };
+        _mainWindow.SetProxyPage(_proxyPage);
+
+        // Provider 区（M5-5：源 proxyProvidersSection——更新全部/单刷/healthcheck）
+        _proxyProviders = new ProxyProvidersSectionViewModel();
+        _proxyProviders.UpdateAllRequested += () => _ = UpdateAllProvidersAsync();
+        _proxyProviders.UpdateProviderRequested += name => _ = UpdateProviderAsync(name);
+        _proxyProviders.HealthcheckProviderRequested += name => _ = HealthcheckProviderAsync(name);
+        _mainWindow.SetProxyProvidersSection(_proxyProviders);
+
+        // 一键测全部分组（M5-6：源 refreshAllGroupLatencies——hidden 视开关、并发组测速）
+        _proxyPage.TestAllGroupsRequested += () => _ = TestAllGroupsAsync();
+
+        // traffic WS 流（M1 的 StreamCoordinator：重连去抖复用）
+        _streams = new StreamCoordinator
+        {
+            ShouldReconnect = () => _processManager?.IsRunning == true,
+            OnDisconnect = (key, message) =>
+                Dispatcher.UIThread.Post(() => AppendLog(L("log.stream.disconnected", key, message))),
+        };
+        StartTrafficStream();
+
+        // 代理 tab 前台时的分组刷新（源：medium 频率 4s 随 tab 激活）
+        _proxyRefreshTimer = new System.Threading.Timer(
+            _ => Dispatcher.UIThread.Post(() => _ = RefreshProxyBoardAsync()),
+            null,
+            TimeSpan.FromSeconds(2),
+            TimeSpan.FromSeconds(4));
+    }
+
+    private void StartTrafficStream()
+    {
+        _streams!.Start(
+            "traffic",
+            () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Traffic()),
+            async payload =>
+            {
+                try
+                {
+                    TrafficSnapshot? snapshot = JsonSerializer.Deserialize<TrafficSnapshot>(
+                        payload.Span, JsonSharedOptions.Json);
+                    if (snapshot != null)
+                    {
+                        await Dispatcher.UIThread.InvokeAsync(() =>
+                        {
+                            _proxyPage?.UpdateTraffic(
+                                snapshot.Up, snapshot.Down, snapshot.UpTotal, snapshot.DownTotal);
+                            _trayTraffic = _proxyPage?.TrafficSummary ?? string.Empty;
+                            // TODO(托盘): UpdateTrayToolTip()（内核状态 + 实时速率 tooltip）——
+                            //   TrayIconNative 无 SetToolTip 面，托盘重做归子批 E 后接入
+                            _mainWindow.SetStatusRate(_proxyPage?.StatusRateText ?? "—");
+                        });
+                    }
+                }
+                catch (JsonException)
+                {
+                    // 噪声/半包 payload 丢弃（normalize 已滤常见噪声）
+                }
+                catch (Exception error)
+                {
+                    // 解码侧意外异常必须编组到 UI 线程记录，绝不能在线程池直调 UI 控件
+                    //（否则异常会循环触发断线重连，流量摘要永远归零）
+                    Dispatcher.UIThread.Post(() => AppendLog(L("log.traffic.handle_failed", error.Message)));
+                }
+            });
+    }
+
+    private async Task RefreshProxyBoardAsync()
+    {
+        if (_mainWindow is not { IsVisible: true, IsProxyTabSelected: true }
+            || _processManager?.IsRunning != true)
+        {
+            return;
+        }
+
+        try
+        {
+            ProxyBoard board = await _proxyBoard!.RefreshAsync();
+            _proxyPage?.ApplyBoard(board);
+            _proxyProviders?.ApplyProviders(board.Providers);
+            _lastProxyRefreshError = null;   // 成功即清除指纹，下次失败可再记录
+        }
+        catch (Exception error)
+        {
+            // 连续失败按指纹去重记录（避免每 4 秒刷屏）
+            string fingerprint = error.GetType().FullName + ":" + error.Message;
+            if (_lastProxyRefreshError != fingerprint)
+            {
+                _lastProxyRefreshError = fingerprint;
+                AppendLog(L("log.proxy.board_refresh_failed", error.Message));
+            }
+        }
+    }
+
+    /// <summary>切换分流模式（rule/global/direct；PATCH /configs 即时生效）。</summary>
+    private async Task PatchModeAsync(string mode)
+    {
+        try
+        {
+            await _apiClient!.RequestNoResponseAsync(
+                MihomoEndpoint.PatchConfigs(new JsonObject { ["mode"] = mode }));
+            AppendLog(L("log.mode.switched", mode));
+            ShowTransientMessage(L("log.tray.mode_changed", mode));
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.mode.switch_failed", error.Message));
+        }
+    }
+
+    /// <summary>
+    /// 测全部分组（源：refreshAllGroupLatencies——UI 已按 hidden/模式过滤后的分组集，
+    /// 并发组测速；进行中态在 VM 上驱动按钮禁用）。
+    /// </summary>
+    private async Task TestAllGroupsAsync()
+    {
+        if (_proxyPage is null)
+        {
+            return;
+        }
+
+        _proxyPage.IsTestingAllGroupLatencies = true;
+        try
+        {
+            List<ProxyGroupViewModel> groups = _proxyPage.Groups.ToList();
+            await Task.WhenAll(groups.Select(group => TestGroupAndApplyAsync(group.Name))).ConfigureAwait(true);
+            AppendLog(L("log.proxy.test_all_done", groups.Count));
+        }
+        finally
+        {
+            _proxyPage.IsTestingAllGroupLatencies = false;
+        }
+    }
+
+    private async Task TestGroupAndApplyAsync(string groupName)
+    {
+        try
+        {
+            IReadOnlyDictionary<string, int> results = await _proxyBoard!
+                .TestGroupAsync(groupName)
+                .ConfigureAwait(true);
+            _proxyPage?.ApplyGroupTestResults(groupName, results);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.proxy.group_test_failed", groupName, error.Message));
+        }
+    }
+
+    /// <summary>更新全部 provider（源：refreshAllProxyProviders——顶部按钮、进行中态、完成后回填）。</summary>
+    private async Task UpdateAllProvidersAsync()
+    {
+        if (_proxyProviders is null || _proxyProviders.IsRefreshingAll)
+        {
+            return;
+        }
+
+        _proxyProviders.SetRefreshingAll(true);
+        try
+        {
+            IReadOnlyList<string> updated = await _proxyBoard!.UpdateAllProvidersAsync().ConfigureAwait(true);
+            AppendLog(L("log.provider.update_all_done", updated.Count));
+            ProxyBoard board = await _proxyBoard.RefreshAsync().ConfigureAwait(true);
+            _proxyProviders.ApplyProviders(board.Providers);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.provider.update_all_failed", error.Message));
+        }
+        finally
+        {
+            _proxyProviders.SetRefreshingAll(false);
+        }
+    }
+
+    /// <summary>更新单个 provider（源：updateProxyProvider——行级刷新、更新中态）。</summary>
+    private async Task UpdateProviderAsync(string providerName)
+    {
+        if (_proxyProviders is null)
+        {
+            return;
+        }
+
+        _proxyProviders.SetProviderUpdating(providerName, true);
+        try
+        {
+            await _proxyBoard!.UpdateProviderAsync(providerName).ConfigureAwait(true);
+            AppendLog(L("log.provider.updated", providerName));
+            ProxyBoard board = await _proxyBoard.RefreshAsync().ConfigureAwait(true);
+            _proxyProviders.ApplyProviderDetail(
+                providerName, board.Providers.GetValueOrDefault(providerName));
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.provider.update_failed", providerName, error.Message));
+        }
+        finally
+        {
+            _proxyProviders?.SetProviderUpdating(providerName, false);
+        }
+    }
+
+    /// <summary>provider healthcheck（源：providerActionButton(.healthcheck)）。</summary>
+    private async Task HealthcheckProviderAsync(string providerName)
+    {
+        try
+        {
+            await _proxyBoard!.HealthcheckProviderAsync(providerName).ConfigureAwait(true);
+            AppendLog(L("log.provider.healthcheck_submitted", providerName));
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.provider.healthcheck_failed", providerName, error.Message));
         }
     }
 
@@ -1879,6 +2131,376 @@ internal sealed class AppHost : IDisposable
         });
     }
 
+    // ---- TUN（M5-1：源 AppViewModel+Tun.swift + ProxyTabView 的 tunModeQuickToggleRow/tunStackMenu。
+    //      权限语义：macOS 对 mihomo 二进制 setuid root；Windows 无 setuid，TUN 需内核进程持
+    //      管理员令牌（内核由本应用拉起、令牌继承），故收敛为「应用以管理员身份运行」——
+    //      未提权开启时经 UAC 重启引导，拒绝/失败如实反馈并回滚开关意图。
+    //      提权判定/重启为 WPF 版 WindowsElevationService（ClashBarX.App.Core，WPF 工程私有类，
+    //      本工程不可引用）的就地内联对应物 ----
+
+    private void SetupTunSection()
+    {
+        AppSettings saved = _settingsStore.Load();
+        _tunControl = new TunControlService(_apiClient!);
+        // 源：isTunToggleEnabled = (isRemoteTarget || isRuntimeRunning) && !isCoreActionProcessing && !isTunSyncing
+        _tunSection = new TunSectionViewModel(
+            () => _remoteStore?.IsRemoteTarget == true || _processManager?.IsRunning == true);
+        // 启动初值来自持久化快照（源：overlay）；运行态待 API 就绪后校验（restore 链路）
+        _tunSection.ApplySnapshot(saved.TunEnabled, saved.TunStack);
+        _tunSection.ToggleRequested += enable => _ = OnTunToggleRequestedAsync(enable);
+        _tunSection.StackSelected += stack => _ = OnTunStackSelectedAsync(stack);
+        _mainWindow.SetTunSection(_tunSection);
+        // TODO(托盘): TUN 二级菜单同步（SyncTrayTunState + PropertyChanged 联动；勾选/单选/mips 门槛）——
+        //   TrayMenuController 无 SetTunMenuState 面，托盘菜单重做归子批 E
+        RefreshTunMipsSupport();
+    }
+
+    /// <summary>mips stack 门槛随内核版本刷新（源：isMipsStackSupported；版本未知时不支持）。</summary>
+    private void RefreshTunMipsSupport()
+    {
+        _tunSection?.SetMipsSupport(TunControlService.IsMipsStackSupported(_poller?.Version));
+        // TODO(托盘): SyncTrayTunState() —— 托盘 TUN 菜单归子批 E
+    }
+
+    /// <summary>开关请求（源：toggleTunMode——防重入、PATCH、GET 验证、状态回填与日志）。</summary>
+    private async Task OnTunToggleRequestedAsync(bool enable)
+    {
+        if (_tunSection is not { IsTunSyncing: false })
+        {
+            return;
+        }
+
+        // 源：if enabled, !isRemoteTarget { ensureTunPermissions }（远程目标免本机提权）
+        if (enable && _remoteStore?.IsRemoteTarget != true && !IsCurrentProcessElevated())
+        {
+            await PromptElevationForTunAsync(enable: true, requestedStack: null);
+            return;
+        }
+
+        await RunTunPatchAsync(enable, stack: null, reason: "user toggle");
+    }
+
+    /// <summary>stack 选择请求（源：selectTunStack——mips 门槛、开态判等防抖、PATCH+验证）。</summary>
+    private async Task OnTunStackSelectedAsync(string stack)
+    {
+        if (_tunSection is not { IsTunSyncing: false })
+        {
+            return;
+        }
+
+        if (stack.Equals("mips", StringComparison.OrdinalIgnoreCase)
+            && !TunControlService.IsMipsStackSupported(_poller?.Version))
+        {
+            // 源：banner 警告 + log warning + return（Windows 对应物：tooltip 闪现）
+            string detail = L("log.tun.mips_requires", TunControlService.MipsStackMinimumCoreVersion);
+            AppendLog(L("log.tun.mips_unsupported", detail));
+            ShowTransientMessage(detail);
+            RollbackTunSelection();
+            return;
+        }
+
+        // 源：isTunEnabled 且 stack 与当前一致（忽略大小写）时跳过
+        if (_tunSection.IsTunEnabled
+            && string.Equals(_tunSection.SelectedStack, stack, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (_remoteStore?.IsRemoteTarget != true && !IsCurrentProcessElevated())
+        {
+            await PromptElevationForTunAsync(enable: true, requestedStack: stack);
+            return;
+        }
+
+        await RunTunPatchAsync(enable: true, stack, reason: "stack switch");
+    }
+
+    /// <summary>
+    /// UAC 重启引导（Windows 特有；源对应物：ensureTunPermissions 的管理员授权）：
+    /// 先落盘开关意图（新实例启动恢复链路自动开启 TUN），再拆内核与系统代理
+    /// （避免新旧实例内核端口竞态），runas 提权启动新实例后退出。拒绝/失败回滚意图。
+    /// </summary>
+    private async Task PromptElevationForTunAsync(bool enable, string? requestedStack)
+    {
+        var choice = await MessageDialog.ShowAsync(
+            _mainWindow, L("log.tun.elevation_prompt"), MessageDialogButtons.YesNo);
+        if (choice != MessageDialogResult.Yes)
+        {
+            AppendLog(L("log.tun.auth_cancelled"));
+            RollbackTunSelection();
+            return;
+        }
+
+        if (requestedStack is null)
+        {
+            requestedStack = await ResolvePreferredTunStackAsync().ConfigureAwait(true);
+        }
+
+        AppSettings saved = _settingsStore.Load();
+        _settingsStore.Save(saved with { TunEnabled = true, TunStack = NormalizeTunStack(requestedStack) });
+
+        // TODO(单实例): WPF 版此处先拆单实例互斥体，让提权新实例冷启动不撞防双开锁；
+        //   Avalonia 互斥体归 Program.SingleInstanceGuard（无对外释放面，本批禁改）。
+        //   现依赖「旧进程在 UAC 确认后即刻收尾退出、进程退出即销毁命名互斥体」压竞态，
+        //   归子批 E 给 SingleInstanceGuard 补 Release() 后对齐 WPF 时序。
+
+        if (!TryRestartAsAdministrator(out string? failureMessage))
+        {
+            // 提权失败回滚开关与 stack 意图（评审 P1：TunStack 未回滚会静默改写偏好）
+            _settingsStore.Save(_settingsStore.Load() with { TunEnabled = saved.TunEnabled, TunStack = saved.TunStack });
+            AppendLog(L("log.tun.elevation_failed", failureMessage ?? L("log.tun.unknown_error")));
+            RollbackTunSelection();
+            return;
+        }
+
+        // 先拆内核与系统代理再退出（新实例拉内核时旧内核必然已死，规避 9090 端口竞态）
+        if (_systemProxy?.ExpectedTarget != null)
+        {
+            _systemProxy.Disable();
+        }
+
+        _processManager?.StopImmediately();
+        _mainWindow.RequestExit();   // WPF Shutdown() 的对应物（放行 Closing → host.Dispose 全链收尾）
+    }
+
+    /// <summary>TUN PATCH 主链路（源：toggleTunMode/selectTunStack 的 try 段）：PATCH → 验证 → 回填 → 持久化。</summary>
+    private async Task RunTunPatchAsync(bool enable, string? stack, string reason)
+    {
+        _tunSection!.SetSyncing(true);
+        try
+        {
+            string? effectiveStack = stack;
+            if (enable && string.IsNullOrWhiteSpace(effectiveStack))
+            {
+                effectiveStack = await ResolvePreferredTunStackAsync().ConfigureAwait(true);
+            }
+
+            TunToggleResult result = await _tunControl!
+                .ToggleAsync(enable, effectiveStack)
+                .ConfigureAwait(true);
+            _tunSection.ApplySnapshot(result.State.Enabled, result.State.Stack);
+            PersistTunState(result.State);
+            if (result.Outcome == TunToggleOutcome.Applied)
+            {
+                string message = stack is null
+                    ? L("log.tun.toggled", result.State.Enabled ? L("log.tun.enabled") : L("log.tun.disabled"))
+                    : L("log.tun.stack_changed", result.State.Stack ?? string.Empty);
+                AppendLog(message);
+            }
+            else
+            {
+                // 源：runtime_state_mismatch → log error（不抛）
+                AppendLog(L("log.tun.state_mismatch"));
+            }
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.tun.toggle_failed", reason, error.Message));
+            await RefreshTunFromRuntimeAsync().ConfigureAwait(true);
+        }
+        finally
+        {
+            _tunSection.SetSyncing(false);
+            Dispatcher.UIThread.Post(RefreshPresentationState);
+        }
+    }
+
+    /// <summary>偏好 stack（源：preferredTunStack）：保存值优先；配置自带 stack 时不注入；否则 mixed。</summary>
+    private async Task<string?> ResolvePreferredTunStackAsync()
+    {
+        AppSettings saved = _settingsStore.Load();
+        if (!string.IsNullOrWhiteSpace(saved.TunStack))
+        {
+            return saved.TunStack.Trim();
+        }
+
+        string? configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+        try
+        {
+            if (File.Exists(configPath)
+                && TunYamlStackScanner.DeclaresTunStack(await File.ReadAllTextAsync(configPath).ConfigureAwait(true)))
+            {
+                return null;   // 配置已声明 stack，交内核使用配置值
+            }
+        }
+        catch (IOException)
+        {
+            // 读取失败按未声明处理（用默认值兜底）
+        }
+
+        return TunControlService.DefaultStack;
+    }
+
+    /// <summary>启动恢复（源：validateTunPermissionsOnStartup + verifyTunAfterOverlayIfNeeded +
+    /// ensureTunStackOnStartupIfNeeded 的组合）：API 就绪后执行一次。远程目标免本机提权判定。</summary>
+    private async Task RestoreTunAtStartupAsync()
+    {
+        AppSettings saved = _settingsStore.Load();
+        if (!saved.TunEnabled)
+        {
+            return;
+        }
+
+        if (_remoteStore?.IsRemoteTarget != true && !IsCurrentProcessElevated())
+        {
+            // 源：权限失败 → 关闭 TUN + 持久化 + warning（Windows：未以管理员运行）
+            try
+            {
+                if (_processManager?.IsRunning == true)
+                {
+                    await _tunControl!.ToggleAsync(enable: false).ConfigureAwait(true);
+                }
+            }
+            catch (Exception)
+            {
+                // 关闭失败不阻断启动（源：try? patchTunConfig）
+            }
+
+            _settingsStore.Save(_settingsStore.Load() with { TunEnabled = false });
+            _tunSection?.ApplySnapshot(enabled: false, saved.TunStack);
+            AppendLog(L("log.tun.needs_admin"));
+            Dispatcher.UIThread.Post(RefreshPresentationState);
+            return;
+        }
+
+        try
+        {
+            TunToggleResult result = await _tunControl!
+                .RestoreAtStartupAsync(savedEnabled: true, await ResolvePreferredTunStackAsync().ConfigureAwait(true))
+                .ConfigureAwait(true);
+            _tunSection?.ApplySnapshot(result.State.Enabled, result.State.Stack);
+            PersistTunState(result.State);
+            if (result.Outcome == TunToggleOutcome.Applied)
+            {
+                AppendLog(L("log.tun.restored"));
+                await TryAlignTunStackAsync().ConfigureAwait(true);
+            }
+            else
+            {
+                AppendLog(L("log.tun.restore_mismatch"));
+                await RefreshTunFromRuntimeAsync().ConfigureAwait(true);
+            }
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.tun.restore_failed", error.Message));
+            await RefreshTunFromRuntimeAsync().ConfigureAwait(true);
+        }
+
+        Dispatcher.UIThread.Post(RefreshPresentationState);
+    }
+
+    /// <summary>启动 stack 对齐（源：ensureTunStackOnStartupIfNeeded；失败仅记日志）。</summary>
+    private async Task TryAlignTunStackAsync()
+    {
+        try
+        {
+            string? preferred = await ResolvePreferredTunStackAsync().ConfigureAwait(true);
+            if (await _tunControl!.AlignStackIfEnabledAsync(preferred).ConfigureAwait(true))
+            {
+                TunRuntimeState state = await _tunControl.FetchRuntimeStateAsync().ConfigureAwait(true);
+                _tunSection?.ApplySnapshot(state.Enabled, state.Stack);
+                PersistTunState(state);
+                AppendLog(L("log.tun.aligned", state.Stack ?? string.Empty));
+            }
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.tun.align_failed", error.Message));
+        }
+    }
+
+    /// <summary>从运行态回读开关与 stack（源：refreshTunStatusFromRuntimeConfig；失败静默）。</summary>
+    private async Task RefreshTunFromRuntimeAsync()
+    {
+        try
+        {
+            TunRuntimeState state = await _tunControl!.FetchRuntimeStateAsync().ConfigureAwait(true);
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                _tunSection?.ApplySnapshot(state.Enabled, state.Stack);
+                PersistTunState(state);
+            });
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            _ = error;   // 回读失败静默（源：catch {}）
+        }
+    }
+
+    /// <summary>回滚 UI 开关/stack 到当前实际显示前的值（拒绝授权或失败后，抑制事件回放）。</summary>
+    private void RollbackTunSelection()
+    {
+        if (_tunSection == null)
+        {
+            return;
+        }
+
+        AppSettings saved = _settingsStore.Load();
+        _tunSection.ApplySnapshot(saved.TunEnabled, saved.TunStack);
+        Dispatcher.UIThread.Post(RefreshPresentationState);
+    }
+
+    /// <summary>持久化 TUN 实际态（源：persistEditableSettingsSnapshot 的 tun 字段对）。</summary>
+    private void PersistTunState(TunRuntimeState state)
+    {
+        AppSettings saved = _settingsStore.Load();
+        _settingsStore.Save(saved with
+        {
+            TunEnabled = state.Enabled,
+            TunStack = string.IsNullOrWhiteSpace(state.Stack) ? saved.TunStack : state.Stack.Trim(),
+        });
+    }
+
+    private static string NormalizeTunStack(string? stack) =>
+        string.IsNullOrWhiteSpace(stack) ? TunControlService.DefaultStack : stack.Trim();
+
+    // ---- Windows 提权（WPF 版 WindowsElevationService 的就地内联对应物） ----
+
+    /// <summary>当前进程是否已提权（管理员令牌；UAC 关闭时管理员组直通亦为 true）。</summary>
+    private static bool IsCurrentProcessElevated()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    /// <summary>
+    /// 以管理员身份重启应用（runas verb 提权启动新实例）。返回是否成功启动；
+    /// 用户在 UAC 弹窗点「否」返回 false（调用方回滚开关意图并如实反馈）。
+    /// </summary>
+    private static bool TryRestartAsAdministrator(out string? failureMessage)
+    {
+        string? executablePath = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(executablePath))
+        {
+            failureMessage = "无法确定应用可执行文件路径";
+            return false;
+        }
+
+        try
+        {
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(executablePath)
+            {
+                Verb = "runas",
+                UseShellExecute = true,
+                WorkingDirectory = Environment.CurrentDirectory,
+            });
+            failureMessage = null;
+            return true;
+        }
+        catch (System.ComponentModel.Win32Exception error) when (error.NativeErrorCode == 1223)
+        {
+            // 用户取消了 UAC 授权（源：authorizationCancelled 的对应物）
+            failureMessage = "已取消管理员授权";
+            return false;
+        }
+        catch (Exception error)
+        {
+            failureMessage = error.Message;
+            return false;
+        }
+    }
+
     // ---- 托盘状态与呈现刷新 ----
 
     /// <summary>主窗状态行的统一刷新（源：macOS 菜单栏 run/sleep 状态语义；托盘图标态归 3c）。</summary>
@@ -1890,6 +2512,16 @@ internal sealed class AppHost : IDisposable
         {
             _lastKnownCoreVersion = version;
         }
+
+        // 代理页空态：未运行时显示「启动内核后…」并清掉陈旧面板（源：stopCore 的 clearProxyPresentation）
+        _proxyPage?.ApplyCoreRunning(coreRunning);
+        if (!coreRunning)
+        {
+            _proxyProviders?.ClearProviders();
+        }
+
+        // TODO(托盘): TUN 品牌图（SetKind）/内核操作组互斥（SetCoreMenuState）/tooltip 状态化
+        //   （UpdateTrayToolTip）——TrayIconNative/TrayMenuController 无对应面，托盘重做归子批 E
 
         _mainWindow.SetCoreRunning(coreRunning);
         _mainWindow.SetCoreStatusDot(!coreRunning
@@ -1945,6 +2577,8 @@ internal sealed class AppHost : IDisposable
         }
 
         _disposed = true;
+        _proxyRefreshTimer?.Dispose();
+        _streams?.Dispose();   // traffic WS（连接/重连循环随会话取消收尾）
         _ssidMonitor?.Dispose();
         _serviceCheckStore?.Dispose();
         _releaseService?.Dispose();
@@ -1953,7 +2587,6 @@ internal sealed class AppHost : IDisposable
         _configRootWatcher?.Dispose();
         _configDebounceTimer?.Dispose();
         _proxyGuard?.Dispose();
-        // WS 四流归子批 3b/3c（StreamCoordinator 在彼处接入，此处无流可停）
         _proxyWatcher?.Dispose();
         _poller?.Dispose();
         _apiClient?.Dispose();

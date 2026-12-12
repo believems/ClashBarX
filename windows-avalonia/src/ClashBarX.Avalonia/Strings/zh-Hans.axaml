@@ -124,6 +124,11 @@
     <sys:String x:Key="GuideCoreOpenDirectory">打开内核目录</sys:String>
     <sys:String x:Key="GuideCoreClose">关闭</sys:String>
 
+    <sys:String x:Key="NodeTestTooltip">测速此节点</sys:String>
+    <sys:String x:Key="GroupTestThis">测本组</sys:String>
+    <sys:String x:Key="ProxyCopyCmdPrompt">CMD</sys:String>
+    <sys:String x:Key="ProxyCopyCmdPowershell">PowerShell</sys:String>
+    <sys:String x:Key="ProxyCopyCmdBash">Bash</sys:String>
     <sys:String x:Key="ProvidersTitle">订阅源</sys:String>
     <sys:String x:Key="ProvidersUpdateAll">更新全部</sys:String>
     <sys:String x:Key="ProvidersHealthcheck">健康检查（测速全部节点）</sys:String>

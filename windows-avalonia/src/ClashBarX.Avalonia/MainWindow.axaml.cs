@@ -787,6 +787,99 @@ public partial class MainWindow : Window
     public void SetGuardSettings(ProxyGuardSettingsViewModel viewModel) =>
         GuardSettingsRoot.DataContext = viewModel;
 
+    // ---- 代理页（批3 子批 B：FR-P01-26；三个子 VM 分区注入，工具栏 TUN 区与分组区共用页面 VM） ----
+
+    private ProxyPageViewModel? _proxyPage;
+    private ProxyProvidersSectionViewModel? _providersSection;
+
+    /// <summary>注入代理页模型（分组区 + 工具栏模式段）。</summary>
+    public void SetProxyPage(ProxyPageViewModel viewModel)
+    {
+        _proxyPage = viewModel;
+        ProxyGroupsRoot.DataContext = viewModel;
+        ProxyToolbarRoot.DataContext = viewModel;
+    }
+
+    /// <summary>注入订阅源区模型。</summary>
+    public void SetProxyProvidersSection(ProxyProvidersSectionViewModel viewModel)
+    {
+        _providersSection = viewModel;
+        ProxyProvidersRoot.DataContext = viewModel;
+    }
+
+    /// <summary>注入 TUN 快捷区模型（代理页工具栏；开关/stack 上抛事件由 App 层接线）。</summary>
+    public void SetTunSection(TunSectionViewModel viewModel) => TunSectionRoot.DataContext = viewModel;
+
+    // 模式三选（FR-P01）：Radio 选中态绑定 VM 计算属性，点击经 ApplyMode 即时 PATCH
+    private void OnModeRuleClick(object? sender, RoutedEventArgs e) => _proxyPage?.ApplyMode("rule");
+    private void OnModeGlobalClick(object? sender, RoutedEventArgs e) => _proxyPage?.ApplyMode("global");
+    private void OnModeDirectClick(object? sender, RoutedEventArgs e) => _proxyPage?.ApplyMode("direct");
+
+    /// <summary>复制命令菜单（FR-P02-04+必补⑫）：三项经 CopyProxyCommandRequested 上抛 App 层。</summary>
+    private void OnCopyCommandClick(object? sender, RoutedEventArgs e)
+    {
+        // 延迟开菜单：同次点击的抬起会被当「菜单外点击」当即关闭（应用菜单同坑）
+        if (CopyCommandButton.ContextMenu is { } menu)
+        {
+            CopyCmdPrompt.Header = TryGetString("ProxyCopyCmdPrompt");
+            CopyCmdPowershell.Header = TryGetString("ProxyCopyCmdPowershell");
+            CopyCmdBash.Header = TryGetString("ProxyCopyCmdBash");
+            Dispatcher.UIThread.Post(() => menu.Open(CopyCommandButton), DispatcherPriority.Input);
+        }
+    }
+
+    private void OnCopyCommandVariantClick(object? sender, RoutedEventArgs e) =>
+        CopyProxyCommandRequested?.Invoke(sender == CopyCmdPowershell ? "powershell" : sender == CopyCmdBash ? "bash" : "cmd");
+
+    private void OnProvZoneCaretClick(object? sender, RoutedEventArgs e)
+    {
+        if (_providersSection is { } providers)
+        {
+            providers.IsCollapsed = !providers.IsCollapsed;
+        }
+    }
+
+    private void OnGroupZoneCaretClick(object? sender, RoutedEventArgs e)
+    {
+        if (_proxyPage is { } page)
+        {
+            page.IsGroupsCollapsed = !page.IsGroupsCollapsed;
+        }
+    }
+
+    /// <summary>分组卡折叠箭头（FR-P21；行级状态不回服务端）。</summary>
+    private void OnGroupCaretClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.DataContext is ProxyGroupViewModel group)
+        {
+            group.IsExpanded = !group.IsExpanded;
+        }
+    }
+
+    /// <summary>节点行选中→切换节点（FR-P24：选中双向绑定 node.IsSelected，此处对新增选中执行命令；
+    /// VM 回写其他节点 IsSelected=false 引发的反选事件被 AddedItems 空过滤，不自续）。</summary>
+    private void OnNodeListSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (e.AddedItems.Count == 0 || sender is not ListBox { DataContext: ProxyGroupViewModel group })
+        {
+            return;
+        }
+
+        if (e.AddedItems[0] is ProxyNodeViewModel node && node.IsSelected)
+        {
+            // 同节点重复选择（VM 回写跟随事件）不重复打 PATCH
+            if (group.CurrentNode == node.Name)
+            {
+                return;
+            }
+
+            _proxyPage?.SwitchNodeCommand.Execute(node);
+        }
+    }
+
+    /// <summary>空态引导启动内核（FR-P25：内核未运行形态）。</summary>
+    private void OnCoreGuideStartClick(object? sender, RoutedEventArgs e) => CoreStartRequested?.Invoke();
+
     /// <summary>追加一行运行日志（日志页归 3c 前先落 FatalLog 通道，AppHost 侧持续可写）。</summary>
     public void AppendLog(string line) => FatalLog.Info($"[app] {line}");
 }

@@ -1124,6 +1124,9 @@
     <Style Selector="ProgressBar.danger">
         <Setter Property="Foreground" Value="{DynamicResource CriticalBrush}" />
     </Style>
+    <Style Selector="ProgressBar.warn">
+        <Setter Property="Foreground" Value="{DynamicResource CautionBrush}" />
+    </Style>
 
     <!-- ==== ⑲ ScrollBar（8px 窄条；滑块 CardStroke→hover SecondaryText） ==== -->
     <Style Selector="ScrollBar">

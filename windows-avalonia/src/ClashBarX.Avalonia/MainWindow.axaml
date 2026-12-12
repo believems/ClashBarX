@@ -178,7 +178,8 @@
             </Border>
 
             <TabControl x:Name="MainTabs">
-                    <!-- ==== 代理页（子批 B 全量；本批占位保六页导航骨架——文案为过渡占位非终态） ==== -->
+                    <!-- ==== 代理页（子批 B 真身：FR-P01-26——工具栏/订阅源区/分组区/空态引导；
+                         原型 markup index.html:710-896，枚举与文案 FR 逐字） ==== -->
                     <TabItem>
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7">
@@ -186,9 +187,285 @@
                                 <TextBlock Text="{DynamicResource TabProxy}" />
                             </StackPanel>
                         </TabItem.Header>
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="代理页 · 子批 B（分组卡/订阅源/工具栏）"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <StackPanel x:Name="ProxyPageRoot" Spacing="16">
+                            <!-- 工具栏：模式三选（FR-P01）+ 复制命令菜单（FR-P02-04+必补⑫）+ TUN 快捷（FR-P05/P06） -->
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <Button x:Name="CopyCommandButton" Classes="sm" Click="OnCopyCommandClick"
+                                            AutomationProperties.Name="{DynamicResource ProxyCopyCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Copy}" />
+                                            <TextBlock Text="{DynamicResource ProxyCopyCommand}" />
+                                        </StackPanel>
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem x:Name="CopyCmdPrompt" Click="OnCopyCommandVariantClick" />
+                                                <MenuItem x:Name="CopyCmdPowershell" Click="OnCopyCommandVariantClick" />
+                                                <MenuItem x:Name="CopyCmdBash" Click="OnCopyCommandVariantClick" />
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+                                    <StackPanel x:Name="TunSectionRoot" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                                ToolTip.Tip="{DynamicResource ProxyTunStackHint}"
+                                                x:DataType="vm:TunSectionViewModel">
+                                        <ToggleButton Classes="switch mini"
+                                                      IsChecked="{Binding IsTunEnabled}"
+                                                      IsEnabled="{Binding IsTunToggleEnabled}"
+                                                      AutomationProperties.Name="{DynamicResource ProxyTunMode}" />
+                                        <TextBlock Text="TUN" FontSize="11.5" FontWeight="SemiBold" />
+                                        <ComboBox Classes="sm" Width="92"
+                                                  ItemsSource="{Binding StackOptions}"
+                                                  SelectedItem="{Binding SelectedStackOption}"
+                                                  AutomationProperties.Name="{DynamicResource ProxyTunMode}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:StackOptionViewModel">
+                                                    <TextBlock Text="{Binding DisplayText}"
+                                                               IsEnabled="{Binding IsAvailable}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel x:Name="ProxyToolbarRoot" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
+                                                x:DataType="vm:ProxyPageViewModel">
+                                    <TextBlock Classes="page-title" Text="{DynamicResource TabProxy}" />
+                                    <Border Classes="seg" x:Name="ModeSeg">
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <RadioButton Classes="seg-item" GroupName="proxyMode"
+                                                         IsChecked="{Binding IsModeRule}"
+                                                         Click="OnModeRuleClick"
+                                                         Content="{DynamicResource ModeRule}" />
+                                            <RadioButton Classes="seg-item" GroupName="proxyMode"
+                                                         IsChecked="{Binding IsModeGlobal}"
+                                                         Click="OnModeGlobalClick"
+                                                         Content="{DynamicResource ModeGlobal}" />
+                                            <RadioButton Classes="seg-item" GroupName="proxyMode"
+                                                         IsChecked="{Binding IsModeDirect}"
+                                                         Click="OnModeDirectClick"
+                                                         Content="{DynamicResource ModeDirect}" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <!-- 订阅源区（FR-P07-14：折叠/更新全部/行状态/到期/配额/用量条） -->
+                            <StackPanel x:Name="ProxyProvidersRoot" Spacing="8" x:DataType="vm:ProxyProvidersSectionViewModel">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="zone-caret" Click="OnProvZoneCaretClick"
+                                            Classes.folded="{Binding IsCollapsed}"
+                                            AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
+                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronUp}" />
+                                    </Button>
+                                    <TextBlock Classes="card-title" Text="{DynamicResource ProvidersTitle}" VerticalAlignment="Center" />
+                                    <Panel />
+                                    <Button Classes="sm" Command="{Binding UpdateAllCommand}"
+                                            IsEnabled="{Binding !IsRefreshingAll}"
+                                            AutomationProperties.Name="{DynamicResource ProvidersUpdateAll}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
+                                            <TextBlock Text="{DynamicResource ProvidersUpdateAll}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel Spacing="8" IsVisible="{Binding !IsCollapsed}">
+                                    <Border Classes="card" ClipToBounds="True">
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ProviderRowViewModel">
+                                                    <StackPanel>
+                                                        <!-- prov-row：主列弹性（DockPanel 右挂用量块+双钮）+ 行底分隔线 -->
+                                                        <Border Classes="prov-row">
+                                                            <DockPanel>
+                                                                <Button DockPanel.Dock="Right" Classes="icon-btn"
+                                                                        Command="{Binding $parent[ItemsControl].((vm:ProxyProvidersSectionViewModel)DataContext).UpdateProviderCommand}"
+                                                                        CommandParameter="{Binding Name}"
+                                                                        IsEnabled="{Binding !IsUpdating}"
+                                                                        ToolTip.Tip="{DynamicResource ProvidersRefresh}"
+                                                                        AutomationProperties.Name="{DynamicResource ProvidersRefresh}">
+                                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
+                                                                </Button>
+                                                                <Button DockPanel.Dock="Right" Classes="icon-btn"
+                                                                        Command="{Binding $parent[ItemsControl].((vm:ProxyProvidersSectionViewModel)DataContext).HealthcheckProviderCommand}"
+                                                                        CommandParameter="{Binding Name}"
+                                                                        IsEnabled="{Binding !IsUpdating}"
+                                                                        ToolTip.Tip="{DynamicResource ProvidersHealthcheck}"
+                                                                        AutomationProperties.Name="{DynamicResource ProvidersHealthcheck}">
+                                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Bolt}" />
+                                                                </Button>
+                                                                <StackPanel DockPanel.Dock="Right" Spacing="4" Width="170"
+                                                                            VerticalAlignment="Center"
+                                                                            IsVisible="{Binding HasQuota}">
+                                                                    <ProgressBar Classes="usage" Minimum="0" Maximum="1"
+                                                                                 Classes.danger="{Binding QuotaIsDanger}"
+                                                                                 Classes.warn="{Binding QuotaIsWarn}"
+                                                                                 Value="{Binding UsedRatio}" />
+                                                                    <TextBlock Classes="sub" HorizontalAlignment="Right"
+                                                                               Text="{Binding QuotaText}" />
+                                                                </StackPanel>
+                                                                <StackPanel Spacing="3" VerticalAlignment="Center">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                                        <TextBlock Classes="sub" Text="{Binding NodeCountText}" />
+                                                                        <ContentControl Classes="pill warn" IsVisible="{Binding ExpiresSoon}">
+                                                                            <TextBlock Text="{Binding ExpireText}" />
+                                                                        </ContentControl>
+                                                                    </StackPanel>
+                                                                    <TextBlock Classes="sub" Text="{Binding UpdatedText}" />
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                        </Border>
+                                                        <Border Classes="rowdiv" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- 分组区（FR-P15-24：区级折叠+四开关+测全部；分组卡展开折叠+组头+节点行） -->
+                            <StackPanel x:Name="ProxyGroupsRoot" Spacing="8" x:DataType="vm:ProxyPageViewModel">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button Classes="zone-caret" Click="OnGroupZoneCaretClick"
+                                            Classes.folded="{Binding IsGroupsCollapsed}"
+                                            AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
+                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronUp}" />
+                                    </Button>
+                                    <TextBlock Classes="card-title" Text="{DynamicResource GroupsTitle}" VerticalAlignment="Center" />
+                                    <Panel />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <ToggleButton Classes="switch mini" IsChecked="{Binding SortNodesByLatency}"
+                                                      AutomationProperties.Name="{DynamicResource GroupsSortByLatency}" />
+                                        <TextBlock Classes="sub" Text="{DynamicResource GroupsSortByLatency}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <ToggleButton Classes="switch mini" IsChecked="{Binding ShowLatencyHistory}"
+                                                      AutomationProperties.Name="{DynamicResource GroupsLatencyHistory}" />
+                                        <TextBlock Classes="sub" Text="{DynamicResource GroupsLatencyHistory}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <ToggleButton Classes="switch mini" IsChecked="{Binding ShowHiddenProxyGroups}"
+                                                      AutomationProperties.Name="{DynamicResource GroupsShowHidden}" />
+                                        <TextBlock Classes="sub" Text="{DynamicResource GroupsShowHidden}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <ToggleButton Classes="switch mini" IsChecked="{Binding HideUnavailableProxyNodes}"
+                                                      AutomationProperties.Name="{DynamicResource GroupsHideUnavailable}" />
+                                        <TextBlock Classes="sub" Text="{DynamicResource GroupsHideUnavailable}" />
+                                    </StackPanel>
+                                    <Button Classes="sm" Command="{Binding TestAllGroupsCommand}"
+                                            IsEnabled="{Binding !IsTestingAllGroupLatencies}"
+                                            ToolTip.Tip="{DynamicResource GroupsTestAllTooltip}"
+                                            AutomationProperties.Name="{DynamicResource GroupsTestAll}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Classes="ico sm" Text="{x:Static local:Geo.Gauge}" Foreground="{DynamicResource SecondaryTextBrush}" />
+                                            <TextBlock Text="{DynamicResource GroupsTestAll}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel Spacing="8" IsVisible="{Binding !IsGroupsCollapsed}">
+                                    <ItemsControl ItemsSource="{Binding Groups}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ProxyGroupViewModel">
+                                                <Border Classes="card" ClipToBounds="True">
+                                                    <StackPanel>
+                                                        <Border Classes="group-head">
+                                                            <StackPanel Orientation="Horizontal" Spacing="9">
+                                                                <Button Classes="zone-caret" Click="OnGroupCaretClick"
+                                                                        Classes.folded="{Binding !IsExpanded}"
+                                                                        AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
+                                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronUp}" />
+                                                                </Button>
+                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                                <ContentControl Classes="pill accent">
+                                                                    <TextBlock Text="{Binding CurrentNode}" />
+                                                                </ContentControl>
+                                                                <TextBlock Classes="sub" Text="{Binding DelayText}" />
+                                                                <Panel />
+                                                                <Button Classes="sm" Command="{Binding $parent[ItemsControl].((vm:ProxyPageViewModel)DataContext).TestGroupCommand}"
+                                                                        CommandParameter="{Binding}"
+                                                                        IsEnabled="{Binding !IsTesting}"
+                                                                        AutomationProperties.Name="{DynamicResource GroupTestThis}">
+                                                                    <TextBlock Text="{DynamicResource GroupTestThis}" />
+                                                                </Button>
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <StackPanel Spacing="0" IsVisible="{Binding IsExpanded}">
+                                                            <!-- 节点行 = ListBox（选中态由 ListBoxItem.row 承载：accent 软面+左条；
+                                                                 选中双向绑定 node.IsSelected，切节点经 code-behind 执行 SwitchNodeCommand） -->
+                                                            <ListBox ItemsSource="{Binding Nodes}"
+                                                                     SelectionChanged="OnNodeListSelectionChanged"
+                                                                     Padding="4">
+                                                                <ListBox.Styles>
+                                                                    <Style Selector="ListBoxItem" x:DataType="vm:ProxyNodeViewModel">
+                                                                        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                                                                    </Style>
+                                                                </ListBox.Styles>
+                                                                <ListBox.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:ProxyNodeViewModel">
+                                                                        <DockPanel>
+                                                                            <Button DockPanel.Dock="Right" Classes="icon-btn"
+                                                                                    Command="{Binding $parent[ListBox].((vm:ProxyGroupViewModel)DataContext).TestNodeCommand}"
+                                                                                    CommandParameter="{Binding}"
+                                                                                    ToolTip.Tip="{DynamicResource NodeTestTooltip}"
+                                                                                    AutomationProperties.Name="{DynamicResource NodeTestTooltip}">
+                                                                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Bolt}" />
+                                                                            </Button>
+                                                                            <StackPanel DockPanel.Dock="Right" Width="26" VerticalAlignment="Center"
+                                                                                        IsVisible="{Binding !HasSignalBars}" />
+                                                                            <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding SignalBars}"
+                                                                                          VerticalAlignment="Center"
+                                                                                          IsVisible="{Binding HasSignalBars}">
+                                                                                <ItemsControl.ItemsPanel>
+                                                                                    <ItemsPanelTemplate>
+                                                                                        <StackPanel Orientation="Horizontal" Spacing="2" />
+                                                                                    </ItemsPanelTemplate>
+                                                                                </ItemsControl.ItemsPanel>
+                                                                                <ItemsControl.ItemTemplate>
+                                                                                    <DataTemplate x:DataType="vm:SignalBarViewModel">
+                                                                                        <Rectangle Width="3" Height="{Binding Height}"
+                                                                                                   Fill="{Binding ColorHex}"
+                                                                                                   RadiusX="1" RadiusY="1" />
+                                                                                    </DataTemplate>
+                                                                                </ItemsControl.ItemTemplate>
+                                                                            </ItemsControl>
+                                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DelayText}" FontSize="11.5"
+                                                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                                                       Width="52" TextAlignment="Right"
+                                                                                       VerticalAlignment="Center" />
+                                                                            <ContentControl DockPanel.Dock="Left" Classes="pill type-badge"
+                                                                                            VerticalAlignment="Center">
+                                                                                <TextBlock Text="{Binding NodeType}" />
+                                                                            </ContentControl>
+                                                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                                                       VerticalAlignment="Center" />
+                                                                        </DockPanel>
+                                                                    </DataTemplate>
+                                                                </ListBox.ItemTemplate>
+                                                            </ListBox>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <!-- 空态引导（FR-P25：内核未运行→引导启动；运行中无分组→暂无代理分组） -->
+                                    <Border Classes="card" Padding="12,16" IsVisible="{Binding HasEmptyStateHint}">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <TextBlock Classes="ico" Text="{x:Static local:Icons.Info}" />
+                                            <TextBlock Text="{Binding EmptyStateHint}" VerticalAlignment="Center" />
+                                            <Panel />
+                                            <Button x:Name="CoreGuideStartButton" Classes="accent sm" Click="OnCoreGuideStartClick"
+                                                    AutomationProperties.Name="{DynamicResource CoreStart}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Play}" />
+                                                    <TextBlock Text="{DynamicResource CoreStart}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
                         </StackPanel>
                     </TabItem>
 

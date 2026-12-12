@@ -28,8 +28,17 @@ public sealed class ProviderRowViewModel : INotifyPropertyChanged
     public int NodeCount
     {
         get => _nodeCount;
-        private set => SetProperty(ref _nodeCount, value);
+        private set
+        {
+            if (SetProperty(ref _nodeCount, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NodeCountText)));
+            }
+        }
     }
+
+    /// <summary>节点数显示文案（「{0} 节点」，本地化；批3 新形态 prov-main line1）。</summary>
+    public string NodeCountText => ClashBarX.Core.L10n.CoreL10n.T("provider.node_count", NodeCount);
 
     public string UpdatedText
     {
@@ -54,8 +63,17 @@ public sealed class ProviderRowViewModel : INotifyPropertyChanged
     public string? QuotaText
     {
         get => _quotaText;
-        private set => SetProperty(ref _quotaText, value);
+        private set
+        {
+            if (SetProperty(ref _quotaText, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasQuota)));
+            }
+        }
     }
+
+    /// <summary>有订阅信息（比例条与配额行的显隐门；批3 新形态 prov-usage）。</summary>
+    public bool HasQuota => QuotaText is not null;
 
     /// <summary>用量比例（0..1；null 隐藏；源：usedRatio）。</summary>
     public double? UsedRatio
@@ -66,6 +84,8 @@ public sealed class ProviderRowViewModel : INotifyPropertyChanged
             if (SetProperty(ref _usedRatio, value))
             {
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(QuotaLevel)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(QuotaIsDanger)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(QuotaIsWarn)));
             }
         }
     }
@@ -77,6 +97,12 @@ public sealed class ProviderRowViewModel : INotifyPropertyChanged
         >= 0.75 => "warn",
         _ => "normal",
     };
+
+    /// <summary>比例条红档（≥90%；批3 class 绑定用）。</summary>
+    public bool QuotaIsDanger => QuotaLevel == "critical";
+
+    /// <summary>比例条黄档（≥75%；批3 class 绑定用）。</summary>
+    public bool QuotaIsWarn => QuotaLevel == "warn";
 
     /// <summary>该 provider 更新中（源：providerUpdating.contains）。</summary>
     public bool IsUpdating
