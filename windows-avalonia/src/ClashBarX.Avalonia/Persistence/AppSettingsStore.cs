@@ -1,0 +1,94 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace ClashBarX.Avalonia.Persistence;
+
+/// <summary>App 层持久化根类型的 AOT source-gen 上下文（批1 遗留死点 AppSettings 的批3 落点：
+/// 无 options 兜底的 JsonSerializer 反射调用在 NativeAOT 下抛 PlatformNotSupportedException，
+/// 与 settings.json 的 WPF 轨线格式逐字兼容——record 属性名即 JSON 属性名，双轨共用同一文件）。</summary>
+[JsonSerializable(typeof(AppSettings))]
+internal sealed partial class AppSettingsJsonContext : JsonSerializerContext;
+
+/// <summary>应用设置（会话间持久化；新字段带默认值以兼容旧 JSON）。</summary>
+public sealed record AppSettings(
+    bool SystemProxyEnabled,
+    bool ProxyGuardEnabled = false,
+    int ProxyGuardIntervalSeconds = 300,
+    bool RuleOverrideEnabled = false,
+    IReadOnlyList<string>? SystemProxyBypassList = null,
+    string AppearanceMode = "system",
+    string Language = "zh-Hans",
+    bool LaunchAtLogin = false,
+    bool ShowTrafficOverview = true,
+    bool CloseConnectionsOnSwitch = false,
+    bool TunEnabled = false,
+    string TunStack = "mixed",
+    bool SsidStrategyEnabled = false,
+    string SsidStrategyRulesJson = "[]",
+    bool CoreSetupGuideShown = false,
+    bool CorpProxyEnabled = false,
+    string CorpProxyHost = "",
+    int CorpProxyPort = 8080,
+    string CorpProxyUsername = "",
+    string CorpProxyPassword = "",
+    string ServiceChecksEntriesJson = "[]",
+    bool SilentStartupEnabled = true,
+    bool AutoEnableSystemProxyOnLaunch = false)
+{
+    public static readonly AppSettings Default = new(false);
+}
+
+/// <summary>设置的 JSON 文件存取（%APPDATA%\ClashBarX\settings.json）。</summary>
+public sealed class AppSettingsStore
+{
+    private readonly string _path;
+    private readonly object _gate = new();
+
+    public AppSettingsStore(string? filePath = null)
+    {
+        _path = filePath ?? Path.Combine(ClashBarXPaths.AppDataRoot(), "settings.json");
+    }
+
+    public AppSettings Load()
+    {
+        lock (_gate)
+        {
+            try
+            {
+                if (!File.Exists(_path))
+                {
+                    return AppSettings.Default;
+                }
+
+                AppSettings? settings = JsonSerializer.Deserialize(
+                    File.ReadAllText(_path), AppSettingsJsonContext.Default.AppSettings);
+                return settings ?? AppSettings.Default;
+            }
+            catch (JsonException)
+            {
+                return AppSettings.Default;
+            }
+            catch (IOException)
+            {
+                return AppSettings.Default;
+            }
+        }
+    }
+
+    /// <summary>缩进仅影响可读性；TypeInfoResolver 显式指向本上下文（AOT 下无反射兜底）。</summary>
+    private static readonly JsonSerializerOptions IndentedOptions = new()
+    {
+        WriteIndented = true,
+        TypeInfoResolver = AppSettingsJsonContext.Default,
+    };
+
+    public void Save(AppSettings settings)
+    {
+        lock (_gate)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+            File.WriteAllText(_path, JsonSerializer.Serialize(settings, typeof(AppSettings), IndentedOptions));
+        }
+    }
+}

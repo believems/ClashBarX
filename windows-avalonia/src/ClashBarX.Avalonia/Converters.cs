@@ -1,0 +1,72 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Data.Converters;
+
+namespace ClashBarX.Avalonia;
+
+/// <summary>
+/// 页面绑定转换器（源：WPF 版 Converters.cs 收敛平移）：WPF 侧的
+/// BoolToVis/StringToVis 作用于 Visibility 枚举，Avalonia 的 IsVisible 直绑 bool
+/// （布尔面免转换），仅留字符串非空→可见与布尔反转两个语义。
+/// </summary>
+public sealed class StringNotEmptyToVisibleConverter : IValueConverter
+{
+    public static readonly StringNotEmptyToVisibleConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is string text ? text.Length > 0 : false;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        AvaloniaProperty.UnsetValue;
+}
+
+public sealed class InverseBoolConverter : IValueConverter
+{
+    public static readonly InverseBoolConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is bool flag ? !flag : AvaloniaProperty.UnsetValue;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is bool flag ? !flag : AvaloniaProperty.UnsetValue;
+}
+
+/// <summary>数值归零→true（源：WPF DataTrigger HasItems=False 的空态反演；Avalonia 走
+/// ItemCount 数值绑定而非触发器）。</summary>
+public sealed class ZeroToTrueConverter : IValueConverter
+{
+    public static readonly ZeroToTrueConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is int count ? count == 0 : AvaloniaProperty.UnsetValue;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        AvaloniaProperty.UnsetValue;
+}
+
+/// <summary>字符串空→true（TextBox 模板 Watermark 层的显隐判定）。</summary>
+public sealed class StringEmptyToTrueConverter : IValueConverter
+{
+    public static readonly StringEmptyToTrueConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is not string { Length: > 0 };
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        AvaloniaProperty.UnsetValue;
+}
+
+/// <summary>状态种类匹配（源：WPF DataTrigger StatusKind=Value 变色族的替代——Avalonia 无
+/// 数据触发器，色值以叠层多实例+各自 DynamicResource 承载，本转换器只做种类命中判定）。</summary>
+public sealed class KindMatchesConverter : IValueConverter
+{
+    public static readonly KindMatchesConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is string kind && parameter is string expected
+            ? string.Equals(kind, expected, StringComparison.OrdinalIgnoreCase)
+            : false;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        AvaloniaProperty.UnsetValue;
+}

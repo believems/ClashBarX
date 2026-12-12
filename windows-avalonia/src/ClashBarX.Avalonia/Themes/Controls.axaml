@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ClashBarX.Avalonia">
     <!-- WPF Controls.xaml（599 行 14 控件族）全量翻译：默认 Fluent 模板是系统浅色 Chrome，
          深色下「黑壳白芯」，故统一自绘扁平模板，颜色全部 DynamicResource 主题刷。
          WPF Trigger → Avalonia 伪类 selector（:pointerover/:pressed/:disabled/:checked/:selected/:focus），
@@ -165,16 +166,25 @@
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}"
                         Padding="{TemplateBinding Padding}">
-                    <ScrollViewer Name="PART_ContentHost"
-                                  HorizontalScrollBarVisibility="Hidden"
-                                  VerticalScrollBarVisibility="Hidden"
-                                  IsTabStop="False">
-                        <TextPresenter Name="PART_TextPresenter"
-                                       Text="{TemplateBinding Text, Mode=TwoWay}"
-                                       PasswordChar="{TemplateBinding PasswordChar}"
-                                       CaretBrush="{TemplateBinding CaretBrush}"
-                                       SelectionBrush="{TemplateBinding SelectionBrush}" />
-                    </ScrollViewer>
+                    <Panel>
+                        <!-- Watermark 占位层（批3a 增补：WPF 版各输入框手动叠占位 TextBlock 的模板化等价） -->
+                        <TextBlock Name="PART_Watermark"
+                                   Text="{TemplateBinding Watermark}"
+                                   Foreground="{DynamicResource ThemeMutedTextBrush}"
+                                   FontSize="{TemplateBinding FontSize}"
+                                   IsHitTestVisible="False"
+                                   IsVisible="{TemplateBinding Text, Converter={x:Static local:StringEmptyToTrueConverter.Instance}}" />
+                        <ScrollViewer Name="PART_ContentHost"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Hidden"
+                                      IsTabStop="False">
+                            <TextPresenter Name="PART_TextPresenter"
+                                           Text="{TemplateBinding Text, Mode=TwoWay}"
+                                           PasswordChar="{TemplateBinding PasswordChar}"
+                                           CaretBrush="{TemplateBinding CaretBrush}"
+                                           SelectionBrush="{TemplateBinding SelectionBrush}" />
+                        </ScrollViewer>
+                    </Panel>
                 </Border>
             </ControlTemplate>
         </Setter>
@@ -212,6 +222,7 @@
                         </Grid.ColumnDefinitions>
                         <ContentPresenter Grid.Column="0"
                                           Content="{TemplateBinding SelectedItem}"
+                                          ContentTemplate="{TemplateBinding ItemTemplate}"
                                           VerticalAlignment="Center"
                                           Foreground="{TemplateBinding Foreground}" />
                         <Path Grid.Column="1" Data="M 0,0 L 4,4 L 8,0"
@@ -480,6 +491,58 @@
     <Style Selector="ListBoxItem:selected">
         <Setter Property="Background" Value="{DynamicResource ThemeAccentBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource ThemeOnAccentBrush}" />
+    </Style>
+
+    <!-- ==== ⑯ 标题栏窗控按钮（源：WPF TitleBarButtonStyle——无边框透明底、悬停窗色微亮） ==== -->
+    <Style Selector="Button.titlebar">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.titlebar:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ThemeTitleHoverBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}" />
+    </Style>
+
+    <!-- ==== ⑰ 文本链形按钮（源：WPF Hyperlink 版本项——Avalonia 无 Hyperlink，accent 色+手型） ==== -->
+    <Style Selector="Button.linklike">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="8,0,0,0" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeAccentBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.linklike:pointerover">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <!-- ==== ⑱ 说明图标（源：WPF InfoHintStyle——14px 圆圈斜体 i；ToolTip 挂实例上） ==== -->
+    <Style Selector="ContentControl.infohint">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid Width="14" Height="14" Background="Transparent" VerticalAlignment="Center">
+                    <Ellipse Stroke="{DynamicResource ThemeMutedTextBrush}" StrokeThickness="1" Fill="Transparent" />
+                    <TextBlock Text="i" FontSize="8" FontStyle="Italic"
+                               FontFamily="Segoe UI, Inter"
+                               Foreground="{DynamicResource ThemeMutedTextBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- ==== ⑲ 常驻置灰容器（源：WPF Trigger IsEnabled=False→Opacity 0.45 的两处卡内配置区；
+         停用灰显不折叠，块高不跳） ==== -->
+    <Style Selector="StackPanel.dim-when-disabled:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="DockPanel.dim-when-disabled:disabled">
+        <Setter Property="Opacity" Value="0.45" />
     </Style>
 
     <!-- ==== ⑮ ToolTip（默认模板取系统浅色窗色，深色下突兀） ==== -->

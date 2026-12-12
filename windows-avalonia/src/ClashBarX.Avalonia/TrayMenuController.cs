@@ -12,11 +12,16 @@ namespace ClashBarX.Avalonia;
 /// 视觉树之外（裸 Shell_NotifyIcon 回调），ContextMenu 需要一个可见的 PlacementTarget
 /// 才能定位（弹层 PlacementTarget 坑，见 Themes/TrayMenu.axaml 头注），故把一个
 /// 1×1 透明无边框窗移到光标处作为锚点，菜单关闭即隐藏宿主窗。
+/// 批3a 增系统代理勾选项（WPF 版托盘核心面之一；完整托盘菜单对齐归 3c）。
 /// </summary>
 internal sealed class TrayMenuController
 {
     private readonly Window _host;
     private readonly ContextMenu _menu;
+    private MenuItem? _systemProxyItem;
+
+    /// <summary>系统代理菜单项开关请求（AppHost 走与网络页同链路）。</summary>
+    public event Action<bool>? SystemProxyToggled;
 
     public TrayMenuController(Action showMainWindow, Action runSelfTest, Action exitApp)
     {
@@ -34,6 +39,25 @@ internal sealed class TrayMenuController
         _menu = BuildMenu(showMainWindow, runSelfTest, exitApp);
         _menu.Closed += (_, _) => _host.Hide();
     }
+
+    /// <summary>系统代理菜单项勾选态外部同步（App 层状态回推，抑制回环）。</summary>
+    public void SetSystemProxyChecked(bool enabled)
+    {
+        if (_systemProxyItem is { } item)
+        {
+            _suppressProxyToggle = true;
+            try
+            {
+                item.IsChecked = enabled;
+            }
+            finally
+            {
+                _suppressProxyToggle = false;
+            }
+        }
+    }
+
+    private bool _suppressProxyToggle;
 
     public void ShowAt(int screenX, int screenY)
     {
@@ -65,6 +89,17 @@ internal sealed class TrayMenuController
         themeMenu.Items.Add(dark);
         themeMenu.Items.Add(light);
 
+        // 系统代理开关（批3a：与网络页开关同链路；勾选态由 AppHost 回推同步）
+        var proxy = new MenuItem { Header = "系统代理", ToggleType = MenuItemToggleType.CheckBox };
+        proxy.Click += (_, _) =>
+        {
+            if (!_suppressProxyToggle)
+            {
+                SystemProxyToggled?.Invoke(proxy.IsChecked == true);
+            }
+        };
+        _systemProxyItem = proxy;
+
         var diag = new MenuItem { Header = "诊断自检" };
         diag.Click += (_, _) => runSelfTest();
 
@@ -74,6 +109,7 @@ internal sealed class TrayMenuController
         var menu = new ContextMenu();
         menu.Items.Add(show);
         menu.Items.Add(new Separator());
+        menu.Items.Add(proxy);
         menu.Items.Add(themeMenu);
         menu.Items.Add(diag);
         menu.Items.Add(new Separator());

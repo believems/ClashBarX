@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
+    <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -9,6 +9,8 @@
     <!-- TrayIconNative 的 delegate* unmanaged 函数指针与 WNDCLASSEXW 结构体需要 -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>Assets\tray.ico</ApplicationIcon>
+    <!-- 页面绑定全量编译期解析（批2 弹层 MinWidth 同款 AOT 口径；须配 x:DataType） -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,6 +27,8 @@
   <ItemGroup>
     <!-- LoadImageW 按磁盘路径加载托盘图标，发布目录直落（POC 同款口径） -->
     <Content Include="Assets\tray.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 标题栏 App 图标（tray.ico 64px 帧转 PNG；Avalonia Image 不能直载 ico 资源） -->
+    <AvaloniaResource Include="Assets\app.png" />
   </ItemGroup>
 
 </Project>
