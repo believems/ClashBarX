@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClashBarX · Windows 11 Fluent 高保真原型</title>
+<style>
+/* ============ 设计 token：双主题（Win11 Fluent 近似） ============ */
+body[data-theme="light"]{
+  --bg:#f3f3f3; --card:#ffffff; --border:#e5e5e5;
+  --text:#1b1b1b; --text2:#616161;
+  --accent:#0067c0; --accent-soft:#ecf4fc; --accent-contrast:#ffffff;
+  --success:#0f7b0f; --warning:#9d5d00; --danger:#c42b1c;
+  --hover:rgba(0,0,0,.045); --active:rgba(0,0,0,.07);
+  --seg-bg:rgba(0,0,0,.035);
+  --shadow-win:0 24px 64px rgba(0,0,0,.42),0 4px 16px rgba(0,0,0,.28);
+  --shadow-fly:0 16px 48px rgba(0,0,0,.40),0 2px 8px rgba(0,0,0,.24);
+  --shadow-pop:0 8px 24px rgba(0,0,0,.18);
+  --titlebar:rgba(255,255,255,.55);
+  --input-bg:#fbfbfb;
+}
+body[data-theme="dark"]{
+  --bg:#202020; --card:#2b2b2b; --border:#383838;
+  --text:#ffffff; --text2:#c8c8c8;
+  --accent:#4cc2ff; --accent-soft:rgba(76,194,255,.12); --accent-contrast:#0b2536;
+  --success:#6ccb5f; --warning:#fce100; --danger:#ff99a4;
+  --hover:rgba(255,255,255,.06); --active:rgba(255,255,255,.09);
+  --seg-bg:rgba(255,255,255,.05);
+  --shadow-win:0 24px 64px rgba(0,0,0,.60),0 4px 16px rgba(0,0,0,.40);
+  --shadow-fly:0 16px 48px rgba(0,0,0,.58),0 2px 8px rgba(0,0,0,.36);
+  --shadow-pop:0 8px 24px rgba(0,0,0,.42);
+  --titlebar:rgba(43,43,43,.55);
+  --input-bg:#262626;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:12.5px; color:var(--text);
+  background:
+    radial-gradient(1100px 700px at 22% 18%, rgba(38,80,140,.42), transparent 60%),
+    radial-gradient(900px 600px at 82% 88%, rgba(20,60,96,.35), transparent 60%),
+    linear-gradient(160deg,#0c1524 0%,#101c30 48%,#0a111e 100%);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select{font:inherit;color:inherit}
+svg.icon{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;display:block}
+svg.icon.sm{width:14px;height:14px}
+svg.icon.lg{width:18px;height:18px}
+
+/* ============ 通用组件 ============ */
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px}
+.card-pad{padding:16px}
+.card-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card-title .icon{color:var(--text2)}
+.sub{font-size:11.5px;color:var(--text2)}
+.page-title{font-size:15px;font-weight:600}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;
+  border-radius:6px;border:1px solid var(--border);background:var(--card);
+  font-size:12.5px;transition:background .12s,border-color .12s,opacity .12s;white-space:nowrap;
+}
+.btn:hover{background:var(--hover)}
+.btn:active{background:var(--active)}
+.btn-accent{background:var(--accent);border-color:transparent;color:var(--accent-contrast);font-weight:600}
+.btn-accent:hover{background:var(--accent);opacity:.88}
+.btn-accent:active{opacity:.78}
+.btn-danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,var(--border))}
+.btn-danger:hover{background:color-mix(in srgb,var(--danger) 8%,transparent)}
+.btn-sm{height:26px;padding:0 10px;font-size:11.5px}
+.btn-link{color:var(--accent);border:none;background:none;height:26px;padding:0 6px;font-size:12px}
+.btn-link:hover{background:var(--hover);border-radius:6px}
+
+/* 状态胶囊：高18 圆角9 底=文字色5% */
+.pill{
+  --pc:var(--text2);
+  display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 8px;border-radius:9px;
+  font-size:11px;line-height:1;color:var(--pc);white-space:nowrap;
+  background:color-mix(in srgb,var(--pc) 5%,transparent);
+  border:1px solid color-mix(in srgb,var(--pc) 16%,transparent);
+}
+.pill-ok{--pc:var(--success)}
+.pill-warn{--pc:var(--warning)}
+.pill-danger{--pc:var(--danger)}
+.pill-accent{--pc:var(--accent)}
+.pill-muted{--pc:var(--text2)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--text2)}
+.dot-ok{background:var(--success)}
+.dot-warn{background:var(--warning)}
+.dot-danger{background:var(--danger)}
+.dot-muted{background:var(--text2);opacity:.55}
+
+/* 分段控件 */
+.seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:7px;background:var(--seg-bg);border:1px solid var(--border)}
+.seg button{
+  height:26px;padding:0 14px;border-radius:5px;font-size:12px;color:var(--text2);
+  transition:background .12s,color .12s;display:inline-flex;align-items:center;gap:6px;
+}
+.seg button:hover{background:var(--hover);color:var(--text)}
+.seg button.on{background:var(--card);color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 1px var(--border)}
+
+/* 开关（Fluent） */
+.switch{
+  --sw-w:40px;--sw-h:20px;--knob:12px;
+  width:var(--sw-w);height:var(--sw-h);border-radius:calc(var(--sw-h)/2);flex:none;
+  border:1px solid var(--text2);background:transparent;position:relative;
+  transition:background .15s,border-color .15s;padding:0;
+}
+.switch::after{
+  content:"";position:absolute;top:50%;left:3px;transform:translateY(-50%);
+  width:var(--knob);height:var(--knob);border-radius:50%;background:var(--text2);
+  transition:left .15s,background .15s,width .1s,height .1s;
+}
+.switch:hover::after{width:calc(var(--knob) + 2px);height:calc(var(--knob) + 2px)}
+.switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+.switch[aria-checked="true"]::after{left:calc(var(--sw-w) - var(--knob) - 5px);background:var(--accent-contrast)}
+.switch.big{--sw-w:48px;--sw-h:24px;--knob:14px}
+
+/* 单选 */
+.radio{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--text2);flex:none;position:relative;transition:border-color .12s}
+.row.selected .radio{border-color:var(--accent)}
+.row.selected .radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
+
+/* 输入 / 下拉 */
+.field{
+  height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--border);
+  background:var(--input-bg);font-size:12.5px;outline:none;transition:border-color .12s;min-width:0;
+}
+.field:focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+select.field{appearance:none;-webkit-appearance:none;padding-right:26px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--text2) 50%),linear-gradient(135deg,var(--text2) 50%,transparent 50%);
+  background-position:calc(100% - 14px) 13px,calc(100% - 9px) 13px;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}
+.search-wrap{position:relative;display:flex;align-items:center}
+.search-wrap .icon{position:absolute;left:9px;color:var(--text2);pointer-events:none}
+.search-wrap .field{padding-left:30px;width:220px}
+
+/* InfoBar */
+.infobar{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:6px;
+  background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);
+  font-size:12.5px;transition:opacity .4s,transform .4s;
+}
+.infobar .icon{color:var(--accent)}
+.infobar .grow{flex:1;min-width:0}
+.infobar.closing{opacity:0;transform:translateY(-4px)}
+.icon-btn{
+  width:26px;height:26px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;
+  color:var(--text2);transition:background .12s,color .12s;flex:none;
+}
+.icon-btn:hover{background:var(--hover);color:var(--text)}
+.icon-btn.on{color:var(--accent);background:var(--accent-soft)}
+
+/* 列表行（行高40） */
+.list{padding:4px;display:flex;flex-direction:column}
+.row{
+  height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:6px;
+  transition:background .12s;cursor:pointer;position:relative;flex:none;
+}
+.row:hover{background:var(--hover)}
+.row.selected{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.row .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 自定义 tooltip */
+[data-tip]{position:relative}
+[data-tip]:hover::after{
+  content:attr(data-tip);position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);
+  background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:6px;
+  padding:5px 9px;font-size:11.5px;font-weight:400;white-space:nowrap;box-shadow:var(--shadow-pop);
+  z-index:60;pointer-events:none;
+}
+/* 顶部边缘元素的 tooltip 向下弹，避免被窗体裁剪 */
+.titlebar [data-tip]:hover::after,
+.fly-head [data-tip]:hover::after{bottom:auto;top:calc(100% + 7px)}
+
+/* ============ 主窗 ============ */
+#mainWin{
+  position:absolute;left:calc(50% - 540px);top:50%;transform:translateY(-50%);
+  width:880px;height:600px;border-radius:8px;overflow:hidden;
+  background:var(--bg);border:1px solid var(--border);box-shadow:var(--shadow-win);
+  display:flex;flex-direction:column;z-index:10;
+  transition:opacity .25s,transform .25s;
+}
+#mainWin.maximized{left:20px;top:20px;width:calc(100vw - 40px);height:calc(100vh - 40px);transform:none}
+#mainWin.hidden-win{opacity:0;transform:translateY(-50%) scale(.96);pointer-events:none}
+#mainWin.maximized.hidden-win{transform:scale(.96)}
+#mainWin.flash{animation:winFlash .9s ease}
+@keyframes winFlash{
+  0%{box-shadow:var(--shadow-win),0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}
+  35%{box-shadow:var(--shadow-win),0 0 0 5px color-mix(in srgb,var(--accent) 55%,transparent)}
+  100%{box-shadow:var(--shadow-win),0 0 0 0 transparent}
+}
+
+.titlebar{
+  height:44px;flex:none;display:flex;align-items:center;gap:10px;padding:0 8px 0 14px;
+  background:var(--titlebar);border-bottom:1px solid var(--border);user-select:none;
+}
+.app-logo{width:20px;height:20px;border-radius:5px;background:var(--accent);color:var(--accent-contrast);display:flex;align-items:center;justify-content:center;flex:none}
+.app-logo .icon{width:13px;height:13px;stroke-width:1.7}
+.app-name{font-size:12.5px;font-weight:600}
+.titlebar .grow{flex:1}
+.win-controls{display:flex;align-items:center}
+.win-btn{width:42px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--text2);transition:background .12s,color .12s}
+.win-btn:hover{background:var(--hover);color:var(--text)}
+.win-btn.close:hover{background:var(--danger);color:#fff}
+#themeBtn .icon{width:15px;height:15px}
+
+.tabs{height:40px;flex:none;display:flex;border-bottom:1px solid var(--border);background:var(--bg);padding:0 8px}
+.tabs button{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:7px;font-size:12.5px;color:var(--text2);
+  position:relative;border-radius:6px 6px 0 0;transition:color .12s,background .12s;
+}
+.tabs button:hover{background:var(--hover);color:var(--text)}
+.tabs button.on{color:var(--accent);font-weight:600}
+.tabs button.on::after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:2.5px;border-radius:2px;background:var(--accent)}
+.tabs .icon{width:15px;height:15px}
+
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px;position:relative;scrollbar-width:thin;scrollbar-color:var(--border) transparent;transition:padding-top .25s ease}
+/* 常驻浮条存在时为其预留顶部空间，避免遮挡页面首行控件 */
+#mainWin.has-guard .content{padding-top:68px}
+.content::-webkit-scrollbar{width:8px}
+.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.content::-webkit-scrollbar-thumb:hover{background:var(--text2)}
+.page{display:none;flex-direction:column;gap:16px}
+.page.active{display:flex;animation:pageIn .15s ease}
+@keyframes pageIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+.statusbar{
+  height:32px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px;
+  border-top:1px solid var(--border);background:var(--titlebar);font-size:11.5px;color:var(--text2);
+}
+.sb-left{flex:1;display:flex;align-items:center;gap:7px}
+.sb-right{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.sb-center{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+.rate-down{color:var(--success);font-weight:600}
+.rate-up{color:var(--accent);font-weight:600}
+.ver-item{display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-weight:600;padding:3px 7px;border-radius:5px;transition:background .12s}
+.ver-item:hover{background:var(--accent-soft)}
+.ver-item .icon{width:13px;height:13px}
+
+/* 主窗右上常驻 InfoBar 浮条 */
+#guardInfobar{
+  position:absolute;top:96px;right:20px;width:400px;z-index:30;
+  box-shadow:var(--shadow-pop);background:var(--accent-soft);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+
+/* ============ 代理页 ============ */
+.proxy-toolbar{display:flex;align-items:center;gap:12px}
+.proxy-toolbar .grow{flex:1}
+.sub-card{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.sub-ico{width:34px;height:34px;border-radius:8px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.sub-card .meta{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.sub-card .meta b{font-size:13px}
+.action-row{display:flex;align-items:center;gap:10px}
+.action-row .grow{flex:1}
+
+/* ============ 规则页 ============ */
+.rule-stats{display:flex;align-items:center;gap:10px}
+.rule-row{cursor:default}
+.rule-type{width:132px;justify-content:center;flex:none;font-size:10.5px;letter-spacing:.2px}
+.rule-match{flex:1;min-width:0;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rule-arrow{color:var(--text2);flex:none;display:flex}
+.rule-policy{width:92px;justify-content:center;flex:none}
+
+/* ============ 连接页 ============ */
+.conn-head{display:flex;align-items:center;gap:10px;padding:0 12px;height:28px;font-size:11px;color:var(--text2);flex:none}
+.conn-row{cursor:default}
+.c-host{flex:1.5;min-width:0;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-node{width:118px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-rule{width:86px;flex:none}
+.c-speed{width:92px;flex:none;font-variant-numeric:tabular-nums;color:var(--success)}
+.c-time{width:52px;flex:none;font-variant-numeric:tabular-nums;color:var(--text2)}
+.c-close{width:26px;flex:none;display:flex;justify-content:flex-end}
+.empty-state{padding:36px 16px;text-align:center;color:var(--text2);display:flex;flex-direction:column;align-items:center;gap:8px}
+.empty-state .icon{width:22px;height:22px;opacity:.6}
+
+/* ============ 日志页 ============ */
+.log-box{padding:10px 14px;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:11.5px;line-height:2;overflow-x:auto}
+.log-line{white-space:nowrap;color:var(--text2)}
+.log-line .lv{font-weight:700;color:var(--text2)}
+.log-line[data-level="WARNING"]{color:var(--warning)}
+.log-line[data-level="WARNING"] .lv{color:var(--warning)}
+.log-line[data-level="ERROR"]{color:var(--danger)}
+.log-line[data-level="ERROR"] .lv{color:var(--danger)}
+.log-line .msg{color:var(--text)}
+.log-line[data-level="WARNING"] .msg,.log-line[data-level="ERROR"] .msg{color:inherit}
+
+/* ============ 网络页 ============ */
+.net-card{display:flex;flex-direction:column;gap:12px}
+.port-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.port-field{display:flex;flex-direction:column;gap:5px}
+.port-field label{font-size:11.5px;color:var(--text2)}
+.mini-row{display:flex;align-items:center;gap:10px}
+.mini-row .grow{flex:1}
+.guard-status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+.svc-row{height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:6px;transition:background .12s}
+.svc-row:hover{background:var(--hover)}
+.svc-row .name{flex:1}
+.svc-row.off{opacity:.6}
+.svc-lat{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--text2);width:56px;text-align:right}
+
+/* ============ 设置页（SettingsCard） ============ */
+.settings-group{display:flex;flex-direction:column;gap:8px}
+.settings-group>.group-label{font-size:13px;font-weight:600;padding-left:2px}
+.scard{overflow:hidden}
+.srow{height:64px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--border);transition:background .12s}
+.srow:last-child{border-bottom:none}
+.srow:hover{background:var(--hover)}
+.srow>.icon{color:var(--text2)}
+.srow .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.srow .txt b{font-size:12.5px;font-weight:600}
+.srow .txt span{font-size:11.5px;color:var(--text2)}
+.srow select.field{width:130px}
+.srow .ver-note{font-size:11.5px;color:var(--text2);margin-right:10px;white-space:nowrap}
+.srow .adv-ctl{display:flex;align-items:center;gap:10px}
+.btn-danger-text{color:var(--danger);font-weight:600;height:30px;padding:0 10px;border-radius:6px;transition:background .12s}
+.btn-danger-text:hover{background:color-mix(in srgb,var(--danger) 8%,transparent)}
+
+/* ============ 订阅管理卡 ============ */
+.sub-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.sub-meta .line1{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
+.sub-meta .line2{font-size:11.5px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.diamond-badge{color:var(--accent);display:inline-flex;align-items:center}
+.diamond-badge .icon{width:12px;height:12px;stroke-width:1.2}
+.sub-empty{padding:28px 16px;text-align:center;color:var(--text2);display:none;flex-direction:column;align-items:center;gap:8px;border-top:1px solid var(--border)}
+.sub-empty .icon{width:20px;height:20px;opacity:.6}
+
+/* ============ 右键 MenuFlyout ============ */
+#ctxMenu{
+  position:fixed;z-index:90;min-width:216px;padding:4px;border-radius:8px;
+  background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-pop);
+  display:none;
+}
+#ctxMenu.open{display:block;animation:pageIn .12s ease}
+.ctx-item{
+  height:36px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:6px;
+  font-size:12.5px;width:100%;text-align:left;transition:background .1s;
+}
+.ctx-item:hover{background:var(--hover)}
+.ctx-item .icon{color:var(--text2)}
+.ctx-item .kbd{margin-left:auto;font-size:11px;color:var(--text2);padding-left:18px}
+.ctx-item.danger{color:var(--danger)}
+.ctx-item.danger .icon{color:var(--danger)}
+.ctx-item.disabled{color:var(--text2);opacity:.5;cursor:default}
+.ctx-item.disabled:hover{background:none}
+.ctx-sep{height:1px;background:var(--border);margin:4px 8px}
+#ctxSub{
+  position:fixed;z-index:91;min-width:180px;padding:4px;border-radius:8px;
+  background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-pop);display:none;
+}
+#ctxSub.open{display:block;animation:pageIn .12s ease}
+.ctx-head{height:32px;display:flex;align-items:center;gap:7px;padding:0 12px;font-size:11.5px;color:var(--text2)}
+.ctx-lead{width:16px;height:16px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--text2)}
+.ctx-lead.checked{color:var(--accent)}
+.ctx-item .sub-arrow{margin-left:auto;color:var(--text2);display:flex}
+.ctx-item .sub-arrow .icon{width:12px;height:12px}
+
+/* ============ 标题栏增补 ============ */
+button.app-logo{cursor:pointer;border:none;padding:0;transition:opacity .12s}
+button.app-logo:hover{opacity:.85}
+.core-btns{display:flex;align-items:center;gap:2px;padding:2px;border-radius:6px;background:var(--seg-bg)}
+.machine-btn{
+  display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:6px;
+  border:1px solid var(--border);background:var(--card);font-size:11.5px;transition:background .12s;
+}
+.machine-btn:hover{background:var(--hover)}
+.machine-btn .icon{width:12px;height:12px;color:var(--text2)}
+
+/* ============ 区头 / Provider / 分组 ============ */
+.zone{display:flex;flex-direction:column;gap:8px}
+.zone-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.zone-title{font-size:13px;font-weight:600}
+.zone-head .grow{flex:1}
+.zone-caret{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--text2);transition:background .12s}
+.zone-caret:hover{background:var(--hover)}
+.zone-caret .icon{transition:transform .15s}
+.zone-caret.folded .icon{transform:rotate(180deg)}
+.zone-body{display:flex;flex-direction:column;gap:8px}
+.zone-body.folded{display:none}
+.mini-ctl{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text2);cursor:pointer}
+.switch.mini{--sw-w:32px;--sw-h:16px;--knob:10px}
+.switch.mini::after{left:2px}
+.switch.mini[aria-checked="true"]::after{left:calc(var(--sw-w) - var(--knob) - 4px)}
+.tun-ctl{display:inline-flex;align-items:center;gap:6px}
+.tun-lbl{font-size:11.5px;font-weight:600}
+.prov-card{overflow:hidden}
+.prov-row{height:64px;display:flex;align-items:center;gap:12px;padding:0 16px;border-top:1px solid var(--border);transition:background .12s}
+.prov-row:first-child{border-top:none}
+.prov-row:hover{background:var(--hover)}
+.prov-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.prov-main .line1{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600}
+.prov-main .line2{font-size:11.5px;color:var(--text2)}
+.prov-usage{width:170px;flex:none;display:flex;flex-direction:column;gap:4px}
+.usage{height:4px;border-radius:2px;background:var(--seg-bg);overflow:hidden}
+.usage i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+.usage.danger i{background:var(--danger)}
+.quota{font-size:11px;color:var(--text2);text-align:right;font-variant-numeric:tabular-nums}
+.group-card{overflow:hidden}
+.group-head{height:44px;display:flex;align-items:center;gap:9px;padding:0 12px;transition:background .12s}
+.group-head:hover{background:var(--hover)}
+.g-name{font-size:12.5px;font-weight:600}
+.g-lat{font-variant-numeric:tabular-nums}
+.group-head .grow{flex:1}
+.group-card.collapsed .group-body{display:none}
+.group-card.collapsed .group-head{border-bottom:none}
+.group-head{border-bottom:1px solid var(--border)}
+.group-body{padding:4px;display:flex;flex-direction:column}
+.nrow .type-badge{font-size:10px;height:16px;padding:0 6px;flex:none;width:52px;justify-content:center}
+.nrow .lat-txt{width:52px;flex:none;text-align:right;font-size:11.5px;color:var(--text2);font-variant-numeric:tabular-nums}
+.nrow.selected .name{font-weight:600}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:12px;width:26px;flex:none}
+.sig i{width:3px;border-radius:1px;background:var(--border)}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}.sig i:nth-child(3){height:8px}
+.sig i:nth-child(4){height:10px}.sig i:nth-child(5){height:12px}
+.sig i.on{background:var(--success)}
+.sig.warn i.on{background:var(--warning)}
+.empty-note{padding:2px 2px 0}
+.core-guide{display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:12.5px}
+.core-guide .grow{flex:1}
+
+/* ============ 规则页增补 ============ */
+.chip-stat{display:inline-flex;flex-direction:column;align-items:center;padding:3px 12px;border-radius:6px;border:1px solid var(--border);background:var(--card);line-height:1.2}
+.chip-stat b{font-size:15px;font-weight:600}
+.chip-stat span{font-size:10.5px;color:var(--text2)}
+.rule-target{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.rule-target .rule-match{flex:0 1 auto}
+.rule-setcol{width:168px;flex:none;font-size:11px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rule-ghead{height:28px;display:flex;align-items:center;padding:0 12px;font-size:11px;font-weight:600;color:var(--text2);background:var(--seg-bg);border-radius:5px;margin:2px 0}
+.ov-card{display:flex;flex-direction:column;gap:12px}
+.ov-tabs{display:flex;gap:2px;padding:3px;border-radius:7px;background:var(--seg-bg);border:1px solid var(--border);align-self:flex-start}
+.ov-tabs button{height:26px;padding:0 12px;border-radius:5px;font-size:12px;color:var(--text2);display:inline-flex;align-items:center;gap:6px;transition:background .12s,color .12s}
+.ov-tabs button:hover{background:var(--hover);color:var(--text)}
+.ov-tabs button.on{background:var(--card);color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 1px var(--border)}
+.ov-tabs .cnt{font-size:10.5px;color:var(--text2);background:var(--seg-bg);border-radius:8px;padding:1px 6px}
+.code-area{
+  width:100%;height:150px;resize:vertical;padding:10px 12px;border-radius:6px;border:1px solid var(--border);
+  background:var(--input-bg);color:var(--text);outline:none;
+  font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:11.5px;line-height:1.7;
+}
+.code-area:focus{border-color:var(--accent)}
+.code-area:disabled{opacity:.55}
+.btn[disabled]{opacity:.45;cursor:default}
+
+/* ============ 连接页增补 ============ */
+.conn-row2{min-height:64px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:6px;transition:background .12s;cursor:default}
+.conn-row2:hover{background:var(--hover)}
+.c2-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.c2-l1{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.c2-l1 b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c2-l2,.c2-l3{font-size:11.5px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat-row{height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:6px}
+.stat-row:hover{background:var(--hover)}
+.stat-row .name{flex:1}
+.stat-row .num{width:92px;flex:none;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+.stat-row .num.up{color:var(--accent)}
+.stat-row .num.down{color:var(--success)}
+
+/* ============ 日志表格 ============ */
+.log-table-wrap{padding:0;overflow:clip}
+.log-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.log-table th{
+  position:sticky;top:0;z-index:2;background:var(--card);text-align:left;
+  font-size:11px;font-weight:600;color:var(--text2);padding:8px 12px;border-bottom:1px solid var(--border);
+}
+.log-table td{padding:6px 12px;font-size:11.5px;border-bottom:1px solid color-mix(in srgb,var(--border) 55%,transparent);vertical-align:middle}
+.log-table tr:last-child td{border-bottom:none}
+.log-table tbody tr{transition:background .1s}
+.log-table tbody tr:hover{background:var(--hover)}
+.log-table .t-time{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;color:var(--text2)}
+.log-table .msg-td{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log-table tr[data-level="WARNING"] .msg-td{color:var(--warning)}
+.log-table tr[data-level="ERROR"] .msg-td{color:var(--danger)}
+.src-b{font-size:10.5px}
+
+/* ============ 网络页增补 ============ */
+.bypass-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bypass-item{display:flex;align-items:center;gap:6px;height:30px;padding:0 4px 0 10px;border-radius:6px;border:1px solid var(--border);background:var(--input-bg);font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:11.5px}
+.bypass-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bypass-item .icon-btn{width:22px;height:22px}
+.subm-row{height:48px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:6px;cursor:pointer;transition:background .12s}
+.subm-row:hover{background:var(--hover)}
+.subm-row.selected{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.subm-check{color:var(--accent);opacity:0;flex:none;display:flex}
+.subm-row.selected .subm-check{opacity:1}
+#submCard.remote-off{opacity:.55;pointer-events:none}
+
+/* ============ 弹窗 ============ */
+.modal-mask{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center}
+.modal-mask.open{display:flex}
+.modal{width:440px;max-width:calc(100vw - 48px);background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-fly);animation:pageIn .15s ease}
+.modal.wide{width:560px}
+.modal-head{display:flex;align-items:center;gap:9px;padding:14px 16px;border-bottom:1px solid var(--border);font-size:13px}
+.modal-head .grow{flex:1}
+.modal-body{padding:16px;display:flex;flex-direction:column;gap:10px}
+.modal-foot{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
+.modal-foot .grow{flex:1}
+.about-ver{display:flex;flex-direction:column;gap:4px}
+.about-ver b{font-size:15px}
+.dirty-dot{color:var(--warning);font-size:14px;line-height:1}
+
+/* ============ 托盘快速面板 ============ */
+#flyout{
+  position:fixed;right:24px;bottom:70px;width:360px;height:520px;z-index:40;
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-fly);
+  display:flex;flex-direction:column;padding:16px;gap:12px;overflow:hidden;
+  opacity:0;transform:translateY(20px);pointer-events:none;
+  transition:opacity .3s ease,transform .3s ease;
+}
+#flyout.open{opacity:1;transform:none;pointer-events:auto}
+.fly-head{display:flex;align-items:center;gap:8px;flex:none}
+.fly-head .app-name{font-size:13px}
+.fly-head .grow{flex:1}
+.fly-node{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;flex:none;
+  background:var(--card);border:1px solid var(--border);box-shadow:inset 3px 0 0 var(--accent);
+}
+.fly-node .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.fly-node .meta b{font-size:12.5px}
+.fly-rates{display:flex;flex-direction:column;gap:2px;flex:none;font-variant-numeric:tabular-nums}
+.fly-rates .line{font-size:20px;font-weight:600;display:flex;align-items:baseline;gap:6px}
+.fly-rates .line .arr{font-size:15px}
+.fly-rates .down .arr{color:var(--success)}
+.fly-rates .up .arr{color:var(--accent)}
+.fly-rates .unit{font-size:11.5px;font-weight:400;color:var(--text2)}
+#spark{width:100%;height:46px;flex:none;display:block}
+.fly-tabrow{flex:none;display:flex;align-items:center;gap:6px}
+.fly-tabs{flex:1;display:flex;gap:2px;padding:3px;border-radius:7px;background:var(--seg-bg);border:1px solid var(--border)}
+.fly-tabs button{flex:1;height:26px;border-radius:5px;font-size:12px;color:var(--text2);transition:background .12s,color .12s}
+.fly-tabs button:hover{background:var(--hover);color:var(--text)}
+.fly-tabs button.on{background:var(--card);color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 1px var(--border)}
+.fly-speed{
+  flex:none;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;
+  border-radius:6px;font-size:11.5px;font-weight:600;color:var(--accent);
+  background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);
+  transition:background .12s,border-color .12s;
+}
+.fly-speed:hover{background:color-mix(in srgb,var(--accent) 20%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.fly-speed[disabled]{opacity:.6;cursor:default}
+.fly-speed .spinner{display:none;width:12px;height:12px;border:1.5px solid var(--accent);border-top-color:transparent;border-radius:50%;animation:rot .7s linear infinite}
+.fly-speed.testing .spinner{display:block}
+.fly-speed.testing .icon{display:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+/* 子组（Fallback）徽章与副文本 */
+.type-badge.fb-badge{
+  width:auto;gap:3px;color:var(--accent);background:var(--accent-soft);
+  border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);
+}
+.type-badge.fb-badge .icon{width:10px;height:10px}
+.sg-cur{font-size:10.5px;color:var(--text2);flex:none;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fly-body{flex:1;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px;scrollbar-width:thin}
+.fly-pane{display:none}
+.fly-pane.active{display:block;animation:pageIn .15s ease}
+.fly-list{display:flex;flex-direction:column}
+.fly-list .row{height:38px;padding:0 10px}
+.fly-list .lat{width:60px;justify-content:center;font-variant-numeric:tabular-nums}
+.hist-item{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:6px;transition:background .12s}
+.hist-item:hover{background:var(--hover)}
+.hist-item .icon{color:var(--text2);margin-top:2px}
+.hist-item .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hist-item .txt b{font-size:12px;font-weight:600}
+.hist-item .txt span{font-size:11px;color:var(--text2)}
+.hist-item time{font-size:11px;color:var(--text2);font-variant-numeric:tabular-nums;flex:none}
+.fly-open-btn{flex:none;width:100%;justify-content:center;height:34px}
+
+/* 托盘热点区 */
+#trayHotspot{
+  position:fixed;right:24px;bottom:16px;z-index:41;display:flex;align-items:center;gap:8px;
+  padding:7px 12px;border-radius:8px;background:rgba(28,36,52,.82);border:1px solid rgba(255,255,255,.14);
+  color:#dfe7f2;box-shadow:0 6px 18px rgba(0,0,0,.4);transition:background .15s,transform .15s;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+#trayHotspot:hover{background:rgba(44,56,78,.9);transform:translateY(-1px)}
+#trayHotspot .tray-ico{width:22px;height:22px;border-radius:5px;background:var(--accent);color:var(--accent-contrast);display:flex;align-items:center;justify-content:center}
+#trayHotspot .tray-ico .icon{width:13px;height:13px;stroke-width:1.7}
+#trayHotspot .lbl{font-size:11.5px}
+#trayHotspot .chev{color:#9fb0c6}
+
+/* ============ 顶中瞬态栈 ============ */
+#toast{
+  position:fixed;top:22px;left:50%;transform:translateX(-50%) translateY(-10px);z-index:80;
+  display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:8px;
+  background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-pop);
+  font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .4s ease,transform .4s ease;
+  max-width:520px;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast .icon{color:var(--success)}
+
+/* 桌面提示角标 */
+#deskNote{position:fixed;left:24px;bottom:18px;color:rgba(223,231,242,.5);font-size:11px;z-index:5;user-select:none;line-height:1.7}
+
+/* ============ 动效降级 ============ */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body data-theme="light">
+
+<!-- ============ SVG 图标库（Fluent 风格线性简笔） ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 16 16"><path d="M2.5 5.5h9M11.5 5.5 9 3M11.5 5.5 9 8"/><path d="M13.5 10.5h-9M4.5 10.5 7 8M4.5 10.5 7 13"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.5 9.8A5.8 5.8 0 0 1 6.2 2.5a5.8 5.8 0 1 0 7.3 7.3Z"/></symbol>
+    <symbol id="i-min" viewBox="0 0 16 16"><path d="M3 8h10"/></symbol>
+    <symbol id="i-max" viewBox="0 0 16 16"><rect x="3.2" y="3.2" width="9.6" height="9.6" rx="1.6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 16 16"><path d="M8 2.5v7.5M8 10 5.2 7.2M8 10l2.8-2.8"/><path d="M2.8 11.5v1.2a1 1 0 0 0 1 1h8.4a1 1 0 0 0 1-1v-1.2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.7"/><path d="M13.4 2.6v2.9h-2.9"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 16 16"><path d="M2.6 11.5a6 6 0 1 1 10.8 0"/><path d="M8 11.5 10.8 6.6"/><circle cx="8" cy="11.5" r="1"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M2.2 8h11.6M8 2.2c1.7 1.6 2.6 3.6 2.6 5.8S9.7 12.2 8 13.8c-1.7-1.6-2.6-3.6-2.6-5.8S6.3 3.8 8 2.2Z"/></symbol>
+    <symbol id="i-rules" viewBox="0 0 16 16"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.6" cy="4" r=".9"/><circle cx="2.6" cy="8" r=".9"/><circle cx="2.6" cy="12" r=".9"/></symbol>
+    <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.5 9.5 9.5 6.5"/><path d="M7.5 4.8 9 3.3a2.5 2.5 0 0 1 3.6 3.6L11 8.4"/><path d="M8.5 11.2 7 12.7a2.5 2.5 0 0 1-3.6-3.6L5 7.6"/></symbol>
+    <symbol id="i-log" viewBox="0 0 16 16"><rect x="2.8" y="2.2" width="10.4" height="11.6" rx="1.6"/><path d="M5.4 5.4h5.2M5.4 8h5.2M5.4 10.6h3.2"/></symbol>
+    <symbol id="i-network" viewBox="0 0 16 16"><path d="M1.8 6.2a9 9 0 0 1 12.4 0"/><path d="M4.2 8.8a5.6 5.6 0 0 1 7.6 0"/><path d="M6.5 11.3a2.4 2.4 0 0 1 3 0"/><circle cx="8" cy="13.2" r=".8" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.4"/><path d="M8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M12.4 3.6l-1.3 1.3M4.9 11.1l-1.3 1.3"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 16 16"><path d="M9.8 2.2 13.8 6.2l-2.3.7-2.6 2.6.4 2.1-4.9-4.9 2.1.4L9.1 4.5Z"/><path d="M5.6 10.4 2.4 13.6"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></symbol>
+    <symbol id="i-chev-up" viewBox="0 0 16 16"><path d="m4 10 4-4 4 4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.4"/><path d="m10.3 10.3 3.2 3.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+    <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.4v3.4"/><circle cx="8" cy="5.1" r=".7" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="m3 8.4 3.2 3.2L13 4.8"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 1.8 13 3.6v4c0 3.2-2.1 5.4-5 6.6-2.9-1.2-5-3.4-5-6.6v-4Z"/><path d="m5.8 7.8 1.6 1.6 2.8-3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.6"/></symbol>
+    <symbol id="i-power" viewBox="0 0 16 16"><path d="M8 2v6"/><path d="M11.4 4.2a5.4 5.4 0 1 1-6.8 0"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 16 16"><path d="M2 8s2.4-4 6-4 6 4 6 4-2.4 4-6 4-6-4-6-4Z"/><circle cx="8" cy="8" r="1.6"/><path d="m2.8 13.2 10.4-10.4"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 16 16"><path d="m8 2.2 5.8 3L8 8.2l-5.8-3Z"/><path d="m2.2 8.4 5.8 3 5.8-3"/><path d="m2.2 11.2 5.8 3 5.8-3"/></symbol>
+    <symbol id="i-unlink" viewBox="0 0 16 16"><path d="M7.5 4.8 9 3.3a2.5 2.5 0 0 1 3.6 3.6L11 8.4"/><path d="M8.5 11.2 7 12.7a2.5 2.5 0 0 1-3.6-3.6L5 7.6"/><path d="m2.6 2.6 10.8 10.8"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 16 16"><path d="M3 8h10M10 5l3 3-3 3"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 16 16"><path d="M3 5.5h9M12 5.5 9.5 3M12 5.5 9.5 8"/><path d="M13 10.5H4M4 10.5 6.5 8M4 10.5 6.5 13"/></symbol>
+    <symbol id="i-contrast" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M8 2.2v11.6A5.8 5.8 0 0 0 8 2.2Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 16 16"><path d="M4.6 12.4a3 3 0 0 1-.4-6 4.2 4.2 0 0 1 8.1 1.1 2.5 2.5 0 0 1-.6 4.9Z"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 16 16"><path d="M1.8 8h3l1.7-4.4 3 8.8L11.2 8h3"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 16 16"><rect x="4.4" y="4.4" width="7.2" height="7.2" rx="1.4"/><rect x="6.6" y="6.6" width="2.8" height="2.8" rx=".6"/><path d="M6.2 1.8v2.6M9.8 1.8v2.6M6.2 11.6v2.6M9.8 11.6v2.6M1.8 6.2h2.6M1.8 9.8h2.6M11.6 6.2h2.6M11.6 9.8h2.6"/></symbol>
+    <symbol id="i-db" viewBox="0 0 16 16"><ellipse cx="8" cy="3.8" rx="5.2" ry="2"/><path d="M2.8 3.8v8.4c0 1.1 2.3 2 5.2 2s5.2-.9 5.2-2V3.8"/><path d="M2.8 8c0 1.1 2.3 2 5.2 2s5.2-.9 5.2-2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2.2 4.6a1.4 1.4 0 0 1 1.4-1.4h3l1.6 1.8h4.2a1.4 1.4 0 0 1 1.4 1.4v5a1.4 1.4 0 0 1-1.4 1.4H3.6a1.4 1.4 0 0 1-1.4-1.4Z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 16 16"><path d="M8 2.4 14.2 13H1.8Z"/><path d="M8 6.4v3.2"/><circle cx="8" cy="11.4" r=".7" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-server" viewBox="0 0 16 16"><rect x="2.4" y="2.6" width="11.2" height="4.4" rx="1.2"/><rect x="2.4" y="9" width="11.2" height="4.4" rx="1.2"/><circle cx="5" cy="4.8" r=".7" fill="currentColor" stroke="none"/><circle cx="5" cy="11.2" r=".7" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-devices" viewBox="0 0 16 16"><rect x="1.8" y="3" width="9" height="6.4" rx="1.2"/><path d="M4.6 12h3.4M6.3 9.4V12"/><rect x="11.6" y="6.6" width="2.8" height="5.4" rx=".9"/></symbol>
+    <symbol id="i-diamond" viewBox="0 0 16 16"><path d="M8 1.8 14.2 8 8 14.2 1.8 8Z"/><path d="M8 5.4 10.6 8 8 10.6 5.4 8Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 16 16"><circle cx="3.6" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="12.4" cy="8" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.4" y="5.4" width="8" height="8" rx="1.4"/><path d="M10.6 5.4V4a1.4 1.4 0 0 0-1.4-1.4H4A1.4 1.4 0 0 0 2.6 4v5.2A1.4 1.4 0 0 0 4 10.6h1.4"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="m4 4 8 8"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 16 16"><path d="m11.3 2.9 1.8 1.8L5.4 12.4l-2.5.7.7-2.5Z"/><path d="m9.8 4.4 1.8 1.8"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 16 16"><path d="M2.8 4.4h10.4M6.2 4.4V3.2a1 1 0 0 1 1-1h1.6a1 1 0 0 1 1 1v1.2"/><path d="M4.2 4.4l.6 8.2a1.2 1.2 0 0 0 1.2 1.1h4a1.2 1.2 0 0 0 1.2-1.1l.6-8.2"/><path d="M6.6 7v4M9.4 7v4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 16 16"><path d="M5.6 3.4v9.2M10.4 3.4v9.2"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 16 16"><path d="M6.4 2.6H3.8a1.2 1.2 0 0 0-1.2 1.2v8.4a1.2 1.2 0 0 0 1.2 1.2h2.6"/><path d="M10.6 5.2 13.4 8l-2.8 2.8M13.4 8H6"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.2 12.4 8 5 12.8Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 16 16"><path d="M8.8 1.8 3.6 9h3.6l-.8 5.2L11.6 7H8Z"/></symbol>
+    <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13V3M8 3 5.2 5.8M8 3l2.8 2.8"/></symbol>
+    <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 3v10M8 13l-2.8-2.8M8 13l2.8-2.8"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============ 顶中瞬态 InfoBar 栈 ============ -->
+<div id="toast" role="status">
+  <svg class="icon"><use href="#i-check"/></svg>
+  <span id="toastText">订阅已更新 · 66 节点</span>
+</div>
+
+<!-- ============ 主窗 ============ -->
+<div id="mainWin" class="has-guard">
+  <!-- 标题栏 -->
+  <div class="titlebar">
+    <button class="app-logo" id="appMenuBtn" data-tip="应用菜单" aria-label="应用菜单"><svg class="icon"><use href="#i-logo"/></svg></button>
+    <span class="app-name">ClashBarX</span>
+    <span class="pill pill-accent" id="configPill">
+      <svg class="icon sm" style="width:11px;height:11px"><use href="#i-globe"/></svg>
+      <span id="configName">香港 aw2</span>
+    </span>
+    <span class="grow"></span>
+    <span class="dot dot-ok" id="coreDotTitle" data-tip="mihomo 运行中 · PID 9404 · v1.19.34" style="width:9px;height:9px"></span>
+    <span class="core-btns" id="coreBtns">
+      <button class="icon-btn" id="coreStopBtn" data-tip="停止内核" aria-label="停止内核"><svg class="icon sm"><use href="#i-stop"/></svg></button>
+      <button class="icon-btn" id="coreRestartBtn" data-tip="重启内核" aria-label="重启内核"><svg class="icon sm"><use href="#i-refresh"/></svg></button>
+    </span>
+    <button class="machine-btn" id="machineBtn" data-tip="机器目标">本机 <svg class="icon"><use href="#i-chev-down"/></svg></button>
+    <button class="icon-btn" id="webuiBtn" data-tip="打开外部控制面板" aria-label="打开 WebUI"><svg class="icon"><use href="#i-globe"/></svg></button>
+    <button class="icon-btn" id="themeBtn" data-tip="切换深色主题" aria-label="切换主题">
+      <svg class="icon" id="themeIcon"><use href="#i-moon"/></svg>
+    </button>
+    <div class="win-controls">
+      <button class="win-btn" id="winMin" data-tip="最小化到托盘" aria-label="最小化"><svg class="icon sm"><use href="#i-min"/></svg></button>
+      <button class="win-btn" id="winMax" data-tip="最大化" aria-label="最大化"><svg class="icon sm"><use href="#i-max"/></svg></button>
+      <button class="win-btn close" id="winClose" data-tip="关闭主窗（驻留托盘）" aria-label="关闭"><svg class="icon sm"><use href="#i-close"/></svg></button>
+    </div>
+  </div>
+
+  <!-- 六页签 -->
+  <nav class="tabs" id="mainTabs">
+    <button data-page="proxy" class="on"><svg class="icon"><use href="#i-globe"/></svg>代理</button>
+    <button data-page="rules"><svg class="icon"><use href="#i-rules"/></svg>规则</button>
+    <button data-page="conn"><svg class="icon"><use href="#i-link"/></svg>连接</button>
+    <button data-page="logs"><svg class="icon"><use href="#i-log"/></svg>日志</button>
+    <button data-page="net"><svg class="icon"><use href="#i-network"/></svg>网络</button>
+    <button data-page="settings"><svg class="icon"><use href="#i-settings"/></svg>设置</button>
+  </nav>
+
+  <!-- 内容区 -->
+  <div class="content" id="content">
+
+    <!-- ===== 代理页 ===== -->
+    <section class="page active" id="page-proxy">
+      <div class="proxy-toolbar">
+        <span class="page-title">代理</span>
+        <div class="seg" id="modeSeg">
+          <button data-mode="rule" class="on">规则</button>
+          <button data-mode="global">全局</button>
+          <button data-mode="direct">直连</button>
+        </div>
+        <span class="grow"></span>
+        <button class="btn btn-sm" id="copyCmdBtn"><svg class="icon sm"><use href="#i-copy"/></svg>复制命令</button>
+        <span class="tun-ctl">
+          <button class="switch mini" id="tunSwitch" role="switch" aria-checked="true" aria-label="TUN 模式"></button>
+          <span class="tun-lbl">TUN</span>
+        </span>
+        <select class="field" id="tunStack" style="height:26px;font-size:11.5px;width:92px" aria-label="TUN stack">
+          <option>system</option><option>gvisor</option><option selected>mixed</option><option title="需 mihomo ≥ v1.19.31，当前 v1.19.34">mips</option>
+        </select>
+      </div>
+
+      <div class="zone" id="provZone">
+        <div class="zone-head">
+          <button class="zone-caret" data-zone="provBody" aria-label="折叠订阅源"><svg class="icon sm"><use href="#i-chev-up"/></svg></button>
+          <span class="zone-title">订阅源</span>
+          <span class="grow"></span>
+          <button class="btn btn-sm" id="provUpdateAll"><svg class="icon sm"><use href="#i-refresh"/></svg>更新全部</button>
+        </div>
+        <div class="zone-body" id="provBody">
+          <div class="card prov-card">
+            <div class="prov-row" data-prov="云雾订阅">
+              <div class="prov-main">
+                <span class="line1">云雾订阅 <span class="sub">66 节点</span></span>
+                <span class="line2">2026-12-12 09:41 更新</span>
+              </div>
+              <div class="prov-usage">
+                <div class="usage"><i style="width:62%"></i></div>
+                <span class="quota">41/66 GB</span>
+              </div>
+              <button class="icon-btn prov-hc" data-tip="健康检查" aria-label="健康检查"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              <button class="icon-btn prov-rf" data-tip="刷新订阅" aria-label="刷新订阅"><svg class="icon sm"><use href="#i-refresh"/></svg></button>
+            </div>
+            <div class="prov-row" data-prov="备用线路">
+              <div class="prov-main">
+                <span class="line1">备用线路 <span class="sub">18 节点</span> <span class="pill pill-warn">2026-12-25 到期</span></span>
+                <span class="line2">2026-12-10 22:15 更新</span>
+              </div>
+              <div class="prov-usage">
+                <div class="usage danger"><i style="width:91%"></i></div>
+                <span class="quota">16.4/18 GB</span>
+              </div>
+              <button class="icon-btn prov-hc" data-tip="健康检查" aria-label="健康检查"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              <button class="icon-btn prov-rf" data-tip="刷新订阅" aria-label="刷新订阅"><svg class="icon sm"><use href="#i-refresh"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="zone" id="groupZone">
+        <div class="zone-head">
+          <button class="zone-caret" data-zone="groupBody" aria-label="折叠分组"><svg class="icon sm"><use href="#i-chev-up"/></svg></button>
+          <span class="zone-title">分组</span>
+          <span class="grow"></span>
+          <label class="mini-ctl"><button class="switch mini" id="sortLatSwitch" role="switch" aria-checked="true" aria-label="延迟排序"></button>延迟排序</label>
+          <label class="mini-ctl"><button class="switch mini" id="sigSwitch" role="switch" aria-checked="true" aria-label="信号条"></button>信号条</label>
+          <label class="mini-ctl"><button class="switch mini" id="hiddenGroupSwitch" role="switch" aria-checked="false" aria-label="显示隐藏分组"></button>显示隐藏分组</label>
+          <label class="mini-ctl"><button class="switch mini" id="hideUnavailSwitch" role="switch" aria-checked="false" aria-label="隐藏不可用"></button>隐藏不可用</label>
+          <button class="btn btn-sm" id="speedTest"><svg class="icon sm"><use href="#i-gauge"/></svg>测速全部</button>
+        </div>
+        <div class="zone-body" id="groupBody">
+          <div class="card group-card" data-group="港">
+            <div class="group-head">
+              <button class="zone-caret" data-group-toggle aria-label="展开收起分组"><svg class="icon sm"><use href="#i-chev-up"/></svg></button>
+              <span class="g-name">🇭🇰 香港</span>
+              <span class="pill pill-accent g-current">香港 aw2</span>
+              <span class="sub g-lat">120ms</span>
+              <span class="grow"></span>
+              <button class="btn btn-sm g-test">测本组</button>
+            </div>
+            <div class="group-body">
+              <div class="row nrow selected" data-node="香港 aw2" data-ms="120">
+                <span class="pill pill-muted type-badge">SS</span><span class="name">香港 aw2</span>
+                <span class="lat-txt">120ms</span><span class="sig"><i></i><i></i><i></i><i></i><i></i></span>
+                <button class="icon-btn n-test" data-tip="测速此节点" aria-label="测速此节点"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+              <div class="row nrow subgroup" data-node="香港｜故障转移" data-ms="128" data-subgroup="1">
+                <span class="pill type-badge fb-badge"><svg class="icon"><use href="#i-shield"/></svg>Fallback</span><span class="name">香港｜故障转移</span>
+                <span class="sg-cur">→ 香港 IEPL 03</span>
+                <span class="pill pill-ok lat">128ms</span>
+                <button class="icon-btn n-test" data-tip="测此子组链路" aria-label="测此子组链路"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+              <div class="row nrow" data-node="香港 IPLC" data-ms="155">
+                <span class="pill pill-muted type-badge">Vmess</span><span class="name">香港 IPLC</span>
+                <span class="lat-txt">155ms</span><span class="sig"><i></i><i></i><i></i><i></i><i></i></span>
+                <button class="icon-btn n-test" data-tip="测速此节点" aria-label="测速此节点"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+              <div class="row nrow" data-node="香港 WTT" data-ms="240">
+                <span class="pill pill-muted type-badge">SS</span><span class="name">香港 WTT</span>
+                <span class="lat-txt">240ms</span><span class="sig warn"><i></i><i></i><i></i><i></i><i></i></span>
+                <button class="icon-btn n-test" data-tip="测速此节点" aria-label="测速此节点"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="card group-card collapsed" data-group="港-故障转移">
+            <div class="group-head">
+              <button class="zone-caret folded" data-group-toggle aria-label="展开收起分组"><svg class="icon sm"><use href="#i-chev-up"/></svg></button>
+              <span class="g-name">香港｜故障转移</span>
+              <span class="pill type-badge fb-badge"><svg class="icon"><use href="#i-shield"/></svg>Fallback</span>
+              <span class="pill pill-accent g-current">香港 IEPL 03</span>
+              <span class="sub g-lat">128ms</span>
+              <span class="grow"></span>
+              <button class="btn btn-sm g-test">测本组</button>
+            </div>
+            <div class="group-body">
+              <div class="row nrow" data-node="香港 IEPL 03" data-ms="128">
+                <span class="pill pill-muted type-badge">SS</span><span class="name">香港 IEPL 03</span>
+                <span class="lat-txt">128ms</span><span class="sig"><i></i><i></i><i></i><i></i><i></i></span>
+                <button class="icon-btn n-test" data-tip="测速此节点" aria-label="测速此节点"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+              <div class="row nrow" data-node="香港 IEPL 04" data-ms="141">
+                <span class="pill pill-muted type-badge">Trojan</span><span class="name">香港 IEPL 04</span>
+                <span class="lat-txt">141ms</span><span class="sig"><i></i><i></i><i></i><i></i><i></i></span>
+                <button class="icon-btn n-test" data-tip="测速此节点" aria-label="测速此节点"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+              <div class="row nrow" data-node="香港 HGC" data-ms="166">
+                <span class="pill pill-muted type-badge">Vmess</span><span class="name">香港 HGC</span>
+                <span class="lat-txt">166ms</span><span class="sig"><i></i><i></i><i></i><i></i><i></i></span>
+                <button class="icon-btn n-test" data-tip="测速此节点" aria-label="测速此节点"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="card group-card collapsed" data-group="日">
+            <div class="group-head">
+              <button class="zone-caret folded" data-group-toggle aria-label="展开收起分组"><svg class="icon sm"><use href="#i-chev-up"/></svg></button>
+              <span class="g-name">🇯🇵 日本</span>
+              <span class="pill pill-accent g-current">日本东京 IPLC</span>
+              <span class="sub g-lat">135ms</span>
+              <span class="grow"></span>
+              <button class="btn btn-sm g-test">测本组</button>
+            </div>
+            <div class="group-body">
+              <div class="row nrow" data-node="日本东京 IPLC" data-ms="135">
+                <span class="pill pill-muted type-badge">Trojan</span><span class="name">日本东京 IPLC</span>
+                <span class="lat-txt">135ms</span><span class="sig"><i></i><i></i><i></i><i></i><i></i></span>
+                <button class="icon-btn n-test" data-tip="测速此节点" aria-label="测速此节点"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+              <div class="row nrow" data-node="日本 大阪" data-ms="162">
+                <span class="pill pill-muted type-badge">SS</span><span class="name">日本 大阪</span>
+                <span class="lat-txt">162ms</span><span class="sig"><i></i><i></i><i></i><i></i><i></i></span>
+                <button class="icon-btn n-test" data-tip="测速此节点" aria-label="测速此节点"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+              <div class="row nrow" data-node="日本 福冈" data-ms="189" data-unavail="1">
+                <span class="pill pill-muted type-badge">Vmess</span><span class="name">日本 福冈</span>
+                <span class="lat-txt">189ms</span><span class="sig"><i></i><i></i><i></i><i></i><i></i></span>
+                <button class="icon-btn n-test" data-tip="测速此节点" aria-label="测速此节点"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="card group-card hidden-group collapsed" data-group="美" style="display:none">
+            <div class="group-head">
+              <button class="zone-caret folded" data-group-toggle aria-label="展开收起分组"><svg class="icon sm"><use href="#i-chev-up"/></svg></button>
+              <span class="g-name">🇺🇸 美国（隐藏分组）</span>
+              <span class="pill pill-accent g-current">美国 洛杉矶</span>
+              <span class="sub g-lat">250ms</span>
+              <span class="grow"></span>
+              <button class="btn btn-sm g-test">测本组</button>
+            </div>
+            <div class="group-body">
+              <div class="row nrow" data-node="美国 洛杉矶" data-ms="250">
+                <span class="pill pill-muted type-badge">SS</span><span class="name">美国 洛杉矶</span>
+                <span class="lat-txt">250ms</span><span class="sig warn"><i></i><i></i><i></i><i></i><i></i></span>
+                <button class="icon-btn n-test" data-tip="测速此节点" aria-label="测速此节点"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+              <div class="row nrow" data-node="美国 圣何塞" data-ms="268" data-unavail="1">
+                <span class="pill pill-muted type-badge">Trojan</span><span class="name">美国 圣何塞</span>
+                <span class="lat-txt">268ms</span><span class="sig warn"><i></i><i></i><i></i><i></i><i></i></span>
+                <button class="icon-btn n-test" data-tip="测速此节点" aria-label="测速此节点"><svg class="icon sm"><use href="#i-bolt"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="sub empty-note">内核未运行时此处显示引导启动</div>
+          <div class="card core-guide" id="coreGuide" style="display:none">
+            <svg class="icon" style="color:var(--text2)"><use href="#i-info"/></svg>
+            <span class="grow">内核未运行，代理服务不可用</span>
+            <button class="btn btn-accent btn-sm" id="guideStart"><svg class="icon sm"><use href="#i-play"/></svg>启动内核</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 规则页 ===== -->
+    <section class="page" id="page-rules">
+      <div class="rule-stats">
+        <span class="page-title">规则</span>
+        <span class="chip-stat"><b>146</b><span>规则</span></span>
+        <span class="chip-stat"><b>3</b><span>规则集</span></span>
+        <span class="grow"></span>
+        <label class="mini-ctl"><button class="switch mini" id="ruleGroupSwitch" role="switch" aria-checked="false" aria-label="按策略分组"></button>按策略分组</label>
+        <button class="icon-btn" id="ruleRefresh" data-tip="刷新规则列表" aria-label="刷新规则列表"><svg class="icon"><use href="#i-refresh"/></svg></button>
+      </div>
+
+      <div class="action-row">
+        <select class="field" id="ruleKind" style="width:110px" aria-label="规则类型">
+          <option value="">全部类型</option><option value="domain">域名</option><option value="ip">IP</option><option value="set">规则集</option>
+        </select>
+        <select class="field" id="rulePolicy" style="width:120px" aria-label="策略">
+          <option value="">全部策略</option><option>DIRECT</option><option>节点选择</option>
+        </select>
+        <span class="search-wrap">
+          <svg class="icon sm"><use href="#i-search"/></svg>
+          <input class="field" id="ruleSearch" type="text" placeholder="搜索匹配串或策略…">
+        </span>
+        <span class="grow"></span>
+        <span class="pill pill-muted" id="ruleCount">146/146</span>
+      </div>
+
+      <div class="card list" id="ruleList">
+        <div class="row rule-row" data-kind="domain" data-policy="DIRECT"><span class="rule-target"><span class="rule-match">github.com</span><span class="pill pill-muted rule-type">DOMAIN-SUFFIX</span></span><span class="pill pill-ok rule-policy">DIRECT</span><span class="rule-setcol">geosite:github · 1024 条</span></div>
+        <div class="row rule-row" data-kind="domain" data-policy="DIRECT"><span class="rule-target"><span class="rule-match">cnpc.com.cn</span><span class="pill pill-muted rule-type">DOMAIN-SUFFIX</span></span><span class="pill pill-ok rule-policy">DIRECT</span><span class="rule-setcol">自定义 · 12 条</span></div>
+        <div class="row rule-row" data-kind="domain" data-policy="节点选择"><span class="rule-target"><span class="rule-match">google</span><span class="pill pill-muted rule-type">DOMAIN-KEYWORD</span></span><span class="pill pill-accent rule-policy">节点选择</span><span class="rule-setcol">geosite:google · 862 条</span></div>
+        <div class="row rule-row" data-kind="domain" data-policy="节点选择"><span class="rule-target"><span class="rule-match">openai.com</span><span class="pill pill-muted rule-type">DOMAIN-SUFFIX</span></span><span class="pill pill-accent rule-policy">节点选择</span><span class="rule-setcol">geosite:openai · 48 条</span></div>
+        <div class="row rule-row" data-kind="ip" data-policy="DIRECT"><span class="rule-target"><span class="rule-match">10.0.0.0/8</span><span class="pill pill-muted rule-type">IP-CIDR</span></span><span class="pill pill-ok rule-policy">DIRECT</span><span class="rule-setcol">自定义 · 4 条</span></div>
+        <div class="row rule-row" data-kind="ip" data-policy="DIRECT"><span class="rule-target"><span class="rule-match">CN</span><span class="pill pill-muted rule-type">GEOIP</span></span><span class="pill pill-ok rule-policy">DIRECT</span><span class="rule-setcol">geoip:cn · 8192 条</span></div>
+        <div class="row rule-row" data-kind="set" data-policy="DIRECT"><span class="rule-target"><span class="rule-match">geosite:github</span><span class="pill pill-muted rule-type">RULE-SET</span></span><span class="pill pill-ok rule-policy">DIRECT</span><span class="rule-setcol">geosite:github · 1024 条</span></div>
+        <div class="row rule-row" data-kind="domain" data-policy="节点选择"><span class="rule-target"><span class="rule-match">Telegram.exe</span><span class="pill pill-muted rule-type">PROCESS-NAME</span></span><span class="pill pill-accent rule-policy">节点选择</span><span class="rule-setcol">自定义 · 2 条</span></div>
+        <div class="row rule-row" data-kind="domain" data-policy="REJECT"><span class="rule-target"><span class="rule-match">adservice.google.com</span><span class="pill pill-muted rule-type">DOMAIN-SUFFIX</span></span><span class="pill pill-danger rule-policy">REJECT</span><span class="rule-setcol">geosite:category-ads · 3021 条</span></div>
+        <div class="row rule-row" data-kind="domain" data-policy="节点选择"><span class="rule-target"><span class="rule-match">steampowered.com</span><span class="pill pill-muted rule-type">DOMAIN-SUFFIX</span></span><span class="pill pill-accent rule-policy">节点选择</span><span class="rule-setcol">geosite:steam · 210 条</span></div>
+        <div class="row rule-row" data-kind="other" data-policy="节点选择"><span class="rule-target"><span class="rule-match">其余流量</span><span class="pill pill-muted rule-type">MATCH</span></span><span class="pill pill-accent rule-policy">节点选择</span><span class="rule-setcol">—</span></div>
+      </div>
+
+      <div class="card card-pad ov-card" id="ovCard">
+        <div class="mini-row">
+          <span class="card-title" style="flex:1"><svg class="icon"><use href="#i-edit"/></svg>规则覆写</span>
+          <button class="switch" id="ovSwitch" role="switch" aria-checked="true" aria-label="规则覆写启用"></button>
+        </div>
+        <div class="ov-tabs" id="ovTabs">
+          <button data-ov="pre" class="on"><svg class="icon sm"><use href="#i-up"/></svg>前置 <span class="cnt">3</span></button>
+          <button data-ov="post"><svg class="icon sm"><use href="#i-down"/></svg>后置 <span class="cnt">5</span></button>
+          <button data-ov="sets"><svg class="icon sm"><use href="#i-rules"/></svg>规则集 <span class="cnt">2</span></button>
+        </div>
+        <textarea class="code-area" id="ovArea" spellcheck="false" aria-label="覆写编辑区"></textarea>
+        <div class="mini-row">
+          <span class="sub" id="ovStatus">已应用 · 12-12 09:41</span>
+          <span class="grow"></span>
+          <button class="btn btn-sm" id="ovRevert">还原</button>
+          <button class="btn btn-accent btn-sm" id="ovSave" disabled>保存</button>
+          <button class="btn btn-sm" id="ovApply">立即应用</button>
+          <button class="btn btn-sm" id="ovDir">打开目录</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 连接页 ===== -->
+    <section class="page" id="page-conn">
+      <div class="action-row">
+        <span class="page-title">连接</span>
+        <div class="seg" id="connViewSeg">
+          <button data-view="list" class="on">连接列表</button>
+          <button data-view="stats">流量统计</button>
+        </div>
+        <span class="sub" id="connSummary">42 连接</span>
+        <span class="grow"></span>
+        <button class="btn btn-danger btn-sm" id="connCloseAll"><svg class="icon sm"><use href="#i-close"/></svg>关闭全部</button>
+      </div>
+
+      <div class="action-row" id="connFilterRow">
+        <span class="search-wrap">
+          <svg class="icon sm"><use href="#i-search"/></svg>
+          <input class="field" id="connSearch" type="text" placeholder="搜主机或节点…">
+        </span>
+        <select class="field" id="connType" style="width:100px" aria-label="连接类型">
+          <option value="">全部类型</option><option>TCP</option><option>UDP</option>
+        </select>
+        <select class="field" id="connSort" style="width:120px" aria-label="排序">
+          <option value="">默认排序</option><option value="time">连接时间</option><option value="down">下载速度</option><option value="total">总流量</option>
+        </select>
+        <label class="mini-ctl"><button class="switch mini" id="connDesc" role="switch" aria-checked="false" aria-label="降序"></button>降序</label>
+      </div>
+
+      <div class="card" id="connListCard" style="padding:4px">
+        <div class="list" id="connList" style="padding:0">
+          <div class="conn-row2" data-idx="0" data-host="github.com:443" data-node="香港 aw2" data-proto="TCP" data-time="332" data-down="1228" data-total="890" data-id="c-8f3a21"><div class="c2-main"><span class="c2-l1"><b>github.com:443</b><span class="pill pill-ok">DIRECT</span></span><span class="c2-l2">5:32 · TCP · ↓ 1.2 MB/s ↑ 130 KB/s · 累计 890 MB</span><span class="c2-l3">Chrome → 香港 aw2 → github.com</span></div><button class="icon-btn c-close" aria-label="关闭连接"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+          <div class="conn-row2" data-idx="1" data-host="api.openai.com:443" data-node="香港 aw2" data-proto="TCP" data-time="192" data-down="860" data-total="310" data-id="c-2b7e04"><div class="c2-main"><span class="c2-l1"><b>api.openai.com:443</b><span class="pill pill-accent">节点选择</span></span><span class="c2-l2">3:12 · TCP · ↓ 860 KB/s ↑ 96 KB/s · 累计 310 MB</span><span class="c2-l3">Chrome → 香港 aw2 → api.openai.com</span></div><button class="icon-btn c-close" aria-label="关闭连接"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+          <div class="conn-row2" data-idx="2" data-host="oa.cnpc.com.cn:443" data-node="直连" data-proto="TCP" data-time="1124" data-down="240" data-total="156" data-id="c-91c3d8"><div class="c2-main"><span class="c2-l1"><b>oa.cnpc.com.cn:443</b><span class="pill pill-ok">DIRECT</span></span><span class="c2-l2">18:44 · TCP · ↓ 240 KB/s ↑ 30 KB/s · 累计 156 MB</span><span class="c2-l3">Edge → 直连 → oa.cnpc.com.cn</span></div><button class="icon-btn c-close" aria-label="关闭连接"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+          <div class="conn-row2" data-idx="3" data-host="telegram.org:443" data-node="日本东京 IPLC" data-proto="TCP" data-time="728" data-down="2150" data-total="1420" data-id="c-4e6a10"><div class="c2-main"><span class="c2-l1"><b>telegram.org:443</b><span class="pill pill-accent">节点选择</span></span><span class="c2-l2">12:08 · TCP · ↓ 2.1 MB/s ↑ 210 KB/s · 累计 1.4 GB</span><span class="c2-l3">Telegram → 日本东京 IPLC → telegram.org</span></div><button class="icon-btn c-close" aria-label="关闭连接"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+          <div class="conn-row2" data-idx="4" data-host="steamcommunity.com:443" data-node="新加坡 01" data-proto="TCP" data-time="525" data-down="420" data-total="620" data-id="c-77f2b9"><div class="c2-main"><span class="c2-l1"><b>steamcommunity.com:443</b><span class="pill pill-accent">节点选择</span></span><span class="c2-l2">8:45 · TCP · ↓ 420 KB/s ↑ 48 KB/s · 累计 620 MB</span><span class="c2-l3">Steam → 新加坡 01 → steamcommunity.com</span></div><button class="icon-btn c-close" aria-label="关闭连接"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+          <div class="conn-row2" data-idx="5" data-host="youtube.com:443" data-node="香港 aw2" data-proto="UDP" data-time="171" data-down="6963" data-total="3276" data-id="c-0d5c63"><div class="c2-main"><span class="c2-l1"><b>youtube.com:443</b><span class="pill pill-accent">节点选择</span></span><span class="c2-l2">2:51 · UDP · ↓ 6.8 MB/s ↑ 120 KB/s · 累计 3.2 GB</span><span class="c2-l3">Chrome → 香港 aw2 → youtube.com</span></div><button class="icon-btn c-close" aria-label="关闭连接"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+          <div class="conn-row2" data-idx="6" data-host="registry.npmjs.org:443" data-node="直连" data-proto="TCP" data-time="64" data-down="1945" data-total="210" data-id="c-3a91e7"><div class="c2-main"><span class="c2-l1"><b>registry.npmjs.org:443</b><span class="pill pill-ok">DIRECT</span></span><span class="c2-l2">1:04 · TCP · ↓ 1.9 MB/s ↑ 40 KB/s · 累计 210 MB</span><span class="c2-l3">npm → 直连 → registry.npmjs.org</span></div><button class="icon-btn c-close" aria-label="关闭连接"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+          <div class="conn-row2" data-idx="7" data-host="git.internal.cnpc:443" data-node="直连" data-proto="TCP" data-time="12" data-down="0" data-total="2" data-id="c-58b0af"><div class="c2-main"><span class="c2-l1"><b>git.internal.cnpc:443</b><span class="pill pill-ok">DIRECT</span></span><span class="c2-l2">0:12 · TCP · ↓ 0 KB/s ↑ 0 KB/s · 累计 2 MB</span><span class="c2-l3">Git → 直连 → git.internal.cnpc</span></div><button class="icon-btn c-close" aria-label="关闭连接"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+          <div class="conn-row2" data-idx="8" data-host="adservice.google.com:443" data-node="" data-proto="TCP" data-time="2" data-down="0" data-total="0" data-id="c-c2d4e1"><div class="c2-main"><span class="c2-l1"><b>adservice.google.com:443</b><span class="pill pill-danger">REJECT</span></span><span class="c2-l2">0:02 · TCP · ↓ 0 KB/s ↑ 0 KB/s · 累计 0 MB</span><span class="c2-l3">Chrome → REJECT → adservice.google.com</span></div><button class="icon-btn c-close" aria-label="关闭连接"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+          <div class="conn-row2" data-idx="9" data-host="outlook.office.com:443" data-node="直连" data-proto="TCP" data-time="920" data-down="310" data-total="480" data-id="c-6f08a2"><div class="c2-main"><span class="c2-l1"><b>outlook.office.com:443</b><span class="pill pill-ok">DIRECT</span></span><span class="c2-l2">15:20 · TCP · ↓ 310 KB/s ↑ 52 KB/s · 累计 480 MB</span><span class="c2-l3">Outlook → 直连 → outlook.office.com</span></div><button class="icon-btn c-close" aria-label="关闭连接"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+        </div>
+        <div class="empty-state" id="connEmpty" style="display:none">
+          <svg class="icon"><use href="#i-link"/></svg>
+          <span>暂无活跃连接</span>
+        </div>
+      </div>
+
+      <div class="card" id="connStatsCard" style="display:none;padding:4px">
+        <div class="action-row" style="padding:8px 12px 4px">
+          <span class="sub">统计维度</span>
+          <select class="field" id="statDim" style="width:110px" aria-label="统计维度">
+            <option>节点</option><option>应用</option><option>域名</option>
+          </select>
+        </div>
+        <div class="conn-head">
+          <span class="c-host">名称</span><span class="c-speed" style="color:var(--text2)">合计</span><span class="c-speed" style="color:var(--text2)">↑ 上传</span><span class="c-speed" style="color:var(--text2)">↓ 下载</span>
+        </div>
+        <div class="list" id="statList" style="padding:0"></div>
+      </div>
+    </section>
+
+    <!-- ===== 日志页 ===== -->
+    <section class="page" id="page-logs">
+      <div class="infobar" id="logInfobar">
+        <svg class="icon"><use href="#i-info"/></svg>
+        <span class="grow">日志实时滚动已开启 · 仅保留最近 500 条</span>
+        <button class="icon-btn" data-close-infobar="logInfobar" aria-label="关闭提示"><svg class="icon sm"><use href="#i-close"/></svg></button>
+      </div>
+
+      <div class="action-row">
+        <span class="page-title">日志</span>
+        <div class="seg" id="logSrcSeg">
+          <button data-src="Mihomo" class="on">Mihomo</button>
+          <button data-src="ClashBarX" class="on">ClashBarX</button>
+        </div>
+        <div class="seg" id="logSeg">
+          <button data-level="INFO">INFO</button>
+          <button data-level="WARNING">WARNING</button>
+          <button data-level="ERROR">ERROR</button>
+        </div>
+        <span class="search-wrap">
+          <svg class="icon sm"><use href="#i-search"/></svg>
+          <input class="field" id="logFilter" type="text" placeholder="搜消息…">
+        </span>
+        <span class="grow"></span>
+        <span class="pill pill-muted" id="logCount">128/5000</span>
+      </div>
+
+      <div class="action-row">
+        <span class="sub">内核等级</span>
+        <select class="field" id="coreLogLevel" style="width:100px" aria-label="内核日志等级">
+          <option>info</option><option>warning</option><option>error</option><option>debug</option>
+        </select>
+        <span class="grow"></span>
+        <button class="btn btn-sm" id="logCopyAll"><svg class="icon sm"><use href="#i-copy"/></svg>复制全部</button>
+        <button class="btn btn-sm" id="logClear"><svg class="icon sm"><use href="#i-trash"/></svg>清空</button>
+      </div>
+
+      <div class="card log-table-wrap">
+        <table class="log-table">
+          <thead>
+            <tr><th style="width:72px">时间</th><th style="width:96px">来源</th><th style="width:88px">等级</th><th>消息</th></tr>
+          </thead>
+          <tbody id="logBox">
+            <tr class="log-line" data-level="INFO" data-src="Mihomo"><td class="t-time">12:34:56</td><td><span class="pill pill-accent src-b">Mihomo</span></td><td><span class="pill pill-muted src-b">INFO</span></td><td class="msg-td">core started · mihomo v1.19.2</td></tr>
+            <tr class="log-line" data-level="INFO" data-src="Mihomo"><td class="t-time">12:34:56</td><td><span class="pill pill-accent src-b">Mihomo</span></td><td><span class="pill pill-muted src-b">INFO</span></td><td class="msg-td">external controller listening on 127.0.0.1:9090</td></tr>
+            <tr class="log-line" data-level="INFO" data-src="Mihomo"><td class="t-time">12:34:57</td><td><span class="pill pill-accent src-b">Mihomo</span></td><td><span class="pill pill-muted src-b">INFO</span></td><td class="msg-td">config loaded · 146 rules / 3 groups</td></tr>
+            <tr class="log-line" data-level="INFO" data-src="ClashBarX"><td class="t-time">12:34:57</td><td><span class="pill pill-muted src-b">ClashBarX</span></td><td><span class="pill pill-muted src-b">INFO</span></td><td class="msg-td">subscription 云雾订阅 refreshed · 66 nodes</td></tr>
+            <tr class="log-line" data-level="INFO" data-src="ClashBarX"><td class="t-time">12:35:02</td><td><span class="pill pill-muted src-b">ClashBarX</span></td><td><span class="pill pill-muted src-b">INFO</span></td><td class="msg-td">system proxy enabled · 127.0.0.1:7890</td></tr>
+            <tr class="log-line" data-level="INFO" data-src="ClashBarX"><td class="t-time">12:35:10</td><td><span class="pill pill-muted src-b">ClashBarX</span></td><td><span class="pill pill-muted src-b">INFO</span></td><td class="msg-td">guardian check passed · interval 300s</td></tr>
+            <tr class="log-line" data-level="INFO" data-src="Mihomo"><td class="t-time">12:36:41</td><td><span class="pill pill-accent src-b">Mihomo</span></td><td><span class="pill pill-muted src-b">INFO</span></td><td class="msg-td">node selected 香港 aw2 · 120ms</td></tr>
+            <tr class="log-line" data-level="WARNING" data-src="Mihomo"><td class="t-time">12:38:05</td><td><span class="pill pill-accent src-b">Mihomo</span></td><td><span class="pill pill-warn src-b">WARNING</span></td><td class="msg-td">node 美国 洛杉矶 latency high · 250ms</td></tr>
+            <tr class="log-line" data-level="INFO" data-src="Mihomo"><td class="t-time">12:39:12</td><td><span class="pill pill-accent src-b">Mihomo</span></td><td><span class="pill pill-muted src-b">INFO</span></td><td class="msg-td">connection github.com:443 via DIRECT</td></tr>
+            <tr class="log-line" data-level="INFO" data-src="ClashBarX"><td class="t-time">12:40:03</td><td><span class="pill pill-muted src-b">ClashBarX</span></td><td><span class="pill pill-muted src-b">INFO</span></td><td class="msg-td">traffic snapshot ↓ 12.4 MB/s ↑ 1.8 MB/s</td></tr>
+            <tr class="log-line" data-level="ERROR" data-src="Mihomo"><td class="t-time">12:41:27</td><td><span class="pill pill-accent src-b">Mihomo</span></td><td><span class="pill pill-danger src-b">ERROR</span></td><td class="msg-td">dial 内网 Git timeout · retry scheduled</td></tr>
+            <tr class="log-line" data-level="INFO" data-src="ClashBarX"><td class="t-time">12:42:10</td><td><span class="pill pill-muted src-b">ClashBarX</span></td><td><span class="pill pill-muted src-b">INFO</span></td><td class="msg-td">guardian heartbeat ok · next check 12:46</td></tr>
+          </tbody>
+        </table>
+        <div class="empty-state" id="logEmpty" style="display:none">
+          <svg class="icon"><use href="#i-log"/></svg>
+          <span>暂无日志</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 网络页 ===== -->
+    <section class="page" id="page-net">
+      <span class="page-title">网络</span>
+
+      <div class="card card-pad net-card">
+        <div class="card-title"><svg class="icon"><use href="#i-network"/></svg>代理端口</div>
+        <div class="port-grid">
+          <div class="port-field"><label>HTTP 端口</label><input class="field" value="7890"></div>
+          <div class="port-field"><label>SOCKS 端口</label><input class="field" value="7891"></div>
+          <div class="port-field"><label>混合端口</label><input class="field" value="7890"></div>
+          <div class="port-field"><label>外部控制</label><input class="field" value="9090"></div>
+        </div>
+        <div class="mini-row">
+          <div class="txt" style="flex:1;display:flex;flex-direction:column;gap:3px">
+            <b style="font-size:12.5px">允许局域网连接</b>
+            <span class="sub">允许同一局域网内的其他设备通过本机代理上网</span>
+          </div>
+          <button class="switch" role="switch" aria-checked="false" aria-label="允许局域网连接"></button>
+        </div>
+      </div>
+
+      <div class="card card-pad net-card">
+        <div class="mini-row">
+          <span class="card-title" style="flex:1" data-tip="开启后由 ClashBarX 接管 Windows 系统代理设置"><svg class="icon"><use href="#i-shield"/></svg>系统代理</span>
+          <button class="switch" id="sysProxySwitch" role="switch" aria-checked="true" aria-label="系统代理"></button>
+        </div>
+        <span class="sub">绕过列表 · 以下地址不经过代理直连</span>
+        <div class="bypass-grid" id="bypassGrid"></div>
+        <div class="mini-row">
+          <input class="field" id="bypassInput" placeholder="新增绕过条目，如 *.example.com" style="flex:1">
+          <button class="btn btn-sm" id="bypassAdd"><svg class="icon sm"><use href="#i-plus"/></svg>添加</button>
+          <button class="btn btn-sm" id="bypassReset">恢复默认</button>
+          <button class="btn btn-accent btn-sm" id="bypassSave" disabled>保存</button>
+        </div>
+      </div>
+
+      <div class="card card-pad net-card">
+        <div class="mini-row">
+          <div class="card-title" style="flex:1"><svg class="icon"><use href="#i-shield"/></svg>自动代理守护</div>
+          <button class="switch" role="switch" aria-checked="true" id="guardSwitch" aria-label="自动代理守护"></button>
+        </div>
+        <div class="guard-status">
+          <span class="dot dot-ok" id="guardDot"></span>
+          <span id="guardStatusText">守护运行中 · 周期 300s · 上次检查 <span id="guardLastCheck">12:31</span></span>
+        </div>
+        <div class="mini-row">
+          <button class="btn btn-sm" id="guardCheckNow"><svg class="icon sm"><use href="#i-refresh"/></svg>立即检查</button>
+          <span class="grow"></span>
+          <span class="pill pill-ok" id="guardHealPill"><svg class="icon sm" style="width:11px;height:11px"><use href="#i-clock"/></svg>上次自愈 12-08 12:26</span>
+        </div>
+      </div>
+
+      <div class="card card-pad net-card" id="submCard">
+        <div class="card-title"><svg class="icon"><use href="#i-cloud"/></svg>订阅</div>
+        <div class="mini-row">
+          <input class="field" id="submUrl" placeholder="https://…订阅链接" style="flex:1">
+          <button class="btn btn-sm" id="submImport">导入</button>
+          <button class="btn btn-sm" id="submLocal"><svg class="icon sm"><use href="#i-folder"/></svg>导入本地文件</button>
+        </div>
+        <div class="list" id="submList" style="padding:0;margin:0 -8px">
+          <div class="subm-row selected" data-sub="云雾订阅" data-nodes="66">
+            <span class="subm-check"><svg class="icon sm"><use href="#i-check"/></svg></span>
+            <div class="sub-meta">
+              <span class="line1">云雾订阅 <span class="diamond-badge" data-tip="已启用个性化合并规则"><svg class="icon"><use href="#i-diamond"/></svg></span></span>
+              <span class="line2">sub.example.com · 66 节点 · 2026-12-12 09:41</span>
+            </div>
+          </div>
+          <div class="subm-row" data-sub="备用线路" data-nodes="18">
+            <span class="subm-check"><svg class="icon sm"><use href="#i-check"/></svg></span>
+            <div class="sub-meta">
+              <span class="line1">备用线路</span>
+              <span class="line2">backup.example.com · 18 节点 · 2026-12-10 22:15</span>
+            </div>
+          </div>
+        </div>
+        <div class="sub-empty" id="submEmpty" style="display:none;border-top:none">
+          <svg class="icon"><use href="#i-cloud"/></svg>
+          <span>暂无订阅 · 导入远程链接或本地文件开始使用</span>
+        </div>
+        <div class="mini-row">
+          <button class="btn btn-sm" id="submUpdate">更新</button>
+          <button class="btn btn-sm" id="submUpdateAll">更新全部</button>
+          <button class="btn btn-sm" id="submEnable">启用</button>
+          <span class="grow"></span>
+          <button class="btn btn-danger btn-sm" id="submDelete">删除</button>
+        </div>
+        <span class="sub">只读示意：机器目标为远程部署机时此卡禁用（当前目标：本机）</span>
+      </div>
+
+      <div class="card card-pad net-card">
+        <div class="card-title"><svg class="icon"><use href="#i-gauge"/></svg>服务连通性</div>
+        <div class="list" style="padding:0;margin:0 -8px">
+          <div class="svc-row"><span class="dot dot-ok"></span><span class="name">GitHub</span><span class="svc-lat">120ms</span></div>
+          <div class="svc-row"><span class="dot dot-ok"></span><span class="name">公司 OA</span><span class="svc-lat">89ms</span></div>
+          <div class="svc-row" data-tip="连接超时：10 秒内未收到响应，请检查内网链路或直连规则"><span class="dot dot-danger"></span><span class="name">内网 Git</span><span class="svc-lat" style="color:var(--danger)">超时</span></div>
+          <div class="svc-row off"><span class="dot dot-muted"></span><span class="name">测试站（已停用）</span><span class="svc-lat">—</span></div>
+        </div>
+        <div class="mini-row">
+          <button class="btn btn-sm" id="svcAdd"><svg class="icon sm"><use href="#i-plus"/></svg>添加…</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 设置页 ===== -->
+    <section class="page" id="page-settings">
+      <span class="page-title">设置</span>
+
+      <div class="settings-group">
+        <span class="group-label">常规</span>
+        <div class="card scard">
+          <div class="srow">
+            <svg class="icon"><use href="#i-power"/></svg>
+            <div class="txt"><b>开机自启</b><span>登录 Windows 后自动启动 ClashBarX</span></div>
+            <button class="switch" role="switch" aria-checked="true" aria-label="开机自启"></button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-eye-off"/></svg>
+            <div class="txt"><b>静默启动</b><span>启动时仅驻留托盘，不显示主窗</span></div>
+            <button class="switch" role="switch" aria-checked="true" aria-label="静默启动"></button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-shield"/></svg>
+            <div class="txt"><b>启动时自动开启系统代理</b><span>内核就绪后自动接管系统代理</span></div>
+            <button class="switch" role="switch" aria-checked="false" aria-label="启动时自动开启系统代理"></button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-pulse"/></svg>
+            <div class="txt"><b>流量概览</b><span>在状态栏与托盘面板显示实时速率和流量曲线</span></div>
+            <button class="switch" role="switch" aria-checked="true" id="trafficSwitch" aria-label="流量概览"></button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-globe"/></svg>
+            <div class="txt"><b>语言</b><span>界面显示语言，切换后立即生效</span></div>
+            <select class="field" aria-label="语言"><option>简体中文</option><option>English</option></select>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-download"/></svg>
+            <div class="txt"><b>检查更新</b><span>检查 ClashBarX 新版本与更新通道</span></div>
+            <span class="ver-note">v1.3.0 · 已是最新</span>
+            <button class="btn btn-sm" id="checkUpdateBtn">检查更新</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <span class="group-label">外观</span>
+        <div class="card scard">
+          <div class="srow">
+            <svg class="icon"><use href="#i-contrast"/></svg>
+            <div class="txt"><b>主题</b><span>选择浅色、深色或跟随 Windows 系统设置</span></div>
+            <div class="seg" id="themeSeg">
+              <button data-theme-val="light" class="on">浅色</button>
+              <button data-theme-val="dark">深色</button>
+              <button data-theme-val="auto">跟随系统</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <span class="group-label">内核</span>
+        <div class="card scard">
+          <div class="srow">
+            <svg class="icon"><use href="#i-layers"/></svg>
+            <div class="txt"><b>TCP 并发</b><span>并发拨号多个地址以降低连接建立延迟</span></div>
+            <button class="switch" role="switch" aria-checked="true" aria-label="TCP 并发"></button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-unlink"/></svg>
+            <div class="txt"><b>切换节点断开连接</b><span>切换节点时关闭经由旧节点的全部活跃连接</span></div>
+            <button class="switch" role="switch" aria-checked="false" aria-label="切换节点断开连接"></button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-log"/></svg>
+            <div class="txt"><b>日志等级</b><span>内核输出日志的详细程度</span></div>
+            <select class="field" aria-label="日志等级"><option>INFO</option><option>WARNING</option><option>ERROR</option><option>DEBUG</option></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <span class="group-label">高级</span>
+        <div class="card scard">
+          <div class="srow">
+            <svg class="icon"><use href="#i-server"/></svg>
+            <div class="txt"><b>内网前置代理</b><span>内核出站前先经由内网代理转发流量</span></div>
+            <span class="adv-ctl">
+              <button class="switch" role="switch" aria-checked="false" aria-label="内网前置代理"></button>
+              <button class="btn btn-sm" id="preProxyCfgBtn">配置</button>
+            </span>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-devices"/></svg>
+            <div class="txt"><b>远程机器管理</b><span>管理局域网内其他 ClashBarX 实例</span></div>
+            <button class="btn btn-sm" id="remoteMgrBtn">管理</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <span class="group-label">SSID 策略</span>
+        <div class="card scard">
+          <div class="srow">
+            <svg class="icon"><use href="#i-network"/></svg>
+            <div class="txt"><b>SSID 策略</b><span>按所连 WiFi 的 SSID 自动切换配置</span></div>
+            <button class="switch" id="ssidSwitch" role="switch" aria-checked="false" aria-label="SSID 策略"></button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-pulse"/></svg>
+            <div class="txt"><b>当前 WiFi</b><span>系统无线网卡当前连接的 SSID</span></div>
+            <span class="ver-note">Office-5G</span>
+          </div>
+          <div class="srow ssid-bind">
+            <svg class="icon"><use href="#i-link"/></svg>
+            <div class="txt"><b>Office-5G → 香港配置</b><span>连入该 WiFi 时自动应用绑定配置</span></div>
+            <button class="btn btn-sm ssid-unbind">解绑</button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-plus"/></svg>
+            <div class="txt"><b>绑定当前 WiFi</b><span>将 Office-5G 绑定到当前生效配置</span></div>
+            <button class="btn btn-sm" id="ssidBind">绑定当前 WiFi</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <span class="group-label">系统维护</span>
+        <div class="card scard">
+          <div class="srow">
+            <svg class="icon"><use href="#i-chip"/></svg>
+            <div class="txt"><b>升级内核</b><span>mihomo v1.19.34 · 检查新版本</span></div>
+            <button class="btn btn-sm" id="coreUpgradeBtn">升级</button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-db"/></svg>
+            <div class="txt"><b>更新 GEO 数据库</b><span>GeoIP/GeoSite · <span id="geoDate">2026-11-30</span></span></div>
+            <button class="btn btn-sm" id="geoUpdateBtn">更新</button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-folder"/></svg>
+            <div class="txt"><b>打开数据目录</b><span>配置、订阅与内核运行时数据</span></div>
+            <button class="btn btn-sm" id="openDataBtn">打开</button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-layers"/></svg>
+            <div class="txt"><b>清空 Fake-IP 缓存</b><span>清除 fake-ip 域名映射缓存</span></div>
+            <button class="btn btn-sm" id="fakeipClear">清空</button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-db"/></svg>
+            <div class="txt"><b>清空 DNS 缓存</b><span>清除内核 DNS 解析缓存</span></div>
+            <button class="btn btn-sm" id="dnsClear">清空</button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-folder"/></svg>
+            <div class="txt"><b>打开内核目录</b><span>mihomo 二进制与运行时目录</span></div>
+            <button class="btn btn-sm" id="coreDirBtn">打开</button>
+          </div>
+          <div class="srow">
+            <svg class="icon"><use href="#i-alert"/></svg>
+            <div class="txt"><b>重置应用</b><span>清空全部配置与订阅，恢复初始状态</span></div>
+            <button class="btn-danger-text" id="resetAppBtn">重置应用</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- 常驻型 InfoBar 浮条（主窗右上，悬浮于内容之上不随滚动） -->
+  <div class="infobar" id="guardInfobar">
+    <svg class="icon"><use href="#i-shield"/></svg>
+    <span class="grow">代理守护已自动切换到「日本东京 IPLC」· 52 秒恢复</span>
+    <button class="icon-btn" id="guardInfobarClose" aria-label="关闭提示"><svg class="icon sm"><use href="#i-close"/></svg></button>
+  </div>
+
+  <!-- 状态栏 -->
+  <div class="statusbar">
+    <div class="sb-left">
+      <span class="dot dot-ok" id="coreDot"></span>
+      <span id="coreState" style="color:var(--text);font-weight:600">运行中 · mihomo v1.19.34</span>
+    </div>
+    <div class="sb-center">
+      <span class="rate-down">↓ <span class="rate-down-v">12.4</span> MB/s</span>
+      <span class="rate-up">↑ <span class="rate-up-v">1.8</span> MB/s</span>
+    </div>
+    <div class="sb-right">
+      <span><span id="connCount">42</span> 连接 · 156 MB</span>
+      <button class="ver-item" id="verItem" data-tip="查看 v1.3.0 版本说明">
+        <svg class="icon"><use href="#i-download"/></svg>v1.3.0
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 托盘快速面板 ============ -->
+<div id="flyout" class="open" role="dialog" aria-label="托盘快速面板">
+  <div class="fly-head">
+    <span class="app-logo"><svg class="icon"><use href="#i-logo"/></svg></span>
+    <span class="app-name">ClashBarX</span>
+    <span class="pill pill-ok" id="flyStatePill"><span class="dot dot-ok" style="width:6px;height:6px" id="flyStateDot"></span><span id="flyStateText">运行中</span></span>
+    <span class="grow"></span>
+    <button class="switch big" role="switch" aria-checked="true" id="proxySwitch" aria-label="系统代理开关" data-tip="系统代理"></button>
+    <button class="icon-btn" id="pinBtn" data-tip="固定面板（点击外部不再收起）" aria-label="固定面板"><svg class="icon"><use href="#i-pin"/></svg></button>
+  </div>
+
+  <div class="fly-node">
+    <span class="dot dot-ok" id="flyNodeDot"></span>
+    <div class="meta">
+      <b id="flyNodeName">香港 aw2</b>
+      <span class="sub">当前节点</span>
+    </div>
+    <span class="pill pill-ok" id="flyNodeLat">120ms</span>
+    <button class="btn-link" id="flySwitchBtn"><svg class="icon sm"><use href="#i-swap"/></svg>切换</button>
+  </div>
+
+  <div class="fly-rates">
+    <div class="line down"><span class="arr">↓</span><span class="rate-down-v">12.4</span><span class="unit">MB/s</span></div>
+    <div class="line up"><span class="arr">↑</span><span class="rate-up-v">1.8</span><span class="unit">MB/s</span></div>
+  </div>
+
+  <svg id="spark" viewBox="0 0 328 46" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color:var(--success)" stop-opacity=".32"/>
+        <stop offset="1" style="stop-color:var(--success)" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path id="sparkArea" fill="url(#sparkGrad)" d=""/>
+    <path id="sparkLine" fill="none" style="stroke:var(--success)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" d=""/>
+  </svg>
+
+  <div class="fly-tabrow">
+    <div class="fly-tabs" id="flyTabs">
+      <button data-pane="nodes" class="on">节点</button>
+      <button data-pane="hist">历史</button>
+    </div>
+    <button class="fly-speed" id="flySpeedTest" data-tip="测速快切列表全部节点"><svg class="icon sm"><use href="#i-bolt"/></svg><span class="spinner"></span>测速</button>
+  </div>
+
+  <div class="fly-body">
+    <div class="fly-pane active" id="pane-nodes">
+      <div class="fly-list list" id="flyNodeList" style="padding:0">
+        <div class="row selected" data-node="香港 aw2" data-ms="120"><span class="dot dot-ok"></span><span class="name">香港 aw2</span><span class="pill pill-ok lat">120ms</span></div>
+        <div class="row subgroup" data-node="香港｜故障转移" data-ms="128"><span class="pill type-badge fb-badge"><svg class="icon"><use href="#i-shield"/></svg>Fallback</span><span class="name">香港｜故障转移</span><span class="sg-cur">→ 香港 IEPL 03</span><span class="pill pill-ok lat">128ms</span></div>
+        <div class="row" data-node="新加坡 01" data-ms="168"><span class="dot dot-ok"></span><span class="name">新加坡 01</span><span class="pill pill-ok lat">168ms</span></div>
+        <div class="row" data-node="韩国 首尔" data-ms="142"><span class="dot dot-ok"></span><span class="name">韩国 首尔</span><span class="pill pill-ok lat">142ms</span></div>
+        <div class="row" data-node="美国 洛杉矶" data-ms="250"><span class="dot dot-warn"></span><span class="name">美国 洛杉矶</span><span class="pill pill-warn lat">250ms</span></div>
+      </div>
+    </div>
+    <div class="fly-pane" id="pane-hist">
+      <div class="hist-item">
+        <svg class="icon sm"><use href="#i-shield"/></svg>
+        <div class="txt"><b>香港 aw2 ← 日本东京 IPLC</b><span>守护自愈 · 52 秒恢复</span></div>
+        <time>12:31</time>
+      </div>
+      <div class="hist-item">
+        <svg class="icon sm"><use href="#i-swap"/></svg>
+        <div class="txt"><b>日本东京 IPLC ← 香港 aw2</b><span>手动切换</span></div>
+        <time>11:02</time>
+      </div>
+      <div class="hist-item">
+        <svg class="icon sm"><use href="#i-swap"/></svg>
+        <div class="txt"><b>新加坡 01 ← 日本东京 IPLC</b><span>手动切换</span></div>
+        <time>09:47</time>
+      </div>
+      <div class="hist-item">
+        <svg class="icon sm"><use href="#i-gauge"/></svg>
+        <div class="txt"><b>香港 aw2 ← 新加坡 01</b><span>测速优选</span></div>
+        <time>08:15</time>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-accent fly-open-btn" id="openMainBtn">
+    <svg class="icon sm"><use href="#i-max"/></svg>打开主窗
+  </button>
+</div>
+
+<!-- 右键 MenuFlyout 容器（含二级子菜单） -->
+<div id="ctxMenu" role="menu" aria-label="上下文菜单"></div>
+<div id="ctxSub" role="menu" aria-label="子菜单"></div>
+
+<!-- 关于对话框 -->
+<div class="modal-mask" id="aboutMask">
+  <div class="modal" role="dialog" aria-label="关于 ClashBarX">
+    <div class="modal-head">
+      <span class="app-logo"><svg class="icon"><use href="#i-logo"/></svg></span>
+      <b>关于 ClashBarX</b>
+      <span class="grow"></span>
+      <button class="icon-btn" data-close-modal="aboutMask" aria-label="关闭"><svg class="icon sm"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="about-ver">
+        <b>ClashBarX v1.3.0</b>
+        <span class="sub">mihomo v1.19.34 · 生效配置「香港 aw2」</span>
+      </div>
+      <label class="sub">数据目录</label>
+      <input class="field" readonly value="C:\Users\BOSS\AppData\Roaming\ClashBarX" style="width:100%" aria-label="数据目录">
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" id="aboutRelease">打开发布页</button>
+      <span class="grow"></span>
+      <button class="btn btn-accent btn-sm" data-close-modal="aboutMask">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 订阅个性化合并编辑窗 -->
+<div class="modal-mask" id="mergeMask">
+  <div class="modal wide" role="dialog" aria-label="个性化合并编辑">
+    <div class="modal-head">
+      <span class="diamond-badge"><svg class="icon"><use href="#i-diamond"/></svg></span>
+      <b id="mergeTitle">个性化合并 · 云雾订阅</b>
+      <span class="dirty-dot" id="mergeDirty" style="display:none">•</span>
+      <span class="grow"></span>
+      <button class="icon-btn" data-close-modal="mergeMask" aria-label="关闭"><svg class="icon sm"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <textarea class="code-area" id="mergeArea" spellcheck="false" style="height:200px" aria-label="合并规则编辑区"></textarea>
+      <span class="sub" id="mergeStatus">已加载 · 12-12 09:41</span>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" id="mergeRevert">还原</button>
+      <span class="grow"></span>
+      <button class="btn btn-accent btn-sm" id="mergeSave" disabled>保存并重载</button>
+      <button class="btn btn-sm" data-close-modal="mergeMask">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 托盘图标热点区 -->
+<button id="trayHotspot" data-tip="托盘图标：左键展开快速面板，右键打开托盘菜单" aria-label="托盘图标：左键展开快速面板，右键打开托盘菜单">
+  <svg class="icon sm chev"><use href="#i-chev-up"/></svg>
+  <span class="tray-ico"><svg class="icon"><use href="#i-logo"/></svg></span>
+  <span class="lbl">托盘</span>
+</button>
+
+<div id="deskNote">ClashBarX · Windows 11 Fluent 高保真原型<br>左键点「托盘」= 快速面板 · <b>右键点「托盘」= 托盘菜单</b>（模式/TUN/内核控制）<br>点击面板外区域收起 · 点击右下角「托盘」展开</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, root){ return (root || document).querySelector(s); };
+  var $$ = function(s, root){ return Array.prototype.slice.call((root || document).querySelectorAll(s)); };
+
+  /* ---------- 主题 ---------- */
+  var themeMode = "light";
+  var mql = window.matchMedia("(prefers-color-scheme: dark)");
+  function applyTheme(){
+    var eff = themeMode === "auto" ? (mql.matches ? "dark" : "light") : themeMode;
+    document.body.dataset.theme = eff;
+    $("#themeIcon use").setAttribute("href", eff === "light" ? "#i-moon" : "#i-sun");
+    $("#themeBtn").dataset.tip = eff === "light" ? "切换深色主题" : "切换浅色主题";
+    $$("#themeSeg button").forEach(function(b){
+      b.classList.toggle("on", b.dataset.themeVal === themeMode);
+    });
+  }
+  $("#themeBtn").addEventListener("click", function(){
+    themeMode = document.body.dataset.theme === "light" ? "dark" : "light";
+    applyTheme();
+  });
+  $$("#themeSeg button").forEach(function(b){
+    b.addEventListener("click", function(){ themeMode = b.dataset.themeVal; applyTheme(); });
+  });
+  if (mql.addEventListener) mql.addEventListener("change", function(){ if(themeMode==="auto") applyTheme(); });
+  applyTheme();
+
+  /* ---------- 主窗页签 ---------- */
+  $$("#mainTabs button").forEach(function(b){
+    b.addEventListener("click", function(){
+      $$("#mainTabs button").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      $$(".page").forEach(function(p){ p.classList.remove("active"); });
+      $("#page-" + b.dataset.page).classList.add("active");
+      $("#content").scrollTop = 0;
+    });
+  });
+
+  /* ---------- 托盘面板页签 ---------- */
+  $$("#flyTabs button").forEach(function(b){
+    b.addEventListener("click", function(){
+      $$("#flyTabs button").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      $$(".fly-pane").forEach(function(p){ p.classList.remove("active"); });
+      $("#pane-" + b.dataset.pane).classList.add("active");
+    });
+  });
+
+  /* ---------- 节点选中（分组行 / 托盘列表 / 标题栏胶囊 / 组头 联动） ---------- */
+  var nodeData = {}, currentNode = "香港 aw2";
+  $$(".nrow").forEach(function(r){ nodeData[r.dataset.node] = parseInt(r.dataset.ms, 10); });
+  function renderSig(row){
+    var ms = parseInt(row.dataset.ms, 10);
+    var lit = ms <= 150 ? 5 : ms <= 200 ? 4 : ms <= 260 ? 3 : ms <= 300 ? 2 : 1;
+    var sig = row.querySelector(".sig");
+    if (sig) {
+      sig.classList.toggle("warn", ms >= 200);
+      Array.prototype.forEach.call(sig.children, function(bar, i){ bar.classList.toggle("on", i < lit); });
+    }
+    var lt = row.querySelector(".lat-txt");
+    if (lt) {
+      lt.textContent = ms + "ms";
+      lt.style.color = ms < 200 ? "" : "var(--warning)";
+    }
+    var lp = row.querySelector(".lat");
+    if (lp) {
+      lp.textContent = ms + "ms";
+      lp.className = "pill lat " + (ms < 200 ? "pill-ok" : "pill-warn");
+    }
+  }
+  function refreshGroupHead(card){
+    var rows = $$(".nrow", card);
+    var min = Math.min.apply(null, rows.map(function(r){ return parseInt(r.dataset.ms, 10); }));
+    card.querySelector(".g-lat").textContent = min + "ms";
+    var sel = card.querySelector(".nrow.selected");
+    if (sel) card.querySelector(".g-current").textContent = sel.dataset.node;
+  }
+  function selectNode(name){
+    currentNode = name;
+    if (nodeData[name] == null) {
+      var fr = document.querySelector('#flyNodeList .row[data-node="' + name + '"]');
+      if (fr) nodeData[name] = parseInt(fr.dataset.ms, 10);
+    }
+    $$(".nrow, #flyNodeList .row").forEach(function(r){
+      r.classList.toggle("selected", r.dataset.node === name);
+    });
+    $("#configName").textContent = name;
+    $("#flyNodeName").textContent = name;
+    var ms = nodeData[name] || 0;
+    var ok = ms < 200;
+    var lat = $("#flyNodeLat");
+    lat.textContent = ms + "ms";
+    lat.className = "pill " + (ok ? "pill-ok" : "pill-warn");
+    $("#flyNodeDot").className = "dot " + (ok ? "dot-ok" : "dot-warn");
+    $$(".group-card").forEach(refreshGroupHead);
+  }
+  $$(".nrow").forEach(function(r){
+    renderSig(r);
+    r.addEventListener("click", function(e){
+      if (e.target.closest(".n-test")) return;
+      selectNode(r.dataset.node);
+    });
+  });
+  $$("#flyNodeList .row").forEach(function(r){
+    r.addEventListener("click", function(){ selectNode(r.dataset.node); });
+  });
+
+  /* ---------- 开关 ---------- */
+  $$(".switch").forEach(function(sw){
+    sw.addEventListener("click", function(e){
+      e.stopPropagation();
+      var on = sw.getAttribute("aria-checked") !== "true";
+      sw.setAttribute("aria-checked", on ? "true" : "false");
+      if (sw.id === "proxySwitch") setProxyOn(on);
+      if (sw.id === "sysProxySwitch") setProxyOn(on);
+      if (sw.id === "guardSwitch") setGuardOn(on);
+      if (sw.id === "trafficSwitch") setTrafficOn(on);
+      if (sw.id === "tunSwitch") { tunOn = on; showToast(on ? "TUN 模式已开启 · stack " + $("#tunStack").value : "TUN 模式已关闭", "info"); }
+      if (sw.id === "ovSwitch") setOvEnabled(on);
+      if (sw.id === "ruleGroupSwitch") applyRuleGroup(on);
+      if (sw.id === "sortLatSwitch") sortGroupsByLat(on);
+      if (sw.id === "sigSwitch") $$(".sig").forEach(function(s){ s.style.display = on ? "" : "none"; });
+      if (sw.id === "hiddenGroupSwitch") $$(".hidden-group").forEach(function(g){ g.style.display = on ? "" : "none"; });
+      if (sw.id === "hideUnavailSwitch") $$(".nrow[data-unavail]").forEach(function(r){ r.style.display = on ? "none" : ""; });
+      if (sw.id === "connDesc") applyConnFilter();
+      if (sw.id === "ssidSwitch") showToast(on ? "SSID 策略已启用" : "SSID 策略已停用", "info");
+    });
+  });
+
+  /* ---------- 内核 / 系统代理 双状态系统 ---------- */
+  var proxyOn = true, coreOn = true, pid = 9404, machine = "local", mode = "rule", tunOn = true;
+  function updateTraffic(){
+    if (!(coreOn && proxyOn)) {
+      renderRates(0, 0);
+      sparkData = sparkData.map(function(){ return 0.4; });
+      drawSpark();
+    }
+  }
+  function setProxyOn(on){
+    proxyOn = on;
+    $("#proxySwitch").setAttribute("aria-checked", on ? "true" : "false");
+    $("#sysProxySwitch").setAttribute("aria-checked", on ? "true" : "false");
+    updateTraffic();
+  }
+  function setCoreOn(on){
+    coreOn = on;
+    $("#coreDot").className = "dot " + (on ? "dot-ok" : "dot-muted");
+    $("#coreDotTitle").className = "dot " + (on ? "dot-ok" : "dot-muted");
+    $("#coreDotTitle").dataset.tip = on ? "mihomo 运行中 · PID " + pid + " · v1.19.34" : "mihomo 已停止";
+    $("#coreState").textContent = on ? "运行中 · mihomo v1.19.34" : "已停止";
+    $("#coreState").style.color = on ? "var(--text)" : "var(--text2)";
+    $("#coreBtns").innerHTML = on
+      ? '<button class="icon-btn" id="coreStopBtn" data-tip="停止内核" aria-label="停止内核"><svg class="icon sm"><use href="#i-stop"/></svg></button><button class="icon-btn" id="coreRestartBtn" data-tip="重启内核" aria-label="重启内核"><svg class="icon sm"><use href="#i-refresh"/></svg></button>'
+      : '<button class="icon-btn" id="coreStartBtn" data-tip="启动内核" aria-label="启动内核"><svg class="icon sm"><use href="#i-play"/></svg></button>';
+    bindCoreBtns();
+    $("#flyStatePill").className = "pill " + (on ? "pill-ok" : "pill-muted");
+    $("#flyStateDot").className = "dot " + (on ? "dot-ok" : "dot-muted");
+    $("#flyStateText").textContent = on ? "运行中" : "已停止";
+    $("#coreGuide").style.display = on ? "none" : "flex";
+    updateTraffic();
+  }
+  function bindCoreBtns(){
+    var s = $("#coreStopBtn"), r = $("#coreRestartBtn"), st = $("#coreStartBtn");
+    if (s) s.addEventListener("click", function(){ setCoreOn(false); showToast("内核已停止", "info"); });
+    if (r) r.addEventListener("click", function(){
+      showToast("内核重启中…", "info");
+      setTimeout(function(){ pid += 1; setCoreOn(true); showToast("内核已重启 · PID " + pid); }, 800);
+    });
+    if (st) st.addEventListener("click", function(){ setCoreOn(true); showToast("内核已启动 · mihomo v1.19.34"); });
+  }
+  bindCoreBtns();
+  $("#guideStart").addEventListener("click", function(){ setCoreOn(true); showToast("内核已启动 · mihomo v1.19.34"); });
+
+  /* ---------- 守护开关联动 ---------- */
+  function setGuardOn(on){
+    $("#guardDot").className = "dot " + (on ? "dot-ok" : "dot-muted");
+    $("#guardStatusText").innerHTML = on
+      ? '守护运行中 · 周期 300s · 上次检查 <span id="guardLastCheck">' + lastCheck + '</span>'
+      : '守护已停止 · 开启后每 300s 自动巡检系统代理';
+    $("#guardHealPill").style.display = on ? "" : "none";
+    $("#guardCheckNow").disabled = !on;
+    $("#guardCheckNow").style.opacity = on ? "" : ".5";
+  }
+  var lastCheck = "12:31";
+  $("#guardCheckNow").addEventListener("click", function(){
+    var d = new Date();
+    lastCheck = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+    var el = $("#guardLastCheck"); if (el) el.textContent = lastCheck;
+    showToast("守护检查完成 · 系统代理正常", "shield");
+  });
+
+  /* ---------- InfoBar 关闭（400ms 淡出） ---------- */
+  function closeInfobar(el){
+    el.classList.add("closing");
+    setTimeout(function(){ el.style.display = "none"; }, 420);
+  }
+  $("#guardInfobarClose").addEventListener("click", function(){
+    closeInfobar($("#guardInfobar"));
+    $("#mainWin").classList.remove("has-guard");
+  });
+  $$("[data-close-infobar]").forEach(function(b){
+    b.addEventListener("click", function(){ closeInfobar($("#" + b.dataset.closeInfobar)); });
+  });
+
+  /* ---------- 瞬态 InfoBar 栈（4 秒自动淡出） ---------- */
+  var toastTimer = null;
+  function showToast(msg, icon){
+    var t = $("#toast");
+    $("#toastText").textContent = msg;
+    $("#toast use").setAttribute("href", icon === "shield" ? "#i-shield" : icon === "info" ? "#i-info" : "#i-check");
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 4000);
+  }
+  setTimeout(function(){ showToast("订阅已更新 · 66 节点"); }, 500);
+
+  /* ---------- 订阅管理卡（网络页） / 检查更新 ---------- */
+  function submSelected(){ return $("#submList .subm-row.selected"); }
+  function refreshSubmEmpty(){ $("#submEmpty").style.display = $$("#submList .subm-row").length ? "none" : "flex"; }
+  function submStamp(row){
+    var l2 = row.querySelector(".line2");
+    l2.textContent = l2.textContent.replace(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/, nowStamp());
+  }
+  $$("#submList .subm-row").forEach(function(r){
+    r.addEventListener("click", function(){
+      $$("#submList .subm-row").forEach(function(x){ x.classList.remove("selected"); });
+      r.classList.add("selected");
+    });
+  });
+  $("#submUpdate").addEventListener("click", function(){ var r = submSelected(); if (!r) return; submStamp(r); showToast("订阅已更新 · " + r.dataset.sub + " · " + r.dataset.nodes + " 节点"); });
+  $("#submUpdateAll").addEventListener("click", function(){ $$("#submList .subm-row").forEach(submStamp); showToast("订阅已全部更新 · " + $$("#submList .subm-row").length + " 条"); });
+  $("#submEnable").addEventListener("click", function(){ var r = submSelected(); if (!r) return; showToast("订阅已启用 · " + r.dataset.sub); });
+  $("#submDelete").addEventListener("click", function(){
+    var r = submSelected(); if (!r) return;
+    var n = r.dataset.sub; r.remove(); refreshSubmEmpty();
+    var first = $("#submList .subm-row"); if (first) first.classList.add("selected");
+    showToast("已删除订阅 · " + n, "info");
+  });
+  $("#submImport").addEventListener("click", function(){
+    var u = $("#submUrl").value.trim();
+    showToast(u ? "导入订阅 · " + u + "（原型演示）" : "请先输入订阅链接（原型演示）", "info");
+  });
+  $("#submLocal").addEventListener("click", function(){ showToast("导入本地文件：选择 yaml 配置（原型演示）", "info"); });
+  $("#checkUpdateBtn").addEventListener("click", function(){ showToast("已是最新 v1.3.0"); });
+
+  /* ---------- 系统代理绕过列表 ---------- */
+  var bypassDefault = ["localhost","127.*","10.*","172.16.*","192.168.*","<local>","*.cnpc.com.cn","169.254.*"];
+  var bypassList = bypassDefault.slice(), bypassSaved = bypassDefault.slice();
+  function renderBypass(){
+    $("#bypassGrid").innerHTML = bypassList.map(function(v, i){
+      return '<div class="bypass-item"><span>' + v.replace(/</g,"&lt;") + '</span><button class="icon-btn" data-bp="' + i + '" aria-label="删除绕过条目"><svg class="icon sm"><use href="#i-close"/></svg></button></div>';
+    }).join("");
+    $("#bypassSave").disabled = JSON.stringify(bypassList) === JSON.stringify(bypassSaved);
+  }
+  $("#bypassGrid").addEventListener("click", function(e){
+    var b = e.target.closest("[data-bp]"); if (!b) return;
+    bypassList.splice(+b.dataset.bp, 1); renderBypass();
+  });
+  $("#bypassAdd").addEventListener("click", function(){
+    var v = $("#bypassInput").value.trim(); if (!v) return;
+    bypassList.push(v); $("#bypassInput").value = ""; renderBypass();
+  });
+  $("#bypassReset").addEventListener("click", function(){ bypassList = bypassDefault.slice(); renderBypass(); showToast("绕过列表已恢复默认 · 待保存", "info"); });
+  $("#bypassSave").addEventListener("click", function(){ bypassSaved = bypassList.slice(); renderBypass(); showToast("绕过列表已保存 · " + bypassList.length + " 条"); });
+  renderBypass();
+  $("#verItem").addEventListener("click", function(){
+    showToast("v1.3.0 版本说明：代理守护自愈 · 服务连通性检查 · 托盘快速面板", "info");
+  });
+
+  /* ---------- 测速体系（全部 / 本组 / 单节点）与分组视图 ---------- */
+  function nowStamp(){
+    var d = new Date(), p = function(n){ return String(n).padStart(2,"0"); };
+    return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function jitterRow(row){
+    var base = parseInt(row.dataset.ms, 10);
+    var ms = Math.max(35, Math.round(base * (0.85 + Math.random() * 0.3)));
+    row.dataset.ms = ms; nodeData[row.dataset.node] = ms;
+    renderSig(row);
+    $$('#flyNodeList .row[data-node="' + row.dataset.node + '"]').forEach(function(fr){
+      fr.dataset.ms = ms;
+      var ok = ms < 200;
+      var d = fr.querySelector(".dot");
+      if (d) d.className = "dot " + (ok ? "dot-ok" : "dot-warn");
+      var p = fr.querySelector(".lat");
+      p.textContent = ms + "ms";
+      p.className = "pill lat " + (ok ? "pill-ok" : "pill-warn");
+    });
+    return ms;
+  }
+  function sortGroupsByLat(on){
+    if (!on) return;
+    $$(".group-body").forEach(function(body){
+      $$(".nrow", body).sort(function(a,b){ return parseInt(a.dataset.ms,10) - parseInt(b.dataset.ms,10); })
+        .forEach(function(r){ body.appendChild(r); });
+    });
+  }
+  function afterTest(){
+    $$(".group-card").forEach(refreshGroupHead);
+    var sel = $(".nrow.selected"); if (sel) selectNode(sel.dataset.node);
+    if ($("#sortLatSwitch").getAttribute("aria-checked") === "true") sortGroupsByLat(true);
+  }
+  $("#speedTest").addEventListener("click", function(){
+    $$(".nrow .lat-txt").forEach(function(p){ p.textContent = "…"; });
+    setTimeout(function(){
+      $$(".nrow").forEach(jitterRow);
+      afterTest();
+      showToast("测速完成 · " + $$(".nrow").length + " 个节点已刷新延迟");
+    }, 800);
+  });
+  $$("[data-group-toggle]").forEach(function(c){
+    c.addEventListener("click", function(e){
+      e.stopPropagation();
+      var card = c.closest(".group-card");
+      card.classList.toggle("collapsed");
+      c.classList.toggle("folded", card.classList.contains("collapsed"));
+    });
+  });
+  $$("[data-zone]").forEach(function(c){
+    c.addEventListener("click", function(){
+      var body = $("#" + c.dataset.zone);
+      body.classList.toggle("folded");
+      c.classList.toggle("folded", body.classList.contains("folded"));
+    });
+  });
+  $("#groupBody").addEventListener("click", function(e){
+    var gt = e.target.closest(".g-test");
+    if (gt) {
+      var card = gt.closest(".group-card");
+      $$(".nrow .lat-txt", card).forEach(function(p){ p.textContent = "…"; });
+      setTimeout(function(){
+        $$(".nrow", card).forEach(jitterRow);
+        afterTest();
+        showToast("测本组完成 · " + card.querySelector(".g-name").textContent);
+      }, 600);
+      return;
+    }
+    var nt = e.target.closest(".n-test");
+    if (nt) { e.stopPropagation(); testSingleNode(nt.closest(".nrow")); }
+  });
+  $("#provUpdateAll").addEventListener("click", function(){ showToast("订阅源已全部更新 · 2 源"); });
+  $$(".prov-hc").forEach(function(b){
+    b.addEventListener("click", function(){ showToast("健康检查完成 · " + b.closest(".prov-row").dataset.prov + " · 节点全部可用"); });
+  });
+  $$(".prov-rf").forEach(function(b){
+    b.addEventListener("click", function(){
+      var row = b.closest(".prov-row");
+      row.querySelector(".line2").textContent = nowStamp() + " 更新";
+      showToast("订阅源已刷新 · " + row.dataset.prov);
+    });
+  });
+
+  /* ---------- 快速面板测速（800ms 进行中禁用+spinner，联动主窗逻辑） ---------- */
+  $("#flySpeedTest").addEventListener("click", function(){
+    var btn = this;
+    btn.disabled = true; btn.classList.add("testing");
+    $$("#flyNodeList .lat").forEach(function(p){ p.textContent = "…"; });
+    setTimeout(function(){
+      $$("#flyNodeList .row").forEach(function(fr){
+        var name = fr.dataset.node;
+        var nr = document.querySelector('.nrow[data-node="' + name + '"]');
+        if (nr) { jitterRow(nr); return; }
+        var base = parseInt(fr.dataset.ms, 10);
+        var ms = Math.max(35, Math.round(base * (0.85 + Math.random() * 0.3)));
+        fr.dataset.ms = ms; nodeData[name] = ms;
+        var ok = ms < 200;
+        var d = fr.querySelector(".dot");
+        if (d) d.className = "dot " + (ok ? "dot-ok" : "dot-warn");
+        var p = fr.querySelector(".lat");
+        p.textContent = ms + "ms";
+        p.className = "pill lat " + (ok ? "pill-ok" : "pill-warn");
+      });
+      afterTest();
+      selectNode(currentNode);
+      btn.disabled = false; btn.classList.remove("testing");
+      showToast("快切列表测速完成 · " + $$("#flyNodeList .row").length + " 条");
+    }, 800);
+  });
+
+  /* ---------- 模式三态 / 复制命令 / TUN stack / 标题栏入口 ---------- */
+  function setMode(m){
+    mode = m;
+    $$("#modeSeg button").forEach(function(x){ x.classList.toggle("on", x.dataset.mode === m); });
+    showToast(m === "rule" ? "已切换到规则模式" : m === "global" ? "已切换到全局模式" : "已切换到直连模式", "info");
+  }
+  $$("#modeSeg button").forEach(function(b){
+    b.addEventListener("click", function(){ setMode(b.dataset.mode); });
+  });
+  function copyText(t){ if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).catch(function(){}); }
+  function cmdItems(){
+    return [
+      { icon:"i-copy", label:"CMD", fn:function(){ copyText("set HTTP_PROXY=http://127.0.0.1:7890 && set HTTPS_PROXY=http://127.0.0.1:7890"); showToast("已复制 CMD 代理命令"); } },
+      { icon:"i-copy", label:"PowerShell", fn:function(){ copyText('$env:HTTP_PROXY="http://127.0.0.1:7890"; $env:HTTPS_PROXY="http://127.0.0.1:7890"'); showToast("已复制 PowerShell 代理命令"); } },
+      { icon:"i-copy", label:"Bash", fn:function(){ copyText("export HTTP_PROXY=http://127.0.0.1:7890 HTTPS_PROXY=http://127.0.0.1:7890"); showToast("已复制 Bash 代理命令"); } }
+    ];
+  }
+  $("#copyCmdBtn").addEventListener("click", function(e){
+    e.stopPropagation();
+    var r = this.getBoundingClientRect();
+    openMenu(cmdItems(), r.left, r.bottom + 4);
+  });
+  $("#tunStack").addEventListener("change", function(){
+    if (!tunOn) { tunOn = true; $("#tunSwitch").setAttribute("aria-checked", "true"); }
+    showToast("TUN stack 已切换 · " + this.value, "info");
+  });
+  function setMachine(m, label){
+    machine = m;
+    $("#machineBtn").innerHTML = label + ' <svg class="icon"><use href="#i-chev-down"/></svg>';
+    $("#submCard").classList.toggle("remote-off", m !== "local");
+    showToast(m === "local" ? "机器目标：本机" : "机器目标：192.168.123.88 部署机 · 订阅卡只读", "info");
+  }
+  function machineItems(){
+    return [
+      { icon:"i-devices", label:"本机", checked:machine === "local", fn:function(){ setMachine("local", "本机"); } },
+      { icon:"i-server", label:"192.168.123.88 部署机", checked:machine === "remote", fn:function(){ setMachine("remote", "192.168.123.88"); } },
+      { sep:true },
+      { icon:"i-settings", label:"管理机器…", fn:function(){ showToast("机器管理（原型演示）", "info"); } }
+    ];
+  }
+  $("#machineBtn").addEventListener("click", function(e){
+    e.stopPropagation();
+    var r = this.getBoundingClientRect();
+    openMenu(machineItems(), r.left, r.bottom + 4);
+  });
+  $("#webuiBtn").addEventListener("click", function(){ showToast("已打开外部控制面板 · http://127.0.0.1:9090/ui（原型演示）", "info"); });
+  $("#appMenuBtn").addEventListener("click", function(e){
+    e.stopPropagation();
+    var r = this.getBoundingClientRect();
+    openMenu([
+      { icon:"i-info", label:"About ClashBarX", fn:function(){ openModal("aboutMask"); } },
+      { icon:"i-download", label:"检查更新…", fn:function(){ showToast("已是最新 v1.3.0"); } },
+      { icon:"i-eye-off", label:"隐藏窗口", fn:function(){ mainWin.classList.add("hidden-win"); showToast("主窗已隐藏 · 托盘可唤起", "info"); } }
+    ], r.left, r.bottom + 4);
+  });
+
+  /* ---------- 连接页：双视图 / 过滤排序 / 统计 ---------- */
+  var connTotal = 42;
+  function refreshConnCount(){
+    $("#connCount").textContent = connTotal;
+    $("#connSummary").textContent = connTotal + " 连接";
+  }
+  function refreshConnEmpty(){
+    var visible = $$("#connList .conn-row2").filter(function(r){ return r.style.display !== "none"; });
+    $("#connEmpty").style.display = visible.length ? "none" : "flex";
+  }
+  function applyConnFilter(){
+    var q = $("#connSearch").value.trim().toLowerCase();
+    var proto = $("#connType").value;
+    var key = $("#connSort").value;
+    var desc = $("#connDesc").getAttribute("aria-checked") === "true";
+    var rows = $$("#connList .conn-row2");
+    rows.forEach(function(r){
+      var okQ = !q || r.dataset.host.toLowerCase().indexOf(q) >= 0 || (r.dataset.node || "").toLowerCase().indexOf(q) >= 0;
+      var okP = !proto || r.dataset.proto === proto;
+      r.style.display = okQ && okP ? "" : "none";
+    });
+    if (key) {
+      rows.sort(function(a,b){
+        var d = (+a.dataset[key]) - (+b.dataset[key]);
+        return desc ? -d : d;
+      }).forEach(function(r){ $("#connList").appendChild(r); });
+    } else if (desc) {
+      rows.slice().reverse().forEach(function(r){ $("#connList").appendChild(r); });
+    }
+    refreshConnEmpty();
+  }
+  $("#connSearch").addEventListener("input", applyConnFilter);
+  $("#connType").addEventListener("change", applyConnFilter);
+  $("#connSort").addEventListener("change", applyConnFilter);
+  $("#connList").addEventListener("click", function(e){
+    var btn = e.target.closest(".c-close");
+    if (!btn) return;
+    var row = btn.closest(".conn-row2");
+    row.style.transition = "opacity .2s"; row.style.opacity = "0";
+    setTimeout(function(){
+      row.remove();
+      connTotal = Math.max(0, connTotal - 1);
+      refreshConnCount(); refreshConnEmpty();
+    }, 200);
+  });
+  $("#connCloseAll").addEventListener("click", function(){
+    $$("#connList .conn-row2").forEach(function(r){ r.remove(); });
+    connTotal = 0; refreshConnCount(); refreshConnEmpty();
+    showToast("已关闭全部连接", "info");
+  });
+  var statData = {
+    "节点": [["香港 aw2","12.4 GB","2.1 GB","10.3 GB"],["日本东京 IPLC","6.2 GB","1.1 GB","5.1 GB"],["新加坡 01","3.8 GB","0.6 GB","3.2 GB"],["直连","9.6 GB","1.8 GB","7.8 GB"],["韩国 首尔","1.2 GB","0.2 GB","1.0 GB"]],
+    "应用": [["Chrome","18.6 GB","3.0 GB","15.6 GB"],["Telegram","4.1 GB","0.9 GB","3.2 GB"],["Steam","2.4 GB","0.4 GB","2.0 GB"],["Outlook","1.8 GB","0.5 GB","1.3 GB"],["npm","0.9 GB","0.2 GB","0.7 GB"]],
+    "域名": [["youtube.com","10.2 GB","1.4 GB","8.8 GB"],["github.com","4.6 GB","0.8 GB","3.8 GB"],["openai.com","2.9 GB","0.6 GB","2.3 GB"],["steamcommunity.com","2.2 GB","0.3 GB","1.9 GB"],["office.com","1.6 GB","0.4 GB","1.2 GB"]]
+  };
+  function renderStats(){
+    var dim = $("#statDim").value;
+    $("#statList").innerHTML = statData[dim].map(function(r){
+      return '<div class="stat-row"><span class="name">' + r[0] + '</span><span class="num">' + r[1] + '</span><span class="num up">' + r[2] + '</span><span class="num down">' + r[3] + '</span></div>';
+    }).join("");
+  }
+  $("#statDim").addEventListener("change", renderStats);
+  $$("#connViewSeg button").forEach(function(b){
+    b.addEventListener("click", function(){
+      $$("#connViewSeg button").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      var stats = b.dataset.view === "stats";
+      $("#connListCard").style.display = stats ? "none" : "";
+      $("#connFilterRow").style.display = stats ? "none" : "";
+      $("#connStatsCard").style.display = stats ? "" : "none";
+      if (stats) renderStats();
+    });
+  });
+  renderStats();
+
+  /* ---------- 日志页：来源双 toggle + 等级分段 + 搜索 + 计数 ---------- */
+  var logLevel = "";
+  function applyLogFilter(){
+    var q = $("#logFilter").value.trim().toLowerCase();
+    var lit = $$("#logSrcSeg button.on").map(function(b){ return b.dataset.src; });
+    var rows = $$("#logBox .log-line");
+    var shown = 0;
+    rows.forEach(function(l){
+      var okSrc = !lit.length || lit.indexOf(l.dataset.src) >= 0;
+      var okLv = !logLevel || l.dataset.level === logLevel;
+      var okQ = !q || l.textContent.toLowerCase().indexOf(q) >= 0;
+      var ok = okSrc && okLv && okQ;
+      l.style.display = ok ? "" : "none";
+      if (ok) shown++;
+    });
+    $("#logCount").textContent = (rows.length ? Math.round(128 * shown / rows.length) : 0) + "/5000";
+    $("#logEmpty").style.display = shown ? "none" : "flex";
+  }
+  $$("#logSrcSeg button").forEach(function(b){
+    b.addEventListener("click", function(){ b.classList.toggle("on"); applyLogFilter(); });
+  });
+  $$("#logSeg button").forEach(function(b){
+    b.addEventListener("click", function(){
+      if (logLevel === b.dataset.level) { logLevel = ""; b.classList.remove("on"); }
+      else {
+        logLevel = b.dataset.level;
+        $$("#logSeg button").forEach(function(x){ x.classList.remove("on"); });
+        b.classList.add("on");
+      }
+      applyLogFilter();
+    });
+  });
+  $("#logFilter").addEventListener("input", applyLogFilter);
+  $("#coreLogLevel").addEventListener("change", function(){
+    var sel = document.querySelector('#page-settings select[aria-label="日志等级"]');
+    if (sel) sel.value = this.value.toUpperCase();
+    showToast("内核日志等级已设为 " + this.value, "info");
+  });
+  $("#logCopyAll").addEventListener("click", function(){
+    var lines = $$("#logBox .log-line").filter(function(l){ return l.style.display !== "none"; })
+      .map(function(l){ return Array.prototype.map.call(l.cells, function(td){ return td.textContent.trim(); }).join(" "); });
+    copyText(lines.join("\n"));
+    showToast("已复制 " + lines.length + " 条日志");
+  });
+  $("#logClear").addEventListener("click", function(){
+    $("#logBox").innerHTML = "";
+    $("#logCount").textContent = "0/5000";
+    $("#logEmpty").style.display = "flex";
+    showToast("日志已清空", "info");
+  });
+
+  /* ---------- 服务连通性：添加 ---------- */
+  $("#svcAdd").addEventListener("click", function(){ showToast("添加服务检查：请输入名称与 URL（原型演示）", "info"); });
+
+  /* ---------- 托盘面板收展 ---------- */
+  var flyout = $("#flyout"), pinned = false;
+  function openFly(){ flyout.classList.add("open"); }
+  function closeFly(){ flyout.classList.remove("open"); }
+  $("#trayHotspot").addEventListener("click", function(e){
+    e.stopPropagation();
+    flyout.classList.contains("open") ? closeFly() : openFly();
+  });
+  $("#pinBtn").addEventListener("click", function(e){
+    e.stopPropagation();
+    pinned = !pinned;
+    this.classList.toggle("on", pinned);
+    this.dataset.tip = pinned ? "取消固定" : "固定面板（点击外部不再收起）";
+  });
+  document.addEventListener("click", function(e){
+    if (!flyout.classList.contains("open") || pinned) return;
+    if (flyout.contains(e.target) || $("#trayHotspot").contains(e.target)) return;
+    closeFly();
+  });
+
+  /* ---------- 打开主窗 / 窗控 ---------- */
+  var mainWin = $("#mainWin");
+  function showMain(){
+    mainWin.classList.remove("hidden-win");
+    mainWin.classList.remove("flash");
+    void mainWin.offsetWidth;
+    mainWin.classList.add("flash");
+  }
+  $("#openMainBtn").addEventListener("click", function(e){
+    e.stopPropagation();
+    showMain();
+  });
+  $("#winMin").addEventListener("click", function(){
+    mainWin.classList.add("hidden-win");
+    showToast("已最小化到托盘 · 点击右下角「托盘」可唤起", "info");
+  });
+  $("#winClose").addEventListener("click", function(){
+    mainWin.classList.add("hidden-win");
+    showToast("主窗已关闭 · 内核仍在托盘驻留运行", "info");
+  });
+  $("#winMax").addEventListener("click", function(){
+    mainWin.classList.toggle("maximized");
+    this.dataset.tip = mainWin.classList.contains("maximized") ? "还原" : "最大化";
+  });
+
+  /* ---------- 托盘「切换」入口 ---------- */
+  $("#flySwitchBtn").addEventListener("click", function(e){
+    e.stopPropagation();
+    $$("#flyTabs button").forEach(function(x){ x.classList.toggle("on", x.dataset.pane === "nodes"); });
+    $$(".fly-pane").forEach(function(p){ p.classList.remove("active"); });
+    $("#pane-nodes").classList.add("active");
+    var list = $("#flyNodeList");
+    list.style.transition = "opacity .15s"; list.style.opacity = ".35";
+    setTimeout(function(){ list.style.opacity = "1"; }, 160);
+  });
+
+  /* ---------- 实时速率 + 24 点迷你曲线 ---------- */
+  var down = 12.4, up = 1.8;
+  function renderRates(d, u){
+    $$(".rate-down-v").forEach(function(el){ el.textContent = d.toFixed(1); });
+    $$(".rate-up-v").forEach(function(el){ el.textContent = u.toFixed(1); });
+  }
+  var sparkData = [6.2,7.1,6.8,8.4,9.2,8.8,10.1,11.4,10.8,12.2,13.1,12.4,11.8,12.9,13.6,12.2,11.4,12.8,13.9,12.4,11.9,12.6,13.2,12.4];
+  function drawSpark(){
+    var W = 328, H = 46, pad = 3;
+    var max = Math.max.apply(null, sparkData.concat([1])) * 1.15;
+    var pts = sparkData.map(function(v, i){
+      var x = pad + i * (W - pad * 2) / (sparkData.length - 1);
+      var y = H - pad - (v / max) * (H - pad * 2);
+      return [x, y];
+    });
+    var line = pts.map(function(p, i){ return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+    var area = line + " L" + pts[pts.length - 1][0].toFixed(1) + " " + (H - 1) + " L" + pts[0][0].toFixed(1) + " " + (H - 1) + " Z";
+    $("#sparkLine").setAttribute("d", line);
+    $("#sparkArea").setAttribute("d", area);
+  }
+  drawSpark();
+  setInterval(function(){
+    if (!(coreOn && proxyOn)) { renderRates(0, 0); return; }
+    down = Math.min(18, Math.max(6, down + (Math.random() - 0.5) * 1.6));
+    up = Math.min(4, Math.max(0.6, up + (Math.random() - 0.5) * 0.5));
+    renderRates(down, up);
+    sparkData.shift(); sparkData.push(down);
+    drawSpark();
+  }, 2000);
+
+  /* ---------- 流量概览开关联动 ---------- */
+  function setTrafficOn(on){
+    $(".sb-center").style.display = on ? "" : "none";
+    $(".fly-rates").style.display = on ? "" : "none";
+    $("#spark").style.display = on ? "" : "none";
+  }
+
+  /* ---------- 系统维护 / 高级组 ---------- */
+  $("#coreUpgradeBtn").addEventListener("click", function(){ showToast("内核已是最新 · mihomo v1.19.34"); });
+  $("#geoUpdateBtn").addEventListener("click", function(){
+    $("#geoDate").textContent = "2026-12-12";
+    showToast("GEO 数据库已更新 · GeoIP/GeoSite");
+  });
+  $("#openDataBtn").addEventListener("click", function(){ showToast("已打开数据目录 · %APPDATA%\\ClashBarX（原型演示）", "info"); });
+  $("#resetAppBtn").addEventListener("click", function(){ showToast("重置应用将清空配置与订阅（原型演示，未执行）", "info"); });
+  $("#preProxyCfgBtn").addEventListener("click", function(){ showToast("内网前置代理配置（原型演示）", "info"); });
+  $("#remoteMgrBtn").addEventListener("click", function(){ showToast("远程机器管理（原型演示）", "info"); });
+
+  /* ---------- 单节点测速 / 复制节点名 ---------- */
+  function testSingleNode(row){
+    var name = row.dataset.node;
+    row.querySelector(".lat-txt").textContent = "…";
+    setTimeout(function(){
+      var ms = jitterRow(row);
+      afterTest();
+      showToast("测速完成 · " + name + " · " + ms + "ms");
+    }, 600);
+  }
+  function copyNodeName(name){
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(name).catch(function(){});
+    showToast("已复制节点名 · " + name);
+  }
+
+  /* ---------- 右键 MenuFlyout（状态头 / 勾选态 / 二级子菜单 / 五类触发源） ---------- */
+  var ctxMenu = $("#ctxMenu"), ctxSub = $("#ctxSub"), ctxItems = [], ctxSubItems = [];
+  function closeSub(){ ctxSub.classList.remove("open"); ctxSub.innerHTML = ""; ctxSubItems = []; }
+  function closeMenu(){
+    ctxMenu.classList.remove("open"); ctxMenu.innerHTML = ""; ctxItems = [];
+    closeSub();
+  }
+  function menuHTML(items){
+    return items.map(function(it, i){
+      if (it.sep) return '<div class="ctx-sep"></div>';
+      if (it.head) return '<div class="ctx-head"><span class="dot ' + (it.dot ? "dot-ok" : "dot-muted") + '" style="width:7px;height:7px"></span>' + it.label + '</div>';
+      var lead = it.checked
+        ? '<span class="ctx-lead checked"><svg class="icon sm"><use href="#i-check"/></svg></span>'
+        : (it.icon ? '<span class="ctx-lead"><svg class="icon sm"><use href="#' + it.icon + '"/></svg></span>' : '<span class="ctx-lead"></span>');
+      var tail = it.sub ? '<span class="sub-arrow"><svg class="icon"><use href="#i-chev-right"/></svg></span>'
+        : (it.kbd ? '<span class="kbd">' + it.kbd + '</span>' : '');
+      return '<button class="ctx-item' + (it.danger ? " danger" : "") + (it.disabled ? " disabled" : "") + '" data-i="' + i + '">'
+        + lead + '<span>' + it.label + '</span>' + tail + '</button>';
+    }).join("");
+  }
+  function place(el, x, y){
+    var w = el.offsetWidth, h = el.offsetHeight;
+    x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+    y = Math.max(8, Math.min(y, window.innerHeight - h - 8));
+    el.style.left = x + "px"; el.style.top = y + "px";
+  }
+  function openMenu(items, x, y){
+    closeSub();
+    ctxItems = items;
+    ctxMenu.innerHTML = menuHTML(items);
+    ctxMenu.classList.add("open");
+    place(ctxMenu, x, y);
+  }
+  function openSubAt(itemEl, items){
+    var r = itemEl.getBoundingClientRect();
+    ctxSubItems = items;
+    ctxSub.innerHTML = menuHTML(items);
+    ctxSub.classList.add("open");
+    var w = ctxSub.offsetWidth;
+    var x = r.right - 6;
+    if (x + w > window.innerWidth - 8) x = r.left - w + 6;
+    place(ctxSub, x, r.top - 6);
+  }
+  function setTunStack(s){
+    tunOn = true; $("#tunSwitch").setAttribute("aria-checked", "true");
+    $("#tunStack").value = s;
+    showToast("TUN 已开启 · stack " + s, "info");
+  }
+  function tunSubItems(){
+    var stack = $("#tunStack").value;
+    return [
+      { label:"关闭 TUN", checked:!tunOn, fn:function(){ tunOn = false; $("#tunSwitch").setAttribute("aria-checked", "false"); showToast("TUN 模式已关闭", "info"); } },
+      { label:"system", checked:tunOn && stack === "system", fn:function(){ setTunStack("system"); } },
+      { label:"gvisor", checked:tunOn && stack === "gvisor", fn:function(){ setTunStack("gvisor"); } },
+      { label:"mixed", checked:tunOn && stack === "mixed", fn:function(){ setTunStack("mixed"); } },
+      { label:"mips", checked:tunOn && stack === "mips", kbd:"≥ v1.19.31", fn:function(){ setTunStack("mips"); } }
+    ];
+  }
+  function trayItems(){
+    var ms = nodeData[currentNode] || 0;
+    var items = [
+      { head:true, dot:coreOn, label:(coreOn ? "运行中" : "已停止") + " · " + currentNode + " · " + ms + "ms" },
+      { icon:"i-rules", label:"规则", checked:mode === "rule", fn:function(){ setMode("rule"); } },
+      { icon:"i-globe", label:"全局", checked:mode === "global", fn:function(){ setMode("global"); } },
+      { icon:"i-unlink", label:"直连", checked:mode === "direct", fn:function(){ setMode("direct"); } },
+      { sep:true },
+      { icon:"i-shield", label:"系统代理", checked:proxyOn, fn:function(){ setProxyOn(!proxyOn); } },
+      { icon:"i-network", label:"TUN", sub:tunSubItems },
+      { icon:"i-copy", label:"复制代理命令", sub:cmdItems },
+      { sep:true }
+    ];
+    if (coreOn) {
+      items.push({ icon:"i-stop", label:"停止内核", fn:function(){ setCoreOn(false); showToast("内核已停止", "info"); } });
+      items.push({ icon:"i-refresh", label:"重启内核", fn:function(){
+        showToast("内核重启中…", "info");
+        setTimeout(function(){ pid += 1; setCoreOn(true); showToast("内核已重启 · PID " + pid); }, 800);
+      } });
+    } else {
+      items.push({ icon:"i-play", label:"启动内核", fn:function(){ setCoreOn(true); showToast("内核已启动 · mihomo v1.19.34"); } });
+    }
+    items.push({ sep:true });
+    items.push({ icon:"i-max", label:"打开主窗", fn:showMain });
+    items.push({ icon:"i-settings", label:"设置…", kbd:"Ctrl+,", fn:function(){
+      showMain();
+      document.querySelector('#mainTabs button[data-page="settings"]').click();
+    } });
+    items.push({ icon:"i-download", label:"检查更新…", fn:function(){ showToast("已是最新 v1.3.0"); } });
+    items.push({ sep:true });
+    items.push({ icon:"i-exit", label:"退出", fn:function(){
+      mainWin.classList.add("hidden-win"); closeFly();
+      showToast("ClashBarX 已退出 · 刷新页面可重启原型", "info");
+    } });
+    return items;
+  }
+  function nodeItems(row){
+    var name = row.dataset.node;
+    return [
+      { icon:"i-gauge", label:"测速此节点", fn:function(){ testSingleNode(row); } },
+      { icon:"i-copy", label:"复制节点名", kbd:"Ctrl+C", fn:function(){ copyNodeName(name); } },
+      { sep:true },
+      { icon:"i-ban", label:"排除此节点", disabled:true }
+    ];
+  }
+  function connItems(row){
+    return [
+      { icon:"i-close", label:"关闭连接", fn:function(){
+          row.remove(); connTotal = Math.max(0, connTotal - 1);
+          refreshConnCount(); refreshConnEmpty();
+          showToast("连接已关闭 · " + row.dataset.host, "info");
+        } },
+      { icon:"i-copy", label:"复制 host", fn:function(){ copyText(row.dataset.host); showToast("已复制 host · " + row.dataset.host); } },
+      { icon:"i-copy", label:"复制连接 ID", fn:function(){ copyText(row.dataset.id); showToast("已复制连接 ID · " + row.dataset.id); } }
+    ];
+  }
+  function logItems(tr){
+    var msg = tr.querySelector(".msg-td").textContent;
+    var whole = Array.prototype.map.call(tr.cells, function(td){ return td.textContent.trim(); }).join(" ");
+    return [
+      { icon:"i-copy", label:"复制消息", fn:function(){ copyText(msg); showToast("已复制日志消息"); } },
+      { icon:"i-copy", label:"复制整行", fn:function(){ copyText(whole); showToast("已复制整行日志"); } }
+    ];
+  }
+  function subItems(row){
+    var name = row.dataset.sub, nodes = row.dataset.nodes;
+    return [
+      { icon:"i-refresh", label:"立即更新", fn:function(){ submStamp(row); showToast("订阅已更新 · " + name + " · " + nodes + " 节点"); } },
+      { icon:"i-edit", label:"编辑订阅…", fn:function(){ showToast("编辑订阅 · " + name + "（原型演示）", "info"); } },
+      { icon:"i-diamond", label:"个性化合并规则…", fn:function(){ openMerge(name); } },
+      { sep:true },
+      { icon:"i-trash", label:"删除", danger:true, fn:function(){
+          row.remove(); refreshSubmEmpty();
+          var f = $("#submList .subm-row"); if (f) f.classList.add("selected");
+          showToast("已删除订阅 · " + name, "info");
+        } }
+    ];
+  }
+  function bindMenu(el, getItems){
+    el.addEventListener("click", function(e){
+      e.stopPropagation();
+      var b = e.target.closest(".ctx-item");
+      if (!b || b.classList.contains("disabled")) return;
+      var it = getItems()[+b.dataset.i];
+      if (it && it.sub) { openSubAt(b, it.sub()); return; }
+      closeMenu();
+      if (it && it.fn) it.fn();
+    });
+  }
+  bindMenu(ctxMenu, function(){ return ctxItems; });
+  bindMenu(ctxSub, function(){ return ctxSubItems; });
+  document.addEventListener("contextmenu", function(e){
+    var tray = e.target.closest("#trayHotspot");
+    var nodeRow = e.target.closest(".nrow, #flyNodeList .row");
+    var subRow = e.target.closest(".subm-row");
+    var connRow = e.target.closest(".conn-row2");
+    var logRow = e.target.closest("#logBox tr");
+    if (tray) { e.preventDefault(); openMenu(trayItems(), e.clientX, e.clientY); }
+    else if (nodeRow) { e.preventDefault(); openMenu(nodeItems(nodeRow), e.clientX, e.clientY); }
+    else if (subRow) { e.preventDefault(); openMenu(subItems(subRow), e.clientX, e.clientY); }
+    else if (connRow) { e.preventDefault(); openMenu(connItems(connRow), e.clientX, e.clientY); }
+    else if (logRow) { e.preventDefault(); openMenu(logItems(logRow), e.clientX, e.clientY); }
+    else closeMenu();
+  });
+  document.addEventListener("click", function(e){ if (!ctxMenu.contains(e.target) && !ctxSub.contains(e.target)) closeMenu(); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") { closeMenu(); closeModals(); } });
+  $("#content").addEventListener("scroll", closeMenu);
+  window.addEventListener("resize", closeMenu);
+  window.addEventListener("blur", closeMenu);
+
+  /* ---------- 模态弹窗 ---------- */
+  function openModal(id){ $("#" + id).classList.add("open"); }
+  function closeModals(){ $$(".modal-mask").forEach(function(m){ m.classList.remove("open"); }); }
+  $$("[data-close-modal]").forEach(function(b){
+    b.addEventListener("click", function(){ $("#" + b.dataset.closeModal).classList.remove("open"); });
+  });
+  $$(".modal-mask").forEach(function(m){
+    m.addEventListener("click", function(e){ if (e.target === m) m.classList.remove("open"); });
+  });
+  $("#aboutRelease").addEventListener("click", function(){ showToast("已打开发布页 · releases（原型演示）", "info"); });
+  var mergeSnapshot = "# 个性化合并 · 云雾订阅\nprepend-rules:\n  - DOMAIN-SUFFIX,github.com,DIRECT\n  - IP-CIDR,10.0.0.0/8,DIRECT\nappend-rules:\n  - DOMAIN-KEYWORD,google,节点选择\n";
+  function openMerge(name){
+    $("#mergeTitle").textContent = "个性化合并 · " + name;
+    $("#mergeArea").value = mergeSnapshot;
+    $("#mergeDirty").style.display = "none";
+    $("#mergeSave").disabled = true;
+    $("#mergeStatus").textContent = "已加载 · 12-12 09:41";
+    openModal("mergeMask");
+  }
+  $("#mergeArea").addEventListener("input", function(){
+    var dirty = this.value !== mergeSnapshot;
+    $("#mergeDirty").style.display = dirty ? "" : "none";
+    $("#mergeSave").disabled = !dirty;
+  });
+  $("#mergeRevert").addEventListener("click", function(){
+    $("#mergeArea").value = mergeSnapshot;
+    $("#mergeDirty").style.display = "none";
+    $("#mergeSave").disabled = true;
+  });
+  $("#mergeSave").addEventListener("click", function(){
+    mergeSnapshot = $("#mergeArea").value;
+    $("#mergeDirty").style.display = "none";
+    $("#mergeSave").disabled = true;
+    $("#mergeStatus").textContent = "已保存并重载 · " + nowStamp().slice(5);
+    showToast("合并规则已保存并重载");
+  });
+
+  /* ---------- 规则页：过滤 / 按策略分组 / 覆写卡 ---------- */
+  var ruleRowsOrig = $$("#ruleList .rule-row");
+  function applyRuleFilter(){
+    var kind = $("#ruleKind").value, pol = $("#rulePolicy").value;
+    var q = $("#ruleSearch").value.trim().toLowerCase();
+    var shown = 0;
+    $$("#ruleList .rule-row").forEach(function(r){
+      var ok = (!kind || r.dataset.kind === kind) && (!pol || r.dataset.policy === pol)
+        && (!q || r.textContent.toLowerCase().indexOf(q) >= 0);
+      r.style.display = ok ? "" : "none";
+      if (ok) shown++;
+    });
+    $("#ruleCount").textContent = Math.round(146 * shown / ruleRowsOrig.length) + "/146";
+  }
+  $("#ruleKind").addEventListener("change", applyRuleFilter);
+  $("#rulePolicy").addEventListener("change", applyRuleFilter);
+  $("#ruleSearch").addEventListener("input", applyRuleFilter);
+  $("#ruleRefresh").addEventListener("click", function(){ showToast("规则列表已刷新 · 146 规则 · 3 规则集"); });
+  function applyRuleGroup(on){
+    $$("#ruleList .rule-ghead").forEach(function(h){ h.remove(); });
+    var list = $("#ruleList");
+    if (!on) { ruleRowsOrig.forEach(function(r){ list.appendChild(r); }); return; }
+    ["DIRECT","节点选择","REJECT"].forEach(function(p){
+      var rows = ruleRowsOrig.filter(function(r){ return r.dataset.policy === p; });
+      if (!rows.length) return;
+      var h = document.createElement("div");
+      h.className = "rule-ghead"; h.textContent = p + " · " + rows.length + " 条";
+      list.appendChild(h);
+      rows.forEach(function(r){ list.appendChild(r); });
+    });
+  }
+  var ovSnapshot = {
+    pre: "# 前置规则（3）\n- DOMAIN-SUFFIX,github.com,DIRECT\n- DOMAIN-SUFFIX,cnpc.com.cn,DIRECT\n- IP-CIDR,10.0.0.0/8,DIRECT\n",
+    post: "# 后置规则（5）\n- DOMAIN-KEYWORD,google,节点选择\n- DOMAIN-SUFFIX,openai.com,节点选择\n- PROCESS-NAME,Telegram.exe,节点选择\n- DOMAIN-SUFFIX,steampowered.com,节点选择\n- MATCH,节点选择\n",
+    sets: "# 规则集（2）\ngeosite:github: https://example.com/geosite/github.mrs\ngeoip:cn: https://example.com/geoip/cn.mmdb\n"
+  };
+  var ovDraft = { pre: ovSnapshot.pre, post: ovSnapshot.post, sets: ovSnapshot.sets };
+  var ovTab = "pre";
+  function ovRefreshDirty(){ $("#ovSave").disabled = ovDraft[ovTab] === ovSnapshot[ovTab]; }
+  $("#ovArea").value = ovSnapshot.pre;
+  $("#ovArea").addEventListener("input", function(){ ovDraft[ovTab] = this.value; ovRefreshDirty(); });
+  $$("#ovTabs button").forEach(function(b){
+    b.addEventListener("click", function(){
+      ovDraft[ovTab] = $("#ovArea").value;
+      ovTab = b.dataset.ov;
+      $$("#ovTabs button").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      $("#ovArea").value = ovDraft[ovTab];
+      ovRefreshDirty();
+    });
+  });
+  $("#ovSave").addEventListener("click", function(){
+    ovSnapshot[ovTab] = $("#ovArea").value; ovDraft[ovTab] = ovSnapshot[ovTab];
+    ovRefreshDirty();
+    $("#ovStatus").textContent = "已应用 · " + nowStamp().slice(5);
+    showToast("覆写已保存 · " + (ovTab === "pre" ? "前置" : ovTab === "post" ? "后置" : "规则集"));
+  });
+  $("#ovRevert").addEventListener("click", function(){
+    ovDraft[ovTab] = ovSnapshot[ovTab]; $("#ovArea").value = ovSnapshot[ovTab]; ovRefreshDirty();
+  });
+  $("#ovApply").addEventListener("click", function(){
+    $("#ovStatus").textContent = "已应用 · " + nowStamp().slice(5);
+    showToast("覆写已应用到内核");
+  });
+  $("#ovDir").addEventListener("click", function(){ showToast("已打开覆写目录 · %APPDATA%\\ClashBarX\\override（原型演示）", "info"); });
+  function setOvEnabled(on){
+    $("#ovArea").disabled = !on;
+    ["ovRevert","ovSave","ovApply","ovDir"].forEach(function(id){ $("#" + id).style.opacity = on ? "" : ".5"; });
+    showToast(on ? "规则覆写已启用" : "规则覆写已停用", "info");
+  }
+
+  /* ---------- 设置页新增按钮 / SSID ---------- */
+  $("#fakeipClear").addEventListener("click", function(){ showToast("Fake-IP 缓存已清空"); });
+  $("#dnsClear").addEventListener("click", function(){ showToast("DNS 缓存已清空"); });
+  $("#coreDirBtn").addEventListener("click", function(){ showToast("已打开内核目录 · %APPDATA%\\ClashBarX\\core（原型演示）", "info"); });
+  $("#ssidBind").addEventListener("click", function(){ showToast("已绑定 Office-5G → 香港配置"); });
+  $$(".ssid-unbind").forEach(function(b){
+    b.addEventListener("click", function(){ b.closest(".srow").remove(); showToast("已解绑 Office-5G", "info"); });
+  });
+
+  /* ---------- 初始化 ---------- */
+  sortGroupsByLat(true);
+  applyRuleFilter();
+  applyLogFilter();
+})();
+</script>
+</body>
+</html>
