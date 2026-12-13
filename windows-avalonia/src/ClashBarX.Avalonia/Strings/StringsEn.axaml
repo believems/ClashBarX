@@ -172,11 +172,12 @@
     <sys:String x:Key="OverrideRevert">Revert</sys:String>
     <sys:String x:Key="OverrideSave">Save</sys:String>
     <sys:String x:Key="OverrideOpenFolder">Open override folder</sys:String>
-    <sys:String x:Key="ConnectionsListTab">List</sys:String>
-    <sys:String x:Key="ConnectionsStatsTab">Stats</sys:String>
+    <sys:String x:Key="ConnectionsListTab">Connections</sys:String>
+    <sys:String x:Key="ConnectionsStatsTab">Traffic</sys:String>
     <sys:String x:Key="ConnectionsCloseAll">Close All</sys:String>
     <sys:String x:Key="ConnectionsTransportFilter">Transport type</sys:String>
     <sys:String x:Key="ConnectionsSearch">Search connections</sys:String>
+    <sys:String x:Key="ConnectionsSearchPlaceholder">Search host or node…</sys:String>
     <sys:String x:Key="ConnectionsSortKey">Sort</sys:String>
     <sys:String x:Key="ConnectionsSortDesc">Descending</sys:String>
     <sys:String x:Key="ConnectionsTotal">Total</sys:String>

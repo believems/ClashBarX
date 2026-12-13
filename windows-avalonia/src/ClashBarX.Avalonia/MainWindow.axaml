@@ -699,13 +699,18 @@
                             <!-- 列表视图：过滤行（FR-C04/C05/C06/C07）+ 连接行（FR-C10/C11/C12） -->
                             <StackPanel Spacing="12" IsVisible="{Binding ShowsList}">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <ComboBox Width="110" ItemsSource="{Binding TransportFilterOptions}"
+                                    <Panel Width="220">
+                                        <TextBox Classes="search" Text="{Binding FilterText}"
+                                                 Watermark="{DynamicResource ConnectionsSearchPlaceholder}"
+                                                 AutomationProperties.Name="{DynamicResource ConnectionsSearch}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Search}"
+                                              HorizontalAlignment="Left" VerticalAlignment="Center"
+                                              Margin="9,0,0,0" IsHitTestVisible="False" />
+                                    </Panel>
+                                    <ComboBox Width="100" ItemsSource="{Binding TransportFilterOptions}"
                                               SelectedItem="{Binding SelectedTransportOption}"
                                               AutomationProperties.Name="{DynamicResource ConnectionsTransportFilter}" />
-                                    <TextBox Classes="search" Text="{Binding FilterText}"
-                                             AutomationProperties.Name="{DynamicResource ConnectionsSearch}" />
-                                    <Panel />
-                                    <ComboBox Width="130" ItemsSource="{Binding SortKeyOptions}"
+                                    <ComboBox Width="120" ItemsSource="{Binding SortKeyOptions}"
                                               SelectedItem="{Binding SelectedSortKeyOption}"
                                               AutomationProperties.Name="{DynamicResource ConnectionsSortKey}" />
                                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -762,8 +767,11 @@
                                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                                 <TextBlock Text="{Binding Host}" FontSize="12.5"
                                                                            FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                                <ContentControl Classes="pill">
-                                                                    <TextBlock Text="{Binding Rule}" />
+                                                                <ContentControl Classes="pill"
+                                                                                Classes.ok="{Binding IsDirect}"
+                                                                                Classes.danger="{Binding IsReject}"
+                                                                                Classes.accent="{Binding IsPolicy}">
+                                                                    <TextBlock Text="{Binding Policy}" />
                                                                 </ContentControl>
                                                             </StackPanel>
                                                             <TextBlock Classes="sub" TextTrimming="CharacterEllipsis"

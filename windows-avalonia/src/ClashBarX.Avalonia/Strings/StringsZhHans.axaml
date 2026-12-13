@@ -172,11 +172,12 @@
     <sys:String x:Key="OverrideRevert">还原</sys:String>
     <sys:String x:Key="OverrideSave">保存</sys:String>
     <sys:String x:Key="OverrideOpenFolder">打开覆写目录</sys:String>
-    <sys:String x:Key="ConnectionsListTab">连接</sys:String>
-    <sys:String x:Key="ConnectionsStatsTab">统计</sys:String>
+    <sys:String x:Key="ConnectionsListTab">连接列表</sys:String>
+    <sys:String x:Key="ConnectionsStatsTab">流量统计</sys:String>
     <sys:String x:Key="ConnectionsCloseAll">关闭全部</sys:String>
     <sys:String x:Key="ConnectionsTransportFilter">传输类型</sys:String>
     <sys:String x:Key="ConnectionsSearch">搜索连接</sys:String>
+    <sys:String x:Key="ConnectionsSearchPlaceholder">搜主机或节点…</sys:String>
     <sys:String x:Key="ConnectionsSortKey">排序</sys:String>
     <sys:String x:Key="ConnectionsSortDesc">降序</sys:String>
     <sys:String x:Key="ConnectionsTotal">合计</sys:String>

@@ -478,6 +478,7 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
             FormatBytes((connection.Upload ?? 0) + (connection.Download ?? 0)))
         {
             CloseConnectionCommand = CloseConnectionCommand,
+            Policy = connection.Chains is { Count: > 0 } chains ? chains[0] : "--",
         };
     }
 
@@ -614,6 +615,15 @@ public sealed class ConnectionRowViewModel
     public string Total { get; }
 
     public ICommand? CloseConnectionCommand { get; internal set; }
+
+    /// <summary>A16：规则命中的策略名（链路首元=顶层组/节点；DIRECT/REJECT 直连/拒绝）。</summary>
+    public string Policy { get; internal set; } = "--";
+
+    public bool IsDirect => Policy == "DIRECT";
+
+    public bool IsReject => Policy == "REJECT";
+
+    public bool IsPolicy => !IsDirect && !IsReject && Policy != "--";
 }
 
 /// <summary>统计行：名称 + 合计 + 上/下行字节（源：TrafficStatisticsView 的行）。</summary>
