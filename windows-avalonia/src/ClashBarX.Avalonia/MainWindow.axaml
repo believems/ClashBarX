@@ -3,13 +3,13 @@
         xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
         xmlns:local="clr-namespace:ClashBarX.Avalonia"
         x:Class="ClashBarX.Avalonia.MainWindow"
-        Width="880" Height="600" MinWidth="720" MinHeight="480" CanResize="True"
+        Width="880" Height="600" CanResize="False"
         SystemDecorations="None"
         ShowInTaskbar="True"
         Background="{DynamicResource WindowBackgroundBrush}"
         Foreground="{DynamicResource PrimaryTextBrush}"
         Title="ClashBarX">
-    <!-- 主窗（批3 §0.2 形态：880×600 可缩放+最大化+双击标题栏切换，最小 720×480）。
+    <!-- 主窗（G3/规格 §0.2：固定 880×600 不可缩放，仅最小化/关闭，无最大化钮与双击最大化）。
          原型标题栏 44h 全件（logo 菜单/配置 pill/内核钮组/机器钮/WebUI/主题/窗控）+ 40h 六页签
          （图标+等宽 UniformGrid+下划线）+ 32h 状态栏（状态/速率/连接内存+右下版本项）。
          页内为批3a 网络设置两页接线保全（token 已改语义层，页内布局按原型重排归子批 B），
@@ -22,7 +22,7 @@
         <Panel>
         <DockPanel>
             <!-- 自绘标题栏 44h（原型 titlebar 全件）：logo 菜钮 + 应用名 + 配置 pill | 内核点 + 内核钮组 +
-                 机器钮 + WebUI + 主题 + 窗控（最小化=收托盘 / 最大化 / 关闭=收托盘）；拖动移窗、双击切最大化 -->
+                 机器钮 + WebUI + 主题 + 窗控（最小化=收托盘 / 关闭=收托盘）；拖动移窗 -->
             <Border x:Name="TitleBarRoot"
                     DockPanel.Dock="Top"
                     Height="44"
@@ -37,12 +37,6 @@
                             AutomationProperties.Name="{DynamicResource TitleBarMinimize}"
                             Click="OnMinimizeClick">
                         <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeMinimize}" />
-                    </Button>
-                    <Button x:Name="WinMaxButton" Classes="win-btn"
-                            ToolTip.Tip="{DynamicResource TitleBarMaximize}"
-                            AutomationProperties.Name="{DynamicResource TitleBarMaximize}"
-                            Click="OnMaximizeClick">
-                        <TextBlock x:Name="WinMaxIcon" Classes="ico sm" Text="{x:Static local:Icons.ChromeMaximize}" />
                     </Button>
                     <Button x:Name="WinCloseButton" Classes="win-btn close" ToolTip.Tip="{DynamicResource TitleBarClose}"
                             AutomationProperties.Name="{DynamicResource TitleBarClose}"

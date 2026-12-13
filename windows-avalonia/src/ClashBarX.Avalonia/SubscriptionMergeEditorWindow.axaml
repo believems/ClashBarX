@@ -3,11 +3,11 @@
         xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
         xmlns:local="clr-namespace:ClashBarX.Avalonia"
         x:Class="ClashBarX.Avalonia.SubscriptionMergeEditorWindow"
-        Width="680" Height="580" MinWidth="600" MinHeight="480" CanResize="True"
+        Width="560" SizeToContent="Height" CanResize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         Background="{DynamicResource WindowBackgroundBrush}"
         Title="ClashBarX">
-    <!-- 订阅个性化覆写编辑窗（FR-W05 / 原型 mergeMask + WPF 非模态可调窗）：
+    <!-- 订阅个性化覆写编辑窗（FR-W05 / 原型 mergeMask；A21/G3：宽 560 固定不可缩放，高随内容）：
          等宽编辑区双向草稿 + 未保存标记 + 合并状态行（error 换红）+ 还原/保存并重载/关闭 -->
     <DockPanel x:Name="RootPanel" x:DataType="vm:SubscriptionMergeViewModel" Margin="16">
         <Border Classes="modal-foot" DockPanel.Dock="Bottom">

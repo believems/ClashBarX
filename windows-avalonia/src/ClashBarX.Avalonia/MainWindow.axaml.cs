@@ -131,14 +131,6 @@ public partial class MainWindow : Window
             };
         }
 
-        // 最大化态联动窗控图标（E922 最大化 / E923 还原）
-        PropertyChanged += (_, e) =>
-        {
-            if (e.Property == WindowStateProperty)
-            {
-                RefreshMaximizeState();
-            }
-        };
         RefreshThemeButton();
         FatalLog.Info($"smoke-fields MainTabs={MainTabs is not null} ConfigFilesBox={ConfigFilesBox is not null} SubscriptionUrlBox={SubscriptionUrlBox is not null} StatusStripText={StatusStripText is not null}");
         RefreshImportActionState();
@@ -187,40 +179,17 @@ public partial class MainWindow : Window
         base.OnClosing(e);
     }
 
-    // ---- 自绘标题栏窗控（拖动移窗/双击切最大化/最小化/最大化/关闭=收托盘） ----
+    // ---- 自绘标题栏窗控（拖动移窗/最小化/关闭=收托盘；G3 固定 880×600，无最大化） ----
 
     private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
-            // 双击标题栏 = 最大化/还原切换（规格 §0.2；单击仍为拖动移窗）
-            if (e.ClickCount == 2)
-            {
-                ToggleMaximize();
-                e.Handled = true;
-                return;
-            }
-
             BeginMoveDrag(e);
         }
     }
 
     private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
-    private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximize();
-
-    private void ToggleMaximize() =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-
-    /// <summary>最大化态联动：窗控图标换 E923 还原、tooltip 换「还原」。</summary>
-    private void RefreshMaximizeState()
-    {
-        bool maximized = WindowState == WindowState.Maximized;
-        WinMaxIcon.Text = maximized ? Icons.ChromeRestore : Icons.ChromeMaximize;
-        ToolTip.SetTip(WinMaxButton, maximized
-            ? TryGetString("TitleBarRestore") ?? "还原"
-            : TryGetString("TitleBarMaximize") ?? "最大化");
-    }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();   // OnClosing 取消并隐藏（托盘常驻）
 
@@ -242,7 +211,6 @@ public partial class MainWindow : Window
     public void RefreshChromeTexts()
     {
         RefreshThemeButton();
-        RefreshMaximizeState();
     }
 
     /// <summary>从 Application 资源取字符串键（语言字典热换后即时取当前语言值）。</summary>
