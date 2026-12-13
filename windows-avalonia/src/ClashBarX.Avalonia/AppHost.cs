@@ -69,6 +69,9 @@ internal sealed class AppHost : IDisposable
     private ApiStatusPoller? _poller;
     private SystemProxyService? _systemProxy;
     private SystemProxySectionViewModel? _systemProxySection;
+    private FlyoutWindow? _flyoutWindow;
+    private FlyoutViewModel? _flyout;
+    private readonly List<double> _flyoutSpark = new();
     private SystemProxyLaunchRestoreMachine _launchRestore = new();
     private RegistryWatcher? _proxyWatcher;
     private TrayIconNative? _tray;
@@ -297,6 +300,7 @@ internal sealed class AppHost : IDisposable
     {
         try
         {
+            SetupFlyout();
             _tray = new TrayIconNative();
             string icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "tray.ico");
             bool ok = _tray.Initialize(icoPath, "ClashBarX");
@@ -313,13 +317,131 @@ internal sealed class AppHost : IDisposable
             menu.SystemProxyToggled += enable => Dispatcher.UIThread.Post(() => _ = OnSystemProxyToggled(enable));
             menu.SetSystemProxyChecked(_systemProxy?.RefreshState().Enabled ?? false);
 
-            _tray.LeftClick += _mainWindow.ShowAndActivate;
+            _tray.LeftClick += () => Dispatcher.UIThread.Post(() => _flyoutWindow?.ToggleFromTray());
             _tray.ShowRequested += _mainWindow.ShowAndActivate;
             _tray.RightClick += (x, y) => menu.ShowAt(x, y);
         }
         catch (Exception ex)
         {
             FatalLog.Report("SetupTray", ex);
+        }
+    }
+
+    /// <summary>托盘快速面板（D1：左键=面板；装配 VM/命令/窗体并预热 60 点 spark 窗）。</summary>
+    private void SetupFlyout()
+    {
+        _flyout = new FlyoutViewModel(
+            toggleSystemProxyCommand: new RelayCommand(async _ =>
+            {
+                await OnSystemProxyToggled(!_flyout.IsSystemProxyOn).ConfigureAwait(true);
+            }),
+            testQuickNodesCommand: new RelayCommand(async _ =>
+            {
+                await TestFlyoutQuickNodesAsync().ConfigureAwait(true);
+            }),
+            openMainWindowCommand: new RelayCommand(_ =>
+            {
+                _mainWindow.ShowAndActivate();
+                return Task.CompletedTask;
+            }),
+            switchNodeAsync: SwitchFlyoutNodeAsync,
+            testGroupAsync: TestFlyoutQuickNodesAsync);
+        _flyout.IsSystemProxyOn = _systemProxy?.RefreshState().Enabled ?? false;
+        _flyout.StateText = Res("FlyoutStateStopped") ?? "已停止";
+        _flyoutWindow = new FlyoutWindow { DataContext = _flyout };
+    }
+
+    private async Task SwitchFlyoutNodeAsync(string group, bool isSubGroup, string node, string subGroupCurrent)
+    {
+        try
+        {
+            await _proxyBoard!.SwitchNodeAsync(group, node).ConfigureAwait(true);
+            string previous = _flyout?.NodeName ?? "—";
+            _flyout?.PushHistory(new FlyHistoryItemViewModel(
+                Geo.Swap, $"{node} ← {previous}",
+                isSubGroup
+                    ? Res("FlyoutHistorySubgroupPick") + " · " + subGroupCurrent
+                    : Res("FlyoutHistoryManualSwitch") ?? "—",
+                DateTime.Now.ToString("HH:mm")));
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.proxy.switch_failed", group, node, error.Message));
+        }
+    }
+
+    private async Task TestFlyoutQuickNodesAsync()
+    {
+        if (_flyout is not { } flyout || flyout.IsTesting || _processManager?.IsRunning != true)
+        {
+            return;
+        }
+
+        flyout.IsTesting = true;
+        try
+        {
+            await TestGroupAndApplyAsync(flyout.QuickGroupName ?? "PROXY").ConfigureAwait(true);
+            await SyncFlyoutQuickNodesAsync().ConfigureAwait(true);
+        }
+        finally
+        {
+            flyout.IsTesting = false;
+        }
+    }
+
+    /// <summary>快切列表数据同步（首个可见 Selector 组；board 4s 周期与测速后调用）。</summary>
+    private async Task SyncFlyoutQuickNodesAsync()
+    {
+        if (_flyout is null || _processManager?.IsRunning != true)
+        {
+            return;
+        }
+
+        try
+        {
+            ProxyBoard board = await _proxyBoard!.RefreshAsync().ConfigureAwait(true);
+            ProxyGroup? group = board.Groups.FirstOrDefault(item =>
+                string.Equals(item.Type, "Selector", StringComparison.OrdinalIgnoreCase)
+                && (_proxyPage?.ShouldShowGroup(item) ?? true));
+            group ??= board.Groups.FirstOrDefault(item =>
+                string.Equals(item.Type, "Selector", StringComparison.OrdinalIgnoreCase));
+            if (group is null)
+            {
+                return;
+            }
+
+            var groupNames = board.Groups.Select(item => item.Name).ToHashSet();
+            var rows = new List<(string, string, bool, string, string, bool)>();
+            foreach (string member in group.All.Where(name => name.Length > 0).Distinct())
+            {
+                string latency = ProxyPageViewModel.FormatDelay(
+                    board.DelaySamples.GetValueOrDefault(member));
+                int? ms = board.DelaySamples.GetValueOrDefault(member) is { Count: > 0 } samples
+                    ? samples[^1]
+                    : null;
+                rows.Add((member, board.NodeTypes.GetValueOrDefault(member) ?? string.Empty,
+                    groupNames.Contains(member),
+                    groupNames.Contains(member)
+                        ? $"→ {board.Groups.FirstOrDefault(g => g.Name == member)?.Now ?? "—"}"
+                        : string.Empty,
+                    latency, ms is > 0));
+            }
+
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                _flyout?.ApplyQuickNodes(group.Name, rows, group.Now);
+                if (_flyout is { } flyout)
+                {
+                    flyout.NodeName = group.Now ?? "—";
+                    var currentRow = rows.FirstOrDefault(r => r.Item1 == group.Now);
+                    flyout.NodeLatencyText = currentRow.Item5 ?? "—";
+                    flyout.NodeIsOk = currentRow.Item6;
+                }
+            });
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.proxy.board_refresh_failed", error.Message));
         }
     }
 
@@ -589,6 +711,7 @@ internal sealed class AppHost : IDisposable
                             _proxyPage?.UpdateTraffic(
                                 snapshot.Up, snapshot.Down, snapshot.UpTotal, snapshot.DownTotal);
                             _trayTraffic = _proxyPage?.TrafficSummary ?? string.Empty;
+                            UpdateFlyoutRates(snapshot.Down, snapshot.Up);
                             // TODO(托盘): UpdateTrayToolTip()（内核状态 + 实时速率 tooltip）——
                             //   TrayIconNative 无 SetToolTip 面，托盘重做归子批 E 后接入
                             _mainWindow.SetStatusRate(_proxyPage?.StatusRateText ?? "—");
@@ -608,12 +731,52 @@ internal sealed class AppHost : IDisposable
             });
     }
 
+    /// <summary>flyout 速率与 spark（60 点固定窗：满 60 丢最旧，不满 60 也按索引均分——不按数据长度拉伸）。</summary>
+    private void UpdateFlyoutRates(long downBytes, long upBytes)
+    {
+        if (_flyout is null)
+        {
+            return;
+        }
+
+        const int windowSize = 60;
+        lock (_flyoutSpark)
+        {
+            _flyoutSpark.Add(downBytes);
+            while (_flyoutSpark.Count > windowSize)
+            {
+                _flyoutSpark.RemoveAt(0);
+            }
+        }
+
+        (string downValue, string downUnit) = SplitRate(downBytes);
+        (string upValue, string upUnit) = SplitRate(upBytes);
+        lock (_flyoutSpark)
+        {
+            _flyout.ApplyRates(downValue, downUnit, upValue, upUnit, _flyoutSpark.ToArray());
+        }
+    }
+
+    private static (string Value, string Unit) SplitRate(long bytesPerSecond) => bytesPerSecond switch
+    {
+        >= 1024L * 1024 * 1024 => ($"{bytesPerSecond / (1024.0 * 1024 * 1024):F1}", "GB/s"),
+        >= 1024L * 1024 => ($"{bytesPerSecond / (1024.0 * 1024):F1}", "MB/s"),
+        >= 1024 => ($"{bytesPerSecond / 1024.0:F1}", "KB/s"),
+        _ => ($"{bytesPerSecond}", "B/s"),
+    };
+
     private async Task RefreshProxyBoardAsync()
     {
-        if (_mainWindow is not { IsVisible: true, IsProxyTabSelected: true }
+        bool flyoutVisible = _flyoutWindow?.IsVisible == true;
+        if ((!flyoutVisible && _mainWindow is not { IsVisible: true, IsProxyTabSelected: true })
             || _processManager?.IsRunning != true)
         {
             return;
+        }
+
+        if (flyoutVisible)
+        {
+            _ = SyncFlyoutQuickNodesAsync();
         }
 
         try
@@ -765,7 +928,13 @@ internal sealed class AppHost : IDisposable
         _systemProxy = new SystemProxyService(controller);
         _systemProxy.Logged += message => Dispatcher.UIThread.Post(() => AppendLog(message));
         _systemProxy.EnabledChanged += enabled => Dispatcher.UIThread.Post(() =>
-            _systemProxySection?.SetEnabled(enabled));
+        {
+            _systemProxySection?.SetEnabled(enabled);
+            if (_flyout is { } flyout)
+            {
+                flyout.IsSystemProxyOn = enabled;
+            }
+        });
 
         _proxyWatcher = new RegistryWatcher(
             WindowsSystemProxyController.InternetSettingsRegistryPath,
@@ -1168,6 +1337,16 @@ internal sealed class AppHost : IDisposable
                     : CoreL10n.T("guard.notify.recovered_plain", notice.OutageMinutes)
                 : CoreL10n.T("guard.notify.exhausted", notice.RetryRounds);
             ShowTransientMessage(message);
+            // flyout 历史：守护自愈行（目标节点 ← 守护候选；分钟+恢复语义）
+            if (_flyout is { } flyout && notice.Succeeded)
+            {
+                string recoveredTarget = notice.SwitchTarget ?? "—";
+                flyout.PushHistory(new FlyHistoryItemViewModel(
+                    Geo.Shield,
+                    $"{recoveredTarget} ← {flyout.NodeName}",
+                    string.Format(Res("FlyoutHistoryGuardRecovered") ?? "守护自愈 · {0} 分钟恢复", notice.OutageMinutes),
+                    DateTime.Now.ToString("HH:mm")));
+            }
         });
 
         _guardSettings = new ProxyGuardSettingsViewModel(CheckGuardNowAsync, () => _processManager?.IsRunning == true);
@@ -2608,6 +2787,12 @@ internal sealed class AppHost : IDisposable
         //   （UpdateTrayToolTip）——TrayIconNative/TrayMenuController 无对应面，托盘重做归子批 E
 
         _mainWindow.SetCoreRunning(coreRunning);
+        if (_flyout is { } flyout)
+        {
+            flyout.StateText = coreRunning ? Res("FlyoutStateRunning") ?? "运行中" : Res("FlyoutStateStopped") ?? "已停止";
+            flyout.StateIsOk = coreRunning;
+        }
+
         _mainWindow.SetCoreStatusDot(!coreRunning
             ? "#B0B7C0"
             : apiHealth == ApiHealth.Healthy ? "#34A853" : "#B45309");

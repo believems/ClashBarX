@@ -261,4 +261,21 @@
     <sys:String x:Key="MaintenanceOpenCoreDirHint">mihomo binary and runtime directory</sys:String>
     <sys:String x:Key="SettingsResetConfirm">This clears all configs and subscriptions and restores defaults. The core will stop; a restart is recommended. Continue?</sys:String>
     <sys:String x:Key="SettingsResetDone">Reset done. Restarting ClashBarX is recommended.</sys:String>
+    <!-- Batch3 sub-D tray flyout panel -->
+    <sys:String x:Key="FlyoutName">Tray quick panel</sys:String>
+    <sys:String x:Key="FlyoutSystemProxy">System proxy switch</sys:String>
+    <sys:String x:Key="FlyoutPin">Pin panel (stays open when clicking outside)</sys:String>
+    <sys:String x:Key="FlyoutCurrentNode">Current node</sys:String>
+    <sys:String x:Key="FlyoutSwitch">Switch</sys:String>
+    <sys:String x:Key="FlyoutNodes">Nodes</sys:String>
+    <sys:String x:Key="FlyoutHistory">History</sys:String>
+    <sys:String x:Key="FlyoutSpeedTest">Test</sys:String>
+    <sys:String x:Key="FlyoutSpeedTestTip">Test all nodes in the quick switch list</sys:String>
+    <sys:String x:Key="FlyoutOpenMain">Open main window</sys:String>
+    <sys:String x:Key="FlyoutHistoryEmpty">No history events</sys:String>
+    <sys:String x:Key="FlyoutHistorySubgroupPick">Subgroup auto selection</sys:String>
+    <sys:String x:Key="FlyoutHistoryManualSwitch">Manual switch</sys:String>
+    <sys:String x:Key="FlyoutHistoryGuardRecovered">Guard self-healed · {0} min outage</sys:String>
+    <sys:String x:Key="FlyoutStateRunning">Running</sys:String>
+    <sys:String x:Key="FlyoutStateStopped">Stopped</sys:String>
 </ResourceDictionary>

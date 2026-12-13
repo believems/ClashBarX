@@ -433,11 +433,28 @@
                                                                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                                                                        Width="52" TextAlignment="Right"
                                                                                        VerticalAlignment="Center" />
+                                                                            <!-- 普通节点：灰 type-badge；子组行：fb-badge 盾徽章（四件套之一） -->
                                                                             <ContentControl DockPanel.Dock="Left" Classes="pill type-badge"
-                                                                                            VerticalAlignment="Center">
+                                                                                            VerticalAlignment="Center"
+                                                                                            IsVisible="{Binding !IsSubGroup}">
                                                                                 <TextBlock Text="{Binding NodeType}" />
                                                                             </ContentControl>
+                                                                            <ContentControl DockPanel.Dock="Left"
+                                                                                            Classes="pill type-badge fb-badge"
+                                                                                            VerticalAlignment="Center"
+                                                                                            IsVisible="{Binding IsSubGroup}">
+                                                                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                                                                    <Path Classes="ico" Width="10" Height="10"
+                                                                                          Data="{x:Static local:Geo.Shield}" />
+                                                                                    <TextBlock Text="{Binding NodeType}" />
+                                                                                </StackPanel>
+                                                                            </ContentControl>
                                                                             <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                                                       VerticalAlignment="Center" />
+                                                                            <!-- 子组副文本：→ 子组当前节点（四件套之二；主名称右同行省略） -->
+                                                                            <TextBlock Classes="sg-cur" Text="{Binding SubGroupCurrent}"
+                                                                                       IsVisible="{Binding IsSubGroup}"
+                                                                                       TextTrimming="CharacterEllipsis"
                                                                                        VerticalAlignment="Center" />
                                                                         </DockPanel>
                                                                     </DataTemplate>

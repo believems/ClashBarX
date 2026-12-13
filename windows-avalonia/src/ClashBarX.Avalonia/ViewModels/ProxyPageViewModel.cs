@@ -117,6 +117,28 @@ public sealed class ProxyNodeViewModel : INotifyPropertyChanged
 
     public string NodeType { get; }
 
+    /// <summary>子组身份（组套组：本行是嵌套分组而非固定节点——点选=流量交给子组自动选择）。</summary>
+    public bool IsSubGroup
+    {
+        get => _isSubGroup;
+        internal set => SetProperty(ref _isSubGroup, value);
+    }
+
+    private bool _isSubGroup;
+
+    /// <summary>子组副文本「→ 当前节点」（子组自动选择结果；普通节点为空）。</summary>
+    public string SubGroupCurrent
+    {
+        get => _subGroupCurrent;
+        internal set => SetProperty(ref _subGroupCurrent, value);
+    }
+
+    private string _subGroupCurrent = string.Empty;
+
+    /// <summary>行可读名（ListBoxItemPeer 兜底名走 ToString——子组行带「→ 当前节点」便于无障碍与取证）。</summary>
+    public override string ToString() =>
+        IsSubGroup ? $"{Name} {SubGroupCurrent}" : Name;
+
     public string DelayText
     {
         get => _delayText;
@@ -532,6 +554,7 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         var expandedByGroup = Groups.ToDictionary(item => item.Name, item => item.IsExpanded);
         var testingGroups = Groups.Where(item => item.IsTesting).Select(item => item.Name).ToHashSet();
         Groups.Clear();
+        var groupNowByName = board.Groups.ToDictionary(item => item.Name, item => item.Now ?? "—");
         foreach (ProxyGroup group in board.Groups.Where(ShouldShowGroup))
         {
             var nodes = OrderGroupNodes(group, board.DelaySamples)
@@ -542,6 +565,11 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
                     DelayText = FormatDelay(board.DelaySamples.GetValueOrDefault(nodeName)),
                     SignalBars = ComputeSignalBars(board.DelaySamples.GetValueOrDefault(nodeName)),
                     IsSelected = nodeName == group.Now,
+                    // 组套组：成员名同时是分组名 → 子组行（四件套：徽章/副文本/点选/链路测速）
+                    IsSubGroup = groupNowByName.ContainsKey(nodeName),
+                    SubGroupCurrent = groupNowByName.TryGetValue(nodeName, out string? now)
+                        ? $"→ {now}"
+                        : string.Empty,
                 });
             var groupViewModel = new ProxyGroupViewModel(
                 group.Name, group.Type ?? string.Empty, nodes,
@@ -550,7 +578,8 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
             {
                 CurrentNode = group.Now ?? "—",
                 DelayText = FormatDelay(group.DelayHistory.Count > 0 ? group.DelayHistory : null),
-                IsExpanded = expandedByGroup.GetValueOrDefault(group.Name),
+                // 原型分组卡默认展开（group-card 无 collapsed；4s 刷新保留用户手收的折叠态）
+                IsExpanded = expandedByGroup.GetValueOrDefault(group.Name, true),
                 IsTesting = testingGroups.Contains(group.Name),
             };
             Groups.Add(groupViewModel);

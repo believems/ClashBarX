@@ -1041,6 +1041,12 @@
         <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PillAccentBorderBrush}" />
     </Style>
+    <!-- sg-cur：子组行副文本「→ 当前节点」（原型 .sg-cur：10.5px 次要色、最宽 112 省略） -->
+    <Style Selector="TextBlock.sg-cur">
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        <Setter Property="MaxWidth" Value="112" />
+    </Style>
 
     <!-- ==== ⑯ Dot 状态点（Ellipse 8×8；.ok/.warn/.danger/.muted） ==== -->
     <Style Selector="Ellipse.dot">
@@ -1205,5 +1211,89 @@
     </Style>
     <Style Selector="DockPanel.dim-when-disabled:disabled">
         <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- ==== ㉓ 托盘快速面板族（原型 #flyout/.fly-*；360×520 无边框窗承载） ==== -->
+    <Style Selector="Border.fly-shell">
+        <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="BoxShadow" Value="0 8 24 0 #44000000" />
+    </Style>
+    <Style Selector="Border.fly-logo">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <!-- 当前节点卡：inset 3px accent 左条 -->
+    <Style Selector="Border.fly-node">
+        <Setter Property="Padding" Value="10,12" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.fly-tabs">
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <!-- 独立测速钮：accent 描边+浅底 26h（视觉语言与分段分明——不进 seg 容器） -->
+    <Style Selector="Button.fly-speed">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PillAccentBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ScrollViewer.fly-body">
+        <Setter Property="Margin" Value="-6,0" />
+    </Style>
+    <Style Selector="ListBox.fly-list">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ListBox.fly-list ListBoxItem">
+        <Setter Property="MinHeight" Value="38" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="ContentControl.pill.lat">
+        <Setter Property="Width" Value="60" />
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="Path.spark-line">
+        <Setter Property="Stroke" Value="{DynamicResource SuccessBrush}" />
+        <Setter Property="StrokeThickness" Value="1.6" />
+        <Setter Property="StrokeJoin" Value="Round" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+    </Style>
+    <Style Selector="Border.hist-item">
+        <Setter Property="Padding" Value="9,10" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.hist-item:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+    </Style>
+    <Style Selector="Border.fly-hist-empty">
+        <Setter Property="Padding" Value="28,16" />
+    </Style>
+    <!-- 底部通栏：打开主窗 -->
+    <Style Selector="Button.fly-open-btn">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 </Styles>

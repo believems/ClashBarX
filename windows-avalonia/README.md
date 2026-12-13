@@ -177,3 +177,23 @@ infobar 四档/行族 Border 类）、TrayMenu.axaml ctx 菜单视觉、Icons.cs
      二次运行，别等首实例自显。
   5. 组名标签对齐原型：SettingsCoreSection→内核 / SsidStrategyTitle→SSID
      策略 / SettingsMaintenance→系统维护（zh/en 双侧同步改，键名不动）。
+
+- **批3 C+D 新坑（嵌套组/快速面板）**：
+  1. ListBox 行内容不进 UIA 树（ListBoxItemPeer 只发容器、Name 兜底
+     走 item.ToString()）——行 VM 覆写 ToString（子组行带「→ 当前
+     节点」）= 无障碍可读+取证可达两全。
+  2. 分组卡默认展开对齐原型（group-card 无 collapsed；同时让 UIA 可
+     验——收起卡内容不在树）。GetValueOrDefault(name, true) 保 4s
+     刷新不收用户折叠态。
+  3. Avalonia 11.3 Screen 类型命名空间难直引（Controls/Avalonia 两个
+     都不对）——var screen = Screens.ScreenFromPoint(...) 类型推导绕
+     过；Screens 无 Count/索引（All 才是列表）。
+  4. ScrollViewer（ContentControl）内两个 pane 兄弟 StackPanel=
+     AVLN3000「Content 多赋值」——包一层 Panel 再平铺。
+  5. 离屏会话 UIA 检索 flyout 窗：根级子窗按 ClassName=FlyoutWindow
+     定位（窗 Title 要显式设，AutomationProperties.Name 不上 Window
+     UIA 名）；BoundingRectangle 单位=物理像素（200% 下 360×520 逻辑
+     显示 720×1040）。
+  6. 托盘左键注入同右键（WM_APP+1 lParam 低字=WM_LBUTTONUP
+     0x0202）；flyout 打点（show begin/shown）入 shell-fatal.log 供
+     终验时序。

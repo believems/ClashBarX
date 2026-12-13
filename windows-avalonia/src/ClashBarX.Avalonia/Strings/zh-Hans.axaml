@@ -261,4 +261,21 @@
     <sys:String x:Key="MaintenanceOpenCoreDirHint">mihomo 二进制与运行时目录</sys:String>
     <sys:String x:Key="SettingsResetConfirm">将清空全部配置与订阅并恢复初始设置，内核将停止，建议随后重启 ClashBarX。确定继续？</sys:String>
     <sys:String x:Key="SettingsResetDone">已重置，建议重启 ClashBarX 使其完全恢复初始状态。</sys:String>
+    <!-- 批3 子批D 托盘快速面板（flyout） -->
+    <sys:String x:Key="FlyoutName">托盘快速面板</sys:String>
+    <sys:String x:Key="FlyoutSystemProxy">系统代理开关</sys:String>
+    <sys:String x:Key="FlyoutPin">固定面板（点击外部不再收起）</sys:String>
+    <sys:String x:Key="FlyoutCurrentNode">当前节点</sys:String>
+    <sys:String x:Key="FlyoutSwitch">切换</sys:String>
+    <sys:String x:Key="FlyoutNodes">节点</sys:String>
+    <sys:String x:Key="FlyoutHistory">历史</sys:String>
+    <sys:String x:Key="FlyoutSpeedTest">测速</sys:String>
+    <sys:String x:Key="FlyoutSpeedTestTip">测速快切列表全部节点</sys:String>
+    <sys:String x:Key="FlyoutOpenMain">打开主窗</sys:String>
+    <sys:String x:Key="FlyoutHistoryEmpty">暂无历史事件</sys:String>
+    <sys:String x:Key="FlyoutHistorySubgroupPick">子组自动选择</sys:String>
+    <sys:String x:Key="FlyoutHistoryManualSwitch">手动切换</sys:String>
+    <sys:String x:Key="FlyoutHistoryGuardRecovered">守护自愈 · {0} 分钟恢复</sys:String>
+    <sys:String x:Key="FlyoutStateRunning">运行中</sys:String>
+    <sys:String x:Key="FlyoutStateStopped">已停止</sys:String>
 </ResourceDictionary>

@@ -24,6 +24,11 @@
             <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFFFF" />
             <!-- 状态色（骑语义 token，非自定义） -->
             <SolidColorBrush x:Key="SuccessBrush" Color="#FF0F7B0F" />
+            <!-- 托盘快速面板专属 -->
+            <LinearGradientBrush x:Key="SparkFillBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#520F7B0F" Offset="0" />
+                <GradientStop Color="#000F7B0F" Offset="1" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="CautionBrush" Color="#FF9D5D00" />
             <SolidColorBrush x:Key="CriticalBrush" Color="#FFC42B1C" />
             <!-- 危险红族（唯一自定义色族：填充/hover/press/前景） -->
@@ -75,6 +80,10 @@
             <SolidColorBrush x:Key="OnAccentBrush" Color="#FF0B2536" />
             <!-- 状态色 -->
             <SolidColorBrush x:Key="SuccessBrush" Color="#FF6CCB5F" />
+            <LinearGradientBrush x:Key="SparkFillBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#526CCB5F" Offset="0" />
+                <GradientStop Color="#006CCB5F" Offset="1" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="CautionBrush" Color="#FFFCE100" />
             <SolidColorBrush x:Key="CriticalBrush" Color="#FFFF99A4" />
             <!-- 危险红族（原型 dark：close hover 粉底白字，逐字） -->
