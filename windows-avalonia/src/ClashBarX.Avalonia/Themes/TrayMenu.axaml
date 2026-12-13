@@ -92,6 +92,7 @@
                                 BorderBrush="{DynamicResource MenuStrokeBrush}"
                                 BorderThickness="1"
                                 CornerRadius="8"
+                                MinWidth="180"
                                 Padding="4">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <ItemsPresenter Name="PART_ItemsPresenter" />
