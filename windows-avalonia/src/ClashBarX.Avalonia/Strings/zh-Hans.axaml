@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="https://github.com/avaloniaui"
+﻿<ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="using:System">
     <!-- 中文文案（核心 UI 面；VM 动态文案的双语化列为后续项） -->
@@ -290,4 +290,13 @@
     <sys:String x:Key="TrayMenuCheckUpdate">检查更新…</sys:String>
     <sys:String x:Key="TrayMenuHeadRunning">运行中</sys:String>
     <sys:String x:Key="TrayMenuHeadStopped">已停止</sys:String>
+    <!-- 批3 子批F+G：InfoBar 双载体文案 + 机器编辑返回 -->
+    <sys:String x:Key="InfoBarClose">关闭提示</sys:String>
+    <sys:String x:Key="MachineEditorBack">返回</sys:String>
+    <sys:String x:Key="ToastCopiedNodeName">已复制节点名</sys:String>
+    <sys:String x:Key="ToastCopiedHost">已复制 host</sys:String>
+    <sys:String x:Key="ToastCopiedConnId">已复制连接 ID</sys:String>
+    <sys:String x:Key="ToastCopiedLogMessage">已复制日志消息</sys:String>
+    <sys:String x:Key="ToastCopiedLogLine">已复制整行日志</sys:String>
+    <sys:String x:Key="ToastCopiedLogs">已复制 {0} 条日志</sys:String>
 </ResourceDictionary>

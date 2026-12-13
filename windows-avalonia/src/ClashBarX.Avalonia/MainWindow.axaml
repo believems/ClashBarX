@@ -19,6 +19,7 @@
             BorderThickness="1"
             CornerRadius="8"
             ClipToBounds="True">
+        <Panel>
         <DockPanel>
             <!-- 自绘标题栏 44h（原型 titlebar 全件）：logo 菜钮 + 应用名 + 配置 pill | 内核点 + 内核钮组 +
                  机器钮 + WebUI + 主题 + 窗控（最小化=收托盘 / 最大化 / 关闭=收托盘）；拖动移窗、双击切最大化 -->
@@ -1797,5 +1798,33 @@
                     </TabItem>
                 </TabControl>
             </DockPanel>
+            <!-- InfoBar 双载体 overlay（规格 §7/原型 guardInfobar+toast）：常驻浮条右上悬浮
+                 不随滚动（可关闭）；瞬态栈顶中（4s 寿命不可交互）；宿主 Panel 点击穿透 -->
+            <Panel IsHitTestVisible="False">
+                <Border x:Name="PersistentInfoBar"
+                        Classes="infobar"
+                        Width="400" MaxHeight="120"
+                        VerticalAlignment="Top" HorizontalAlignment="Right"
+                        Margin="0,96,20,0"
+                        BoxShadow="0 4 12 0 #33000000"
+                        IsVisible="False" IsHitTestVisible="True">
+                    <DockPanel>
+                        <Button x:Name="PersistentInfoBarClose" Classes="icon-btn" DockPanel.Dock="Right"
+                                Click="OnPersistentInfoBarCloseClick"
+                                AutomationProperties.Name="{DynamicResource InfoBarClose}"
+                                ToolTip.Tip="{DynamicResource InfoBarClose}">
+                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                        </Button>
+                        <TextBlock x:Name="PersistentInfoBarIcon" Classes="ico acc" Text="{x:Static local:Icons.Info}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="PersistentInfoBarText" Margin="10,0,0,0" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+                <StackPanel x:Name="ToastStack" Orientation="Vertical" Spacing="8"
+                            VerticalAlignment="Top" HorizontalAlignment="Center"
+                            Margin="0,22,0,0" />
+            </Panel>
+        </Panel>
     </Border>
 </Window>

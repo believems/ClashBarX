@@ -101,6 +101,8 @@ internal sealed class AppHost : IDisposable
     private readonly ConfigReloadGate _configReloadGate = new();
     private ProxyGuardService? _proxyGuard;
     private ProxyGuardSettingsViewModel? _guardSettings;
+    private SubscriptionMergeViewModel? _mergeEditor;
+    private bool _coreSetupGuideOpen;
     private ProxyBoardService? _proxyBoard;
     private ProxyPageViewModel? _proxyPage;
     private ProxyProvidersSectionViewModel? _proxyProviders;
@@ -196,6 +198,8 @@ internal sealed class AppHost : IDisposable
         _remoteStore.StatusChanged += machineId => Dispatcher.UIThread.Post(() => UpdateMachineStatusDot(machineId));
         RefreshMachineSelector();
         ApplyRemoteReadonlyState();
+        // 合并编辑 VM 单例（订阅右键「个性化合并规则…」入口的模型，W05 窗体即时装配）
+        SetupSubscriptionMergeEditor();
 
         EvaluateLaunchRestoreAtStartup();
         _ = StartCoreAtStartupAsync();
@@ -225,15 +229,11 @@ internal sealed class AppHost : IDisposable
         _mainWindow.CoreRestartRequested += () => _ = RestartCoreManualAsync();
         _mainWindow.SubscriptionRefreshRequested += OnSubscriptionRefreshRequested;
         _mainWindow.SubscriptionRefreshAllRequested += OnSubscriptionRefreshAllRequested;
-        // 订阅个性化编辑窗归子批 3c：入口先落日志指路
-        _mainWindow.ConfigPersonalizeRequested += name => Dispatcher.UIThread.Post(() =>
-            AppendLog($"[merge] 个性化编辑窗归子批 3c 迁移（{name}）"));
+        _mainWindow.ConfigPersonalizeRequested += name => Dispatcher.UIThread.Post(() => OpenSubscriptionMergeEditor(name));
         _mainWindow.MachineTargetSwitchRequested += machineId => _ = SwitchMachineTargetAsync(machineId);
-        _mainWindow.ManageMachinesRequested += () => Dispatcher.UIThread.Post(() =>
-            AppendLog("[remote] 机器管理窗归子批 3c 迁移；当前可用：头部目标下拉切换"));
+        _mainWindow.ManageMachinesRequested += () => Dispatcher.UIThread.Post(() => OpenRemoteMachineManager());
         _mainWindow.OpenWebUIRequested += OpenControllerWebUI;
-        _mainWindow.AppAboutRequested += () => Dispatcher.UIThread.Post(() =>
-            AppendLog("[about] 关于对话框归子批 3c 迁移"));
+        _mainWindow.AppAboutRequested += () => Dispatcher.UIThread.Post(() => _ = ShowAboutWindowAsync());
         _mainWindow.AppCheckUpdateRequested += () => Dispatcher.UIThread.Post(() =>
         {
             _mainWindow.SelectSettingsTabAtMaintenance();
@@ -509,6 +509,7 @@ internal sealed class AppHost : IDisposable
                 }
             });
             AppendLog(L("log.proxy.command_copied"));
+            _mainWindow.ShowInfoToast(L("log.proxy.command_copied"), InfoBarSeverity.Success);
         }
         catch (Exception error)
         {
@@ -536,6 +537,130 @@ internal sealed class AppHost : IDisposable
 
     private void ShowTransientMessage(string message) =>
         _tray?.ShowBalloon("ClashBarX", message);
+
+    // ---- 辅助窗（F+G：FR-W01/W02/W03+W04/W05）与 InfoBar 接线 ----
+
+    /// <summary>合并编辑 VM 单例装配（源：WPF SetupSubscriptionMerge——覆写落盘后刷新徽标）。</summary>
+    private void SetupSubscriptionMergeEditor()
+    {
+        _mergeEditor = new SubscriptionMergeViewModel(
+            _mergeService!,
+            ConfigPathForName,
+            () => _processManager?.IsRunning == true && _remoteStore?.IsRemoteTarget != true,
+            ApplySelectedConfigAsync,
+            message => Dispatcher.UIThread.Post(() => AppendLog(message)))
+        {
+            IsRemote = _remoteStore?.IsRemoteTarget == true,
+        };
+        _mergeEditor.OverrideFileChanged += () => Dispatcher.UIThread.Post(RefreshConfigList);
+    }
+
+    /// <summary>配置名 → 配置文件路径（configs 目录内查找，源：configPath(forConfigName:)）。</summary>
+    private string? ConfigPathForName(string configName)
+    {
+        if (_subscriptions?.ListConfigFiles().Contains(configName) != true)
+        {
+            return null;
+        }
+
+        return Path.Combine(ClashBarXPaths.AppDataRoot(), "configs", configName);
+    }
+
+    /// <summary>打开订阅个性化编辑窗（FR-W05：非模态，每次实例化；关窗清草稿走 VM.Close）。</summary>
+    private void OpenSubscriptionMergeEditor(string configName)
+    {
+        if (_mergeEditor is not { } editor || !editor.OpenFor(configName))
+        {
+            return;
+        }
+
+        var window = new SubscriptionMergeEditorWindow();
+        window.Closed += (_, _) => editor.Close();
+        window.OpenFor(editor, configName);
+    }
+
+    /// <summary>打开远程机器管理窗（FR-W03+W04：模态；增删改/切换经事件回本类）。</summary>
+    private void OpenRemoteMachineManager()
+    {
+        if (_remoteStore is not { } store)
+        {
+            return;
+        }
+
+        var window = new RemoteMachineManagerWindow();
+        window.Attach(store);
+        window.MachineSaved += machine =>
+        {
+            if (store.Machines.Any(item => item.Id == machine.Id))
+            {
+                store.UpdateMachine(machine);
+                AppendLog(L("log.remote.machine_updated", machine.Name));
+            }
+            else
+            {
+                store.AddMachine(machine);
+                AppendLog(L("log.remote.machine_added", machine.Name));
+            }
+        };
+        window.MachineDeleted += id =>
+        {
+            store.RemoveMachine(id);
+            AppendLog(L("log.remote.machine_deleted"));
+        };
+        window.SwitchTargetRequested += machineId => _ = SwitchMachineTargetAsync(machineId);
+        _ = window.ShowDialog(_mainWindow);
+    }
+
+    /// <summary>关于窗（FR-W01：应用版本+内核版本(运行时)+生效配置+数据目录）。</summary>
+    private async Task ShowAboutWindowAsync()
+    {
+        string configName = _subscriptions?.GetSelectedFileName() ?? string.Empty;
+        await AboutWindow.ShowAsync(
+            _mainWindow,
+            CurrentAppVersionText(),
+            _poller?.Version,
+            configName,
+            ClashBarXPaths.AppDataRoot());
+    }
+
+    /// <summary>
+    /// 无内核安装引导窗（FR-W02：Manual 每次弹/Startup 仅首次；模态防重入；弹过即持久化）。
+    /// </summary>
+    private async Task ShowCoreSetupGuideAsync(CoreSetupGuideTrigger trigger)
+    {
+        if (_coreSetupGuideOpen)
+        {
+            return;
+        }
+
+        if (!Services.FirstRunGuidePolicy.ShouldShowCoreSetupGuide(trigger, _settingsStore.Load().CoreSetupGuideShown))
+        {
+            return;
+        }
+
+        _coreSetupGuideOpen = true;
+        try
+        {
+            await CoreSetupGuideWindow.ShowAsync(_mainWindow, ClashBarXPaths.CoreDirectory());
+            MarkCoreSetupGuideShownIfFirst();
+        }
+        finally
+        {
+            _coreSetupGuideOpen = false;
+        }
+    }
+
+    /// <summary>无配置引导（FR-W06：手动启动/重启时弹「去导入」，Yes 切网络页聚焦订阅输入框）。</summary>
+    private async Task ShowNoConfigPromptAsync()
+    {
+        AppendLog(L("log.start.no_config"));
+        if (await MessageDialog.ShowAsync(
+                _mainWindow, L("guide.no_config.message"), MessageDialogButtons.YesNo)
+            == MessageDialogResult.Yes)
+        {
+            _mainWindow.FocusSubscriptionUrlBox();
+        }
+    }
 
     // ---- L10n 与版本 ----
 
@@ -605,8 +730,10 @@ internal sealed class AppHost : IDisposable
         {
             AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory(), ClashBarXPaths.DefaultConfigPath()));
             NoteLaunchRestoreCoreFailure();
-            // 无内核引导窗归子批 3c：先日志指路（首次标记照常落盘，防 3c 上线后旧用户被弹）
-            MarkCoreSetupGuideShownIfFirst();
+            // 无内核引导（FR-W02）：启动触发仅首次弹；延后到启动链外开模态（WPF ApplicationIdle 同款防嵌套）
+            Dispatcher.UIThread.Post(
+                () => _ = ShowCoreSetupGuideAsync(CoreSetupGuideTrigger.Startup),
+                DispatcherPriority.Loaded);
             return;
         }
 
@@ -896,6 +1023,7 @@ internal sealed class AppHost : IDisposable
                 MihomoEndpoint.PatchConfigs(new JsonObject { ["mode"] = mode }));
             AppendLog(L("log.mode.switched", mode));
             ShowTransientMessage(L("log.tray.mode_changed", mode));
+            _mainWindow.ShowInfoToast(L("log.tray.mode_changed", mode));
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
@@ -1426,6 +1554,10 @@ internal sealed class AppHost : IDisposable
                     : CoreL10n.T("guard.notify.recovered_plain", notice.OutageMinutes)
                 : CoreL10n.T("guard.notify.exhausted", notice.RetryRounds);
             ShowTransientMessage(message);
+            // InfoBar 常驻浮条（§7 持续态示例：守护自愈结果常驻可关闭）
+            _mainWindow.ShowPersistentInfo(
+                message,
+                notice.Succeeded ? InfoBarSeverity.Success : InfoBarSeverity.Error);
             // flyout 历史：守护自愈行（目标节点 ← 守护候选；分钟+恢复语义）
             if (_flyout is { } flyout && notice.Succeeded)
             {
@@ -1772,6 +1904,7 @@ internal sealed class AppHost : IDisposable
 
             _subscriptions.Select(info.FileName);
             AppendLog(L("log.subscription.imported", info.FileName));
+            _mainWindow.ShowInfoToast(L("log.subscription.imported", info.FileName), InfoBarSeverity.Success);
             RefreshConfigList();
             if (Services.FirstRunGuidePolicy.ShouldAnnounceImportSuccess(configCountBeforeImport, corePresent))
             {
@@ -1786,6 +1919,8 @@ internal sealed class AppHost : IDisposable
         {
             string message = L("log.subscription.import_failed", error.Message);
             AppendLog(message);
+            // InfoBar 常驻错误条（§7 持续态示例：订阅失败常驻可关闭）+ 首导入失败模态（FR-W09）
+            _mainWindow.ShowPersistentInfo(message, InfoBarSeverity.Error);
             await ShowMessageAsync(L("guide.import_failed.title"), message);
         }
         finally
@@ -1917,6 +2052,7 @@ internal sealed class AppHost : IDisposable
                 : DefaultMihomoVersionForUserAgent;
             await _subscriptions!.AddAsync(new Uri(info.Url), $"clash.meta/{version}");
             AppendLog(L("log.subscription.updated", info.FileName));
+            _mainWindow.ShowInfoToast(L("log.subscription.updated", info.FileName), InfoBarSeverity.Success);
 
             if (_subscriptions.GetSelectedFileName() == info.FileName)
             {
@@ -1926,6 +2062,9 @@ internal sealed class AppHost : IDisposable
         catch (Exception error)
         {
             AppendLog(L("log.subscription.update_failed", info.FileName, error.Message));
+            // InfoBar 常驻错误条（§7 持续态：订阅更新失败常驻可关闭）
+            _mainWindow.ShowPersistentInfo(
+                L("log.subscription.update_failed", info.FileName, error.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -2172,14 +2311,14 @@ internal sealed class AppHost : IDisposable
         {
             AppendLog(L("log.core.binary_missing", ClashBarXPaths.CoreDirectory()));
             NoteLaunchRestoreCoreFailure();
-            MarkCoreSetupGuideShownIfFirst();
+            await ShowCoreSetupGuideAsync(CoreSetupGuideTrigger.Manual);
             return;
         }
 
         if (!HasRunnableConfig())
         {
             NoteLaunchRestoreCoreFailure();
-            AppendLog(L("log.start.no_config"));
+            await ShowNoConfigPromptAsync();
             return;
         }
 
@@ -2189,6 +2328,7 @@ internal sealed class AppHost : IDisposable
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
             await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
             AppendLog(L("log.core.started"));
+            _mainWindow.ShowInfoToast(L("log.core.started"), InfoBarSeverity.Success);
             _configReloadGate.UpdateBaseline(configPath);
         }
         catch (MihomoBinaryResolutionException)
@@ -2219,6 +2359,7 @@ internal sealed class AppHost : IDisposable
         {
             await _processManager.StopAsync();
             AppendLog(L("log.core.stopped"));
+            _mainWindow.ShowInfoToast(L("log.core.stopped"));
         }
         catch (Exception error)
         {
@@ -2235,13 +2376,13 @@ internal sealed class AppHost : IDisposable
         if (!IsCoreBinaryPresent())
         {
             AppendLog(L("log.core.restart_binary_missing", ClashBarXPaths.CoreDirectory()));
-            MarkCoreSetupGuideShownIfFirst();
+            await ShowCoreSetupGuideAsync(CoreSetupGuideTrigger.Manual);
             return;
         }
 
         if (!HasRunnableConfig())
         {
-            AppendLog(L("log.start.no_config"));
+            await ShowNoConfigPromptAsync();
             return;
         }
 
@@ -2251,6 +2392,7 @@ internal sealed class AppHost : IDisposable
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
             await _processManager!.RestartAsync(launchPath, workingDirectory, DefaultController);
             AppendLog(L("log.core.restarted"));
+            _mainWindow.ShowInfoToast(L("log.core.restarted"), InfoBarSeverity.Success);
             _configReloadGate.UpdateBaseline(configPath);
         }
         catch (MihomoBinaryResolutionException)
@@ -2354,6 +2496,7 @@ internal sealed class AppHost : IDisposable
             if (machine is null)
             {
                 AppendLog(L("log.remote.switched_local"));
+                _mainWindow.ShowInfoToast(L("log.remote.switched_local"));
                 if (_processManager?.IsRunning != true)
                 {
                     _ = StartCoreAtStartupAsync();
@@ -2362,6 +2505,7 @@ internal sealed class AppHost : IDisposable
             else
             {
                 AppendLog(L("log.remote.switched_remote", machine.Name, machine.DisplayAddress));
+                _mainWindow.ShowInfoToast(L("log.remote.switched_remote", machine.Name, machine.DisplayAddress));
             }
 
             Dispatcher.UIThread.Post(() =>
@@ -2643,6 +2787,7 @@ internal sealed class AppHost : IDisposable
                     ? L("log.tun.toggled", result.State.Enabled ? L("log.tun.enabled") : L("log.tun.disabled"))
                     : L("log.tun.stack_changed", result.State.Stack ?? string.Empty);
                 AppendLog(message);
+                _mainWindow.ShowInfoToast(message);
             }
             else
             {

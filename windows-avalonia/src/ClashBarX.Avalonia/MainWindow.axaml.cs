@@ -4,9 +4,11 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
@@ -95,6 +97,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // InfoBar 常驻浮条淡入淡出（0.4s；原型 .infobar 过渡；瞬态 toast 的过渡逐条挂在元素上）
+        PersistentInfoBar.Transitions = new Transitions
+        {
+            new DoubleTransition { Duration = TimeSpan.FromMilliseconds(400), Property = Visual.OpacityProperty },
+        };
 
         // 只认 TabControl 自身的选择变化：ComboBox/ListBox 的 SelectionChanged 是路由事件，
         // 会沿视觉树冒泡到这里的订阅者——若一并视作切页，会与规则页刷新形成自续回环（WPF 真机
@@ -342,6 +350,113 @@ public partial class MainWindow : Window
             StatusStripReleaseOpenRequested?.Invoke(url);
         }
     }
+
+    // ---- InfoBar 双载体（规格 §7 D4：常驻浮条右上+瞬态栈顶中；四档 severity） ----
+
+    /// <summary>
+    /// 常驻浮条：持续态（守护恢复/覆写错误/订阅失败等）常驻右上，替换式更新，可手动关闭。
+    /// </summary>
+    public void ShowPersistentInfo(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
+    {
+        (string iconClass, string glyph) = SeverityVisual(severity);
+        PersistentInfoBarIcon.Classes.Clear();
+        PersistentInfoBarIcon.Classes.Add("ico");
+        PersistentInfoBarIcon.Classes.Add(iconClass);
+        PersistentInfoBarIcon.Text = glyph;
+        PersistentInfoBar.Classes.Clear();
+        PersistentInfoBar.Classes.Add("infobar");
+        if (severity != InfoBarSeverity.Informational)
+        {
+            PersistentInfoBar.Classes.Add(severity.ToString().ToLowerInvariant());
+        }
+
+        PersistentInfoBarText.Text = message;
+        PersistentInfoBar.IsVisible = true;
+        PersistentInfoBar.Opacity = 0;
+        Dispatcher.UIThread.Post(() => PersistentInfoBar.Opacity = 1, DispatcherPriority.Render);
+    }
+
+    /// <summary>常驻浮条隐藏（淡出 0.4s 后摘除可见性；Show 时复位）。</summary>
+    public void HidePersistentInfo()
+    {
+        if (!PersistentInfoBar.IsVisible)
+        {
+            return;
+        }
+
+        PersistentInfoBar.Opacity = 0;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            PersistentInfoBar.IsVisible = false;
+        };
+        timer.Start();
+    }
+
+    private void OnPersistentInfoBarCloseClick(object? sender, RoutedEventArgs e) => HidePersistentInfo();
+
+    /// <summary>
+    /// 瞬态栈：瞬态反馈（复制成功/模式切换/测速完成等）顶中入栈，4s 寿命淡出；
+    /// 栈深封顶 3（超出丢最旧），不可交互（原型 #toast pointer-events:none）。
+    /// </summary>
+    public void ShowInfoToast(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
+    {
+        (string iconClass, string glyph) = SeverityVisual(severity);
+        var icon = new TextBlock
+        {
+            Classes = { "ico", iconClass },
+            Text = glyph,
+            Margin = new Thickness(0, 0, 10, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var text = new TextBlock
+        {
+            Text = message,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var toast = new Border
+        {
+            Classes = { "toast" },
+            MaxWidth = 520,
+            Opacity = 0,
+            Child = new DockPanel { Children = { icon, text } },
+            Transitions = new Transitions
+            {
+                new DoubleTransition { Duration = TimeSpan.FromMilliseconds(400), Property = Visual.OpacityProperty },
+            },
+        };
+        ToastStack.Children.Add(toast);
+        while (ToastStack.Children.Count > 3)
+        {
+            ToastStack.Children.RemoveAt(0);
+        }
+
+        Dispatcher.UIThread.Post(() => toast.Opacity = 1, DispatcherPriority.Render);
+        var lifetime = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        lifetime.Tick += (_, _) =>
+        {
+            lifetime.Stop();
+            toast.Opacity = 0;
+            var removal = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+            removal.Tick += (_, _) =>
+            {
+                removal.Stop();
+                ToastStack.Children.Remove(toast);
+            };
+            removal.Start();
+        };
+        lifetime.Start();
+    }
+
+    private static (string IconClass, string Glyph) SeverityVisual(InfoBarSeverity severity) => severity switch
+    {
+        InfoBarSeverity.Success => ("succ", Icons.Check),
+        InfoBarSeverity.Warning => ("warn", Icons.Warning),
+        InfoBarSeverity.Error => ("err", Icons.Blocked),
+        _ => ("acc", Icons.Info),
+    };
 
     // ---- tab 切换辅助 ----
 
@@ -872,6 +987,9 @@ public partial class MainWindow : Window
 
         string text = string.Join("\n", vm.VisibleLogs.Select(entry => FormatLogLine(entry)));
         await CopyTextToClipboardAsync(text);
+        ShowInfoToast(
+            (TryGetString("ToastCopiedLogs") ?? "已复制 {0} 条日志").Replace("{0}", vm.VisibleLogs.Count.ToString()),
+            InfoBarSeverity.Success);
     }
 
     // ---- 页面行右键菜单（E-2：原型 ctxItems 四类；菜单项 DataContext=行 VM） ----
@@ -882,6 +1000,7 @@ public partial class MainWindow : Window
         if ((sender as MenuItem)?.DataContext is ProxyNodeViewModel node)
         {
             await CopyTextToClipboardAsync(node.Name);
+            ShowInfoToast(TryGetString("ToastCopiedNodeName") ?? "已复制节点名", InfoBarSeverity.Success);
         }
     }
 
@@ -891,6 +1010,7 @@ public partial class MainWindow : Window
         if ((sender as MenuItem)?.DataContext is ConnectionRowViewModel row)
         {
             await CopyTextToClipboardAsync(row.Host);
+            ShowInfoToast((TryGetString("ToastCopiedHost") ?? "已复制 host") + " · " + row.Host, InfoBarSeverity.Success);
         }
     }
 
@@ -900,6 +1020,7 @@ public partial class MainWindow : Window
         if ((sender as MenuItem)?.DataContext is ConnectionRowViewModel row)
         {
             await CopyTextToClipboardAsync(row.Id);
+            ShowInfoToast(TryGetString("ToastCopiedConnId") ?? "已复制连接 ID", InfoBarSeverity.Success);
         }
     }
 
@@ -909,6 +1030,7 @@ public partial class MainWindow : Window
         if ((sender as MenuItem)?.DataContext is LogEntryViewModel entry)
         {
             await CopyTextToClipboardAsync(entry.Message);
+            ShowInfoToast(TryGetString("ToastCopiedLogMessage") ?? "已复制日志消息", InfoBarSeverity.Success);
         }
     }
 
@@ -918,6 +1040,7 @@ public partial class MainWindow : Window
         if ((sender as MenuItem)?.DataContext is LogEntryViewModel entry)
         {
             await CopyTextToClipboardAsync(FormatLogLine(entry));
+            ShowInfoToast(TryGetString("ToastCopiedLogLine") ?? "已复制整行日志", InfoBarSeverity.Success);
         }
     }
 
@@ -1026,4 +1149,13 @@ public partial class MainWindow : Window
 
     /// <summary>追加一行运行日志（日志页归 3c 前先落 FatalLog 通道，AppHost 侧持续可写）。</summary>
     public void AppendLog(string line) => FatalLog.Info($"[app] {line}");
+}
+
+/// <summary>InfoBar 语义档（规格 §7：Informational/Success/Warning/Error，视觉骑 infobar 四档与 ico 配色类）。</summary>
+public enum InfoBarSeverity
+{
+    Informational,
+    Success,
+    Warning,
+    Error,
 }

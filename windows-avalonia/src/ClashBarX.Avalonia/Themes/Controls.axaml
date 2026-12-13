@@ -971,6 +971,45 @@
     </Style>
     <!-- infobar 图标配色走 ico 配色类（.acc/.succ/.warn/.err，见 ⑯ dot 节后） -->
 
+    <!-- ==== ⑬b 瞬态 toast（D4 顶中栈：原型 #toast——卡面+边框+浮影，图标按档配色；
+         不可交互（pointer-events:none 对应 IsHitTestVisible=False 由宿主管理）） ==== -->
+    <Style Selector="Border.toast">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="BoxShadow" Value="0 4 12 0 #33000000" />
+    </Style>
+
+    <!-- ==== ⑬c 模态窗骨架（原型 .modal：head 带底分隔/body 16 内衬/foot 带顶分隔；
+         W01/W02/W03/W05 四窗共用版式） ==== -->
+    <Style Selector="Border.modal-head">
+        <Setter Property="Padding" Value="16,14" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Background" Value="{DynamicResource TitleBarBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border.modal-foot">
+        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+
+    <!-- 等宽多行编辑区（W05 合并编辑器：原型 .code-area——field 同面无固定高） -->
+    <Style Selector="TextBox.code-area">
+        <Setter Property="FontFamily" Value="{DynamicResource MonoFontFamily}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="MinHeight" Value="200" />
+        <Setter Property="AcceptsReturn" Value="True" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="10" />
+    </Style>
+
     <!-- ==== ⑭ 状态栏（32h 标题栏色 + 顶分隔线；高度由窗布局承担） ==== -->
     <Style Selector="Border.statusbar">
         <Setter Property="Background" Value="{DynamicResource TitleBarBackgroundBrush}" />
