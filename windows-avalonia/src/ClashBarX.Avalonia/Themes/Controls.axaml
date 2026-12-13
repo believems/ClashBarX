@@ -743,7 +743,7 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <DockPanel>
-                    <Border DockPanel.Dock="Top"
+                    <Border DockPanel.Dock="Top" Height="40"
                             Background="{DynamicResource WindowBackgroundBrush}"
                             BorderBrush="{DynamicResource CardStrokeBrush}"
                             BorderThickness="0,0,0,1"
@@ -768,7 +768,14 @@
         </Setter>
     </Style>
     <Style Selector="TabItem">
-        <Setter Property="Height" Value="40" />
+        <!-- G1：Fluent 默认 TabItemHeaderFontSize=24/SemiLight/MinHeight=48 必须显式覆盖（R3）；
+             原型：12.5px，选中 600+主题色、未选中 400+次色；签高 39 撑满 40 栏（含 1px 下边线） -->
+        <Setter Property="Height" Value="39" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="0" />

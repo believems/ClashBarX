@@ -8,7 +8,7 @@
 # Usage: powershell -File tools\collect-visual.ps1 -ExePath <AOT exe> -RunName before|after [-Scale 1] [-SkipApp] [-SkipPrototype]
 param(
     [Parameter(Mandatory = $true)][string]$ExePath,
-    [Parameter(Mandatory = $true)][ValidateSet('before', 'after')][string]$RunName,
+    [Parameter(Mandatory = $true)][string]$RunName,   # before/after 入库；g1..g8 等中间取证组留开发机
     [double]$Scale = 1,
     [switch]$SkipApp,
     [switch]$SkipPrototype
