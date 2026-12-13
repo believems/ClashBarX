@@ -474,7 +474,8 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
             FormatBytes(connection.Upload ?? 0),
             FormatBytes(connection.Download ?? 0),
             FormatRate(uploadSpeed),
-            FormatRate(downloadSpeed))
+            FormatRate(downloadSpeed),
+            FormatBytes((connection.Upload ?? 0) + (connection.Download ?? 0)))
         {
             CloseConnectionCommand = CloseConnectionCommand,
         };
@@ -506,10 +507,10 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
         return string.IsNullOrEmpty(payload) ? rule : $"{rule}({payload})";
     }
 
-    /// <summary>链路文本：chains 反转（叶端在前）以 " &gt; " 连接（源：ChainText）。</summary>
+    /// <summary>链路文本：chains 反转（叶端在前）以 " → " 连接（批 A 0b 原型 c2-l3 分隔符逐字）。</summary>
     internal static string ChainText(ConnectionSummary connection) =>
         connection.Chains is { Count: > 0 } chains
-            ? string.Join(" › ", chains.Reverse())
+            ? string.Join(" → ", chains.Reverse())
             : "-";
 
     private static string StartedText(ConnectionSummary connection) =>
@@ -573,7 +574,8 @@ public sealed class ConnectionRowViewModel
         string upload,
         string download,
         string uploadRate,
-        string downloadRate)
+        string downloadRate,
+        string total)
     {
         Id = id;
         Host = host;
@@ -585,6 +587,7 @@ public sealed class ConnectionRowViewModel
         Download = download;
         UploadRate = uploadRate;
         DownloadRate = downloadRate;
+        Total = total;
     }
 
     public string Id { get; }
@@ -606,6 +609,9 @@ public sealed class ConnectionRowViewModel
     public string UploadRate { get; }
 
     public string DownloadRate { get; }
+
+    /// <summary>累计总量（原型 c2-l2「累计 890 MB」单值口径=上+下）。</summary>
+    public string Total { get; }
 
     public ICommand? CloseConnectionCommand { get; internal set; }
 }

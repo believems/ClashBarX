@@ -92,4 +92,6 @@ public static class Geo
     public const string Alert = "M8 2.4 14.2 13H1.8ZM8 6.4v3.2M7.3 11.4a0.7 0.7 0 1 0 1.4 0 0.7 0.7 0 1 0-1.4 0";
     public const string Swap = "M3 5.5h9M12 5.5 9.5 3M12 5.5 9.5 8M13 10.5H4M4 10.5 6.5 8M4 10.5 6.5 13";
     public const string Log = "M4.4 2.2h7.2a1.6 1.6 0 0 1 1.6 1.6v8.4a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6V3.8a1.6 1.6 0 0 1 1.6-1.6ZM5.4 5.4h5.2M5.4 8h5.2M5.4 10.6h3.2";
+    /// <summary>i-settings 线稿（原型 tab 齿轮：圆 r2.4 + 八向辐条；批 A 0a 线稿替字体码位）。</summary>
+    public const string Settings = "M8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 1 0 0-4.8M8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M12.4 3.6l-1.3 1.3M4.9 11.1l-1.3 1.3";
 }

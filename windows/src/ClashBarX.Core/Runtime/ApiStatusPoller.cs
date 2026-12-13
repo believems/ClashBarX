@@ -118,6 +118,10 @@ public sealed class ApiStatusPoller : IDisposable
 
     private async Task LoopAsync(CancellationToken cancellationToken)
     {
+        // 意外异常（如 intervalProvider 跨线程读 UI 属性抛 InvalidOperationException）不得静默杀死循环：
+        // 上报 ErrorLogged 供装配层日志可见（批 A G4 真机实证：静默死亡=状态栏永驻「等待 API 响应」）
+        try
+        {
         while (!cancellationToken.IsCancellationRequested)
         {
             try
@@ -142,6 +146,15 @@ public sealed class ApiStatusPoller : IDisposable
             {
                 return;
             }
+        }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception error)
+        {
+            ErrorLogged?.Invoke($"poller loop terminated: {error.GetType().Name}: {error.Message}");
         }
     }
 
