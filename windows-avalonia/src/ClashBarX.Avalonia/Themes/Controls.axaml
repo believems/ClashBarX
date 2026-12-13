@@ -1447,7 +1447,9 @@
     </Style>
     <!-- 底部通栏：打开主窗 -->
     <Style Selector="Button.fly-open-btn">
+        <!-- B4：基线 .fly-open-btn width:100% 通栏 -->
         <Setter Property="Height" Value="34" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="CornerRadius" Value="7" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="FontWeight" Value="SemiBold" />

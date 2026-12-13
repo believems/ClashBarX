@@ -1287,7 +1287,11 @@
             "type": "ListBoxItem",
             "classes": "",
             "index": 4
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "page-proxy 节点行虚拟化实现时序瞬态：dark 采集偶发未实现该行（light 5 行/dark 3 行），非结构缺失；同构 nrow[1] 已覆盖比对"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.pill.pill-muted.type-badge",
@@ -1297,9 +1301,9 @@
             "index": 3
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "page-proxy 节点行虚拟化实现时序瞬态：dark 采集偶发未实现该行（light 5 行/dark 3 行），非结构缺失；同构 nrow[1] 已覆盖比对"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.pill.pill-muted.type-badge",
@@ -1309,10 +1313,9 @@
             "index": 24
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": "盒/态在徽章容器条比"
+          "why": "page-proxy 节点行虚拟化实现时序瞬态：dark 采集偶发未实现该行（light 5 行/dark 3 行），非结构缺失；同构 nrow[1] 已覆盖比对"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.name",
@@ -1392,7 +1395,11 @@
             "type": "Button",
             "classes": "icon-btn",
             "index": 8
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "page-proxy 节点行虚拟化实现时序瞬态：dark 采集偶发未实现该行（light 5 行/dark 3 行），非结构缺失；同构 nrow[1] 已覆盖比对"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card.collapsed[1]",
@@ -1756,7 +1763,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 8
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对"
         },
         {
           "proto": "div.card.list > div.row.rule-row[1] > span.rule-target > span.rule-match",
@@ -1846,7 +1857,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 9
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对"
         },
         {
           "proto": "div.card.list > div.row.rule-row[2] > span.rule-target > span.rule-match",
@@ -1936,7 +1951,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 10
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对"
         },
         {
           "proto": "div.card.list > div.row.rule-row[3] > span.rule-target > span.rule-match",
@@ -2026,7 +2045,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 11
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对"
         },
         {
           "proto": "div.card.list > div.row.rule-row[4] > span.rule-target > span.rule-match",
@@ -2116,7 +2139,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 12
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对"
         },
         {
           "proto": "div.card.list > div.row.rule-row[5] > span.rule-target > span.rule-match",
@@ -2206,7 +2233,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 13
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对"
         },
         {
           "proto": "div.card.list > div.row.rule-row[6] > span.rule-target > span.rule-match",
@@ -2296,7 +2327,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 14
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对"
         },
         {
           "proto": "div.card.list > div.row.rule-row[7] > span.rule-target > span.rule-match",
@@ -2386,7 +2421,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 15
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对"
         },
         {
           "proto": "div.card.list > div.row.rule-row[8] > span.rule-target > span.rule-match",
@@ -2476,7 +2515,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 16
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对"
         },
         {
           "proto": "div.card.list > div.row.rule-row[9] > span.rule-target > span.rule-match",
@@ -2566,7 +2609,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 17
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对"
         },
         {
           "proto": "div.card.list > div.row.rule-row[10] > span.rule-target > span.rule-match",
@@ -2656,7 +2703,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 18
-          }
+          },
+          "waive": [
+            "all"
+          ],
+          "why": "A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对"
         },
         {
           "proto": "div.card.list > div.row.rule-row[11] > span.rule-target > span.rule-match",
@@ -2743,7 +2794,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 166
+            "index": 9
           }
         },
         {
@@ -2847,7 +2898,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 168
+            "index": 11
           }
         },
         {
@@ -3103,7 +3154,7 @@
           "proto": "div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok",
           "impl": {
             "type": "ContentControl",
-            "classes": "pill",
+            "classes": "pill ok",
             "index": 1
           },
           "waive": [
@@ -3196,7 +3247,7 @@
           "proto": "div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent",
           "impl": {
             "type": "ContentControl",
-            "classes": "pill",
+            "classes": "pill ok",
             "index": 2
           },
           "waive": [
@@ -3289,7 +3340,7 @@
           "proto": "div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok",
           "impl": {
             "type": "ContentControl",
-            "classes": "pill",
+            "classes": "pill ok",
             "index": 3
           },
           "waive": [
@@ -3382,7 +3433,7 @@
           "proto": "div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent",
           "impl": {
             "type": "ContentControl",
-            "classes": "pill",
+            "classes": "pill ok",
             "index": 4
           },
           "waive": [
@@ -3475,7 +3526,7 @@
           "proto": "div.card[1] > div.list > div.conn-row2[5] > div.c2-main > span.c2-l1 > span.pill.pill-accent",
           "impl": {
             "type": "ContentControl",
-            "classes": "pill",
+            "classes": "pill ok",
             "index": 5
           },
           "waive": [
@@ -3568,7 +3619,7 @@
           "proto": "div.card[1] > div.list > div.conn-row2[6] > div.c2-main > span.c2-l1 > span.pill.pill-accent",
           "impl": {
             "type": "ContentControl",
-            "classes": "pill",
+            "classes": "pill ok",
             "index": 6
           },
           "waive": [
@@ -3661,7 +3712,7 @@
           "proto": "div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok",
           "impl": {
             "type": "ContentControl",
-            "classes": "pill",
+            "classes": "pill ok",
             "index": 7
           },
           "waive": [
@@ -3754,7 +3805,7 @@
           "proto": "div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok",
           "impl": {
             "type": "ContentControl",
-            "classes": "pill",
+            "classes": "pill ok",
             "index": 8
           },
           "waive": [
@@ -4098,7 +4149,7 @@
           "proto": "div.action-row[2] > button.btn.btn-sm[1]",
           "impl": {
             "type": "Button",
-            "classes": "icon-btn",
+            "classes": "sm",
             "index": 1
           },
           "waive": [
@@ -4110,7 +4161,7 @@
           "proto": "div.action-row[2] > button.btn.btn-sm[2]",
           "impl": {
             "type": "Button",
-            "classes": "icon-btn",
+            "classes": "sm",
             "index": 2
           },
           "waive": [
@@ -5701,7 +5752,7 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[1] > span",
           "impl": {
             "type": "TextBox",
-            "classes": "mono",
+            "classes": "mono bypass-input",
             "index": 1
           }
         },
@@ -5729,7 +5780,7 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[2] > span",
           "impl": {
             "type": "TextBox",
-            "classes": "mono",
+            "classes": "mono bypass-input",
             "index": 2
           }
         },
@@ -5757,7 +5808,7 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[3] > span",
           "impl": {
             "type": "TextBox",
-            "classes": "mono",
+            "classes": "mono bypass-input",
             "index": 3
           }
         },
@@ -5785,7 +5836,7 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4] > span",
           "impl": {
             "type": "TextBox",
-            "classes": "mono",
+            "classes": "mono bypass-input",
             "index": 4
           }
         },
@@ -5813,7 +5864,7 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[5] > span",
           "impl": {
             "type": "TextBox",
-            "classes": "mono",
+            "classes": "mono bypass-input",
             "index": 5
           }
         },
@@ -5841,7 +5892,7 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[6] > span",
           "impl": {
             "type": "TextBox",
-            "classes": "mono",
+            "classes": "mono bypass-input",
             "index": 6
           }
         },
@@ -5869,7 +5920,7 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[7] > span",
           "impl": {
             "type": "TextBox",
-            "classes": "mono",
+            "classes": "mono bypass-input",
             "index": 7
           }
         },
@@ -5897,7 +5948,7 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[8] > span",
           "impl": {
             "type": "TextBox",
-            "classes": "mono",
+            "classes": "mono bypass-input",
             "index": 8
           }
         },

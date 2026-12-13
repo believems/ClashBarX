@@ -1,0 +1,196 @@
+﻿**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214025316
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after
+进程 ID: 5616
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=606855d fixture=cbx-visual-606855d ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8323
+
+app started pid=34056
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 160 short requests)
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+[56520:256:1214/025356.265:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer sho
+uld have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. If
+you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214025437
+**********************
