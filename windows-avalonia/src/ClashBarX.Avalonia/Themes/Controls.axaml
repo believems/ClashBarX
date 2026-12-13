@@ -654,6 +654,24 @@
         <Setter Property="Width" Value="220" />
     </Style>
 
+    <!-- A8：绕过条目单框（高30 圆角6 内边距左10右4，✕22×22 框内右端）；内部输入无边框 -->
+    <Style Selector="Border.bypass-box">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="Background" Value="{DynamicResource FieldBackgroundBrush}" />
+        <Setter Property="Padding" Value="10,0,4,0" />
+    </Style>
+    <Style Selector="TextBox.bypass-input">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <!-- ==== ⑨ ComboBox（select.field 同面：30h；下拉弹层＝菜单面）；PlacementTarget=Bd 坑继承 ==== -->
     <Style Selector="ComboBox">
         <!-- G2/§6：基础字号 12.5、MinWidth 0 -->

@@ -200,7 +200,7 @@
     <sys:String x:Key="SubscriptionUpdateAll">Update All</sys:String>
     <sys:String x:Key="SettingsLaunchAtLoginHint">Start ClashBarX automatically when signing in to Windows</sys:String>
     <sys:String x:Key="SettingsCoreSection">Core</sys:String>
-    <sys:String x:Key="SettingsAllowLan">Allow LAN connections (allow-lan)</sys:String>
+    <sys:String x:Key="SettingsAllowLan">Allow LAN connections</sys:String>
     <sys:String x:Key="SettingsTcpConcurrent">TCP concurrency (tcp-concurrent)</sys:String>
     <sys:String x:Key="SettingsCloseConnections">Close old connections when switching nodes</sys:String>
     <sys:String x:Key="SettingsLogLevel">Log level</sys:String>
@@ -211,6 +211,7 @@
     <sys:String x:Key="SettingsSocksPort">SOCKS port</sys:String>
     <sys:String x:Key="SettingsRedirPort">Redirect port</sys:String>
     <sys:String x:Key="SettingsTproxyPort">Transparent (TProxy) port</sys:String>
+    <sys:String x:Key="SettingsExternalController">External control</sys:String>
     <sys:String x:Key="SettingsMaintenance">System maintenance</sys:String>
     <sys:String x:Key="MaintenanceFlushFakeIP">Flush FakeIP cache</sys:String>
     <sys:String x:Key="MaintenanceFlushDNS">Flush DNS cache</sys:String>

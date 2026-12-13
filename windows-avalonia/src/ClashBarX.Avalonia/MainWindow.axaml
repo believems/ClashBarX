@@ -1011,9 +1011,8 @@
                                 <StackPanel Spacing="12">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Network}" />
-                                        <TextBlock Classes="card-title" Text="{DynamicResource SettingsProxyPorts}" />
-                                        <ContentControl Classes="infohint" Margin="5,0,0,0"
-                                                        ToolTip.Tip="{DynamicResource SettingsProxyPortsHint}" />
+                                        <TextBlock Classes="card-title" Text="{DynamicResource SettingsProxyPorts}"
+                                                   ToolTip.Tip="{DynamicResource SettingsProxyPortsHint}" />
                                     </StackPanel>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -1026,35 +1025,40 @@
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
-                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="5" Margin="0,0,8,10">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="5" Margin="0,0,12,12">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsHttpPort}" />
-                                            <TextBox Width="80" MaxLength="5" Text="{Binding PortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding PortText}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="5" Margin="0,0,8,10">
+                                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="5" Margin="0,0,12,12">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsSocksPort}" />
-                                            <TextBox Width="80" MaxLength="5" Text="{Binding SocksPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding SocksPortText}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="2" Spacing="5" Margin="0,0,8,10">
+                                        <StackPanel Grid.Row="0" Grid.Column="2" Spacing="5" Margin="0,0,12,12">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsMixedPort}" />
-                                            <TextBox Width="80" MaxLength="5" Text="{Binding MixedPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding MixedPortText}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="5" Margin="0,0,8,0">
+                                        <StackPanel Grid.Row="0" Grid.Column="3" Spacing="5" Margin="0,0,0,12">
+                                            <TextBlock Classes="sub" Text="{DynamicResource SettingsExternalController}" />
+                                            <TextBox IsReadOnly="True" Text="{Binding ExternalControllerText}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="5" Margin="0,0,12,0">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsTproxyPort}" />
-                                            <TextBox Width="80" MaxLength="5" Text="{Binding TproxyPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding TproxyPortText}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="5" Margin="0,0,8,0">
+                                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="5" Margin="0,0,12,0">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsRedirPort}" />
-                                            <TextBox Width="80" MaxLength="5" Text="{Binding RedirPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding RedirPortText}" />
                                         </StackPanel>
                                     </Grid>
-                                    <StackPanel Orientation="Horizontal" Spacing="12">
-                                        <StackPanel Spacing="3" Width="380">
+                                    <DockPanel>
+                                        <ToggleButton DockPanel.Dock="Right" Classes="switch" IsChecked="{Binding AllowLan}"
+                                                      VerticalAlignment="Center"
+                                                      AutomationProperties.Name="{DynamicResource SettingsAllowLan}" />
+                                        <StackPanel Spacing="3" VerticalAlignment="Center">
                                             <TextBlock FontWeight="SemiBold" Text="{DynamicResource SettingsAllowLan}" />
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsAllowLanHint}" />
                                         </StackPanel>
-                                        <ToggleButton Classes="switch" IsChecked="{Binding AllowLan}"
-                                                      AutomationProperties.Name="{DynamicResource SettingsAllowLan}" />
-                                    </StackPanel>
+                                    </DockPanel>
                                 </StackPanel>
                             </Border>
 
@@ -1063,9 +1067,8 @@
                                 <StackPanel Spacing="12">
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Shield}" />
-                                        <TextBlock Classes="card-title" Text="{DynamicResource NetworkSystemProxyTitle}" />
-                                        <ContentControl Classes="infohint" Margin="5,0,0,0"
-                                                        ToolTip.Tip="{DynamicResource NetworkBypassHint}" />
+                                        <TextBlock Classes="card-title" Text="{DynamicResource NetworkSystemProxyTitle}"
+                                                   ToolTip.Tip="{DynamicResource NetworkBypassHint}" />
                                         <Panel />
                                         <ToggleButton Classes="switch" IsChecked="{Binding IsEnabled}"
                                                       AutomationProperties.Name="{DynamicResource NetworkSystemProxyEnable}" />
@@ -1079,16 +1082,18 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:BypassEntryViewModel">
-                                                <DockPanel Margin="0,0,6,6">
-                                                    <Button DockPanel.Dock="Right" Classes="icon-btn" Width="22" Height="22"
-                                                            Command="{Binding $parent[ItemsControl].((vm:SystemProxySectionViewModel)DataContext).RemoveExceptionCommand}"
-                                                            CommandParameter="{Binding}"
-                                                            ToolTip.Tip="{DynamicResource NetworkBypassRemove}"
-                                                            AutomationProperties.Name="{DynamicResource NetworkBypassRemove}">
-                                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
-                                                    </Button>
-                                                    <TextBox Classes="mono" FontSize="11.5" Text="{Binding Value}" />
-                                                </DockPanel>
+                                                <Border Classes="bypass-box" Margin="0,0,6,6">
+                                                    <DockPanel>
+                                                        <Button DockPanel.Dock="Right" Classes="icon-btn" Width="22" Height="22"
+                                                                Command="{Binding $parent[ItemsControl].((vm:SystemProxySectionViewModel)DataContext).RemoveExceptionCommand}"
+                                                                CommandParameter="{Binding}"
+                                                                ToolTip.Tip="{DynamicResource NetworkBypassRemove}"
+                                                                AutomationProperties.Name="{DynamicResource NetworkBypassRemove}">
+                                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
+                                                        </Button>
+                                                        <TextBox Classes="mono bypass-input" Text="{Binding Value}" />
+                                                    </DockPanel>
+                                                </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>

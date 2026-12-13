@@ -25,6 +25,7 @@ public sealed class CoreSettingsViewModel : INotifyPropertyChanged
     private string _socksPortText = string.Empty;
     private string _redirPortText = string.Empty;
     private string _tproxyPortText = string.Empty;
+    private string _externalControllerText = "127.0.0.1:9090";
     private bool _isApplyingPatch;
 
     /// <summary>PATCH 委托：App 层转为 PATCH /configs（key 为 mihomo 原始 JSON 键）。</summary>
@@ -208,6 +209,13 @@ public sealed class CoreSettingsViewModel : INotifyPropertyChanged
                 SchedulePortPatch("tproxy-port", value);
             }
         }
+    }
+
+    /// <summary>A5：外部控制地址（只读显示，AppHost 按当前目标解析回填；不可编辑、不触发 PATCH）。</summary>
+    public string ExternalControllerText
+    {
+        get => _externalControllerText;
+        set => SetProperty(ref _externalControllerText, value);
     }
 
     /// <summary>初始化：从运行配置快照载入（不触发 PATCH；调用方负责 UI 线程）。</summary>

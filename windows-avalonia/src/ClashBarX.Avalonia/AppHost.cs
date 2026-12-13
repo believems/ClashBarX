@@ -914,6 +914,11 @@ internal sealed class AppHost : IDisposable
                 _settingsPage?.CoreSettings.ApplySnapshot(
                     snapshot.AllowLan, snapshot.Ipv6, snapshot.TcpConcurrent, snapshot.LogLevel,
                     snapshot.MixedPort, snapshot.Port, snapshot.SocksPort, snapshot.RedirPort, snapshot.TproxyPort);
+                if (_settingsPage is { } settingsPage)
+                {
+                    settingsPage.CoreSettings.ExternalControllerText = ResolveActiveController().Controller;   // A5 外部控制只读
+                }
+
                 _proxyPage?.ApplyMode(snapshot.Mode ?? "rule");
                 _trayMenu?.SetModeChecked(snapshot.Mode ?? "rule");
                 _tunSection?.ApplySnapshot(snapshot.TunEnabled ?? false, snapshot.Tun?.Stack);   // 运行态显示同步（源：AppViewModel+Polling 的 tunStack 同步）

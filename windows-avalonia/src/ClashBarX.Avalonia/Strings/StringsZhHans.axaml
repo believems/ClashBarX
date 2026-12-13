@@ -200,7 +200,7 @@
     <sys:String x:Key="SubscriptionUpdateAll">更新全部</sys:String>
     <sys:String x:Key="SettingsLaunchAtLoginHint">登录 Windows 时自动启动 ClashBarX</sys:String>
     <sys:String x:Key="SettingsCoreSection">内核</sys:String>
-    <sys:String x:Key="SettingsAllowLan">允许局域网连接（allow-lan）</sys:String>
+    <sys:String x:Key="SettingsAllowLan">允许局域网连接</sys:String>
     <sys:String x:Key="SettingsTcpConcurrent">TCP 并发（tcp-concurrent）</sys:String>
     <sys:String x:Key="SettingsCloseConnections">切换节点时关闭旧连接</sys:String>
     <sys:String x:Key="SettingsLogLevel">日志等级</sys:String>
@@ -211,6 +211,7 @@
     <sys:String x:Key="SettingsSocksPort">SOCKS 端口</sys:String>
     <sys:String x:Key="SettingsRedirPort">Redirect 端口</sys:String>
     <sys:String x:Key="SettingsTproxyPort">透明代理端口（TProxy）</sys:String>
+    <sys:String x:Key="SettingsExternalController">外部控制</sys:String>
     <sys:String x:Key="SettingsMaintenance">系统维护</sys:String>
     <sys:String x:Key="MaintenanceFlushFakeIP">清 FakeIP 缓存</sys:String>
     <sys:String x:Key="MaintenanceFlushDNS">清 DNS 缓存</sys:String>
