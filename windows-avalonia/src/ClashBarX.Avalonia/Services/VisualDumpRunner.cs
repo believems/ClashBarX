@@ -429,10 +429,13 @@ internal sealed class VisualDumpRunner
             case "menu-log":
                 return await PrepareRowMenuAsync(3);
             case "menu-copycmd":
+                await ShowPageAsync(0);   // 按钮须在当前页可视化树内，ContextMenu.Open 才认附着控件
                 return await OpenButtonMenuAsync(_main.DumpCopyCommandButton);
             case "menu-machine":
+                await ShowPageAsync(0);
                 return await OpenButtonMenuAsync(_main.DumpMachineBtn);
             case "menu-app":
+                await ShowPageAsync(0);
                 return await OpenButtonMenuAsync(_main.DumpAppMenuButton);
             case "modal-about":
                 return await PrepareAboutAsync();
@@ -612,13 +615,14 @@ internal sealed class VisualDumpRunner
 
         menu.Open(container);
         _openMenu = menu;
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        await WaitMenuBoundsAsync(menu);
         return (menu, menu);
     }
 
     private async Task<(Control? Root, Visual? Scope)> PrepareSubmenuAsync()
     {
+        await ShowPageAsync(4);   // 订阅列表在网络页；容器须在树内菜单才认附着控件
+        await WaitFramesAsync(2);
         if (_main.DumpConfigFilesBox.ItemCount == 0
             || _main.DumpConfigFilesBox.Items[0] is not ListBoxItem item
             || item.ContextMenu is not { } menu)
@@ -628,8 +632,7 @@ internal sealed class VisualDumpRunner
 
         menu.Open(item);
         _openMenu = menu;
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        await WaitMenuBoundsAsync(menu);
         return (menu, menu);
     }
 
@@ -642,9 +645,32 @@ internal sealed class VisualDumpRunner
 
         menu.Open(button);
         _openMenu = menu;
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        await WaitMenuBoundsAsync(menu);
         return (menu, menu);
+    }
+
+    /// <summary>弹出层布局收敛等待：Bounds 非空才算开成；一次重开重试（主题切换后模板重建偶发空窗）。</summary>
+    private async Task WaitMenuBoundsAsync(ContextMenu menu)
+    {
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            await WaitFramesAsync(3);
+            await Task.Delay(250);
+            for (int i = 0; i < 8 && menu.Bounds.Width <= 0; i++)
+            {
+                await Task.Delay(150);
+                await WaitFramesAsync(1);
+            }
+
+            if (menu.Bounds.Width > 0)
+            {
+                return;
+            }
+
+            menu.Close();
+            await WaitFramesAsync(2);
+            menu.Open();
+        }
     }
 
     private async Task<(Control? Root, Visual? Scope)> PrepareAboutAsync()
@@ -813,7 +839,7 @@ internal sealed class VisualDumpRunner
             },
             ["font"] = new JsonObject
             {
-                ["family"] = TextElement.GetFontFamily(c)?.ToString() ?? string.Empty,
+                ["family"] = FamilyString(TextElement.GetFontFamily(c)),
                 ["size"] = TextElement.GetFontSize(c),
                 ["weight"] = TextElement.GetFontWeight(c).ToString(),
                 ["color"] = BrushHex(TextElement.GetForeground(c)),
@@ -881,8 +907,21 @@ internal sealed class VisualDumpRunner
         return box;
     }
 
+    /// <summary>字体族记录为族名串（ToString 带 CompositeFont 类型前缀，不能当族名比）。</summary>
+    private static string FamilyString(FontFamily? family) =>
+        family is null ? string.Empty : string.Join(", ", family.FamilyNames);
+
+    private static bool IsIconGlyph(string text) => text.All(ch => ch is >= '\uE000' and <= '\uF8FF');
+
+    /// <summary>文本语义与原型 textContent 对齐：按钮/页签/菜单项聚合后代标签文本
+    /// （跳过图标类与 PUA 字形——原型图标是 svg 无文本）；图标 TextBlock 自身不记文本。</summary>
     private static string? TextOf(Control c)
     {
+        if (c is TextBlock { Classes.Count: > 0 } iconBlock && iconBlock.Classes.Contains("ico"))
+        {
+            return null;
+        }
+
         string? text = c switch
         {
             TextBlock tb => tb.Text,
@@ -892,7 +931,23 @@ internal sealed class VisualDumpRunner
             ContentControl cc => cc.Content as string,
             _ => null,
         };
-        if (string.IsNullOrEmpty(text))
+        if (string.IsNullOrEmpty(text) && c is Button or ToggleButton or TabItem or MenuItem or ListBoxItem or ComboBox)
+        {
+            var parts = new List<string>();
+            foreach (TextBlock tb in c.GetVisualDescendants().OfType<TextBlock>())
+            {
+                if (tb.Classes.Contains("ico") || string.IsNullOrEmpty(tb.Text) || IsIconGlyph(tb.Text))
+                {
+                    continue;
+                }
+
+                parts.Add(tb.Text);
+            }
+
+            text = parts.Count > 0 ? string.Join(' ', parts) : null;
+        }
+
+        if (string.IsNullOrEmpty(text) || IsIconGlyph(text))
         {
             return null;
         }

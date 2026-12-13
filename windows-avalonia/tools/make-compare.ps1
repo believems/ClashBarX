@@ -23,7 +23,7 @@ $edgeProc = $null
 if (-not (Test-Cdp $CdpPort)) {
     $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
     if (-not (Test-Path $edge)) { $edge = 'C:\Program Files\Google\Chrome\Application\chrome.exe' }
-    $profileDir = Join-Path $env:TEMP "cbx-edge-cdp-$CdpPort"
+    $profileDir = Join-Path $env:TEMP "cbx-edge-cdp-$CdpPort-$([guid]::NewGuid().ToString('N').Substring(0,8))"
     $edgeProc = Start-Process $edge -ArgumentList '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', "--remote-debugging-port=$CdpPort", "--user-data-dir=$profileDir", 'about:blank' -WindowStyle Hidden -PassThru
     $deadline = [DateTime]::UtcNow.AddSeconds(20)
     while (-not (Test-Cdp $CdpPort) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 300 }

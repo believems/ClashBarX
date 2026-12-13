@@ -102,14 +102,15 @@ def build_config(offset, slow_port):
         lines.append(f"  {provider}:\n    type: file\n    path: ./providers/nodes.yaml\n"
                      f"    health-check:\n      enable: true\n      url: {health}\n      interval: 86400\n      lazy: true\n")
     lines.append("proxy-groups:\n")
+    # 组序对齐原型代理页默认呈现：香港（展开）→ 香港｜故障转移（折叠）→ 日本（折叠）→ 其余
     groups = [
         ("香港", "select", ["香港 aw2", "香港｜故障转移", "香港 IEPL 03", "香港 aw1", "香港 IEPL 01"], None),
+        ("香港｜故障转移", "fallback", ["香港 IEPL 03", "香港 aw1", "香港 IEPL 01"], None),
         ("日本", "select", ["日本东京 IPLC 01", "日本东京 IPLC 02", "日本 大阪 01", "日本 大阪 02"], None),
         ("美国", "select", ["美国 洛杉矶 01", "美国 洛杉矶 02", "美国 圣何塞 01", "美国 圣何塞 02"], None),
         ("新加坡", "select", ["新加坡 01", "新加坡 02", "新加坡 03", "韩国 首尔 01"], None),
         ("节点选择", "select", ["DIRECT", "香港 aw2", "香港｜故障转移", "香港 IEPL 03", "日本东京 IPLC 01", "美国 洛杉矶 01"], None),
         ("自动选择", "url-test", None, ["云雾订阅"]),
-        ("香港｜故障转移", "fallback", ["香港 IEPL 03", "香港 aw1", "香港 IEPL 01"], None),
         ("全局故障转移", "fallback", ["日本东京 IPLC 01", "美国 洛杉矶 01", "新加坡 01"], None),
     ]
     for name, kind, members, use in groups:

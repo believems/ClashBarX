@@ -14,6 +14,7 @@ import sys
 WEIGHTS = {"Thin": 100, "ExtraLight": 200, "Light": 300, "SemiLight": 350, "Normal": 400,
            "Medium": 500, "SemiBold": 600, "Bold": 700, "ExtraBold": 800, "Black": 900}
 SVG_SHAPES = {"path", "circle", "ellipse", "rect", "line", "polyline", "polygon"}
+GENERIC_FAMILIES = {"ui-monospace", "system-ui", "-apple-system", "sans-serif", "serif", "monospace"}
 TOL_POS = 1.0
 TOL_SIZE = 1.5
 TOL_BOXATTR = 0.5
@@ -190,7 +191,8 @@ def compare_entry(pe, ie, base_e, live_e, waive, proto_root_box):
         if p_w is not None and i_w is not None and p_w != i_w:
             add("font.weight", p_w, i_w, i_w - p_w, True, "attr")
         p_fam, i_fam = first_family(bf.get("fontFamily")), first_family(if_.get("family"))
-        if p_fam and i_fam and p_fam != i_fam:
+        # CSS 通用族（ui-monospace/system-ui 等）按定义随平台解析，不是作者指定族名，不做零容差比
+        if p_fam and i_fam and p_fam != i_fam and p_fam not in GENERIC_FAMILIES:
             add("font.family", p_fam, i_fam, None, True, "attr")
         p_col, i_col = norm_color(bf.get("color")), norm_color(if_.get("color"))
         if p_col and i_col and p_col != i_col:
@@ -220,7 +222,8 @@ def compare_entry(pe, ie, base_e, live_e, waive, proto_root_box):
                 else:
                     i_widths = [i_border[0]] * 4
                 i_bcol = norm_color(i_border[1])
-            for idx, side in enumerate(("Top", "Right", "Bottom", "Left")):
+            # impl border/pad/margin 一律 Avalonia Thickness 序 [Left,Top,Right,Bottom]
+            for idx, side in ((1, "Top"), (2, "Right"), (3, "Bottom"), (0, "Left")):
                 pw = px(bb.get(f"border{side}Width")) or 0
                 style = bb.get(f"border{side}Style")
                 if style in (None, "none"):

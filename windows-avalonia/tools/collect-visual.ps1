@@ -166,8 +166,10 @@ try {
 }
 
 # 汇总实现侧产物：dump/manifest 入库；原始单边图留开发机
+# 注意 Copy-Item 目录到已存在目录会嵌套（dump\dump）——复制内容而非目录本身
 if (Test-Path (Join-Path $implDir 'dump')) {
-    Copy-Item (Join-Path $implDir 'dump') (Join-Path $runDir 'dump') -Recurse -Force
+    New-Item -ItemType Directory -Path (Join-Path $runDir 'dump') -Force | Out-Null
+    Copy-Item (Join-Path $implDir 'dump\*') (Join-Path $runDir 'dump') -Recurse -Force
 }
 if (Test-Path (Join-Path $implDir 'manifest.json')) {
     Copy-Item (Join-Path $implDir 'manifest.json') (Join-Path $runDir 'manifest.json') -Force
@@ -178,7 +180,8 @@ Write-Host "impl raw shots (not committed): $implDir\shots"
 if (-not $SkipPrototype) {
     $saveServer = Start-Process powershell -ArgumentList '-NoProfile', '-File', (Join-Path $toolsDir 'save-server.ps1'), '-Port', "$savePort", '-ServeDir', (Join-Path $repoRoot 'design-mockup'), '-SaveDir', $protoDir -WindowStyle Hidden -PassThru
     $cdpPort = 9333; while (Test-Port $cdpPort) { $cdpPort++ }
-    $edgeProfile = Join-Path $env:TEMP "cbx-visual-edge-$RunName"
+    # 唯一 profile：残留实例锁 profile 时新 Edge 会委托旧进程退出、CDP 端口永不监听（before3 实证）
+    $edgeProfile = Join-Path $env:TEMP "cbx-visual-edge-$RunName-$([guid]::NewGuid().ToString('N').Substring(0,8))"
     $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
     if (-not (Test-Path $edge)) { $edge = 'C:\Program Files\Google\Chrome\Application\chrome.exe' }
     $edgeProc = Start-Process $edge -ArgumentList '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', "--remote-debugging-port=$cdpPort", "--user-data-dir=$edgeProfile", 'about:blank' -WindowStyle Hidden -PassThru

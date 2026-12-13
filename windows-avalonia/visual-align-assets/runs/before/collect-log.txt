@@ -1,0 +1,1025 @@
+﻿**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214011145
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath C:/Users/Admin/workspace/ClashBarX/windows-avalonia/src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName before
+进程 ID: 20284
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=before sha=a22d8fb fixture=cbx-visual-a22d8fb ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+app started pid=25368
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 160 short requests)
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-before\impl\shots
+[46776:7860:1214/011221.907:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer sh
+ould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. If
+ you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+=== collect-visual done run=before ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214011300
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214012108
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath C:/Users/Admin/workspace/ClashBarX/windows-avalonia/src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName before
+进程 ID: 46560
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=before sha=a22d8fb fixture=cbx-visual-a22d8fb ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+app started pid=64660
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 160 short requests)
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-before\impl\shots
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214012228
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath C:/Users/Admin/workspace/ClashBarX/windows-avalonia/src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName before
+进程 ID: 40192
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=before sha=a22d8fb fixture=cbx-visual-a22d8fb ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8323
+
+app started pid=25172
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 160 short requests)
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-before\impl\shots
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError():“CDP Edge not ready on 9334”
+CDP Edge not ready on 9334
+所在位置 C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tools\collect-visual.ps1:193 字符: 28
++         if (-not $cdpOk) { throw "CDP Edge not ready on $cdpPort" }
++                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (CDP Edge not ready on 9334:String) [], RuntimeException
+    + FullyQualifiedErrorId : CDP Edge not ready on 9334
+
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214012325
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214012446
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath C:/Users/Admin/workspace/ClashBarX/windows-avalonia/src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName before -SkipApp
+进程 ID: 63252
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=before sha=a22d8fb fixture=cbx-visual-a22d8fb ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8323
+
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-before\impl\shots
+
+[45532:42488:1214/012451.305:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[45532:42488:1214/012506.870:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[45532:42488:1214/012507.951:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[45532:42488:1214/012509.577:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[45532:42488:1214/012510.499:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+=== collect-visual done run=before ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214012521
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214012659
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath C:/Users/Admin/workspace/ClashBarX/windows-avalonia/src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName before
+进程 ID: 10372
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=before sha=a22d8fb fixture=cbx-visual-a22d8fb ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8323
+
+app started pid=61508
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 160 short requests)
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-before\impl\shots
+[45136:10836:1214/012737.388:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+=== collect-visual done run=before ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214012818
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214013406
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath C:/Users/Admin/workspace/ClashBarX/windows-avalonia/src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName before
+进程 ID: 14364
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=before sha=a22d8fb fixture=cbx-visual-a22d8fb ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8323
+
+app started pid=57948
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 160 short requests)
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-before\impl\shots
+[42088:22108:1214/013445.800:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+=== collect-visual done run=before ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214013528
+**********************
