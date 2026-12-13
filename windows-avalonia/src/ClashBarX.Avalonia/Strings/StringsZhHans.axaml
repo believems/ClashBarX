@@ -212,6 +212,8 @@
     <sys:String x:Key="SettingsRedirPort">Redirect 端口</sys:String>
     <sys:String x:Key="SettingsTproxyPort">透明代理端口（TProxy）</sys:String>
     <sys:String x:Key="SettingsExternalController">外部控制</sys:String>
+    <sys:String x:Key="RulesSourceCustom">自定义</sys:String>
+    <sys:String x:Key="RulesSourceUnit">条</sys:String>
     <sys:String x:Key="SettingsMaintenance">系统维护</sys:String>
     <sys:String x:Key="MaintenanceFlushFakeIP">清 FakeIP 缓存</sys:String>
     <sys:String x:Key="MaintenanceFlushDNS">清 DNS 缓存</sys:String>

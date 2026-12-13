@@ -532,13 +532,13 @@
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Classes="page-title" Text="{DynamicResource TabRules}" />
                                 <Border Classes="chip-stat">
-                                    <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
                                         <TextBlock Classes="chip-num" Text="{Binding RulesCount}" />
                                         <TextBlock Classes="chip-label" Text="{DynamicResource RulesStatChipCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="chip-stat">
-                                    <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
                                         <TextBlock Classes="chip-num" Text="{Binding RuleSetCount}" />
                                         <TextBlock Classes="chip-label" Text="{DynamicResource RulesStatChipSet}" />
                                     </StackPanel>
@@ -558,9 +558,9 @@
 
                             <!-- 过滤行（FR-R04 类型/FR-R05 策略/FR-R06 搜索/FR-R07 计数） -->
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <ComboBox Width="120" ItemsSource="{Binding TypeFilterOptions}"
+                                <ComboBox Width="110" ItemsSource="{Binding TypeFilterOptions}"
                                           SelectedItem="{Binding SelectedTypeFilterOption}" />
-                                <ComboBox Width="130" ItemsSource="{Binding PolicyOptions}"
+                                <ComboBox Width="120" ItemsSource="{Binding PolicyOptions}"
                                           SelectedItem="{Binding PolicyFilter}" />
                                 <TextBox Classes="search" Text="{Binding FilterText}" />
                                 <Panel />
@@ -576,19 +576,20 @@
                                         <DataTemplate x:DataType="vm:RuleRowViewModel">
                                             <Border Classes="svc-row">
                                                 <DockPanel>
-                                                    <ContentControl DockPanel.Dock="Right" Classes="pill" Width="92">
-                                                        <TextBlock Text="{Binding PolicyText}" />
-                                                    </ContentControl>
-                                                    <TextBlock DockPanel.Dock="Right" Classes="sub" Width="168"
+                                                    <TextBlock DockPanel.Dock="Right" Classes="sub" Width="168" FontSize="11"
+                                                               Margin="10,0,0,0" VerticalAlignment="Center"
                                                                TextTrimming="CharacterEllipsis"
                                                                Text="{Binding StatsText}" />
-                                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                        <ContentControl Classes="pill type-badge">
-                                                            <TextBlock Text="{Binding TypeText}" />
-                                                        </ContentControl>
-                                                        <TextBlock Classes="mono" Text="{Binding Target}"
-                                                                   TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
+                                                    <ContentControl DockPanel.Dock="Right" Classes="pill" Width="92"
+                                                                    Margin="10,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding PolicyText}" />
+                                                    </ContentControl>
+                                                    <ContentControl DockPanel.Dock="Right" Classes="pill type-badge" Width="132"
+                                                                    FontSize="10.5" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding TypeText}" />
+                                                    </ContentControl>
+                                                    <TextBlock Classes="mono" FontSize="12" Text="{Binding Target}"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                                 </DockPanel>
                                             </Border>
                                         </DataTemplate>

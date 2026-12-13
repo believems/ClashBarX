@@ -212,6 +212,8 @@
     <sys:String x:Key="SettingsRedirPort">Redirect port</sys:String>
     <sys:String x:Key="SettingsTproxyPort">Transparent (TProxy) port</sys:String>
     <sys:String x:Key="SettingsExternalController">External control</sys:String>
+    <sys:String x:Key="RulesSourceCustom">Custom</sys:String>
+    <sys:String x:Key="RulesSourceUnit">rules</sys:String>
     <sys:String x:Key="SettingsMaintenance">System maintenance</sys:String>
     <sys:String x:Key="MaintenanceFlushFakeIP">Flush FakeIP cache</sys:String>
     <sys:String x:Key="MaintenanceFlushDNS">Flush DNS cache</sys:String>
