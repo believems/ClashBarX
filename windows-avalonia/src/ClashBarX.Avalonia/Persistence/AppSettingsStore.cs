@@ -6,7 +6,9 @@ namespace ClashBarX.Avalonia.Persistence;
 
 /// <summary>App 层持久化根类型的 AOT source-gen 上下文（批1 遗留死点 AppSettings 的批3 落点：
 /// 无 options 兜底的 JsonSerializer 反射调用在 NativeAOT 下抛 PlatformNotSupportedException，
-/// 与 settings.json 的 WPF 轨线格式逐字兼容——record 属性名即 JSON 属性名，双轨共用同一文件）。</summary>
+/// 与 settings.json 的 WPF 轨线格式逐字兼容——record 属性名即 JSON 属性名，双轨共用同一文件；
+/// WriteIndented 编译进 source-gen options，Load/Save 双向都走 TypeInfo 重载）。</summary>
+[JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(AppSettings))]
 internal sealed partial class AppSettingsJsonContext : JsonSerializerContext;
 
@@ -76,19 +78,12 @@ public sealed class AppSettingsStore
         }
     }
 
-    /// <summary>缩进仅影响可读性；TypeInfoResolver 显式指向本上下文（AOT 下无反射兜底）。</summary>
-    private static readonly JsonSerializerOptions IndentedOptions = new()
-    {
-        WriteIndented = true,
-        TypeInfoResolver = AppSettingsJsonContext.Default,
-    };
-
     public void Save(AppSettings settings)
     {
         lock (_gate)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path, JsonSerializer.Serialize(settings, typeof(AppSettings), IndentedOptions));
+            File.WriteAllText(_path, JsonSerializer.Serialize(settings, AppSettingsJsonContext.Default.AppSettings));
         }
     }
 }

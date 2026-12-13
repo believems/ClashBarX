@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Animation;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
@@ -331,7 +332,10 @@ public partial class MainWindow : Window
         if (_statusStripUpdate is { } update)
         {
             StatusStripVersionUpdateText.Text = CoreL10n.T("statusbar.version", update.DisplayVersion);
-            ToolTip.SetTip(StatusStripVersionUpdate, CoreL10n.T("statusbar.version_update_help", update.DisplayVersion));
+            string note = CoreL10n.T("statusbar.version_update_help", update.DisplayVersion);
+            ToolTip.SetTip(StatusStripVersionUpdate, note);
+            // UIA 名同步版本说明（WPF 版 AutomationProperties.Name 绑 ToolTip 同语义：取证/无障碍可读）
+            AutomationProperties.SetName(StatusStripVersionUpdate, note);
             StatusStripVersion.IsVisible = false;
             StatusStripVersionUpdate.IsVisible = true;
         }
@@ -928,19 +932,19 @@ public partial class MainWindow : Window
 
     private void CommitCorpHost(CorpProxySectionViewModel viewModel)
     {
-        viewModel.Host = CorpHostBox.Text;
+        viewModel.Host = CorpHostBox.Text ?? string.Empty;
         viewModel.Commit();
     }
 
     private void CommitCorpUser(CorpProxySectionViewModel viewModel)
     {
-        viewModel.Username = CorpUserBox.Text;
+        viewModel.Username = CorpUserBox.Text ?? string.Empty;
         viewModel.Commit();
     }
 
     private void CommitCorpPass(CorpProxySectionViewModel viewModel)
     {
-        viewModel.Password = CorpPassBox.Text;
+        viewModel.Password = CorpPassBox.Text ?? string.Empty;
         viewModel.Commit();
     }
 

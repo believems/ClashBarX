@@ -7,6 +7,7 @@ using ClashBarX.Avalonia.ViewModels;
 using ClashBarX.Core.L10n;
 // 根命名空间 ClashBarX.Avalonia 与框架 Avalonia 撞名：ThemeVariant 走全局限定别名（批2 同款口径）
 using ThemeVariant = global::Avalonia.Styling.ThemeVariant;
+using System.Diagnostics.CodeAnalysis;
 
 namespace ClashBarX.Avalonia;
 
@@ -21,9 +22,6 @@ internal static class AppearanceManager
 {
     /// <summary>语言字典标记键（WPF 版同名键平移；字典整本替换的定位锚）。</summary>
     private const string StringsMarkerKey = "ClashBarX.Strings";
-
-    private static readonly Uri ZhHansUri = new("avares://ClashBarX.Avalonia/Strings/zh-Hans.axaml");
-    private static readonly Uri EnUri = new("avares://ClashBarX.Avalonia/Strings/en.axaml");
 
     public static void ApplyTheme(AppAppearanceMode mode)
     {
@@ -49,10 +47,12 @@ internal static class AppearanceManager
             return;
         }
 
-        Uri uri = language == AppLanguage.English ? EnUri : ZhHansUri;
-        // 构造参数是 baseUri（相对解析基准），Source 才是字典地址——漏设 Source 则
-        // TryGetResource 即抛「ResourceInclude.Source must be set」（真机实证）
-        var replacement = new ResourceInclude(uri) { Source = uri };
+        // AOT 必需改道（终验实证）：运行时 new ResourceInclude 走 uri 动态加载，NativeAOT 下抛
+        // XamlLoadException「No precompiled XAML found」（JIT 有反射回退掩盖）；语言字典加 x:Class
+        // 走类型实例化（编译期 Populate，窗体同链路），标记键整本替换语义不变
+        ResourceDictionary replacement = language == AppLanguage.English
+            ? new StringsEn()
+            : new StringsZhHans();
         ReplaceStringsDictionary(replacement);
         CoreL10n.Language = language == AppLanguage.English ? CoreLanguage.English : CoreLanguage.ChineseSimplified;
         FatalLog.Info($"language-applied {language} marker={CurrentLanguageMarker()}");
@@ -60,7 +60,7 @@ internal static class AppearanceManager
 
     /// <summary>标记键定位整本替换（WPF ReplaceDictionary 同语义：找不到标记则追加）。
     /// MergedDictionaries 元素面为 IResourceProvider（ResourceInclude 加载态经 Loaded 取字典）。</summary>
-    private static void ReplaceStringsDictionary(ResourceInclude replacement)
+    private static void ReplaceStringsDictionary(ResourceDictionary replacement)
     {
         IList<IResourceProvider> merged = Application.Current!.Resources.MergedDictionaries;
         int index = IndexOfStringsDictionary(merged);

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -48,9 +49,13 @@ public partial class MessageDialog : Window
 
     private void SetButtonLabels()
     {
+        // 按钮文案动态填（随语言字典）——同步 UIA 名：复杂内容 Button 的 Peer 名为空，取证/无障碍不可读
         OkButton.Content = new TextBlock { Text = Res("DialogOk") ?? "OK" };
+        AutomationProperties.SetName(OkButton, Res("DialogOk") ?? "OK");
         YesButton.Content = new TextBlock { Text = Res("DialogYes") ?? "Yes" };
+        AutomationProperties.SetName(YesButton, Res("DialogYes") ?? "Yes");
         NoButton.Content = new TextBlock { Text = Res("DialogNo") ?? "No" };
+        AutomationProperties.SetName(NoButton, Res("DialogNo") ?? "No");
     }
 
     private static string? Res(string key) =>

@@ -1,6 +1,7 @@
 ﻿<ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="using:System">
+                    xmlns:sys="using:System"
+                    x:Class="ClashBarX.Avalonia.StringsZhHans">
     <!-- 中文文案（核心 UI 面；VM 动态文案的双语化列为后续项） -->
     <!-- 标记键：AppearanceManager 定位整本替换的锚（值=语言码） -->
     <sys:String x:Key="ClashBarX.Strings">zh-Hans</sys:String>
@@ -162,6 +163,8 @@
     <sys:String x:Key="GroupTest">测速</sys:String>
     <sys:String x:Key="RulesRefreshProviders">刷新规则集</sys:String>
     <sys:String x:Key="RulesGroupByPolicy">按策略分组</sys:String>
+    <sys:String x:Key="RulesStatChipCount">规则</sys:String>
+    <sys:String x:Key="RulesStatChipSet">规则集</sys:String>
     <sys:String x:Key="OverrideTitle">规则覆写</sys:String>
     <sys:String x:Key="OverridePrependHint">前置规则（插在订阅 rules 最前）</sys:String>
     <sys:String x:Key="OverrideAppendHint">追加规则（插在 MATCH/FINAL 之前）</sys:String>
@@ -172,6 +175,9 @@
     <sys:String x:Key="ConnectionsListTab">连接</sys:String>
     <sys:String x:Key="ConnectionsStatsTab">统计</sys:String>
     <sys:String x:Key="ConnectionsCloseAll">关闭全部</sys:String>
+    <sys:String x:Key="ConnectionsTransportFilter">传输类型</sys:String>
+    <sys:String x:Key="ConnectionsSearch">搜索连接</sys:String>
+    <sys:String x:Key="ConnectionsSortKey">排序</sys:String>
     <sys:String x:Key="ConnectionsSortDesc">降序</sys:String>
     <sys:String x:Key="ConnectionsTotal">合计</sys:String>
     <sys:String x:Key="LogsClear">清空</sys:String>

@@ -10,7 +10,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://ClashBarX.Avalonia/Themes/Theme.axaml" />
-                <ResourceInclude Source="avares://ClashBarX.Avalonia/Strings/zh-Hans.axaml" />
+                <ResourceInclude Source="avares://ClashBarX.Avalonia/Strings/StringsZhHans.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

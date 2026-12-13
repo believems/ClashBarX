@@ -82,6 +82,8 @@ public static class Geo
     public const string Download = "M8 2.5v7.5M8 10 5.2 7.2M8 10l2.8-2.8M2.8 11.5v1.2a1 1 0 0 0 1 1h8.4a1 1 0 0 0 1-1v-1.2";
     public const string Globe = "M8 2.2a5.8 5.8 0 1 0 0 11.6 5.8 5.8 0 1 0 0-11.6M2.2 8h11.6M8 2.2c1.7 1.6 2.6 3.6 2.6 5.8S9.7 12.2 8 13.8c-1.7-1.6-2.6-3.6-2.6-5.8S6.3 3.8 8 2.2Z";
     public const string Contrast = "M8 2.2a5.8 5.8 0 1 0 0 11.6 5.8 5.8 0 1 0 0-11.6M8 2.2v11.6";
+    /// <summary>i-contrast 第二元素：右半实心（原型 fill+stroke:none，须配 Path.ico.solid）。</summary>
+    public const string ContrastHalf = "M8 2.2v11.6A5.8 5.8 0 0 0 8 2.2Z";
     public const string Devices = "M3 3h6.6a1.2 1.2 0 0 1 1.2 1.2v4a1.2 1.2 0 0 1-1.2 1.2H3a1.2 1.2 0 0 1-1.2-1.2v-4A1.2 1.2 0 0 1 3 3ZM4.6 12h3.4M6.3 9.4V12M12.5 6.6h1a0.9 0.9 0 0 1 0.9 0.9v3.6a0.9 0.9 0 0 1-0.9 0.9h-1a0.9 0.9 0 0 1-0.9-0.9V7.5a0.9 0.9 0 0 1 0.9-0.9Z";
     public const string Link = "M6.5 9.5 9.5 6.5M7.5 4.8 9 3.3a2.5 2.5 0 0 1 3.6 3.6L11 8.4M8.5 11.2 7 12.7a2.5 2.5 0 0 1-3.6-3.6L5 7.6";
     public const string Plus = "M8 3v10M3 8h10";

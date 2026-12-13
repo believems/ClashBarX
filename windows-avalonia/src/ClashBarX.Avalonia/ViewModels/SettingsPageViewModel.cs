@@ -180,7 +180,7 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
                 return;
             }
 
-            ApplyLaunchAtLoginAsync(value);
+            _ = ApplyLaunchAtLoginAsync(value);
         }
     }
 

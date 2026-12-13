@@ -427,7 +427,7 @@ public sealed class ProxyGuardService : IDisposable
                 await RecoverBySwitchingWithinGroupsAsync(token).ConfigureAwait(false);
             if (await _probeAsync(token).ConfigureAwait(false))
             {
-                await DidRecoverAsync(firstSwitch).ConfigureAwait(false);
+                DidRecover(firstSwitch);
                 return;
             }
 
@@ -445,7 +445,7 @@ public sealed class ProxyGuardService : IDisposable
                 await RecoverBySwitchingWithinGroupsAsync(token).ConfigureAwait(false);
             if (await _probeAsync(token).ConfigureAwait(false))
             {
-                await DidRecoverAsync(secondSwitch).ConfigureAwait(false);
+                DidRecover(secondSwitch);
             }
             else
             {
@@ -462,7 +462,7 @@ public sealed class ProxyGuardService : IDisposable
     }
 
     /// <summary>恢复成功收尾（源：proxyGuardDidRecover——复位 + recovered 日志 + 成功通知）。</summary>
-    private async Task DidRecoverAsync((string Group, string Target)? switchTarget)
+    private void DidRecover((string Group, string Target)? switchTarget)
     {
         int outageMinutes = OutageMinutes();
         ResetFailureState();

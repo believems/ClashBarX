@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using ClashBarX.Avalonia.Interop;
 using ClashBarX.Avalonia.ViewModels;
 
 namespace ClashBarX.Avalonia;
@@ -28,10 +29,14 @@ public partial class FlyoutWindow : Window
 
     private FlyoutViewModel? Model => DataContext as FlyoutViewModel;
 
-    /// <summary>锚定屏幕右下（工作区右-24、底-70——原型 fixed right/bottom；var 推导屏类型免命名空间解析）。</summary>
+    /// <summary>锚定屏幕右下（工作区右-24、底-70——原型 fixed right/bottom；var 推导屏类型免命名空间解析）。
+    /// 多屏：取光标所在屏（托盘左键点击时光标≈托盘图标所在屏）——按窗口自身 Position 取屏在
+    /// 首显（初始位置在主屏）与屏幕切换后会锚错屏。</summary>
     public void AnchorToWorkArea()
     {
-        var screen = Screens.ScreenFromPoint(Position) ?? Screens.Primary;
+        var screen = (TrayIconNative.TryGetCursorPos() is { } cursor
+            ? Screens.ScreenFromPoint(new PixelPoint(cursor.X, cursor.Y))
+            : null) ?? Screens.ScreenFromPoint(Position) ?? Screens.Primary;
         if (screen is null)
         {
             return;

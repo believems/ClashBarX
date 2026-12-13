@@ -1021,6 +1021,27 @@
         <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
     </Style>
 
+    <!-- ==== ⑭b 统计双 chip（规则页：原型 .chip-stat——竖排居中、大数字 15/600 +
+         辅文 10.5、1px 描边卡面 6 圆角） ==== -->
+    <Style Selector="Border.chip-stat">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,3" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.chip-num">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.chip-label">
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
     <!-- ==== ⑮ Pill 胶囊族（ContentControl.pill：18h 圆角9；变体 .ok/.warn/.danger/.accent/.muted；
          .type-badge 52×16 字10；.fb-badge accent 变宽） ==== -->
     <Style Selector="ContentControl.pill">
@@ -1130,6 +1151,11 @@
     </Style>
     <Style Selector="Path.ico.err">
         <Setter Property="Stroke" Value="{DynamicResource CriticalBrush}" />
+    </Style>
+    <!-- 实心填充变体（原型 fill+stroke:none 的第二元素，如 i-contrast 半圆）：去描边、填充同 ico 前景色 -->
+    <Style Selector="Path.ico.solid">
+        <Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}" />
+        <Setter Property="StrokeThickness" Value="0" />
     </Style>
 
     <!-- rule-ghead：规则页按策略分组头行（原型 rule-ghead：28h seg 底 5 圆角半粗 11px） -->

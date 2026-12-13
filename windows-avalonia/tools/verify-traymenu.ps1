@@ -54,8 +54,9 @@ while ([DateTime]::UtcNow -lt $deadline) {
     Start-Sleep -Milliseconds 50
 }
 
-# --- A. self-test via tray menu item（批3：自检入口在托盘菜单——旧顶栏自检钮为批2 脚手架已随新壳消失；
-#      Avalonia MenuItemPeer 无 InvokePattern，走 UIA ClickablePoint + Win32 坐标点击，口径同 verify-pages3a） ---
+# --- A. tray menu STRUCTURE assertion（批3 终验口径：E1 的 13 项全名单断言法——右键注入后根级
+#      子窗 Descendants dump MenuItem 名单；原 A 项自检坐标点击在离屏会话因 UIA BoundingRectangle
+#      虚拟化错位不可达（README B-3 坑3），自检触发链 E1 已另行实证，判据换代） ---
 $testOk = $false
 $testDetail = 'n/a'
 try {
@@ -74,51 +75,66 @@ public static class Win32Click {
     $null = [Win32Tray]::PostMessageW($trayHwndA, 0x8001, [IntPtr]::Zero, [IntPtr]0x0205)
     Start-Sleep -Milliseconds 1200
     $desktop = [System.Windows.Automation.AutomationElement]::RootElement
-    $diagName = [string]::Join('', @([char]0x8BCA, [char]0x65AD, [char]0x81EA, [char]0x68C0))
-    $diagItem = $null
+    $names = New-Object System.Collections.Generic.List[string]
     foreach ($child in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
-        $diagItem = $child.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-            (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $diagName)))
-        if ($diagItem) { break }
+        $items = $child.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+            (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)))
+        foreach ($item in $items) {
+            if ($item.Current.Name) { $names.Add($item.Current.Name) }
+        }
     }
-    if ($diagItem) {
-        $clickable = $diagItem.GetClickablePoint()
-        $null = [Win32Click]::SetCursorPos([int]$clickable.X, [int]$clickable.Y)
+    # 断言一：固定 10 项全在（包含匹配，容忍 Header 助记符后缀）
+    $fixedNames = @('规则', '全局', '直连', '系统代理', 'TUN', '复制代理命令', '显示主窗', '设置', '检查更新', '退出')
+    $missing = @($fixedNames | Where-Object { $found = $false; foreach ($n in $names) { if ($n.Contains($_)) { $found = $true } }; -not $found })
+    # 断言二：内核互斥组恰一态（未运行=启动内核；运行中=停止内核+重启内核）
+    $hasStart = [bool]($names | Where-Object { $_.Contains('启动内核') })
+    $hasStop = [bool]($names | Where-Object { $_.Contains('停止内核') })
+    $hasRestart = [bool]($names | Where-Object { $_.Contains('重启内核') })
+    $mutexOk = ($hasStart -and -not $hasStop -and -not $hasRestart) -or (-not $hasStart -and $hasStop -and $hasRestart)
+    $testOk = ($missing.Count -eq 0) -and $mutexOk -and ($names.Count -ge 11)
+    $testDetail = "items=$($names.Count) missing=[$($missing -join ',')] mutex(start=$hasStart stop=$hasStop restart=$hasRestart) tray-ready=$trayReady"
+    # dismiss（点主窗中心）：菜单未关会吃掉下一轮右键注入（E-2 坑：首击仅 dismiss）
+    $main = $desktop.FindFirst([System.Windows.Automation.TreeScope]::Children,
+        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $p.Id)))
+    if ($main) {
+        $r = $main.Current.BoundingRectangle
+        $null = [Win32Click]::SetCursorPos([int](($r.Left + $r.Right) / 2), [int](($r.Top + $r.Bottom) / 2))
         Start-Sleep -Milliseconds 120
         [Win32Click]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
         [Win32Click]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
-        $proxyOk = Wait-Log ([string]::Join('', @([char]0x7CFB, [char]0x7EDF, [char]0x4EE3, [char]0x7406, [char]0x81EA, [char]0x68C0)))
-        $autoOk = Wait-Log ([string]::Join('', @([char]0x81EA, [char]0x542F, [char]0x81EA, [char]0x68C0)))
-        $testOk = $proxyOk -and $autoOk
-        $testDetail = "coordinate-clicked tray-ready=$trayReady proxy-log=$proxyOk autostart-log=$autoOk"
-    } else {
-        $testDetail = "tray menu item not found (tray-ready=$trayReady)"
+        Start-Sleep -Milliseconds 300
     }
 } catch {
     $testDetail = "uia-failed: $($_.Exception.Message)"
 }
 
-# --- B. tray right-click injection -> ContextMenu rendered (item findable in UIA tree) ---
+# --- B. tray right-click injection -> ContextMenu rendered (show-window item findable).
+#      与 A 同款包含匹配（实名带助记符后缀，精确 NameProperty 匹配在 E-1 后失效）；
+#      上一轮菜单残留会吃掉一次注入（首击仅 dismiss）——两轮注入重试。
 $menuOk = $false
 $menuDetail = 'n/a'
 $trayHwnd = [Win32Tray]::FindWindowW('ClashBarX.Avalonia.TrayWnd', [IntPtr]::Zero)
 if ($trayHwnd -ne [IntPtr]::Zero) {
-    # WM_APP+1 with lParam low word = WM_RBUTTONUP (legacy NOTIFYICON callback protocol)
-    $null = [Win32Tray]::PostMessageW($trayHwnd, 0x8001, [IntPtr]::Zero, [IntPtr]0x0205)
-    Start-Sleep -Milliseconds 1200
+    $itemName = [string]::Join('', @([char]0x663E, [char]0x793A, [char]0x4E3B, [char]0x7A97))
     try {
         $desktop = [System.Windows.Automation.AutomationElement]::RootElement
-        $itemName = [string]::Join('', @([char]0x663E, [char]0x793A, [char]0x4E3B, [char]0x7A97))
-        $found = $false
-        foreach ($child in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
-            if ($child.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-                    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $itemName)))) {
-                $found = $true
-                break
+        foreach ($round in 1..2) {
+            # WM_APP+1 with lParam low word = WM_RBUTTONUP (legacy NOTIFYICON callback protocol)
+            $null = [Win32Tray]::PostMessageW($trayHwnd, 0x8001, [IntPtr]::Zero, [IntPtr]0x0205)
+            Start-Sleep -Milliseconds 1200
+            $names = New-Object System.Collections.Generic.List[string]
+            foreach ($child in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+                $items = $child.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+                    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)))
+                foreach ($item in $items) {
+                    if ($item.Current.Name) { $names.Add($item.Current.Name) }
+                }
             }
+            $found = [bool]($names | Where-Object { $_.Contains($itemName) })
+            if ($found) { break }
         }
         $menuOk = $found
-        $menuDetail = "right-click injected; tray menu item visible in UIA tree=$found"
+        $menuDetail = "right-click x$round injected; show-window item visible=$found (items=$($names.Count))"
     } catch {
         $menuDetail = "uia-failed: $($_.Exception.Message)"
     }

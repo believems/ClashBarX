@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Principal;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -75,6 +76,7 @@ internal sealed class AppHost : IDisposable
     private SystemProxyLaunchRestoreMachine _launchRestore = new();
     private RegistryWatcher? _proxyWatcher;
     private TrayIconNative? _tray;
+    private DateTime _trayFlashUntilUtc = DateTime.MinValue;
     private TrayMenuController? _trayMenu;
     private readonly MainWindow _mainWindow;
     private RemoteMachineStore? _remoteStore;
@@ -365,7 +367,8 @@ internal sealed class AppHost : IDisposable
         _flyout = new FlyoutViewModel(
             toggleSystemProxyCommand: new RelayCommand(async _ =>
             {
-                await OnSystemProxyToggled(!_flyout.IsSystemProxyOn).ConfigureAwait(true);
+                bool current = _flyout?.IsSystemProxyOn ?? false;
+                await OnSystemProxyToggled(!current).ConfigureAwait(true);
             }),
             testQuickNodesCommand: new RelayCommand(async _ =>
             {
@@ -501,7 +504,7 @@ internal sealed class AppHost : IDisposable
                         await clipboard.SetTextAsync(command);
                     }
 
-                    _tray?.UpdateTooltip("ClashBarX · " + (L("log.tray.command_copied")));
+                    ShowTransientMessage(L("log.tray.command_copied"));
                 }
                 catch (Exception)
                 {
@@ -535,8 +538,47 @@ internal sealed class AppHost : IDisposable
             $"系统代理 {(proxy.ok ? "通过" : "失败")}；自启 {(autostart.ok ? "通过" : "失败")}（详见 shell-fatal.log）");
     }
 
-    private void ShowTransientMessage(string message) =>
-        _tray?.ShowBalloon("ClashBarX", message);
+    /// <summary>托盘轻量通知（FR-T14：tooltip 闪现消息 3 秒后回状态 tooltip——规格 §5 口径形态；
+    /// 气泡通知留诊断自检专用）。闪现期间状态刷挂起，traffic 高频刷不冲掉。</summary>
+    private void ShowTransientMessage(string message)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_tray is null)
+            {
+                return;
+            }
+
+            _trayFlashUntilUtc = DateTime.UtcNow.AddSeconds(3);
+            _tray.UpdateTooltip("ClashBarX · " + message);
+            _ = FlashResetAsync();
+        });
+    }
+
+    /// <summary>PATCH configs 的值转 JsonNode（基本类型显式分派——泛型 JsonValue.Create&lt;T&gt; 对
+    /// object? 形参报 IL2026/IL3050，实际取值恒为 bool/int/long/string/double）。</summary>
+    private static JsonValue? WrapPatchValue(object? value) => value switch
+    {
+        bool b => JsonValue.Create(b),
+        int i => JsonValue.Create(i),
+        long l => JsonValue.Create(l),
+        double d => JsonValue.Create(d),
+        string s => JsonValue.Create(s),
+        _ => null,
+    };
+
+    /// <summary>闪现到点恢复状态 tooltip（连发以最后一条计时：未到期不恢复）。</summary>
+    private async Task FlashResetAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (DateTime.UtcNow >= _trayFlashUntilUtc)
+            {
+                UpdateTrayToolTip();
+            }
+        });
+    }
 
     // ---- 辅助窗（F+G：FR-W01/W02/W03+W04/W05）与 InfoBar 接线 ----
 
@@ -676,6 +718,11 @@ internal sealed class AppHost : IDisposable
         string text = _trayTraffic.Length > 0
             ? "ClashBarX · " + status + "\\n" + _trayTraffic
             : "ClashBarX · " + status;
+        if (DateTime.UtcNow < _trayFlashUntilUtc)
+        {
+            return;   // 轻量通知闪现期：状态刷挂起，3s 后由恢复链重刷（traffic 高频刷不冲掉）
+        }
+
         _tray?.UpdateTooltip(text);
     }
 
@@ -915,10 +962,20 @@ internal sealed class AppHost : IDisposable
         _streams!.Start(
             "traffic",
             () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Traffic()),
-            async payload =>
+            HandleTrafficPayload);
+    }
+
+    /// <summary>traffic WS payload 解码+UI 编组（lambda 体提取成方法——泛型 STJ 调用的
+    /// IL2026/IL3050 报在 lambda 体内而 UnconditionalSuppressMessage 无法挂 lambda）。</summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder 等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
+    private async Task HandleTrafficPayload(ReadOnlyMemory<byte> payload)
+    {
+        {
+            try
             {
-                try
-                {
                     TrafficSnapshot? snapshot = JsonSerializer.Deserialize<TrafficSnapshot>(
                         payload.Span, JsonSharedOptions.Json);
                     if (snapshot != null)
@@ -938,13 +995,13 @@ internal sealed class AppHost : IDisposable
                 {
                     // 噪声/半包 payload 丢弃（normalize 已滤常见噪声）
                 }
-                catch (Exception error)
-                {
-                    // 解码侧意外异常必须编组到 UI 线程记录，绝不能在线程池直调 UI 控件
-                    //（否则异常会循环触发断线重连，流量摘要永远归零）
-                    Dispatcher.UIThread.Post(() => AppendLog(L("log.traffic.handle_failed", error.Message)));
-                }
-            });
+        catch (Exception error)
+        {
+            // 解码侧意外异常必须编组到 UI 线程记录，绝不能在线程池直调 UI 控件
+            //（否则异常会循环触发断线重连，流量摘要永远归零）
+            Dispatcher.UIThread.Post(() => AppendLog(L("log.traffic.handle_failed", error.Message)));
+        }
+        }
     }
 
     /// <summary>flyout 速率与 spark（60 点固定窗：满 60 丢最旧，不满 60 也按索引均分——不按数据长度拉伸）。</summary>
@@ -1438,6 +1495,10 @@ internal sealed class AppHost : IDisposable
         }
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder 等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
     private IReadOnlyList<SsidStrategyRule> LoadSsidStrategyRules()
     {
         try
@@ -1459,6 +1520,10 @@ internal sealed class AppHost : IDisposable
         }
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder 等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
     private void SaveSsidStrategyRules(IReadOnlyList<SsidStrategyRule> rules)
     {
         string json = JsonSerializer.Serialize(
@@ -1660,7 +1725,7 @@ internal sealed class AppHost : IDisposable
             try
             {
                 await _apiClient!.RequestNoResponseAsync(
-                    MihomoEndpoint.PatchConfigs(new JsonObject { [key] = JsonValue.Create(value) }));
+                    MihomoEndpoint.PatchConfigs(new JsonObject { [key] = WrapPatchValue(value) }));
             }
             catch (Exception error) when (error is not OperationCanceledException)
             {
@@ -3387,22 +3452,27 @@ internal sealed class AppHost : IDisposable
         _streams!.Start(
             "logs",
             () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Logs(level: null)),
-            async payload =>
+            HandleLogsPayload);
+    }
+
+    /// <summary>logs WS payload 解码+入队（lambda 体提取；无 await 的 async lambda 报 CS1998）。</summary>
+    private Task HandleLogsPayload(ReadOnlyMemory<byte> payload)
+    {
+        try
+        {
+            if (MihomoLogDecoder.TryDecode(payload.Span, out string level, out string message))
             {
-                try
-                {
-                    if (MihomoLogDecoder.TryDecode(payload.Span, out string level, out string message))
-                    {
-                        // 守护开启时统计「TCP 走代理的拨号失败」（日志流常开为即时触发源）
-                        _proxyGuard?.NoteKernelLogLine(level, message);
-                        Dispatcher.UIThread.Post(() => _logsPage?.QueueMihomoLog(level, message));
-                    }
-                }
-                catch (Exception error)
-                {
-                    Dispatcher.UIThread.Post(() => AppendLog(L("log.logs.handle_failed", error.Message)));
-                }
-            });
+                // 守护开启时统计「TCP 走代理的拨号失败」（日志流常开为即时触发源）
+                _proxyGuard?.NoteKernelLogLine(level, message);
+                Dispatcher.UIThread.Post(() => _logsPage?.QueueMihomoLog(level, message));
+            }
+        }
+        catch (Exception error)
+        {
+            Dispatcher.UIThread.Post(() => AppendLog(L("log.logs.handle_failed", error.Message)));
+        }
+
+        return Task.CompletedTask;
     }
 
     public void Dispose()

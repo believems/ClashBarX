@@ -1,6 +1,7 @@
 ﻿<ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="using:System">
+                    xmlns:sys="using:System"
+                    x:Class="ClashBarX.Avalonia.StringsEn">
     <!-- English strings (core UI surfaces; VM dynamic text localization is a follow-up) -->
     <!-- 标记键：AppearanceManager 定位整本替换的锚（值=语言码） -->
     <sys:String x:Key="ClashBarX.Strings">en</sys:String>
@@ -162,6 +163,8 @@
     <sys:String x:Key="GroupTest">Test</sys:String>
     <sys:String x:Key="RulesRefreshProviders">Refresh rule sets</sys:String>
     <sys:String x:Key="RulesGroupByPolicy">Group by policy</sys:String>
+    <sys:String x:Key="RulesStatChipCount">Rules</sys:String>
+    <sys:String x:Key="RulesStatChipSet">Rule sets</sys:String>
     <sys:String x:Key="OverrideTitle">Rule Override</sys:String>
     <sys:String x:Key="OverridePrependHint">Prepend rules (inserted before subscription rules)</sys:String>
     <sys:String x:Key="OverrideAppendHint">Append rules (inserted before MATCH/FINAL)</sys:String>
@@ -172,6 +175,9 @@
     <sys:String x:Key="ConnectionsListTab">List</sys:String>
     <sys:String x:Key="ConnectionsStatsTab">Stats</sys:String>
     <sys:String x:Key="ConnectionsCloseAll">Close All</sys:String>
+    <sys:String x:Key="ConnectionsTransportFilter">Transport type</sys:String>
+    <sys:String x:Key="ConnectionsSearch">Search connections</sys:String>
+    <sys:String x:Key="ConnectionsSortKey">Sort</sys:String>
     <sys:String x:Key="ConnectionsSortDesc">Descending</sys:String>
     <sys:String x:Key="ConnectionsTotal">Total</sys:String>
     <sys:String x:Key="LogsClear">Clear</sys:String>

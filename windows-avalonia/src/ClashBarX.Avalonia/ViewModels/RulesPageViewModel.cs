@@ -28,7 +28,8 @@ public sealed class RulesPageViewModel : INotifyPropertyChanged
     private string? _policyFilter;
     private bool _groupByPolicy;
     private bool _isRefreshing;
-    private string _statsText = ClashBarX.Core.L10n.CoreL10n.T("rules.stats.summary", 0, 0);
+    private int _rulesCount;
+    private int _ruleSetCount;
     private string _countText = "0/0";
 
     private IReadOnlyList<RuleItem> _rules = Array.Empty<RuleItem>();
@@ -161,11 +162,18 @@ public sealed class RulesPageViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>顶部统计条（源：规则 chip + 规则集 chip）。</summary>
-    public string StatsText
+    /// <summary>规则条数（原型 chip-stat 大数字：源 rules.stats 拆双 chip）。</summary>
+    public int RulesCount
     {
-        get => _statsText;
-        private set => SetProperty(ref _statsText, value);
+        get => _rulesCount;
+        private set => SetProperty(ref _rulesCount, value);
+    }
+
+    /// <summary>规则集条数（同上，第二枚 chip）。</summary>
+    public int RuleSetCount
+    {
+        get => _ruleSetCount;
+        private set => SetProperty(ref _ruleSetCount, value);
     }
 
     /// <summary>当前/总数徽章（源：fractionSummaryBadge）。</summary>
@@ -202,7 +210,8 @@ public sealed class RulesPageViewModel : INotifyPropertyChanged
         }
 
         RebuildPolicyOptions();
-        StatsText = ClashBarX.Core.L10n.CoreL10n.T("rules.stats.summary", board.RulesCount, board.ProviderRuleCount);
+        RulesCount = board.RulesCount;
+        RuleSetCount = board.ProviderRuleCount;
         RebuildRows();
     }
 

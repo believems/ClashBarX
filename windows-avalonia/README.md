@@ -221,3 +221,21 @@ infobar 四档/行族 Border 类）、TrayMenu.axaml ctx 菜单视觉、Icons.cs
   4. 未交互页 UIA BoundingRectangle 为垃圾负值（约 -37640）——须先
      点页签强制布局再取行 rect；另：前一轮菜单未关会吃掉下一轮右键
      （首击仅 dismiss），复核请单落点复跑判真伪。
+
+- **批3 F+G 新坑（InfoBar 双载体+辅助窗，终验收口时归档）**：
+  1. **UIA owned-window 归属坑**：menu.Open()/ShowDialog(owner) 的弹层与模态窗被 UIA 挂在
+     MainWindow 子树（非根级子窗）；右键 ContextMenu 弹层却在根级子窗（E-2 口径）——两路径
+     归属不同。pid 窗全集 = 根级 children + mainWin Descendants 里 ControlType=Window，
+     探针必须搜全集，只搜根级会漏 owned 窗。
+  2. **断言窗必须排除主窗**：机器钮标签含「本机」时 FindAll(名字) 会连主窗一起命中——
+     「关闭」点到主窗标题栏钮（最大化）→ 模态残留阻塞后续全部步骤。取窗先按 pid+窗类型
+     过滤排除 MainWindow 自身；菜单流程要 dismiss（页区点击）+开器重试 3 轮；机器菜单
+     项实名=资源「管理」（非「管理机器…」）。
+  3. **参数化窗 ctor 触发 AVLN 警告「no public constructor」**——辅助窗走无参 ctor +
+     Attach/OpenFor(…) 装配方法（MessageDialog 惯例）；readonly 字段配合 Attach 要去
+     readonly。另：Style Setter 不能设 Classes（AVLN3000）——动态类切换直接在控件上内联。
+  4. **Avalonia 11.3 无 OpacityTransition**——InfoBar 淡入淡出用 DoubleTransition +
+     Property=Visual.OpacityProperty 组合。
+  5. **PowerShell 参数模式+拼接坑（三犯）**：`Zh @(...) + 'str'` 在赋值右侧整体解析成多参
+     命令调用→赋值 $null→比较永假；ASCII 一律进 Zh 数组不外拼；转写码点表须逐字核对
+     （曾把「化」写两遍成「个性化化」）。

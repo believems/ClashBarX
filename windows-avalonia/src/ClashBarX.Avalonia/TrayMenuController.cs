@@ -218,20 +218,10 @@ internal sealed class TrayMenuController
     /// <summary>模式三单选勾选同步（AppHost：模式变化回推；抑制回环走 Tag 比对）。</summary>
     public void SetModeChecked(string mode)
     {
-        _suppressModeToggle = true;
-        try
-        {
-            _modeRule.IsChecked = mode == "rule";
-            _modeGlobal.IsChecked = mode == "global";
-            _modeDirect.IsChecked = mode == "direct";
-        }
-        finally
-        {
-            _suppressModeToggle = false;
-        }
+        _modeRule.IsChecked = mode == "rule";
+        _modeGlobal.IsChecked = mode == "global";
+        _modeDirect.IsChecked = mode == "direct";
     }
-
-    private bool _suppressModeToggle;
 
     /// <summary>TUN 二级勾选与 mips 门槛（tunOn=false 时勾「关闭 TUN」；mips 按内核版本置灰）。</summary>
     public void SetTunMenuState(bool tunOn, string? stack, string? coreVersion)

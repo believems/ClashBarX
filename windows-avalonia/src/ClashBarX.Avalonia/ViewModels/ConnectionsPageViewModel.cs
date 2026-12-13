@@ -561,7 +561,7 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
 }
 
 /// <summary>连接行：文本由页面模型格式化，关闭命令注入。</summary>
-public sealed class ConnectionRowViewModel : INotifyPropertyChanged
+public sealed class ConnectionRowViewModel
 {
     public ConnectionRowViewModel(
         string id,
@@ -608,8 +608,6 @@ public sealed class ConnectionRowViewModel : INotifyPropertyChanged
     public string DownloadRate { get; }
 
     public ICommand? CloseConnectionCommand { get; internal set; }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 }
 
 /// <summary>统计行：名称 + 合计 + 上/下行字节（源：TrafficStatisticsView 的行）。</summary>

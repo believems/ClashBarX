@@ -4,6 +4,7 @@ using ClashBarX.Core.Json;
 using ClashBarX.Core.Mihomo;
 using ClashBarX.Core.Models;
 using ClashBarX.Core.Versioning;
+using System.Diagnostics.CodeAnalysis;
 
 namespace ClashBarX.Core.Maintenance;
 
@@ -91,6 +92,10 @@ public sealed record CoreUpgradeResult(CoreUpgradeOutcome Outcome, string? Statu
         return match is null ? null : AppSemanticVersion.NormalizedDisplayVersion(match.Value);
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder/命名策略等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
     private static bool TryDecode(string body, out CoreUpgradeResponse? response)
     {
         try

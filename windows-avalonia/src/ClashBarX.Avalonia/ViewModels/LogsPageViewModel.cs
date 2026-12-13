@@ -175,9 +175,9 @@ public sealed class LogsPageViewModel : INotifyPropertyChanged
         get => LogLevelOptions.FirstOrDefault(option => option.Value == _logLevel);
         set
         {
-            if (value is { } option)
+            if (value?.Value is { } level)
             {
-                LogLevel = option.Value;
+                LogLevel = level;
             }
         }
     }

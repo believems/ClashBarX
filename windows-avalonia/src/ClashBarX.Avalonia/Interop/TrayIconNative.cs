@@ -54,6 +54,9 @@ internal sealed class TrayIconNative : IDisposable
     /// <summary>第二实例唤窗请求（注册消息到达）。带屏幕坐标场景与左键同路。</summary>
     public event Action? ShowRequested;
 
+    /// <summary>当前光标物理屏幕坐标（托盘点击场景≈托盘图标所在屏；flyout 多屏锚定取屏用）。</summary>
+    internal static (int X, int Y)? TryGetCursorPos() => GetCursorPos(out POINT point) ? (point.X, point.Y) : null;
+
     /// <summary>tooltip 状态化（FR-T13：内核状态行+实时速率；NIM_MODIFY NIF_TIP，128 字符截断）。</summary>
     public bool UpdateTooltip(string tooltip)
     {

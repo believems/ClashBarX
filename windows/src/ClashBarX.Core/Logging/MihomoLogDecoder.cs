@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using ClashBarX.Core.Json;
 using ClashBarX.Core.Models;
+using System.Diagnostics.CodeAnalysis;
 
 namespace ClashBarX.Core.Logging;
 
@@ -15,6 +16,10 @@ public static class MihomoLogDecoder
     private static readonly JsonSerializerOptions Json = JsonSharedOptions.Json;
 
     /// <summary>解码一帧日志 payload；无法解析出非空消息时返回 false。</summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder/命名策略等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
     public static bool TryDecode(ReadOnlySpan<byte> payload, out string level, out string message)
     {
         level = "info";

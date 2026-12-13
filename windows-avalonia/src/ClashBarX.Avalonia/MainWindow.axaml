@@ -159,8 +159,7 @@
                             <TextBlock x:Name="StatusStripVersion" FontSize="11.5" Text="—"
                                        Foreground="{DynamicResource SecondaryTextBrush}" />
                             <Button x:Name="StatusStripVersionUpdate" Classes="ver-item"
-                                    IsVisible="False" Click="OnStatusStripVersionUpdateClick"
-                                    AutomationProperties.Name="StatusStripVersionUpdate">
+                                    IsVisible="False" Click="OnStatusStripVersionUpdateClick">
                                 <StackPanel Orientation="Horizontal" Spacing="5">
                                     <TextBlock Classes="ico" FontSize="13" Text="{x:Static local:Icons.Download}" />
                                     <TextBlock x:Name="StatusStripVersionUpdateText" Text="—" FontSize="11.5" />
@@ -522,9 +521,18 @@
                             <!-- 统计行（FR-R01）+ 按策略分组开关（FR-R02）+ 刷新（FR-R03） -->
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Classes="page-title" Text="{DynamicResource TabRules}" />
-                                <ContentControl Classes="pill">
-                                    <TextBlock Text="{Binding StatsText}" />
-                                </ContentControl>
+                                <Border Classes="chip-stat">
+                                    <StackPanel>
+                                        <TextBlock Classes="chip-num" Text="{Binding RulesCount}" />
+                                        <TextBlock Classes="chip-label" Text="{DynamicResource RulesStatChipCount}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Classes="chip-stat">
+                                    <StackPanel>
+                                        <TextBlock Classes="chip-num" Text="{Binding RuleSetCount}" />
+                                        <TextBlock Classes="chip-label" Text="{DynamicResource RulesStatChipSet}" />
+                                    </StackPanel>
+                                </Border>
                                 <Panel />
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                     <ToggleButton Classes="switch mini" IsChecked="{Binding GroupByPolicy}"
@@ -680,11 +688,14 @@
                             <StackPanel Spacing="12" IsVisible="{Binding ShowsList}">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <ComboBox Width="110" ItemsSource="{Binding TransportFilterOptions}"
-                                              SelectedItem="{Binding SelectedTransportOption}" />
-                                    <TextBox Classes="search" Text="{Binding FilterText}" />
+                                              SelectedItem="{Binding SelectedTransportOption}"
+                                              AutomationProperties.Name="{DynamicResource ConnectionsTransportFilter}" />
+                                    <TextBox Classes="search" Text="{Binding FilterText}"
+                                             AutomationProperties.Name="{DynamicResource ConnectionsSearch}" />
                                     <Panel />
                                     <ComboBox Width="130" ItemsSource="{Binding SortKeyOptions}"
-                                              SelectedItem="{Binding SelectedSortKeyOption}" />
+                                              SelectedItem="{Binding SelectedSortKeyOption}"
+                                              AutomationProperties.Name="{DynamicResource ConnectionsSortKey}" />
                                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <ToggleButton Classes="switch mini" IsChecked="{Binding IsSortDescending}"
                                                       AutomationProperties.Name="{DynamicResource ConnectionsSortDesc}" />
@@ -1027,7 +1038,8 @@
                                         <TextBox Text="{Binding NewException}" MinWidth="220"
                                                  Watermark="{DynamicResource NetworkBypassPlaceholder}" />
                                         <Button Classes="sm" Command="{Binding AddExceptionCommand}"
-                                                IsEnabled="{Binding CanAddException}">
+                                                IsEnabled="{Binding CanAddException}"
+                                                AutomationProperties.Name="{DynamicResource NetworkBypassAdd}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Add}" />
                                                 <TextBlock Text="{DynamicResource NetworkBypassAdd}" />
@@ -1064,7 +1076,8 @@
                                             <Panel />
                                             <Grid MinWidth="96">
                                                 <Button Classes="sm" Command="{Binding CheckNowCommand}"
-                                                        IsVisible="{Binding !IsProbing}">
+                                                        IsVisible="{Binding !IsProbing}"
+                                                        AutomationProperties.Name="{DynamicResource GuardCheckNow}">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                                         <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
                                                         <TextBlock Text="{DynamicResource GuardCheckNow}" />
@@ -1097,7 +1110,8 @@
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBox x:Name="SubscriptionUrlBox" MinWidth="260"
-                                                 Watermark="{DynamicResource NetworkSubscriptionUrlPlaceholder}" />
+                                                 Watermark="{DynamicResource NetworkSubscriptionUrlPlaceholder}"
+                                                 AutomationProperties.Name="{DynamicResource NetworkSubscriptionUrlPlaceholder}" />
                                         <Button x:Name="ImportButton" Classes="accent sm" Click="OnImportClick"
                                                 ToolTip.Tip="{DynamicResource NetworkSubscriptionImportHint}"
                                                 Content="{DynamicResource NetworkSubscriptionImport}" />
@@ -1395,7 +1409,11 @@
                                                     </StackPanel>
                                                 </Border>
                                                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                                    <Path Classes="ico" Data="{x:Static local:Geo.Contrast}" />
+                                                    <!-- 原型 i-contrast 双元素：描边圆+直径线 & 右半实心（fill 半圆是图标语义本体） -->
+                                                    <Grid Width="16" Height="16">
+                                                        <Path Classes="ico" Data="{x:Static local:Geo.Contrast}" />
+                                                        <Path Classes="ico solid" Data="{x:Static local:Geo.ContrastHalf}" />
+                                                    </Grid>
                                                     <StackPanel Spacing="2" VerticalAlignment="Center">
                                                         <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                    Text="{DynamicResource SettingsThemeTitle}" />
