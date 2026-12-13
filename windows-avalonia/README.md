@@ -203,3 +203,21 @@ infobar 四档/行族 Border 类）、TrayMenu.axaml ctx 菜单视觉、Icons.cs
   Header 拼接近似）；托盘菜单结构断言走右键注入后 UIA 根级子窗
   Descendants MenuItem dump（13 项全名单可达）；head 行
   IsEnabled=False 的 UIA Name 报空（内容走终验真机目检）。
+
+- **批3 E2 新坑（页面行右键菜单）**：
+  1. **ListBoxItem 行右键菜单必须挂容器**：模板根（如 DockPanel）挂
+     ContextMenu 实测收不到事件——ListBoxItem 捕获指针后
+     ContextRequested 自容器层发起，模板根永远不在发起链上；改挂
+     ListBoxItem Style setter（配 x:DataType 编译绑定，DataContext 按
+     open 时从 placement target 流转，共享单实例菜单）即通。
+     ItemsControl 行（Border 根）无此坑，模板根直挂可用。
+  2. 行根补 `Background="Transparent"` 保整行可命中：无背景的
+     TextBlock/Panel 不参与 hit-test，名称区右键会穿行漏开菜单。
+  3. UIA 冒烟行判别：真节点行=ListItem 且支持 SelectionItemPattern
+     （Provider 区行是 ContentPresenter 不支持——误抓则右键永不开
+     菜单，冒烟假阴性）；ItemsControl 行内容不进 UIA 树（ListBoxItemPeer
+     只发容器），按行内子文本模式定位（日志行时间戳
+     ^\d{2}:\d{2}:\d{2}、连接行速率行含 ↑+·，状态栏 ↑ 无 · 须排除）。
+  4. 未交互页 UIA BoundingRectangle 为垃圾负值（约 -37640）——须先
+     点页签强制布局再取行 rect；另：前一轮菜单未关会吃掉下一轮右键
+     （首击仅 dismiss），复核请单落点复跑判真伪。

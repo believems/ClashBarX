@@ -406,8 +406,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// 订阅列表项右键菜单（原型 ctxItems subItems：立即更新/编辑订阅…/个性化合并规则…/分隔/删除 danger；
-    /// 编辑订阅…按规格 §0.1-5 裁决=合并覆写编辑窗 FR-N21/FR-W05 入口，与个性化项同源上抛）。
+    /// 订阅列表项右键菜单（规格 §0.1-5 修订版：立即更新/个性化合并规则…/分隔/删除 danger；
+    /// 「编辑订阅…」不采纳——原型为无功能绑定演示项，个性化合并规则…（openMerge）为
+    /// FR-N21/FR-W05 真身入口）。
     /// </summary>
     private ContextMenu BuildConfigItemMenu(string fileName)
     {
@@ -419,13 +420,6 @@ public partial class MainWindow : Window
             Icon = new TextBlock { Classes = { "ico" }, Text = Icons.Refresh },
         };
         update.Click += (_, _) => SubscriptionRefreshRequested?.Invoke(fileName);
-
-        var edit = new MenuItem
-        {
-            Header = TryGetString("SubscriptionEdit") ?? "编辑订阅…",
-            Icon = new TextBlock { Classes = { "ico" }, Text = Icons.Edit },
-        };
-        edit.Click += (_, _) => ConfigPersonalizeRequested?.Invoke(fileName);
 
         var personalize = new MenuItem
         {
@@ -443,7 +437,6 @@ public partial class MainWindow : Window
         remove.Click += (_, _) => ConfigRemoveRequested?.Invoke(fileName);
 
         menu.Items.Add(update);
-        menu.Items.Add(edit);
         menu.Items.Add(personalize);
         menu.Items.Add(new Separator());
         menu.Items.Add(remove);

@@ -31,10 +31,10 @@
     <sys:String x:Key="NetworkSubscriptionEnable">启用</sys:String>
     <sys:String x:Key="NetworkSubscriptionRemove">删除</sys:String>
     <!-- 订阅合并管道（Issue #3）：订阅列表项右键入口 + 个性化编辑窗；
-         批3 子批E-2 原型 subItems 五件套（个性化项标签对齐原型「个性化合并规则…」） -->
+         批3 子批E-2 订阅右键（规格 §0.1-5 修订版：立即更新/个性化合并规则…/删除，
+         「编辑订阅…」按裁决不采纳） -->
     <sys:String x:Key="NetworkSubscriptionPersonalize">个性化合并规则…</sys:String>
     <sys:String x:Key="SubscriptionUpdateNow">立即更新</sys:String>
-    <sys:String x:Key="SubscriptionEdit">编辑订阅…</sys:String>
     <sys:String x:Key="MergeEditorWindowTitle">订阅个性化</sys:String>
     <sys:String x:Key="MergeEditorTitle">订阅个性化覆写</sys:String>
     <sys:String x:Key="MergeEditorUnsaved">未保存</sys:String>

@@ -31,10 +31,10 @@
     <sys:String x:Key="NetworkSubscriptionEnable">Enable</sys:String>
     <sys:String x:Key="NetworkSubscriptionRemove">Remove</sys:String>
     <!-- Subscription merge pipeline (Issue #3): subscription item context entry + personalization editor;
-         batch3 sub-batch E-2 prototype subItems five entries (personalize label aligned to prototype) -->
+         batch3 sub-batch E-2 subscription context menu (spec 0.1-5 revised: update now / personalize
+         merge rules / remove; "edit subscription" not adopted per ruling) -->
     <sys:String x:Key="NetworkSubscriptionPersonalize">Personalize merge rules…</sys:String>
     <sys:String x:Key="SubscriptionUpdateNow">Update now</sys:String>
-    <sys:String x:Key="SubscriptionEdit">Edit subscription…</sys:String>
     <sys:String x:Key="MergeEditorWindowTitle">Subscription Personalization</sys:String>
     <sys:String x:Key="MergeEditorTitle">Subscription Merge Override</sys:String>
     <sys:String x:Key="MergeEditorUnsaved">Unsaved</sys:String>
