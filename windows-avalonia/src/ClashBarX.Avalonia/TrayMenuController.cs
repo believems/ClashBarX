@@ -76,15 +76,16 @@ internal sealed class TrayMenuController
         _headItem = new MenuItem { IsEnabled = false };
         _headItem.Classes.Add("ctxhead");
 
-        _modeRule = ModeItem("tray.menu.mode_rule", "rule", () => ModeRequested?.Invoke("rule"));
-        _modeGlobal = ModeItem("tray.menu.mode_global", "global", () => ModeRequested?.Invoke("global"));
-        _modeDirect = ModeItem("tray.menu.mode_direct", "direct", () => ModeRequested?.Invoke("direct"));
+        _modeRule = ModeItem("tray.menu.mode_rule", "rule", Geo.Rules, () => ModeRequested?.Invoke("rule"));
+        _modeGlobal = ModeItem("tray.menu.mode_global", "global", Geo.Globe, () => ModeRequested?.Invoke("global"));
+        _modeDirect = ModeItem("tray.menu.mode_direct", "direct", Geo.Unlink, () => ModeRequested?.Invoke("direct"));
 
         // 系统代理（FR-T03：CheckBox 勾选态程序化同步）
         _systemProxyItem = new MenuItem
         {
             Header = L("tray.menu.system_proxy"),
             ToggleType = MenuItemToggleType.CheckBox,
+            Icon = MenuIcon.Create(Geo.Shield),
         };
         _systemProxyItem.Click += (_, _) =>
         {
@@ -96,13 +97,13 @@ internal sealed class TrayMenuController
 
         // TUN 二级（FR-T04/T05：关闭 + system/gvisor/mixed/mips 四单选；
         // mips 门槛 ≥ v1.19.31 置灰——SetTunMenuState 按内核版本放行）
-        _tunOff = TunItem("tray.menu.tun_off", isMips: false, () => TunRequested?.Invoke(true, null));
-        _tunSystem = TunItem("system", false, () => TunRequested?.Invoke(false, "system"));
-        _tunGvisor = TunItem("gvisor", false, () => TunRequested?.Invoke(false, "gvisor"));
-        _tunMixed = TunItem("mixed", false, () => TunRequested?.Invoke(false, "mixed"));
-        _tunMips = TunItem($"mips · ≥ v{MipsMinVersion}", true, () => TunRequested?.Invoke(false, "mips"));
+        _tunOff = TunItem("tray.menu.tun_off", isMips: false, Geo.Power, () => TunRequested?.Invoke(true, null));
+        _tunSystem = TunItem("system", false, Geo.Chip, () => TunRequested?.Invoke(false, "system"));
+        _tunGvisor = TunItem("gvisor", false, Geo.Shield, () => TunRequested?.Invoke(false, "gvisor"));
+        _tunMixed = TunItem("mixed", false, Geo.Layers, () => TunRequested?.Invoke(false, "mixed"));
+        _tunMips = TunItem($"mips · ≥ v{MipsMinVersion}", true, Geo.DotsFilled, () => TunRequested?.Invoke(false, "mips"), filled: true);
         // mips 门槛尾注（原型 kbd 形态：Header 拼接近似——MenuItem.InputGesture 是 KeyGesture 类型）
-        var tunMenu = new MenuItem { Header = L("tray.menu.tun") };
+        var tunMenu = new MenuItem { Header = L("tray.menu.tun"), Icon = MenuIcon.Create(Geo.Network) };
         tunMenu.Classes.Add("hassubmenu");
         tunMenu.Items.Add(_tunOff);
         tunMenu.Items.Add(_tunSystem);
@@ -111,37 +112,37 @@ internal sealed class TrayMenuController
         tunMenu.Items.Add(_tunMips);
 
         // 复制代理命令二级（FR-T07：CMD/PowerShell/Bash）
-        var cmdMenu = new MenuItem { Header = L("tray.menu.copy_proxy_command") };
+        var cmdMenu = new MenuItem { Header = L("tray.menu.copy_proxy_command"), Icon = MenuIcon.Create(Geo.Copy) };
         cmdMenu.Classes.Add("hassubmenu");
-        foreach ((string label, string variant) in new[]
+        foreach ((string label, string variant, string geo) in new[]
                  {
-                     ("CMD", "cmd"),
-                     ("PowerShell", "powershell"),
-                     ("Bash", "bash"),
+                     ("CMD", "cmd", Geo.TermCmd),
+                     ("PowerShell", "powershell", Geo.TermPs),
+                     ("Bash", "bash", Geo.TermBash),
                  })
         {
-            var item = new MenuItem { Header = label };
+            var item = new MenuItem { Header = label, Icon = MenuIcon.Create(geo) };
             string captured = variant;
             item.Click += (_, _) => CopyCommandRequested?.Invoke(captured);
             cmdMenu.Items.Add(item);
         }
 
         // 内核互斥组（FR-T08/T09/T10/T11：未运行=启动；运行中=停止+重启；远程整组置灰）
-        _coreStart = new MenuItem { Header = L("tray.menu.core_start") };
+        _coreStart = new MenuItem { Header = L("tray.menu.core_start"), Icon = MenuIcon.Create(Geo.PlayFilled, filled: true) };
         _coreStart.Click += (_, _) => CoreStartRequested?.Invoke();
-        _coreStop = new MenuItem { Header = L("tray.menu.core_stop") };
+        _coreStop = new MenuItem { Header = L("tray.menu.core_stop"), Icon = MenuIcon.Create(Geo.StopFilled, filled: true) };
         _coreStop.Click += (_, _) => CoreStopRequested?.Invoke();
-        _coreRestart = new MenuItem { Header = L("tray.menu.core_restart") };
+        _coreRestart = new MenuItem { Header = L("tray.menu.core_restart"), Icon = MenuIcon.Create(Geo.Refresh) };
         _coreRestart.Click += (_, _) => CoreRestartRequested?.Invoke();
         _coreItems = new List<MenuItem> { _coreStart, _coreStop, _coreRestart };
 
-        var show = new MenuItem { Header = L("tray.menu.show_window") };
+        var show = new MenuItem { Header = L("tray.menu.show_window"), Icon = MenuIcon.Create(Geo.Max) };
         show.Click += (_, _) => showMainWindow();
-        var settings = new MenuItem { Header = settingsLabel ?? "设置…" };
+        var settings = new MenuItem { Header = settingsLabel ?? "设置…", Icon = MenuIcon.Create(Geo.Settings) };
         settings.Click += (_, _) => OpenSettingsRequested?.Invoke();
-        var checkUpdate = new MenuItem { Header = checkUpdateLabel ?? "检查更新…" };
+        var checkUpdate = new MenuItem { Header = checkUpdateLabel ?? "检查更新…", Icon = MenuIcon.Create(Geo.Download) };
         checkUpdate.Click += (_, _) => CheckUpdateRequested?.Invoke();
-        var exit = new MenuItem { Header = L("tray.menu.exit") };
+        var exit = new MenuItem { Header = L("tray.menu.exit"), Icon = MenuIcon.Create(Geo.Exit) };
         exit.Click += (_, _) => exitApp();
 
         _menu = new ContextMenu();
@@ -171,16 +172,16 @@ internal sealed class TrayMenuController
 
     private static string L(string key) => CoreL10n.T(key);
 
-    private static MenuItem ModeItem(string key, string tag, Action onClick)
+    private static MenuItem ModeItem(string key, string tag, string geo, Action onClick)
     {
-        var item = new MenuItem { Header = L(key), Tag = tag, ToggleType = MenuItemToggleType.Radio };
+        var item = new MenuItem { Header = L(key), Tag = tag, ToggleType = MenuItemToggleType.Radio, Icon = MenuIcon.Create(geo) };
         item.Click += (_, _) => onClick();
         return item;
     }
 
-    private static MenuItem TunItem(string label, bool isMips, Action onClick)
+    private static MenuItem TunItem(string label, bool isMips, string geo, Action onClick, bool filled = false)
     {
-        var item = new MenuItem { Header = label, ToggleType = MenuItemToggleType.Radio };
+        var item = new MenuItem { Header = label, ToggleType = MenuItemToggleType.Radio, Icon = MenuIcon.Create(geo, filled) };
         if (isMips)
         {
             item.Classes.Add("mips-gate");

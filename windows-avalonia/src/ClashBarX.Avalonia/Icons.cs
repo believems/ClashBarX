@@ -94,4 +94,34 @@ public static class Geo
     public const string Log = "M4.4 2.2h7.2a1.6 1.6 0 0 1 1.6 1.6v8.4a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6V3.8a1.6 1.6 0 0 1 1.6-1.6ZM5.4 5.4h5.2M5.4 8h5.2M5.4 10.6h3.2";
     /// <summary>i-settings 线稿（原型 tab 齿轮：圆 r2.4 + 八向辐条；批 A 0a 线稿替字体码位）。</summary>
     public const string Settings = "M8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 1 0 0-4.8M8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M12.4 3.6l-1.3 1.3M4.9 11.1l-1.3 1.3";
+
+    // G5/G6 补齐（index.html:604-659 symbol 库缺项直译；rect/circle 转 path，实心者标注 Filled）
+    public const string Min = "M3 8h10";
+    public const string Max = "M4.8 3.2h6.4a1.6 1.6 0 0 1 1.6 1.6v6.4a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6V4.8a1.6 1.6 0 0 1 1.6-1.6Z";
+    public const string Close = "M4 4l8 8M12 4l-8 8";
+    public const string Refresh = "M13.2 8a5.2 5.2 0 1 1-1.6-3.7M13.4 2.6v2.9h-2.9";
+    public const string Search = "M11.4 7a4.4 4.4 0 1 1-8.8 0 4.4 4.4 0 1 1 8.8 0M10.3 10.3l3.2 3.2";
+    public const string Info = "M13.8 8a5.8 5.8 0 1 1-11.6 0 5.8 5.8 0 1 1 11.6 0M8 7.4v3.4M8 5.1h0.01";
+    public const string Check = "M3 8.4l3.2 3.2L13 4.8";
+    public const string Clock = "M13.8 8a5.8 5.8 0 1 1-11.6 0 5.8 5.8 0 1 1 11.6 0M8 4.8V8l2.2 1.6";
+    public const string ArrowRight = "M3 8h10M10 5l3 3-3 3";
+    public const string Cloud = "M4.6 12.4a3 3 0 0 1-.4-6 4.2 4.2 0 0 1 8.1 1.1 2.5 2.5 0 0 1-.6 4.9Z";
+    public const string Pin = "M9.8 2.2L13.8 6.2l-2.3.7-2.6 2.6.4 2.1-4.9-4.9 2.1.4L9.1 4.5ZM5.6 10.4L2.4 13.6";
+    public const string ChevDown = "M4 6l4 4 4-4";
+    public const string ChevUp = "M4 10l4-4 4 4";
+    public const string ChevRight = "M6 4l4 4-4 4";
+    public const string TermCmd = "M3.4 3h9.2a1.6 1.6 0 0 1 1.6 1.6v6.8a1.6 1.6 0 0 1-1.6 1.6H3.4a1.6 1.6 0 0 1-1.6-1.6V4.6A1.6 1.6 0 0 1 3.4 3ZM4.6 6.2l2 1.8-2 1.8M8 9.8h3.2";
+    public const string TermPs = "M3 3h8.4l1.6 10H4.6ZM6 6.2l2 1.8-2 1.8";
+    public const string TermBash = "M3.4 3h9.2a1.6 1.6 0 0 1 1.6 1.6v6.8a1.6 1.6 0 0 1-1.6 1.6H3.4a1.6 1.6 0 0 1-1.6-1.6V4.6A1.6 1.6 0 0 1 3.4 3ZM9.4 6.2c-.3-.8-1-1.3-1.9-1.3-1.1 0-1.9.7-1.9 1.6 0 2.1 3.9 1 3.9 3.2 0 1-.9 1.6-2 1.6-1 0-1.8-.5-2.1-1.3M7.6 3.9v8.2";
+    public const string Copy = "M6.8 5.4h5.2a1.4 1.4 0 0 1 1.4 1.4v5.2a1.4 1.4 0 0 1-1.4 1.4H6.8a1.4 1.4 0 0 1-1.4-1.4V6.8a1.4 1.4 0 0 1 1.4-1.4ZM10.6 5.4V4a1.4 1.4 0 0 0-1.4-1.4H4A1.4 1.4 0 0 0 2.6 4v5.2A1.4 1.4 0 0 0 4 10.6h1.4";
+    public const string Ban = "M13.8 8a5.8 5.8 0 1 1-11.6 0 5.8 5.8 0 1 1 11.6 0M4 4l8 8";
+    public const string Edit = "M11.3 2.9l1.8 1.8L5.4 12.4l-2.5.7.7-2.5ZM9.8 4.4l1.8 1.8";
+    public const string Trash = "M2.8 4.4h10.4M6.2 4.4V3.2a1 1 0 0 1 1-1h1.6a1 1 0 0 1 1 1v1.2M4.2 4.4l.6 8.2a1.2 1.2 0 0 0 1.2 1.1h4a1.2 1.2 0 0 0 1.2-1.1l.6-8.2M6.6 7v4M9.4 7v4";
+    public const string Pause = "M5.6 3.4v9.2M10.4 3.4v9.2";
+    public const string Bolt = "M8.8 1.8L3.6 9h3.6l-.8 5.2L11.6 7H8Z";
+
+    /// <summary>实心图标（原型 fill=currentColor stroke=none；用法侧置 Fill 而非 Stroke）。</summary>
+    public const string StopFilled = "M5.5 4h5a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 4 10.5v-5A1.5 1.5 0 0 1 5.5 4Z";
+    public const string PlayFilled = "M5 3.2L12.4 8 5 12.8Z";
+    public const string DotsFilled = "M4.7 8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 1 1 2.2 0M9.1 8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 1 1 2.2 0M13.5 8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 1 1 2.2 0";
 }

@@ -716,6 +716,7 @@ public partial class MainWindow : Window
                 ToggleType = MenuItemToggleType.Radio,
                 IsChecked = activeMachineId is null,
                 Tag = null,
+                Icon = MenuIcon.Create(Geo.Devices),
             };
             localItem.Click += OnMachineTargetSelectionChanged;
             menu.Items.Add(localItem);
@@ -727,6 +728,7 @@ public partial class MainWindow : Window
                     ToggleType = MenuItemToggleType.Radio,
                     IsChecked = id == activeMachineId,
                     Tag = id,
+                    Icon = MenuIcon.Create(Geo.Server),
                 };
                 item.Click += OnMachineTargetSelectionChanged;
                 menu.Items.Add(item);

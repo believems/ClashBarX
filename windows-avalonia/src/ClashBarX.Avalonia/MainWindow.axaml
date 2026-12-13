@@ -196,9 +196,21 @@
                                         </StackPanel>
                                         <Button.ContextMenu>
                                             <ContextMenu>
-                                                <MenuItem x:Name="CopyCmdPrompt" Click="OnCopyCommandVariantClick" />
-                                                <MenuItem x:Name="CopyCmdPowershell" Click="OnCopyCommandVariantClick" />
-                                                <MenuItem x:Name="CopyCmdBash" Click="OnCopyCommandVariantClick" />
+                                                <MenuItem x:Name="CopyCmdPrompt" Click="OnCopyCommandVariantClick">
+                                                    <MenuItem.Icon>
+                                                        <Path Classes="ico" Data="{x:Static local:Geo.TermCmd}" />
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
+                                                <MenuItem x:Name="CopyCmdPowershell" Click="OnCopyCommandVariantClick">
+                                                    <MenuItem.Icon>
+                                                        <Path Classes="ico" Data="{x:Static local:Geo.TermPs}" />
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
+                                                <MenuItem x:Name="CopyCmdBash" Click="OnCopyCommandVariantClick">
+                                                    <MenuItem.Icon>
+                                                        <Path Classes="ico" Data="{x:Static local:Geo.TermBash}" />
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
                                             </ContextMenu>
                                         </Button.ContextMenu>
                                     </Button>

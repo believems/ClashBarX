@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ClashBarX.Avalonia">
     <!-- 批3 §8/D2 菜单族重绘：原批2 托盘紧凑菜单模板结构全保留（MenuItem 部件约定
          PART_Popup/PART_ItemsPresenter、PlacementTarget 坑、.hassubmenu 类由代码侧添加、
          ToggleType 语义映射），刷子改语义 token、视觉改原型 ctx 菜单（index.html:331-359）：
@@ -51,13 +52,11 @@
                                                   Width="16" Height="16"
                                                   HorizontalAlignment="Center"
                                                   VerticalAlignment="Center" />
-                                <TextBlock Name="CheckMark"
-                                           Text="✓"
-                                           FontSize="11"
-                                           Foreground="{DynamicResource AccentBrush}"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"
-                                           IsVisible="False" />
+                                <Path Name="CheckMark" Classes="ico acc"
+                                      Data="{x:Static local:Geo.Check}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      IsVisible="False" />
                             </Panel>
                             <ContentPresenter Grid.Column="1"
                                               Name="PART_HeaderPresenter"
@@ -73,14 +72,14 @@
                                        Margin="18,0,0,0"
                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                        VerticalAlignment="Center" />
-                            <TextBlock Name="SubmenuArrow"
-                                       Grid.Column="3"
-                                       Text="▸"
-                                       FontSize="10"
-                                       Margin="12,0,2,0"
-                                       Foreground="{DynamicResource SecondaryTextBrush}"
-                                       VerticalAlignment="Center"
-                                       IsVisible="False" />
+                            <Path Name="SubmenuArrow"
+                                  Grid.Column="3"
+                                  Classes="ico"
+                                  Data="{x:Static local:Geo.ChevRight}"
+                                  Width="12" Height="12" Stretch="Uniform"
+                                  Margin="12,0,2,0"
+                                  VerticalAlignment="Center"
+                                  IsVisible="False" />
                         </Grid>
                     </Border>
                     <!-- 子菜单弹层（Avalonia 部件约定名，IsSubMenuOpen 由框架维护；PlacementTarget 坑继承） -->
@@ -113,8 +112,12 @@
     <Style Selector="MenuItem:disabled:selected /template/ Border#Bd">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="MenuItem:checked /template/ TextBlock#CheckMark">
+    <Style Selector="MenuItem:checked /template/ Path#CheckMark">
         <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <!-- G5/§8：选中/开启=对勾，未选中/关闭=该项图标——勾选态隐藏图标位（与 ✓ 互斥） -->
+    <Style Selector="MenuItem:checked /template/ ContentPresenter#PART_IconPresenter">
+        <Setter Property="IsVisible" Value="False" />
     </Style>
     <!-- .danger：危险操作项（红字红图标，悬停仍走微面） -->
     <Style Selector="MenuItem.danger">
@@ -130,7 +133,7 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
     <!-- 含子菜单（WPF Role=SubmenuHeader）→ 箭头显示，类由代码侧对有子项的菜单项添加 -->
-    <Style Selector="MenuItem.hassubmenu /template/ TextBlock#SubmenuArrow">
+    <Style Selector="MenuItem.hassubmenu /template/ Path#SubmenuArrow">
         <Setter Property="IsVisible" Value="True" />
     </Style>
 
