@@ -2522,7 +2522,12 @@ internal sealed class AppHost : IDisposable
 
     private void RefreshMachineSelector()
     {
-        string localLabel = L("machine.local_label", ForensicMode.ControllerOverride ?? DefaultController);
+        // A19：机器钮窄标签「本机」（地址收 tooltip/状态点；Core machine.local_label 含地址不改，走 App 层短串）
+        string localLabel = global::Avalonia.Application.Current is { } app
+            && global::Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, "MachineLocalShort", null, out object? shortLabel)
+            && shortLabel is string shortText
+            ? shortText
+            : L("machine.local_label", ForensicMode.ControllerOverride ?? DefaultController);
         _mainWindow.SetMachineTargets(
             localLabel,
             _remoteStore!.Machines.Select(machine => (machine.Id, machine.Name)).ToList(),

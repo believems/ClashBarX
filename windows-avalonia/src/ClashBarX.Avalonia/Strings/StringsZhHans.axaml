@@ -186,6 +186,9 @@
     <sys:String x:Key="ConnectionsStatColDownload">↓ 下载</sys:String>
     <sys:String x:Key="LogsClear">清空</sys:String>
     <sys:String x:Key="LogsCopyAll">复制全部</sys:String>
+    <sys:String x:Key="LogsKernelLevel">内核等级</sys:String>
+    <sys:String x:Key="LogsSearchPlaceholder">搜消息…</sys:String>
+    <sys:String x:Key="MachineLocalShort">本机</sys:String>
     <sys:String x:Key="LogsCopyMessage">复制消息</sys:String>
     <sys:String x:Key="LogsCopyLine">复制整行</sys:String>
     <sys:String x:Key="LogsLevelError">错误</sys:String>

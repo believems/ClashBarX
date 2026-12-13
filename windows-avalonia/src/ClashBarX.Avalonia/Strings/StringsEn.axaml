@@ -186,6 +186,9 @@
     <sys:String x:Key="ConnectionsStatColDownload">↓ Download</sys:String>
     <sys:String x:Key="LogsClear">Clear</sys:String>
     <sys:String x:Key="LogsCopyAll">Copy All</sys:String>
+    <sys:String x:Key="LogsKernelLevel">Kernel level</sys:String>
+    <sys:String x:Key="LogsSearchPlaceholder">Search messages…</sys:String>
+    <sys:String x:Key="MachineLocalShort">Local</sys:String>
     <sys:String x:Key="LogsCopyMessage">Copy message</sys:String>
     <sys:String x:Key="LogsCopyLine">Copy full line</sys:String>
     <sys:String x:Key="LogsLevelError">Error</sys:String>

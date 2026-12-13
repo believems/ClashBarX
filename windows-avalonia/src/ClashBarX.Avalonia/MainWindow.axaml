@@ -860,43 +860,61 @@
                             <!-- 工具栏：来源双 toggle（FR-L01）+ 等级三 toggle（FR-L02）+ 等级快捷下拉
                                  （FR-L05 含 silent 第五档·必补③）+ 搜索（FR-L03）+ 计数（FR-L04）+
                                  复制全部（FR-L06）/ 清空（FR-L07） -->
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Classes="page-title" Text="{DynamicResource TabLogs}" />
-                                <Border Classes="seg">
-                                    <StackPanel Orientation="Horizontal" Spacing="2">
-                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsMihomoSourceSelected}"
-                                                      Content="Mihomo" />
-                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsClashBarSourceSelected}"
-                                                      Content="ClashBarX" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Classes="seg">
-                                    <StackPanel Orientation="Horizontal" Spacing="2">
-                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsErrorSelected}"
-                                                      Content="{DynamicResource LogsLevelError}" />
-                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsWarningSelected}"
-                                                      Content="{DynamicResource LogsLevelWarning}" />
-                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsInfoSelected}"
-                                                      Content="{DynamicResource LogsLevelInfo}" />
-                                    </StackPanel>
-                                </Border>
-                                <ComboBox Width="110" ItemsSource="{Binding LogLevelOptions}"
-                                          SelectedItem="{Binding SelectedLogLevelOption}" />
-                                <TextBox Classes="search" Text="{Binding SearchText}" />
-                                <Panel />
-                                <ContentControl Classes="pill">
-                                    <TextBlock Text="{Binding MatchedCountText}" />
-                                </ContentControl>
-                                <Button Classes="icon-btn" Click="OnCopyAllLogsClick"
-                                        ToolTip.Tip="{DynamicResource LogsCopyAll}"
-                                        AutomationProperties.Name="{DynamicResource LogsCopyAll}">
-                                    <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
-                                </Button>
-                                <Button Classes="icon-btn" Command="{Binding ClearAllCommand}"
-                                        ToolTip.Tip="{DynamicResource LogsClear}"
-                                        AutomationProperties.Name="{DynamicResource LogsClear}">
-                                    <Path Classes="ico" Data="{x:Static local:Geo.Trash}" />
-                                </Button>
+                            <StackPanel Spacing="8">
+                                <!-- A11 头行：标题+来源分段+等级分段+搜索220（放大镜+占位）+计数 -->
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Classes="page-title" Text="{DynamicResource TabLogs}" />
+                                    <Border Classes="seg">
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsMihomoSourceSelected}"
+                                                          Content="Mihomo" />
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsClashBarSourceSelected}"
+                                                          Content="ClashBarX" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="seg">
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsErrorSelected}"
+                                                          Content="{DynamicResource LogsLevelError}" />
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsWarningSelected}"
+                                                          Content="{DynamicResource LogsLevelWarning}" />
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsInfoSelected}"
+                                                          Content="{DynamicResource LogsLevelInfo}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Panel Width="220">
+                                        <TextBox Classes="search" Text="{Binding SearchText}"
+                                                 Watermark="{DynamicResource LogsSearchPlaceholder}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Search}"
+                                              HorizontalAlignment="Left" VerticalAlignment="Center"
+                                              Margin="9,0,0,0" IsHitTestVisible="False" />
+                                    </Panel>
+                                    <Panel />
+                                    <ContentControl Classes="pill">
+                                        <TextBlock Text="{Binding MatchedCountText}" />
+                                    </ContentControl>
+                                </StackPanel>
+                                <!-- A11 次行：内核等级11.5+下拉100+复制全部/清空（带图标文本钮 h26） -->
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Classes="sub" Text="{DynamicResource LogsKernelLevel}" VerticalAlignment="Center" />
+                                    <ComboBox Width="100" ItemsSource="{Binding LogLevelOptions}"
+                                              SelectedItem="{Binding SelectedLogLevelOption}" />
+                                    <Panel />
+                                    <Button Classes="sm" Click="OnCopyAllLogsClick"
+                                            AutomationProperties.Name="{DynamicResource LogsCopyAll}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Copy}" />
+                                            <TextBlock Text="{DynamicResource LogsCopyAll}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="sm" Command="{Binding ClearAllCommand}"
+                                            AutomationProperties.Name="{DynamicResource LogsClear}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Trash}" />
+                                            <TextBlock Text="{DynamicResource LogsClear}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
                             </StackPanel>
 
                             <!-- 日志表格卡（FR-L08 四列吸顶表头 + FR-L09 行 + FR-L10 斑马纹/悬停/虚拟化） -->
@@ -907,23 +925,23 @@
                                         <RowDefinition Height="*" MinHeight="240" />
                                     </Grid.RowDefinitions>
                                     <!-- 表头（吸顶=首行固定；列宽与行体对齐） -->
-                                    <Border Grid.Row="0" Background="{DynamicResource SubtleFillSecondaryBrush}"
-                                            Padding="12,8" BorderBrush="{DynamicResource RowDividerBrush}"
+                                    <Border Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}"
+                                            Padding="12,8" BorderBrush="{DynamicResource CardStrokeBrush}"
                                             BorderThickness="0,0,0,1">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="72" />
-                                                <ColumnDefinition Width="92" />
-                                                <ColumnDefinition Width="72" />
+                                                <ColumnDefinition Width="96" />
+                                                <ColumnDefinition Width="88" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Classes="sub" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="0" Classes="sub" FontSize="11" FontWeight="SemiBold"
                                                        Text="{DynamicResource LogsColTime}" />
-                                            <TextBlock Grid.Column="1" Classes="sub" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="1" Classes="sub" FontSize="11" FontWeight="SemiBold"
                                                        Text="{DynamicResource LogsColSource}" />
-                                            <TextBlock Grid.Column="2" Classes="sub" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="2" Classes="sub" FontSize="11" FontWeight="SemiBold"
                                                        Text="{DynamicResource LogsColLevel}" />
-                                            <TextBlock Grid.Column="3" Classes="sub" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="3" Classes="sub" FontSize="11" FontWeight="SemiBold"
                                                        Text="{DynamicResource LogsColMessage}" />
                                         </Grid>
                                     </Border>
@@ -959,28 +977,28 @@
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="72" />
-                                                                <ColumnDefinition Width="92" />
-                                                                <ColumnDefinition Width="72" />
+                                                                <ColumnDefinition Width="96" />
+                                                                <ColumnDefinition Width="88" />
                                                                 <ColumnDefinition Width="*" />
                                                             </Grid.ColumnDefinitions>
                                                             <TextBlock Grid.Column="0" Classes="mono sub"
                                                                        Text="{Binding Timestamp}" VerticalAlignment="Center" />
-                                                            <ContentControl Grid.Column="1" Classes="pill"
+                                                            <ContentControl Grid.Column="1" Classes="pill" FontSize="10.5"
                                                                             Classes.accent="{Binding Source, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=Mihomo}"
                                                                             VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding Source}" />
                                                             </ContentControl>
-                                                            <ContentControl Grid.Column="2" Classes="pill danger"
+                                                            <ContentControl Grid.Column="2" Classes="pill danger" FontSize="10.5"
                                                                             VerticalAlignment="Center"
                                                                             IsVisible="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=error}">
                                                                 <TextBlock Text="{Binding LevelText}" />
                                                             </ContentControl>
-                                                            <ContentControl Grid.Column="2" Classes="pill warn"
+                                                            <ContentControl Grid.Column="2" Classes="pill warn" FontSize="10.5"
                                                                             VerticalAlignment="Center"
                                                                             IsVisible="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=warning}">
                                                                 <TextBlock Text="{Binding LevelText}" />
                                                             </ContentControl>
-                                                            <ContentControl Grid.Column="2" Classes="pill"
+                                                            <ContentControl Grid.Column="2" Classes="pill" FontSize="10.5"
                                                                             VerticalAlignment="Center"
                                                                             IsVisible="{Binding Level, Converter={x:Static local:StringNotEqualsAnyConverter.Instance}, ConverterParameter='error,warning'}">
                                                                 <TextBlock Text="{Binding LevelText}" />
