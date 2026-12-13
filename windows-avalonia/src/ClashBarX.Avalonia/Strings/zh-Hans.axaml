@@ -30,8 +30,11 @@
     <sys:String x:Key="NetworkSubscriptionEmptyHint">尚未导入订阅：在上方粘贴订阅链接后点「导入」，或点「导入本地文件」选择 YAML 配置</sys:String>
     <sys:String x:Key="NetworkSubscriptionEnable">启用</sys:String>
     <sys:String x:Key="NetworkSubscriptionRemove">删除</sys:String>
-    <!-- 订阅合并管道（Issue #3）：订阅列表项右键入口 + 个性化编辑窗 -->
-    <sys:String x:Key="NetworkSubscriptionPersonalize">个性化…</sys:String>
+    <!-- 订阅合并管道（Issue #3）：订阅列表项右键入口 + 个性化编辑窗；
+         批3 子批E-2 原型 subItems 五件套（个性化项标签对齐原型「个性化合并规则…」） -->
+    <sys:String x:Key="NetworkSubscriptionPersonalize">个性化合并规则…</sys:String>
+    <sys:String x:Key="SubscriptionUpdateNow">立即更新</sys:String>
+    <sys:String x:Key="SubscriptionEdit">编辑订阅…</sys:String>
     <sys:String x:Key="MergeEditorWindowTitle">订阅个性化</sys:String>
     <sys:String x:Key="MergeEditorTitle">订阅个性化覆写</sys:String>
     <sys:String x:Key="MergeEditorUnsaved">未保存</sys:String>
@@ -125,6 +128,7 @@
     <sys:String x:Key="GuideCoreClose">关闭</sys:String>
 
     <sys:String x:Key="NodeTestTooltip">测速此节点</sys:String>
+    <sys:String x:Key="NodeCopyName">复制节点名</sys:String>
     <sys:String x:Key="GroupTestThis">测本组</sys:String>
     <sys:String x:Key="ProxyCopyCmdPrompt">CMD</sys:String>
     <sys:String x:Key="ProxyCopyCmdPowershell">PowerShell</sys:String>
@@ -172,6 +176,8 @@
     <sys:String x:Key="ConnectionsTotal">合计</sys:String>
     <sys:String x:Key="LogsClear">清空</sys:String>
     <sys:String x:Key="LogsCopyAll">复制全部</sys:String>
+    <sys:String x:Key="LogsCopyMessage">复制消息</sys:String>
+    <sys:String x:Key="LogsCopyLine">复制整行</sys:String>
     <sys:String x:Key="LogsLevelError">错误</sys:String>
     <sys:String x:Key="LogsLevelWarning">警告</sys:String>
     <sys:String x:Key="LogsLevelInfo">信息</sys:String>
@@ -203,6 +209,8 @@
     <sys:String x:Key="SettingsAbout">关于</sys:String>
     <sys:String x:Key="MachineTooltipUnknown">未知</sys:String>
     <sys:String x:Key="ConnectionsCloseOne">关闭连接</sys:String>
+    <sys:String x:Key="ConnectionsCopyHost">复制 host</sys:String>
+    <sys:String x:Key="ConnectionsCopyId">复制连接 ID</sys:String>
     <sys:String x:Key="GroupsHideUnavailable">隐藏不可用节点</sys:String>
     <sys:String x:Key="ProvidersNodeCount"> 节点</sys:String>
     <sys:String x:Key="OverrideCountEntries"> 条</sys:String>

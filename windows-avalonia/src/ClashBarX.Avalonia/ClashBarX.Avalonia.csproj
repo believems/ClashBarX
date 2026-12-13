@@ -25,8 +25,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- LoadImageW 按磁盘路径加载托盘图标，发布目录直落（POC 同款口径） -->
+    <!-- LoadImageW 按磁盘路径加载托盘图标，发布目录直落（POC 同款口径）；
+         四态 = Logo/Running/Sleeping/Tun（资产与 WPF TrayIconService 同源） -->
     <Content Include="Assets\tray.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\tray-run.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\tray-sleep.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\tray-tun.ico" CopyToOutputDirectory="PreserveNewest" />
     <!-- 标题栏 App 图标（tray.ico 64px 帧转 PNG；Avalonia Image 不能直载 ico 资源） -->
     <AvaloniaResource Include="Assets\app.png" />
   </ItemGroup>

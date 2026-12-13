@@ -174,6 +174,9 @@ public sealed class ProxyNodeViewModel : INotifyPropertyChanged
         set => SetProperty(ref _isTesting, value);
     }
 
+    /// <summary>行右键「测速此节点」命令（行内 ⚡ 同款组级命令，由分组模型注入；绑定根=行自身）。</summary>
+    public ICommand? TestCommand { get; internal set; }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
@@ -565,6 +568,7 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
                     DelayText = FormatDelay(board.DelaySamples.GetValueOrDefault(nodeName)),
                     SignalBars = ComputeSignalBars(board.DelaySamples.GetValueOrDefault(nodeName)),
                     IsSelected = nodeName == group.Now,
+                    TestCommand = TestNodeCommand,
                     // 组套组：成员名同时是分组名 → 子组行（四件套：徽章/副文本/点选/链路测速）
                     IsSubGroup = groupNowByName.ContainsKey(nodeName),
                     SubGroupCurrent = groupNowByName.TryGetValue(nodeName, out string? now)

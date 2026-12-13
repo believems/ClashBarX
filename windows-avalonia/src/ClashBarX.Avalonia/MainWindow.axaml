@@ -399,11 +399,34 @@
                                                                 <ListBox.Styles>
                                                                     <Style Selector="ListBoxItem" x:DataType="vm:ProxyNodeViewModel">
                                                                         <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                                                                        <!-- 节点行右键（原型 ctxItems nodeItems：测速/复制节点名；「排除此节点」
+                                                                             禁用占位按规格 §0.1-4 不实现）。菜单须挂 ListBoxItem 容器：容器捕获指针后
+                                                                             ContextRequested 自容器发起，模板根 DockPanel 的 ContextMenu 收不到事件 -->
+                                                                        <Setter Property="ContextMenu">
+                                                                            <ContextMenu>
+                                                                                <MenuItem Header="{DynamicResource NodeTestTooltip}"
+                                                                                          Command="{Binding TestCommand}"
+                                                                                          CommandParameter="{Binding}">
+                                                                                    <MenuItem.Icon>
+                                                                                        <Path Classes="ico" Data="{x:Static local:Geo.Gauge}" />
+                                                                                    </MenuItem.Icon>
+                                                                                </MenuItem>
+                                                                                <MenuItem Header="{DynamicResource NodeCopyName}"
+                                                                                          InputGesture="Ctrl+C"
+                                                                                          Click="OnCopyNodeNameClick">
+                                                                                    <MenuItem.Icon>
+                                                                                        <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+                                                                                    </MenuItem.Icon>
+                                                                                </MenuItem>
+                                                                            </ContextMenu>
+                                                                        </Setter>
                                                                     </Style>
                                                                 </ListBox.Styles>
                                                                 <ListBox.ItemTemplate>
                                                                     <DataTemplate x:DataType="vm:ProxyNodeViewModel">
-                                                                        <DockPanel>
+                                                                        <!-- Transparent 背景=整行可命中：无背景 TextBlock/DockPanel 不参与
+                                                                             hit-test，名称区右键会穿行漏开容器菜单 -->
+                                                                        <DockPanel Background="Transparent">
                                                                             <Button DockPanel.Dock="Right" Classes="icon-btn"
                                                                                     Command="{Binding $parent[ListBox].((vm:ProxyGroupViewModel)DataContext).TestNodeCommand}"
                                                                                     CommandParameter="{Binding}"
@@ -674,6 +697,29 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:ConnectionRowViewModel">
                                                 <Border Classes="conn-row2">
+                                                    <!-- 连接行右键（FR-M28 / 原型 ctxItems connItems：关闭/复制 host/复制连接 ID） -->
+                                                    <Border.ContextMenu>
+                                                        <ContextMenu>
+                                                            <MenuItem Header="{DynamicResource ConnectionsCloseOne}"
+                                                                      Command="{Binding CloseConnectionCommand}">
+                                                                <MenuItem.Icon>
+                                                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.ChromeClose}" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="{DynamicResource ConnectionsCopyHost}"
+                                                                      Click="OnCopyConnHostClick">
+                                                                <MenuItem.Icon>
+                                                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="{DynamicResource ConnectionsCopyId}"
+                                                                      Click="OnCopyConnIdClick">
+                                                                <MenuItem.Icon>
+                                                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                        </ContextMenu>
+                                                    </Border.ContextMenu>
                                                     <DockPanel>
                                                         <Button DockPanel.Dock="Right" Classes="icon-btn"
                                                                 Command="{Binding CloseConnectionCommand}">
@@ -816,6 +862,23 @@
                                                 <DataTemplate x:DataType="vm:LogEntryViewModel">
                                                     <Border Classes="svc-row" MinHeight="28"
                                                             Padding="12,6" ToolTip.Tip="{Binding Message}">
+                                                        <!-- 日志行右键（FR-M31 / 原型 ctxItems logItems：复制消息/复制整行） -->
+                                                        <Border.ContextMenu>
+                                                            <ContextMenu>
+                                                                <MenuItem Header="{DynamicResource LogsCopyMessage}"
+                                                                          Click="OnCopyLogMessageClick">
+                                                                    <MenuItem.Icon>
+                                                                        <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+                                                                    </MenuItem.Icon>
+                                                                </MenuItem>
+                                                                <MenuItem Header="{DynamicResource LogsCopyLine}"
+                                                                          Click="OnCopyLogLineClick">
+                                                                    <MenuItem.Icon>
+                                                                        <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+                                                                    </MenuItem.Icon>
+                                                                </MenuItem>
+                                                            </ContextMenu>
+                                                        </Border.ContextMenu>
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="72" />

@@ -30,8 +30,11 @@
     <sys:String x:Key="NetworkSubscriptionEmptyHint">No subscription yet: paste a URL above and click Import, or use Import Local File to pick a YAML config</sys:String>
     <sys:String x:Key="NetworkSubscriptionEnable">Enable</sys:String>
     <sys:String x:Key="NetworkSubscriptionRemove">Remove</sys:String>
-    <!-- Subscription merge pipeline (Issue #3): subscription item context entry + personalization editor -->
-    <sys:String x:Key="NetworkSubscriptionPersonalize">Personalize…</sys:String>
+    <!-- Subscription merge pipeline (Issue #3): subscription item context entry + personalization editor;
+         batch3 sub-batch E-2 prototype subItems five entries (personalize label aligned to prototype) -->
+    <sys:String x:Key="NetworkSubscriptionPersonalize">Personalize merge rules…</sys:String>
+    <sys:String x:Key="SubscriptionUpdateNow">Update now</sys:String>
+    <sys:String x:Key="SubscriptionEdit">Edit subscription…</sys:String>
     <sys:String x:Key="MergeEditorWindowTitle">Subscription Personalization</sys:String>
     <sys:String x:Key="MergeEditorTitle">Subscription Merge Override</sys:String>
     <sys:String x:Key="MergeEditorUnsaved">Unsaved</sys:String>
@@ -125,6 +128,7 @@
     <sys:String x:Key="GuideCoreClose">Close</sys:String>
 
     <sys:String x:Key="NodeTestTooltip">Test this node</sys:String>
+    <sys:String x:Key="NodeCopyName">Copy node name</sys:String>
     <sys:String x:Key="GroupTestThis">Test group</sys:String>
     <sys:String x:Key="ProxyCopyCmdPrompt">CMD</sys:String>
     <sys:String x:Key="ProxyCopyCmdPowershell">PowerShell</sys:String>
@@ -172,6 +176,8 @@
     <sys:String x:Key="ConnectionsTotal">Total</sys:String>
     <sys:String x:Key="LogsClear">Clear</sys:String>
     <sys:String x:Key="LogsCopyAll">Copy All</sys:String>
+    <sys:String x:Key="LogsCopyMessage">Copy message</sys:String>
+    <sys:String x:Key="LogsCopyLine">Copy full line</sys:String>
     <sys:String x:Key="LogsLevelError">Error</sys:String>
     <sys:String x:Key="LogsLevelWarning">Warning</sys:String>
     <sys:String x:Key="LogsLevelInfo">Info</sys:String>
@@ -203,6 +209,8 @@
     <sys:String x:Key="SettingsAbout">About</sys:String>
     <sys:String x:Key="MachineTooltipUnknown">Unknown</sys:String>
     <sys:String x:Key="ConnectionsCloseOne">Close connection</sys:String>
+    <sys:String x:Key="ConnectionsCopyHost">Copy host</sys:String>
+    <sys:String x:Key="ConnectionsCopyId">Copy connection ID</sys:String>
     <sys:String x:Key="GroupsHideUnavailable">Hide unavailable</sys:String>
     <sys:String x:Key="ProvidersNodeCount"> nodes</sys:String>
     <sys:String x:Key="OverrideCountEntries"> entries</sys:String>

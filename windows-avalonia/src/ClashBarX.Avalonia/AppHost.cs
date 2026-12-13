@@ -803,8 +803,6 @@ internal sealed class AppHost : IDisposable
                             _trayTraffic = _proxyPage?.TrafficSummary ?? string.Empty;
                             UpdateTrayToolTip();
                             UpdateFlyoutRates(snapshot.Down, snapshot.Up);
-                            // TODO(托盘): UpdateTrayToolTip()（内核状态 + 实时速率 tooltip）——
-                            //   TrayIconNative 无 SetToolTip 面，托盘重做归子批 E 后接入
                             _mainWindow.SetStatusRate(_proxyPage?.StatusRateText ?? "—");
                         });
                     }
@@ -2599,10 +2597,9 @@ internal sealed class AppHost : IDisposable
         AppSettings saved = _settingsStore.Load();
         _settingsStore.Save(saved with { TunEnabled = true, TunStack = NormalizeTunStack(requestedStack) });
 
-        // TODO(单实例): WPF 版此处先拆单实例互斥体，让提权新实例冷启动不撞防双开锁；
-        //   Avalonia 互斥体归 Program.SingleInstanceGuard（无对外释放面，本批禁改）。
-        //   现依赖「旧进程在 UAC 确认后即刻收尾退出、进程退出即销毁命名互斥体」压竞态，
-        //   归子批 E 给 SingleInstanceGuard 补 Release() 后对齐 WPF 时序。
+        // 提权换位是「先启新再退旧」：提前拆除单实例锁，新实例冷启动走到防双开检查时
+        // 才不会撞上本进程尚未释放的互斥体被激活-退出（拆除后语义=新实例当首实例）
+        SingleInstanceGuard.Release();
 
         if (!TryRestartAsAdministrator(out string? failureMessage))
         {
@@ -2863,7 +2860,7 @@ internal sealed class AppHost : IDisposable
 
     // ---- 托盘状态与呈现刷新 ----
 
-    /// <summary>主窗状态行的统一刷新（源：macOS 菜单栏 run/sleep 状态语义；托盘图标态归 3c）。</summary>
+    /// <summary>主窗状态行的统一刷新（源：macOS 菜单栏 run/sleep 状态语义；托盘图标四态在下方 SetKind）。</summary>
     private void RefreshPresentationState()
     {
         bool coreRunning = _processManager?.IsRunning == true;
@@ -2879,6 +2876,13 @@ internal sealed class AppHost : IDisposable
         {
             _proxyProviders?.ClearProviders();
         }
+
+        // TUN 开启用 TUN 品牌图（源：StatusItemContentView 的 tunBrandStatusIconImage 分支）
+        _tray?.SetKind(coreRunning
+            ? apiHealth == ApiHealth.Healthy
+                ? _tunSection?.IsTunEnabled == true ? TrayIconKind.Tun : TrayIconKind.Running
+                : TrayIconKind.Logo
+            : TrayIconKind.Sleeping);
 
         _trayMenu?.SetCoreMenuState(coreRunning, _remoteStore?.IsRemoteTarget == true);
         _trayMenu?.SetTrayHead(

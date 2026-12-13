@@ -3,6 +3,15 @@ using System.Runtime.InteropServices;
 
 namespace ClashBarX.Avalonia.Interop;
 
+/// <summary>托盘图标四态（源：WPF Core TrayIconService 同名枚举——macOS BrandLogo/Run/Sleep/Tun 对应物）。</summary>
+internal enum TrayIconKind
+{
+    Logo,
+    Running,
+    Sleeping,
+    Tun,
+}
+
 /// <summary>
 /// 托盘：裸 Win32 Shell_NotifyIcon P/Invoke（NativeAOT 最稳路径——[UnmanagedCallersOnly]
 /// 函数指针回调 + DllImport 结构体封送，全程无反射；POC Win32Shell 探针直搬为常驻形态）。
@@ -33,6 +42,8 @@ internal sealed class TrayIconNative : IDisposable
     private static TrayIconNative? _active; // WndProc 是 unmanaged 静态回调，经此路由到实例
     private IntPtr _hwnd;
     private IntPtr _hIcon;
+    private readonly Dictionary<TrayIconKind, IntPtr> _iconCache = new();
+    private TrayIconKind _kind = TrayIconKind.Logo;
 
     /// <summary>左键单击（唤窗；也是第二实例唤窗请求的出口之一）。</summary>
     public event Action? LeftClick;
@@ -43,7 +54,7 @@ internal sealed class TrayIconNative : IDisposable
     /// <summary>第二实例唤窗请求（注册消息到达）。带屏幕坐标场景与左键同路。</summary>
     public event Action? ShowRequested;
 
-    /// <summary>tooltip 状态化（FR-T13：内核状态+实时速率；NIM_MODIFY NIF_TIP，128 字符截断）。</summary>
+    /// <summary>tooltip 状态化（FR-T13：内核状态行+实时速率；NIM_MODIFY NIF_TIP，128 字符截断）。</summary>
     public bool UpdateTooltip(string tooltip)
     {
         if (_hwnd == IntPtr.Zero)
@@ -61,6 +72,57 @@ internal sealed class TrayIconNative : IDisposable
         };
         return Shell_NotifyIconW(NIM_MODIFY, in data);
     }
+
+    /// <summary>
+    /// 托盘图标四态（源：WPF TrayIconService.SetKind——TUN 开启用 TUN 品牌图、运行健康=Running、
+    /// 运行但 API 未就绪=Logo、未运行=Sleeping）。去重后懒加载换句柄走 NIM_MODIFY NIF_ICON，
+    /// 加载失败保旧图标不炸。
+    /// </summary>
+    public bool SetKind(TrayIconKind kind)
+    {
+        if (_hwnd == IntPtr.Zero || kind == _kind)
+        {
+            return true;
+        }
+
+        if (!_iconCache.TryGetValue(kind, out IntPtr icon))
+        {
+            string path = Path.Combine(AppContext.BaseDirectory, "Assets", IconFile(kind));
+            icon = LoadImageW(IntPtr.Zero, path, IMAGE_ICON, 0, 0, LR_LOADFROMFILE);
+            if (icon == IntPtr.Zero)
+            {
+                FatalLog.Report("TrayIcon", new InvalidOperationException(
+                    $"SetKind LoadImageW 失败 Win32Error={Marshal.GetLastWin32Error()} path={path}"));
+                return false;
+            }
+
+            _iconCache[kind] = icon;
+        }
+
+        var data = new NOTIFYICONDATAW
+        {
+            cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
+            hWnd = _hwnd,
+            uID = 1,
+            uFlags = NIF_ICON,
+            hIcon = icon,
+        };
+        if (!Shell_NotifyIconW(NIM_MODIFY, in data))
+        {
+            return false;
+        }
+
+        _kind = kind;
+        return true;
+    }
+
+    private static string IconFile(TrayIconKind kind) => kind switch
+    {
+        TrayIconKind.Running => "tray-run.ico",
+        TrayIconKind.Sleeping => "tray-sleep.ico",
+        TrayIconKind.Tun => "tray-tun.ico",
+        _ => "tray.ico",
+    };
 
     public bool ShowBalloon(string title, string text)
     {
@@ -121,6 +183,7 @@ internal sealed class TrayIconNative : IDisposable
                 return false;
             }
 
+            _iconCache[TrayIconKind.Logo] = _hIcon; // 初装句柄即 Logo 态缓存，SetKind 换态复用
             return true;
         }
         catch (Exception ex)
@@ -147,11 +210,18 @@ internal sealed class TrayIconNative : IDisposable
             _hwnd = IntPtr.Zero;
         }
 
-        if (_hIcon != IntPtr.Zero)
+        // 四态句柄统一销毁（含当前 _hIcon——它必在缓存里，防双重 DestroyIcon）
+        foreach (IntPtr icon in _iconCache.Values)
         {
-            _ = DestroyIcon(_hIcon);
-            _hIcon = IntPtr.Zero;
+            if (icon != IntPtr.Zero)
+            {
+                _ = DestroyIcon(icon);
+            }
         }
+
+        _iconCache.Clear();
+        _hIcon = IntPtr.Zero;
+        _kind = TrayIconKind.Logo;
 
         if (ReferenceEquals(_active, this))
         {

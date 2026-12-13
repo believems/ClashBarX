@@ -405,19 +405,48 @@ public partial class MainWindow : Window
         RefreshSubscriptionActionState();
     }
 
-    /// <summary>订阅列表项右键菜单：「个性化…」打开合并覆写编辑窗（编辑窗归子批 3c）。</summary>
+    /// <summary>
+    /// 订阅列表项右键菜单（原型 ctxItems subItems：立即更新/编辑订阅…/个性化合并规则…/分隔/删除 danger；
+    /// 编辑订阅…按规格 §0.1-5 裁决=合并覆写编辑窗 FR-N21/FR-W05 入口，与个性化项同源上抛）。
+    /// </summary>
     private ContextMenu BuildConfigItemMenu(string fileName)
     {
-        var personalize = new MenuItem();
-        if (Application.Current?.TryGetResource("NetworkSubscriptionPersonalize", null, out object? label) is true
-            && label is string labelText)
-        {
-            personalize.Header = labelText;
-        }
-
-        personalize.Click += (_, _) => ConfigPersonalizeRequested?.Invoke(fileName);
         var menu = new ContextMenu();
+
+        var update = new MenuItem
+        {
+            Header = TryGetString("SubscriptionUpdateNow") ?? "立即更新",
+            Icon = new TextBlock { Classes = { "ico" }, Text = Icons.Refresh },
+        };
+        update.Click += (_, _) => SubscriptionRefreshRequested?.Invoke(fileName);
+
+        var edit = new MenuItem
+        {
+            Header = TryGetString("SubscriptionEdit") ?? "编辑订阅…",
+            Icon = new TextBlock { Classes = { "ico" }, Text = Icons.Edit },
+        };
+        edit.Click += (_, _) => ConfigPersonalizeRequested?.Invoke(fileName);
+
+        var personalize = new MenuItem
+        {
+            Header = TryGetString("NetworkSubscriptionPersonalize") ?? "个性化合并规则…",
+            Icon = new global::Avalonia.Controls.Shapes.Path { Classes = { "ico" }, Data = Geometry.Parse(Geo.Diamond) },
+        };
+        personalize.Click += (_, _) => ConfigPersonalizeRequested?.Invoke(fileName);
+
+        var remove = new MenuItem
+        {
+            Header = TryGetString("NetworkSubscriptionRemove") ?? "删除",
+            Icon = new TextBlock { Classes = { "ico" }, Text = Icons.Delete },
+        };
+        remove.Classes.Add("danger");
+        remove.Click += (_, _) => ConfigRemoveRequested?.Invoke(fileName);
+
+        menu.Items.Add(update);
+        menu.Items.Add(edit);
         menu.Items.Add(personalize);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(remove);
         return menu;
     }
 
@@ -848,8 +877,62 @@ public partial class MainWindow : Window
             return;
         }
 
-        string text = string.Join("\n", vm.VisibleLogs.Select(entry =>
-            $"{entry.Timestamp} {entry.Source} {entry.Level} {entry.Message}"));
+        string text = string.Join("\n", vm.VisibleLogs.Select(entry => FormatLogLine(entry)));
+        await CopyTextToClipboardAsync(text);
+    }
+
+    // ---- 页面行右键菜单（E-2：原型 ctxItems 四类；菜单项 DataContext=行 VM） ----
+
+    /// <summary>节点行右键「复制节点名」（原型 kbd Ctrl+C）。</summary>
+    private async void OnCopyNodeNameClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as MenuItem)?.DataContext is ProxyNodeViewModel node)
+        {
+            await CopyTextToClipboardAsync(node.Name);
+        }
+    }
+
+    /// <summary>连接行右键「复制 host」（FR-M28）。</summary>
+    private async void OnCopyConnHostClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as MenuItem)?.DataContext is ConnectionRowViewModel row)
+        {
+            await CopyTextToClipboardAsync(row.Host);
+        }
+    }
+
+    /// <summary>连接行右键「复制连接 ID」（FR-M28）。</summary>
+    private async void OnCopyConnIdClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as MenuItem)?.DataContext is ConnectionRowViewModel row)
+        {
+            await CopyTextToClipboardAsync(row.Id);
+        }
+    }
+
+    /// <summary>日志行右键「复制消息」（FR-M31）。</summary>
+    private async void OnCopyLogMessageClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as MenuItem)?.DataContext is LogEntryViewModel entry)
+        {
+            await CopyTextToClipboardAsync(entry.Message);
+        }
+    }
+
+    /// <summary>日志行右键「复制整行」（FR-M31：四列 join 空格，同「复制全部」行格式）。</summary>
+    private async void OnCopyLogLineClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as MenuItem)?.DataContext is LogEntryViewModel entry)
+        {
+            await CopyTextToClipboardAsync(FormatLogLine(entry));
+        }
+    }
+
+    private static string FormatLogLine(LogEntryViewModel entry) =>
+        $"{entry.Timestamp} {entry.Source} {entry.Level} {entry.Message}";
+
+    private async Task CopyTextToClipboardAsync(string text)
+    {
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
         {
             await clipboard.SetTextAsync(text);
