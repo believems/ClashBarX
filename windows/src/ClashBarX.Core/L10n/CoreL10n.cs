@@ -88,6 +88,7 @@ public static class CoreL10n
         ["provider.expiry.expired"] = "已过期",
         ["provider.expiry.today"] = "今天到期",
         ["provider.expiry.days"] = "{0} 天后到期",
+        ["provider.node_count"] = "{0} 节点",
 
         // 日志文案（[module] 前缀并入消息正文；源：Localizable.strings 的 log.*）
         // 单实例（Issue IL27V7：二次启动激活既有实例）
@@ -361,6 +362,7 @@ public static class CoreL10n
         ["provider.expiry.long_term"] = "No expiry",
         ["provider.expiry.expired"] = "Expired",
         ["provider.expiry.today"] = "Expires today",
+        ["provider.node_count"] = "{0} nodes",
         ["provider.expiry.days"] = "{0} days left",
 
         ["log.app.single_instance_activated"] = "Existing instance activated",

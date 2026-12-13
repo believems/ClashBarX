@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ClashBarX.Core.Json;
+using System.Diagnostics.CodeAnalysis;
 
 namespace ClashBarX.Core.Mihomo;
 
@@ -255,6 +256,10 @@ public sealed class MihomoEndpoint
         return new[] { new KeyValuePair<string, string>(name, value) };
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder/命名策略等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
     private static byte[] SerializeJsonNode(JsonObject body) =>
         JsonSerializer.SerializeToUtf8Bytes(body, JsonSharedOptions.Json);
 }

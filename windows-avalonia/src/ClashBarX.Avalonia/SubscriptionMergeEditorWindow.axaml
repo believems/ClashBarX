@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
+        xmlns:local="clr-namespace:ClashBarX.Avalonia"
+        x:Class="ClashBarX.Avalonia.SubscriptionMergeEditorWindow"
+        Width="680" Height="580" MinWidth="600" MinHeight="480" CanResize="True"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Title="ClashBarX">
+    <!-- 订阅个性化覆写编辑窗（FR-W05 / 原型 mergeMask + WPF 非模态可调窗）：
+         等宽编辑区双向草稿 + 未保存标记 + 合并状态行（error 换红）+ 还原/保存并重载/关闭 -->
+    <DockPanel x:DataType="vm:SubscriptionMergeViewModel" Margin="16">
+        <Border Classes="modal-foot" DockPanel.Dock="Bottom">
+            <DockPanel>
+                <Button Classes="sm" Command="{Binding RevertCommand}"
+                        Content="{DynamicResource MergeEditorRevert}" />
+                <Button Classes="accent sm" HorizontalAlignment="Right" Click="OnCloseClick"
+                        Content="{DynamicResource MergeEditorClose}" />
+                <Button Classes="accent sm" HorizontalAlignment="Right" Margin="0,0,8,0"
+                        Command="{Binding SaveCommand}"
+                        IsEnabled="{Binding CanSaveDirty}"
+                        Content="{DynamicResource MergeEditorSave}" />
+            </DockPanel>
+        </Border>
+        <StackPanel Spacing="8" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="ico acc" Data="{x:Static local:Geo.Diamond}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding EditorConfigName}" FontWeight="SemiBold" />
+                <TextBlock Text="{DynamicResource MergeEditorUnsaved}"
+                           Foreground="{DynamicResource CautionBrush}" FontSize="12"
+                           IsVisible="{Binding IsDirty}" VerticalAlignment="Center" />
+                <TextBlock Classes="sub" Text="{DynamicResource MachineRemoteReadonly}"
+                           Foreground="{DynamicResource CautionBrush}"
+                           IsVisible="{Binding IsRemote}" VerticalAlignment="Center" />
+                <Panel />
+                <TextBlock Classes="sub" IsVisible="{Binding IsSaving}"
+                           Text="{DynamicResource CommonProcessing}" />
+            </StackPanel>
+            <TextBox Classes="code-area" Text="{Binding EditorDraft, Mode=TwoWay}"
+                     AutomationProperties.Name="{DynamicResource MergeEditorTitle}" />
+            <Panel>
+                <TextBlock Classes="sub" Text="{Binding StatusText}"
+                           IsVisible="{Binding StatusLevel, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=ok}" />
+                <TextBlock Classes="sub" Foreground="{DynamicResource CriticalBrush}"
+                           Text="{Binding StatusText}"
+                           IsVisible="{Binding StatusLevel, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=error}" />
+            </Panel>
+        </StackPanel>
+    </DockPanel>
+</Window>

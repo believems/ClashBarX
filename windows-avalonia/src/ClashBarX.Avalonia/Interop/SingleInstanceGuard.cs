@@ -43,6 +43,16 @@ internal static class SingleInstanceGuard
         }
     }
 
+    /// <summary>
+    /// 拆除单实例锁（TUN 提权换位「先启新再退旧」用，源：WPF TUN 提权路径的互斥体 Dispose 时序；
+    /// 只关句柄不 ReleaseMutex——进程退出由内核回收，期间他人按崩溃残留当首实例，语义正确）。
+    /// </summary>
+    public static void Release()
+    {
+        _mutex?.Dispose();
+        _mutex = null;
+    }
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "RegisterWindowMessageW")]
     private static extern uint RegisterWindowMessageW(string lpMessage);
 

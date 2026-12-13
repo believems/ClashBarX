@@ -1,0 +1,3514 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Security.Principal;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
+using ClashBarX.Avalonia.Interop;
+using ClashBarX.Avalonia.Persistence;
+using ClashBarX.Avalonia.Services;
+using ClashBarX.Avalonia.ViewModels;
+using ClashBarX.Core.Config;
+using ClashBarX.Core.Connections;
+using ClashBarX.Core.CorpProxy;
+using ClashBarX.Core.Json;
+using ClashBarX.Core.L10n;
+using ClashBarX.Core.Logging;
+using ClashBarX.Core.Maintenance;
+using ClashBarX.Core.Models;
+using ClashBarX.Core.Mihomo;
+using ClashBarX.Core.Overrides;
+using ClashBarX.Core.Proxies;
+using ClashBarX.Core.Rules;
+using ClashBarX.Core.ProxyGuard;
+using ClashBarX.Core.Remote;
+using ClashBarX.Core.Runtime;
+using ClashBarX.Core.ServiceChecks;
+using ClashBarX.Core.Ssid;
+using ClashBarX.Core.Streams;
+using ClashBarX.Core.Subscriptions;
+using ClashBarX.Core.SystemProxy;
+using ClashBarX.Core.Tun;
+using ClashBarX.Core.Updates;
+using ClashBarX.Core.WebUI;
+
+namespace ClashBarX.Avalonia;
+
+/// <summary>
+/// 应用装配根（源：WPF App.xaml.cs 3636 行的批3a 作用域平移——设置/网络两页与全壳服务链）。
+/// 启动序列对齐 WPF：进程/订阅/合并服务就绪 → 主窗与托盘 → 启动恢复求值 → 自动拉内核 →
+/// API 轮询 → 系统代理/SSID/服务连通性/守护/设置各装配 → 配置目录监视。代理/规则/连接/日志
+/// 四页与 WS 流归子批 3b/3c。Dispatcher.BeginInvoke 一律改 Dispatcher.UIThread.Post。
+/// </summary>
+internal sealed class AppHost : IDisposable
+{
+    /// <summary>MVP 默认控制器地址（与 WPF 版同一常量）。</summary>
+    private const string DefaultController = "127.0.0.1:9090";
+
+    /// <summary>订阅下载 UA 的缺省内核版本（源：defaultMihomoVersionForUserAgent）。</summary>
+    private const string DefaultMihomoVersionForUserAgent = "v1.19.27";
+
+    /// <summary>静默启动参数（开机自启命令携带，只进托盘不弹主窗）。</summary>
+    private const string MinimizedArgument = "--minimized";
+
+    private static readonly TimeSpan ForegroundPollInterval = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan BackgroundPollInterval = TimeSpan.FromSeconds(12);
+
+    private readonly AppSettingsStore _settingsStore = new();
+    private SubscriptionService? _subscriptions;
+    private SubscriptionMergeService? _mergeService;
+    private MihomoProcessManager? _processManager;
+    private MihomoApiClient? _apiClient;
+    private ApiStatusPoller? _poller;
+    private SystemProxyService? _systemProxy;
+    private SystemProxySectionViewModel? _systemProxySection;
+    private FlyoutWindow? _flyoutWindow;
+    private FlyoutViewModel? _flyout;
+    private readonly List<double> _flyoutSpark = new();
+    private SystemProxyLaunchRestoreMachine _launchRestore = new();
+    private RegistryWatcher? _proxyWatcher;
+    private TrayIconNative? _tray;
+    private DateTime _trayFlashUntilUtc = DateTime.MinValue;
+    private TrayMenuController? _trayMenu;
+    private readonly MainWindow _mainWindow;
+    private RemoteMachineStore? _remoteStore;
+    private bool _isSwitchingMachine;
+    private WlanSsidMonitor? _ssidMonitor;
+    private SsidStrategySectionViewModel? _ssidStrategy;
+    private string? _ssidStrategyLastLogFingerprint;
+    private ServiceCheckStore? _serviceCheckStore;
+    private ServiceChecksSectionViewModel? _serviceChecks;
+    private AppReleaseService? _releaseService;
+    private AppReleaseService? _mihomoReleaseService;
+    private AppReleaseInfo? _availableAppUpdate;
+    private string _controllerUiUrl = ControllerWebUiUrl.Build(
+        DefaultController, null, externalUiConfigured: false, externalUiName: null);
+    private RuleOverrideService? _ruleOverride;
+    private bool _lastLaunchMergePipelined;
+    private CorpProxySectionViewModel? _corpProxy;
+    private SettingsPageViewModel? _settingsPage;
+    private bool _coreSettingsLoaded;
+    private FileSystemWatcher? _configWatcher;
+    private FileSystemWatcher? _configRootWatcher;
+    private readonly object _configDebounceGate = new();
+    private System.Threading.Timer? _configDebounceTimer;
+    private readonly ConfigReloadGate _configReloadGate = new();
+    private ProxyGuardService? _proxyGuard;
+    private ProxyGuardSettingsViewModel? _guardSettings;
+    private SubscriptionMergeViewModel? _mergeEditor;
+    private bool _coreSetupGuideOpen;
+    private ProxyBoardService? _proxyBoard;
+    private ProxyPageViewModel? _proxyPage;
+    private ProxyProvidersSectionViewModel? _proxyProviders;
+    private StreamCoordinator? _streams;
+    private System.Threading.Timer? _proxyRefreshTimer;
+    private string? _lastProxyRefreshError;
+    private TunControlService? _tunControl;
+    private TunSectionViewModel? _tunSection;
+    private LogsPageViewModel? _logsPage;
+    private global::Avalonia.Threading.DispatcherTimer? _mihomoLogFlushTimer;
+    private ConnectionStatisticsService? _connectionStatistics;
+    private ConnectionsPageViewModel? _connectionsPage;
+    private volatile bool _connectionsUiVisible;
+    private volatile bool _connectionsShowsStatistics;
+    private TrafficStatisticsDimension _connectionsStatisticsDimension = TrafficStatisticsDimension.Node;
+    private bool _connectionsProcessMatchingEnabled;
+    private RulesBoardService? _rulesBoard;
+    private RulesPageViewModel? _rulesPage;
+    private RuleOverrideViewModel? _ruleOverridePage;
+    private System.Threading.Timer? _rulesRefreshTimer;
+    private int _rulesRefreshInFlight;
+    private string? _lastRulesRefreshError;
+    private volatile int _guardIntervalSeconds = 300;
+    private string _trayCoreStatus = CoreL10n.T("tray.core_status.stopped");
+    private string _trayTraffic = string.Empty;
+    private string? _lastKnownCoreVersion;
+    private bool _disposed;
+
+    public AppHost(MainWindow mainWindow)
+    {
+        _mainWindow = mainWindow;
+    }
+
+    /// <summary>装配入口（App.OnFrameworkInitializationCompleted 调用；同步段内不弹窗）。</summary>
+    public void Initialize()
+    {
+        bool startMinimized = Environment.GetCommandLineArgs()
+            .Contains(MinimizedArgument, StringComparer.OrdinalIgnoreCase);
+
+        _processManager = new MihomoProcessManager();
+        _processManager.OnTermination += exitCode =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_lastLaunchMergePipelined)
+                {
+                    AppendLog(L("log.merge.core_exit_hint", exitCode));
+                }
+
+                NoteLaunchRestoreCoreTermination();
+                RefreshPresentationState();
+            });
+        };
+
+        _subscriptions = new SubscriptionService(
+            Path.Combine(ClashBarXPaths.AppDataRoot(), "configs"),
+            Path.Combine(ClashBarXPaths.AppDataRoot(), "subscriptions.json"));
+        _subscriptions.ProxyResolver = () =>
+        {
+            CorpProxySettings proxySettings = CurrentCorpProxySettings();
+            return proxySettings.IsReady
+                ? new System.Net.WebProxy(proxySettings.TrimmedHost, proxySettings.Port)
+                {
+                    Credentials = proxySettings.HasCredentials
+                        ? new System.Net.NetworkCredential(proxySettings.Username, proxySettings.Password)
+                        : null,
+                }
+                : null;
+        };
+
+        // 订阅合并管道服务：须在 StartCoreAtStartupAsync 之前就绪——组装链链首要用
+        _mergeService = new SubscriptionMergeService(
+            ClashBarXPaths.MergeOverridesDirectory(), ClashBarXPaths.MergedRuntimeDirectory());
+        // 规则覆写服务（页 UI 归 3b，组装链先就位——共享 settings.json 的 RuleOverrideEnabled 恒语义正确）
+        _ruleOverride = new RuleOverrideService(ClashBarXPaths.OverridesDirectory(), ClashBarXPaths.RuntimeConfigDirectory());
+
+        WireMainWindowEvents();
+
+        // 启动即显示主窗（可见反馈）；静默形态只进托盘（--minimized 显式静默或默认静默开关开）
+        if (StartupWindowPolicy.ShouldShowMainWindow(startMinimized, _settingsStore.Load().SilentStartupEnabled))
+        {
+            _mainWindow.Show();
+        }
+
+        RefreshConfigList();
+
+        _remoteStore = new RemoteMachineStore();
+        _remoteStore.MachinesChanged += () => Dispatcher.UIThread.Post(() =>
+        {
+            RefreshMachineSelector();
+            ApplyRemoteReadonlyState();
+        });
+        _remoteStore.StatusChanged += machineId => Dispatcher.UIThread.Post(() => UpdateMachineStatusDot(machineId));
+        RefreshMachineSelector();
+        ApplyRemoteReadonlyState();
+        // 合并编辑 VM 单例（订阅右键「个性化合并规则…」入口的模型，W05 窗体即时装配）
+        SetupSubscriptionMergeEditor();
+
+        EvaluateLaunchRestoreAtStartup();
+        _ = StartCoreAtStartupAsync();
+        StartApiPolling();
+        SetupSystemProxy();
+        SetupCorpProxy();
+        SetupSsidStrategy();
+        SetupServiceChecks();
+        SetupProxyGuard();
+        SetupProxyPage();   // _apiClient 已由 StartApiPolling 同步创建，此处可直接装配
+        SetupTunSection();
+        SetupRulesPage();
+        SetupConnectionsPage();
+        SetupLogsPage();
+        SetupSettingsPage();
+        SetupConfigMonitoring();
+    }
+
+    private void WireMainWindowEvents()
+    {
+        _mainWindow.SubscriptionImportRequested += OnSubscriptionImportRequested;
+        _mainWindow.LocalImportRequested += OnLocalImportRequested;
+        _mainWindow.ConfigActivateRequested += OnConfigActivateRequested;
+        _mainWindow.ConfigRemoveRequested += OnConfigRemoveRequested;
+        _mainWindow.CoreStartRequested += () => _ = StartCoreManualAsync();
+        _mainWindow.CoreStopRequested += () => _ = StopCoreManualAsync();
+        _mainWindow.CoreRestartRequested += () => _ = RestartCoreManualAsync();
+        _mainWindow.SubscriptionRefreshRequested += OnSubscriptionRefreshRequested;
+        _mainWindow.SubscriptionRefreshAllRequested += OnSubscriptionRefreshAllRequested;
+        _mainWindow.ConfigPersonalizeRequested += name => Dispatcher.UIThread.Post(() => OpenSubscriptionMergeEditor(name));
+        _mainWindow.MachineTargetSwitchRequested += machineId => _ = SwitchMachineTargetAsync(machineId);
+        _mainWindow.ManageMachinesRequested += () => Dispatcher.UIThread.Post(() => OpenRemoteMachineManager());
+        _mainWindow.OpenWebUIRequested += OpenControllerWebUI;
+        _mainWindow.AppAboutRequested += () => Dispatcher.UIThread.Post(() => _ = ShowAboutWindowAsync());
+        _mainWindow.AppCheckUpdateRequested += () => Dispatcher.UIThread.Post(() =>
+        {
+            _mainWindow.SelectSettingsTabAtMaintenance();
+            _settingsPage?.CheckUpdateCommand.Execute(null);
+        });
+        _mainWindow.CopyProxyCommandRequested += shell => _ = CopyProxyCommandAsync(shell);
+        _mainWindow.StatusStripReleaseOpenRequested += OpenReleasePageUrl;
+        _mainWindow.ResetAppRequested += () => _ = ResetAppAsync();
+    }
+
+    /// <summary>重置应用（原型维护组 danger 行）：停内核→关系统代理→清数据目录（保 core/）→提示重启。</summary>
+    private async Task ResetAppAsync()
+    {
+        AppendLog("[reset] 重置应用：停内核并关闭系统代理…");
+        await StopCoreManualAsync();
+        try
+        {
+            _systemProxy?.Disable();
+        }
+        catch (Exception error)
+        {
+            AppendLog($"[reset] 关闭系统代理失败：{error.Message}");
+        }
+
+        try
+        {
+            string root = Persistence.ClashBarXPaths.AppDataRoot();
+            foreach (string entry in Directory.EnumerateFileSystemEntries(root))
+            {
+                // core/ 保留（mihomo 二进制与 GEO 资源非用户数据；settings.json 随根清空恢复默认）
+                if (string.Equals(Path.GetFileName(entry), "core", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (Directory.Exists(entry))
+                    {
+                        Directory.Delete(entry, recursive: true);
+                    }
+                    else
+                    {
+                        File.Delete(entry);
+                    }
+                }
+                catch (Exception error)
+                {
+                    AppendLog($"[reset] 清理 {Path.GetFileName(entry)} 失败：{error.Message}");
+                }
+            }
+
+            AppendLog("[reset] 数据目录已清空（保留内核），建议重启应用");
+            await Dispatcher.UIThread.InvokeAsync(() => MessageDialog.ShowAsync(
+                _mainWindow, Res("SettingsResetDone") ?? "已重置，建议重启 ClashBarX。", MessageDialogButtons.Ok));
+        }
+        catch (Exception error)
+        {
+            AppendLog($"[reset] 重置失败：{error.Message}");
+        }
+    }
+
+    // ---- 托盘（批2 裸 Shell_NotifyIcon 链 + 系统代理菜单项；完整托盘对齐归 3c） ----
+
+    public void SetupTray()
+    {
+        try
+        {
+            SetupFlyout();
+            _tray = new TrayIconNative();
+            string icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "tray.ico");
+            bool ok = _tray.Initialize(icoPath, "ClashBarX");
+            FatalLog.Info($"托盘初始化 {(ok ? "ok" : "FAIL")} path={icoPath}");
+            if (!ok)
+            {
+                return;
+            }
+
+            var menu = new TrayMenuController(
+                showMainWindow: _mainWindow.ShowAndActivate,
+                exitApp: () => Dispatcher.UIThread.Post(_mainWindow.RequestExit, DispatcherPriority.Normal),
+                settingsLabel: Res("TrayMenuSettings"),
+                checkUpdateLabel: Res("TrayMenuCheckUpdate"));
+            menu.SystemProxyToggled += enable => Dispatcher.UIThread.Post(() => _ = OnSystemProxyToggled(enable));
+            menu.ModeRequested += mode => _ = PatchModeAsync(mode);
+            menu.TunRequested += (off, stack) => Dispatcher.UIThread.Post(() =>
+            {
+                if (off)
+                {
+                    _ = OnTunToggleRequestedAsync(false);
+                }
+                else if (stack is { } tunStack)
+                {
+                    _ = OnTunStackSelectedAsync(tunStack);
+                }
+            });
+            menu.CopyCommandRequested += variant => Dispatcher.UIThread.Post(() => _ = CopyProxyCommandAsync(variant));
+            menu.CoreStartRequested += () => _ = StartCoreManualAsync();
+            menu.CoreStopRequested += () => _ = StopCoreManualAsync();
+            menu.CoreRestartRequested += () => _ = RestartCoreManualAsync();
+            menu.OpenSettingsRequested += () =>
+            {
+                _mainWindow.ShowAndActivate();
+                _mainWindow.SelectSettingsTab();
+            };
+            menu.CheckUpdateRequested += () =>
+            {
+                _mainWindow.ShowAndActivate();
+                _mainWindow.SelectSettingsTabAtMaintenance();
+                _settingsPage?.CheckUpdateCommand.Execute(null);
+            };
+            menu.SetSystemProxyChecked(_systemProxy?.RefreshState().Enabled ?? false);
+            menu.SetCoreMenuState(_processManager?.IsRunning == true, _remoteStore?.IsRemoteTarget == true);
+            _trayMenu = menu;
+
+            _tray.LeftClick += () => Dispatcher.UIThread.Post(() => _flyoutWindow?.ToggleFromTray());
+            _tray.ShowRequested += _mainWindow.ShowAndActivate;
+            _tray.RightClick += (x, y) => menu.ShowAt(x, y);
+        }
+        catch (Exception ex)
+        {
+            FatalLog.Report("SetupTray", ex);
+        }
+    }
+
+    /// <summary>托盘快速面板（D1：左键=面板；装配 VM/命令/窗体并预热 60 点 spark 窗）。</summary>
+    private void SetupFlyout()
+    {
+        _flyout = new FlyoutViewModel(
+            toggleSystemProxyCommand: new RelayCommand(async _ =>
+            {
+                bool current = _flyout?.IsSystemProxyOn ?? false;
+                await OnSystemProxyToggled(!current).ConfigureAwait(true);
+            }),
+            testQuickNodesCommand: new RelayCommand(async _ =>
+            {
+                await TestFlyoutQuickNodesAsync().ConfigureAwait(true);
+            }),
+            openMainWindowCommand: new RelayCommand(_ =>
+            {
+                _mainWindow.ShowAndActivate();
+                return Task.CompletedTask;
+            }),
+            switchNodeAsync: SwitchFlyoutNodeAsync,
+            testGroupAsync: TestFlyoutQuickNodesAsync);
+        _flyout.IsSystemProxyOn = _systemProxy?.RefreshState().Enabled ?? false;
+        _flyout.StateText = Res("FlyoutStateStopped") ?? "已停止";
+        _flyoutWindow = new FlyoutWindow { DataContext = _flyout };
+    }
+
+    private async Task SwitchFlyoutNodeAsync(string group, bool isSubGroup, string node, string subGroupCurrent)
+    {
+        try
+        {
+            await _proxyBoard!.SwitchNodeAsync(group, node).ConfigureAwait(true);
+            string previous = _flyout?.NodeName ?? "—";
+            _flyout?.PushHistory(new FlyHistoryItemViewModel(
+                Geo.Swap, $"{node} ← {previous}",
+                isSubGroup
+                    ? Res("FlyoutHistorySubgroupPick") + " · " + subGroupCurrent
+                    : Res("FlyoutHistoryManualSwitch") ?? "—",
+                DateTime.Now.ToString("HH:mm")));
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.proxy.switch_failed", group, node, error.Message));
+        }
+    }
+
+    private async Task TestFlyoutQuickNodesAsync()
+    {
+        if (_flyout is not { } flyout || flyout.IsTesting || _processManager?.IsRunning != true)
+        {
+            return;
+        }
+
+        flyout.IsTesting = true;
+        try
+        {
+            await TestGroupAndApplyAsync(flyout.QuickGroupName ?? "PROXY").ConfigureAwait(true);
+            await SyncFlyoutQuickNodesAsync().ConfigureAwait(true);
+        }
+        finally
+        {
+            flyout.IsTesting = false;
+        }
+    }
+
+    /// <summary>快切列表数据同步（首个可见 Selector 组；board 4s 周期与测速后调用）。</summary>
+    private async Task SyncFlyoutQuickNodesAsync()
+    {
+        if (_flyout is null || _processManager?.IsRunning != true)
+        {
+            return;
+        }
+
+        try
+        {
+            ProxyBoard board = await _proxyBoard!.RefreshAsync().ConfigureAwait(true);
+            ProxyGroup? group = board.Groups.FirstOrDefault(item =>
+                string.Equals(item.Type, "Selector", StringComparison.OrdinalIgnoreCase)
+                && (_proxyPage?.ShouldShowGroup(item) ?? true));
+            group ??= board.Groups.FirstOrDefault(item =>
+                string.Equals(item.Type, "Selector", StringComparison.OrdinalIgnoreCase));
+            if (group is null)
+            {
+                return;
+            }
+
+            var groupNames = board.Groups.Select(item => item.Name).ToHashSet();
+            var rows = new List<(string, string, bool, string, string, bool)>();
+            foreach (string member in group.All.Where(name => name.Length > 0).Distinct())
+            {
+                string latency = ProxyPageViewModel.FormatDelay(
+                    board.DelaySamples.GetValueOrDefault(member));
+                int? ms = board.DelaySamples.GetValueOrDefault(member) is { Count: > 0 } samples
+                    ? samples[^1]
+                    : null;
+                rows.Add((member, board.NodeTypes.GetValueOrDefault(member) ?? string.Empty,
+                    groupNames.Contains(member),
+                    groupNames.Contains(member)
+                        ? $"→ {board.Groups.FirstOrDefault(g => g.Name == member)?.Now ?? "—"}"
+                        : string.Empty,
+                    latency, ms is > 0));
+            }
+
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                _flyout?.ApplyQuickNodes(group.Name, rows, group.Now);
+                if (_flyout is { } flyout)
+                {
+                    flyout.NodeName = group.Now ?? "—";
+                    var currentRow = rows.FirstOrDefault(r => r.Item1 == group.Now);
+                    flyout.NodeLatencyText = currentRow.Item5 ?? "—";
+                    flyout.NodeIsOk = currentRow.Item6;
+                }
+            });
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.proxy.board_refresh_failed", error.Message));
+        }
+    }
+
+    /// <summary>复制代理命令（FR-T07/P02-04：cmd/powershell/bash 三变体；WPF 平移）。</summary>
+    private async Task CopyProxyCommandAsync(string shell)
+    {
+        try
+        {
+            ConfigSnapshot config = await _apiClient!.RequestAsync<ConfigSnapshot>(MihomoEndpoint.GetConfigs());
+            int mixedPort = config.MixedPort ?? 0;
+            if (mixedPort <= 0)
+            {
+                AppendLog(L("log.proxy.no_mixed_port_for_command"));
+                return;
+            }
+
+            string endpoint = $"http://127.0.0.1:{mixedPort}";
+            string command = BuildProxyCommand(shell, endpoint);
+            await Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                try
+                {
+                    if (_mainWindow.Clipboard is { } clipboard)
+                    {
+                        await clipboard.SetTextAsync(command);
+                    }
+
+                    ShowTransientMessage(L("log.tray.command_copied"));
+                }
+                catch (Exception)
+                {
+                    // 剪贴板被占用时静默（WPF COMException 同语义）
+                }
+            });
+            AppendLog(L("log.proxy.command_copied"));
+            _mainWindow.ShowInfoToast(L("log.proxy.command_copied"), InfoBarSeverity.Success);
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.proxy.copy_failed", error.Message));
+        }
+    }
+
+    private static string BuildProxyCommand(string shell, string endpoint) => shell switch
+    {
+        "cmd" => $"set http_proxy={endpoint} && set https_proxy={endpoint} && set all_proxy={endpoint}",
+        "powershell" => $"$env:http_proxy=\"{endpoint}\"; $env:https_proxy=\"{endpoint}\"; $env:all_proxy=\"{endpoint}\"",
+        _ => $"export http_proxy={endpoint} https_proxy={endpoint} all_proxy={endpoint}",
+    };
+
+    private void RunSelfTest()
+    {
+        var proxy = SystemProxyNative.RunSelfTest();
+        var autostart = AutostartService.RunSelfTest();
+        FatalLog.Info(proxy.detail);
+        FatalLog.Info(autostart.detail);
+        _tray?.ShowBalloon(
+            "ClashBarX 诊断自检",
+            $"系统代理 {(proxy.ok ? "通过" : "失败")}；自启 {(autostart.ok ? "通过" : "失败")}（详见 shell-fatal.log）");
+    }
+
+    /// <summary>托盘轻量通知（FR-T14：tooltip 闪现消息 3 秒后回状态 tooltip——规格 §5 口径形态；
+    /// 气泡通知留诊断自检专用）。闪现期间状态刷挂起，traffic 高频刷不冲掉。</summary>
+    private void ShowTransientMessage(string message)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_tray is null)
+            {
+                return;
+            }
+
+            _trayFlashUntilUtc = DateTime.UtcNow.AddSeconds(3);
+            _tray.UpdateTooltip("ClashBarX · " + message);
+            _ = FlashResetAsync();
+        });
+    }
+
+    /// <summary>PATCH configs 的值转 JsonNode（基本类型显式分派——泛型 JsonValue.Create&lt;T&gt; 对
+    /// object? 形参报 IL2026/IL3050，实际取值恒为 bool/int/long/string/double）。</summary>
+    private static JsonValue? WrapPatchValue(object? value) => value switch
+    {
+        bool b => JsonValue.Create(b),
+        int i => JsonValue.Create(i),
+        long l => JsonValue.Create(l),
+        double d => JsonValue.Create(d),
+        string s => JsonValue.Create(s),
+        _ => null,
+    };
+
+    /// <summary>闪现到点恢复状态 tooltip（连发以最后一条计时：未到期不恢复）。</summary>
+    private async Task FlashResetAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (DateTime.UtcNow >= _trayFlashUntilUtc)
+            {
+                UpdateTrayToolTip();
+            }
+        });
+    }
+
+    // ---- 辅助窗（F+G：FR-W01/W02/W03+W04/W05）与 InfoBar 接线 ----
+
+    /// <summary>合并编辑 VM 单例装配（源：WPF SetupSubscriptionMerge——覆写落盘后刷新徽标）。</summary>
+    private void SetupSubscriptionMergeEditor()
+    {
+        _mergeEditor = new SubscriptionMergeViewModel(
+            _mergeService!,
+            ConfigPathForName,
+            () => _processManager?.IsRunning == true && _remoteStore?.IsRemoteTarget != true,
+            ApplySelectedConfigAsync,
+            message => Dispatcher.UIThread.Post(() => AppendLog(message)))
+        {
+            IsRemote = _remoteStore?.IsRemoteTarget == true,
+        };
+        _mergeEditor.OverrideFileChanged += () => Dispatcher.UIThread.Post(RefreshConfigList);
+    }
+
+    /// <summary>配置名 → 配置文件路径（configs 目录内查找，源：configPath(forConfigName:)）。</summary>
+    private string? ConfigPathForName(string configName)
+    {
+        if (_subscriptions?.ListConfigFiles().Contains(configName) != true)
+        {
+            return null;
+        }
+
+        return Path.Combine(ClashBarXPaths.AppDataRoot(), "configs", configName);
+    }
+
+    /// <summary>打开订阅个性化编辑窗（FR-W05：非模态，每次实例化；关窗清草稿走 VM.Close）。</summary>
+    private void OpenSubscriptionMergeEditor(string configName)
+    {
+        if (_mergeEditor is not { } editor || !editor.OpenFor(configName))
+        {
+            return;
+        }
+
+        var window = new SubscriptionMergeEditorWindow();
+        window.Closed += (_, _) => editor.Close();
+        window.OpenFor(editor, configName);
+    }
+
+    /// <summary>打开远程机器管理窗（FR-W03+W04：模态；增删改/切换经事件回本类）。</summary>
+    private void OpenRemoteMachineManager()
+    {
+        if (_remoteStore is not { } store)
+        {
+            return;
+        }
+
+        var window = new RemoteMachineManagerWindow();
+        window.Attach(store);
+        window.MachineSaved += machine =>
+        {
+            if (store.Machines.Any(item => item.Id == machine.Id))
+            {
+                store.UpdateMachine(machine);
+                AppendLog(L("log.remote.machine_updated", machine.Name));
+            }
+            else
+            {
+                store.AddMachine(machine);
+                AppendLog(L("log.remote.machine_added", machine.Name));
+            }
+        };
+        window.MachineDeleted += id =>
+        {
+            store.RemoveMachine(id);
+            AppendLog(L("log.remote.machine_deleted"));
+        };
+        window.SwitchTargetRequested += machineId => _ = SwitchMachineTargetAsync(machineId);
+        _ = window.ShowDialog(_mainWindow);
+    }
+
+    /// <summary>关于窗（FR-W01：应用版本+内核版本(运行时)+生效配置+数据目录）。</summary>
+    private async Task ShowAboutWindowAsync()
+    {
+        string configName = _subscriptions?.GetSelectedFileName() ?? string.Empty;
+        await AboutWindow.ShowAsync(
+            _mainWindow,
+            CurrentAppVersionText(),
+            _poller?.Version,
+            configName,
+            ClashBarXPaths.AppDataRoot());
+    }
+
+    /// <summary>
+    /// 无内核安装引导窗（FR-W02：Manual 每次弹/Startup 仅首次；模态防重入；弹过即持久化）。
+    /// </summary>
+    private async Task ShowCoreSetupGuideAsync(CoreSetupGuideTrigger trigger)
+    {
+        if (_coreSetupGuideOpen)
+        {
+            return;
+        }
+
+        if (!Services.FirstRunGuidePolicy.ShouldShowCoreSetupGuide(trigger, _settingsStore.Load().CoreSetupGuideShown))
+        {
+            return;
+        }
+
+        _coreSetupGuideOpen = true;
+        try
+        {
+            await CoreSetupGuideWindow.ShowAsync(_mainWindow, ClashBarXPaths.CoreDirectory());
+            MarkCoreSetupGuideShownIfFirst();
+        }
+        finally
+        {
+            _coreSetupGuideOpen = false;
+        }
+    }
+
+    /// <summary>无配置引导（FR-W06：手动启动/重启时弹「去导入」，Yes 切网络页聚焦订阅输入框）。</summary>
+    private async Task ShowNoConfigPromptAsync()
+    {
+        AppendLog(L("log.start.no_config"));
+        if (await MessageDialog.ShowAsync(
+                _mainWindow, L("guide.no_config.message"), MessageDialogButtons.YesNo)
+            == MessageDialogResult.Yes)
+        {
+            _mainWindow.FocusSubscriptionUrlBox();
+        }
+    }
+
+    // ---- L10n 与版本 ----
+
+    private static string L(string key, params object?[] args) => CoreL10n.T(key, args);
+
+    /// <summary>托盘 tooltip 状态化（FR-T13：内核状态行+实时速率；traffic 回调高频直刷）。</summary>
+    private void UpdateTrayToolTip()
+    {
+        bool coreRunning = _processManager?.IsRunning == true;
+        string status = coreRunning
+            ? Res("TrayMenuHeadRunning") ?? "运行中"
+            : Res("TrayMenuHeadStopped") ?? "已停止";
+        string text = _trayTraffic.Length > 0
+            ? "ClashBarX · " + status + "\\n" + _trayTraffic
+            : "ClashBarX · " + status;
+        if (DateTime.UtcNow < _trayFlashUntilUtc)
+        {
+            return;   // 轻量通知闪现期：状态刷挂起，3s 后由恢复链重刷（traffic 高频刷不冲掉）
+        }
+
+        _tray?.UpdateTooltip(text);
+    }
+
+    /// <summary>取 Avalonia 资源字典字符串（App 层装配文案兜底；缺键返回 null）。</summary>
+    private static string? Res(string key) =>
+        Application.Current?.TryGetResource(key, null, out object? value) is true && value is string text
+            ? text
+            : null;
+
+    private static string CurrentAppVersionText() =>
+        typeof(AppHost).Assembly.GetName().Version?.ToString(3) is { Length: > 0 } version ? version : "0.0.1";
+
+    private void AppendLog(string line)
+    {
+        _mainWindow.AppendLog(line);
+        _logsPage?.AppendClashBarLog(line);
+    }
+
+    // ---- API 轮询与启动链 ----
+
+    /// <summary>当前控制器地址与密钥（远程目标用机器值；本机用默认 127.0.0.1:9090 + 生效配置的 secret）。</summary>
+    private (string Controller, string? Secret) ResolveActiveController() =>
+        _remoteStore?.ActiveMachine is { } machine
+            ? (machine.ControllerAddress, machine.Secret)
+            : (DefaultController, LocalConfigSecret());
+
+    /// <summary>本机控制器密钥：读生效配置顶层 secret（无 secret 返回 null）。</summary>
+    private string? LocalConfigSecret()
+    {
+        try
+        {
+            string? path = _subscriptions?.GetSelectedConfigPath();
+            return path is not null && File.Exists(path)
+                ? ConfigSecretReader.TryRead(File.ReadAllText(path))
+                : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private async Task StartCoreAtStartupAsync()
+    {
+        // 远程目标不拉本机内核
+        if (_remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        if (!IsCoreBinaryPresent())
+        {
+            AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory(), ClashBarXPaths.DefaultConfigPath()));
+            NoteLaunchRestoreCoreFailure();
+            // 无内核引导（FR-W02）：启动触发仅首次弹；延后到启动链外开模态（WPF ApplicationIdle 同款防嵌套）
+            Dispatcher.UIThread.Post(
+                () => _ = ShowCoreSetupGuideAsync(CoreSetupGuideTrigger.Startup),
+                DispatcherPriority.Loaded);
+            return;
+        }
+
+        if (!HasRunnableConfig())
+        {
+            AppendLog(L("log.start.no_config_hint"));
+            NoteLaunchRestoreCoreFailure();
+            return;
+        }
+
+        try
+        {
+            string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+            (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
+            CoreLifecycleStatus status = await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
+            _ = status;
+            _configReloadGate.UpdateBaseline(configPath);
+        }
+        catch (MihomoBinaryResolutionException)
+        {
+            AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory(), ClashBarXPaths.DefaultConfigPath()));
+            NoteLaunchRestoreCoreFailure();
+        }
+        catch (Exception error)
+        {
+            AppendLog($"[startup] {error.Message}");
+            NoteLaunchRestoreCoreFailure();
+        }
+        finally
+        {
+            Dispatcher.UIThread.Post(RefreshPresentationState);
+        }
+    }
+
+    private void MarkCoreSetupGuideShownIfFirst()
+    {
+        AppSettings saved = _settingsStore.Load();
+        if (!saved.CoreSetupGuideShown)
+        {
+            _settingsStore.Save(saved with { CoreSetupGuideShown = true });
+        }
+    }
+
+    private bool IsCoreBinaryPresent() => _processManager?.IsBinaryPresent == true;
+
+    private bool HasRunnableConfig() =>
+        Services.FirstRunGuidePolicy.HasRunnableConfig(
+            _subscriptions?.GetSelectedConfigPath(), ClashBarXPaths.DefaultConfigPath());
+
+    /// <summary>API 就绪轮询：前台 4s / 后台 12s；healthy/degraded 与错误指纹日志由 Core 的 ApiStatusPoller 承担。</summary>
+    private void StartApiPolling()
+    {
+        (string controller, string? secret) = ResolveActiveController();
+        _apiClient = new MihomoApiClient(controller, secret);
+        _poller = new ApiStatusPoller(
+            _apiClient,
+            intervalProvider: () => _mainWindow.IsVisible ? ForegroundPollInterval : BackgroundPollInterval);
+        _poller.StatusChanged += status =>
+        {
+            Dispatcher.UIThread.Post(RefreshPresentationState);
+            Dispatcher.UIThread.Post(() => UpdateMachineStatusDot(null));
+            if (status == ApiHealth.Healthy && !_coreSettingsLoaded)
+            {
+                Dispatcher.UIThread.Post(() => _ = LoadCoreSettingsSnapshotAsync());
+            }
+
+            // 内核就绪信号消费：挂起意图未消费时走既有恢复链开系统代理
+            if (status == ApiHealth.Healthy)
+            {
+                Dispatcher.UIThread.Post(() => _ = ConsumeLaunchRestoreOnCoreReadyAsync());
+            }
+        };
+        _poller.VersionChanged += _ => Dispatcher.UIThread.Post(() =>
+        {
+            RefreshPresentationState();
+            RefreshTunMipsSupport();   // 内核版本就绪后刷新 mips 门槛（源：isMipsStackSupported）
+        });
+        _poller.ErrorLogged += message => Dispatcher.UIThread.Post(() => AppendLog($"[api] {message}"));
+        _poller.Start();
+    }
+
+    /// <summary>API 就绪后拉一次内核运行配置（核心设置区初始化；不触发 PATCH）。</summary>
+    private async Task LoadCoreSettingsSnapshotAsync()
+    {
+        if (_coreSettingsLoaded)
+        {
+            return;
+        }
+
+        try
+        {
+            ConfigSnapshot snapshot = await _apiClient!.RequestAsync<ConfigSnapshot>(MihomoEndpoint.GetConfigs());
+            _coreSettingsLoaded = true;
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                _settingsPage?.CoreSettings.ApplySnapshot(
+                    snapshot.AllowLan, snapshot.Ipv6, snapshot.TcpConcurrent, snapshot.LogLevel,
+                    snapshot.MixedPort, snapshot.Port, snapshot.SocksPort, snapshot.RedirPort, snapshot.TproxyPort);
+                _proxyPage?.ApplyMode(snapshot.Mode ?? "rule");
+                _trayMenu?.SetModeChecked(snapshot.Mode ?? "rule");
+                _tunSection?.ApplySnapshot(snapshot.TunEnabled ?? false, snapshot.Tun?.Stack);   // 运行态显示同步（源：AppViewModel+Polling 的 tunStack 同步）
+                _ = RestoreTunAtStartupAsync();   // API 就绪后的 TUN 恢复链路（源：validate/verify/align 三连）
+                ApplyControllerUiUrl(snapshot);
+            });
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            // API 未就绪/瞬断：静默等待下次 healthy 事件重试
+            _ = error;
+        }
+    }
+
+    /// <summary>WebUI 入口地址刷新（源：applyExternalUIConfiguration + makeControllerUIURL）。</summary>
+    private void ApplyControllerUiUrl(ConfigSnapshot snapshot)
+    {
+        (string controller, string? secret) = ResolveActiveController();
+        bool configured = !string.IsNullOrWhiteSpace(snapshot.ExternalUiUrl);
+        _controllerUiUrl = ControllerWebUiUrl.Build(
+            controller, secret, configured, snapshot.ExternalUiName);
+    }
+
+    private void OpenControllerWebUI()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_controllerUiUrl) { UseShellExecute = true });
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.webui.open_failed", error.Message));
+        }
+    }
+
+    // ---- 代理页（M2-4：信息架构源 ProxyTabView 的分组卡；源 WPF App.xaml.cs SetupProxyPage） ----
+
+    private void SetupProxyPage()
+    {
+        _proxyBoard = new ProxyBoardService(_apiClient!);
+        _proxyPage = new ProxyPageViewModel(
+            _proxyBoard,
+            message => Dispatcher.UIThread.Post(() => AppendLog(message)),
+            () => _processManager?.IsRunning == true);
+        _proxyPage.ModeChanged += mode =>
+        {
+            _trayMenu?.SetModeChecked(mode);
+            _ = PatchModeAsync(mode);
+        };
+        _mainWindow.SetProxyPage(_proxyPage);
+
+        // Provider 区（M5-5：源 proxyProvidersSection——更新全部/单刷/healthcheck）
+        _proxyProviders = new ProxyProvidersSectionViewModel();
+        _proxyProviders.UpdateAllRequested += () => _ = UpdateAllProvidersAsync();
+        _proxyProviders.UpdateProviderRequested += name => _ = UpdateProviderAsync(name);
+        _proxyProviders.HealthcheckProviderRequested += name => _ = HealthcheckProviderAsync(name);
+        _mainWindow.SetProxyProvidersSection(_proxyProviders);
+
+        // 一键测全部分组（M5-6：源 refreshAllGroupLatencies——hidden 视开关、并发组测速）
+        _proxyPage.TestAllGroupsRequested += () => _ = TestAllGroupsAsync();
+
+        // traffic WS 流（M1 的 StreamCoordinator：重连去抖复用）
+        _streams = new StreamCoordinator
+        {
+            ShouldReconnect = () => _processManager?.IsRunning == true,
+            OnDisconnect = (key, message) =>
+                Dispatcher.UIThread.Post(() => AppendLog(L("log.stream.disconnected", key, message))),
+        };
+        StartTrafficStream();
+
+        // 代理 tab 前台时的分组刷新（源：medium 频率 4s 随 tab 激活）
+        _proxyRefreshTimer = new System.Threading.Timer(
+            _ => Dispatcher.UIThread.Post(() => _ = RefreshProxyBoardAsync()),
+            null,
+            TimeSpan.FromSeconds(2),
+            TimeSpan.FromSeconds(4));
+    }
+
+    private void StartTrafficStream()
+    {
+        _streams!.Start(
+            "traffic",
+            () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Traffic()),
+            HandleTrafficPayload);
+    }
+
+    /// <summary>traffic WS payload 解码+UI 编组（lambda 体提取成方法——泛型 STJ 调用的
+    /// IL2026/IL3050 报在 lambda 体内而 UnconditionalSuppressMessage 无法挂 lambda）。</summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder 等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
+    private async Task HandleTrafficPayload(ReadOnlyMemory<byte> payload)
+    {
+        {
+            try
+            {
+                    TrafficSnapshot? snapshot = JsonSerializer.Deserialize<TrafficSnapshot>(
+                        payload.Span, JsonSharedOptions.Json);
+                    if (snapshot != null)
+                    {
+                        await Dispatcher.UIThread.InvokeAsync(() =>
+                        {
+                            _proxyPage?.UpdateTraffic(
+                                snapshot.Up, snapshot.Down, snapshot.UpTotal, snapshot.DownTotal);
+                            _trayTraffic = _proxyPage?.TrafficSummary ?? string.Empty;
+                            UpdateTrayToolTip();
+                            UpdateFlyoutRates(snapshot.Down, snapshot.Up);
+                            _mainWindow.SetStatusRate(_proxyPage?.StatusRateText ?? "—");
+                        });
+                    }
+                }
+                catch (JsonException)
+                {
+                    // 噪声/半包 payload 丢弃（normalize 已滤常见噪声）
+                }
+        catch (Exception error)
+        {
+            // 解码侧意外异常必须编组到 UI 线程记录，绝不能在线程池直调 UI 控件
+            //（否则异常会循环触发断线重连，流量摘要永远归零）
+            Dispatcher.UIThread.Post(() => AppendLog(L("log.traffic.handle_failed", error.Message)));
+        }
+        }
+    }
+
+    /// <summary>flyout 速率与 spark（60 点固定窗：满 60 丢最旧，不满 60 也按索引均分——不按数据长度拉伸）。</summary>
+    private void UpdateFlyoutRates(long downBytes, long upBytes)
+    {
+        if (_flyout is null)
+        {
+            return;
+        }
+
+        const int windowSize = 60;
+        lock (_flyoutSpark)
+        {
+            _flyoutSpark.Add(downBytes);
+            while (_flyoutSpark.Count > windowSize)
+            {
+                _flyoutSpark.RemoveAt(0);
+            }
+        }
+
+        (string downValue, string downUnit) = SplitRate(downBytes);
+        (string upValue, string upUnit) = SplitRate(upBytes);
+        lock (_flyoutSpark)
+        {
+            _flyout.ApplyRates(downValue, downUnit, upValue, upUnit, _flyoutSpark.ToArray());
+        }
+    }
+
+    private static (string Value, string Unit) SplitRate(long bytesPerSecond) => bytesPerSecond switch
+    {
+        >= 1024L * 1024 * 1024 => ($"{bytesPerSecond / (1024.0 * 1024 * 1024):F1}", "GB/s"),
+        >= 1024L * 1024 => ($"{bytesPerSecond / (1024.0 * 1024):F1}", "MB/s"),
+        >= 1024 => ($"{bytesPerSecond / 1024.0:F1}", "KB/s"),
+        _ => ($"{bytesPerSecond}", "B/s"),
+    };
+
+    private async Task RefreshProxyBoardAsync()
+    {
+        bool flyoutVisible = _flyoutWindow?.IsVisible == true;
+        if ((!flyoutVisible && _mainWindow is not { IsVisible: true, IsProxyTabSelected: true })
+            || _processManager?.IsRunning != true)
+        {
+            return;
+        }
+
+        if (flyoutVisible)
+        {
+            _ = SyncFlyoutQuickNodesAsync();
+        }
+
+        try
+        {
+            ProxyBoard board = await _proxyBoard!.RefreshAsync();
+            _proxyPage?.ApplyBoard(board);
+            _proxyProviders?.ApplyProviders(board.Providers);
+            _lastProxyRefreshError = null;   // 成功即清除指纹，下次失败可再记录
+        }
+        catch (Exception error)
+        {
+            // 连续失败按指纹去重记录（避免每 4 秒刷屏）
+            string fingerprint = error.GetType().FullName + ":" + error.Message;
+            if (_lastProxyRefreshError != fingerprint)
+            {
+                _lastProxyRefreshError = fingerprint;
+                AppendLog(L("log.proxy.board_refresh_failed", error.Message));
+            }
+        }
+    }
+
+    /// <summary>切换分流模式（rule/global/direct；PATCH /configs 即时生效）。</summary>
+    private async Task PatchModeAsync(string mode)
+    {
+        try
+        {
+            await _apiClient!.RequestNoResponseAsync(
+                MihomoEndpoint.PatchConfigs(new JsonObject { ["mode"] = mode }));
+            AppendLog(L("log.mode.switched", mode));
+            ShowTransientMessage(L("log.tray.mode_changed", mode));
+            _mainWindow.ShowInfoToast(L("log.tray.mode_changed", mode));
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.mode.switch_failed", error.Message));
+        }
+    }
+
+    /// <summary>
+    /// 测全部分组（源：refreshAllGroupLatencies——UI 已按 hidden/模式过滤后的分组集，
+    /// 并发组测速；进行中态在 VM 上驱动按钮禁用）。
+    /// </summary>
+    private async Task TestAllGroupsAsync()
+    {
+        if (_proxyPage is null)
+        {
+            return;
+        }
+
+        _proxyPage.IsTestingAllGroupLatencies = true;
+        try
+        {
+            List<ProxyGroupViewModel> groups = _proxyPage.Groups.ToList();
+            await Task.WhenAll(groups.Select(group => TestGroupAndApplyAsync(group.Name))).ConfigureAwait(true);
+            AppendLog(L("log.proxy.test_all_done", groups.Count));
+        }
+        finally
+        {
+            _proxyPage.IsTestingAllGroupLatencies = false;
+        }
+    }
+
+    private async Task TestGroupAndApplyAsync(string groupName)
+    {
+        try
+        {
+            IReadOnlyDictionary<string, int> results = await _proxyBoard!
+                .TestGroupAsync(groupName)
+                .ConfigureAwait(true);
+            _proxyPage?.ApplyGroupTestResults(groupName, results);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.proxy.group_test_failed", groupName, error.Message));
+        }
+    }
+
+    /// <summary>更新全部 provider（源：refreshAllProxyProviders——顶部按钮、进行中态、完成后回填）。</summary>
+    private async Task UpdateAllProvidersAsync()
+    {
+        if (_proxyProviders is null || _proxyProviders.IsRefreshingAll)
+        {
+            return;
+        }
+
+        _proxyProviders.SetRefreshingAll(true);
+        try
+        {
+            IReadOnlyList<string> updated = await _proxyBoard!.UpdateAllProvidersAsync().ConfigureAwait(true);
+            AppendLog(L("log.provider.update_all_done", updated.Count));
+            ProxyBoard board = await _proxyBoard.RefreshAsync().ConfigureAwait(true);
+            _proxyProviders.ApplyProviders(board.Providers);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.provider.update_all_failed", error.Message));
+        }
+        finally
+        {
+            _proxyProviders.SetRefreshingAll(false);
+        }
+    }
+
+    /// <summary>更新单个 provider（源：updateProxyProvider——行级刷新、更新中态）。</summary>
+    private async Task UpdateProviderAsync(string providerName)
+    {
+        if (_proxyProviders is null)
+        {
+            return;
+        }
+
+        _proxyProviders.SetProviderUpdating(providerName, true);
+        try
+        {
+            await _proxyBoard!.UpdateProviderAsync(providerName).ConfigureAwait(true);
+            AppendLog(L("log.provider.updated", providerName));
+            ProxyBoard board = await _proxyBoard.RefreshAsync().ConfigureAwait(true);
+            _proxyProviders.ApplyProviderDetail(
+                providerName, board.Providers.GetValueOrDefault(providerName));
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.provider.update_failed", providerName, error.Message));
+        }
+        finally
+        {
+            _proxyProviders?.SetProviderUpdating(providerName, false);
+        }
+    }
+
+    /// <summary>provider healthcheck（源：providerActionButton(.healthcheck)）。</summary>
+    private async Task HealthcheckProviderAsync(string providerName)
+    {
+        try
+        {
+            await _proxyBoard!.HealthcheckProviderAsync(providerName).ConfigureAwait(true);
+            AppendLog(L("log.provider.healthcheck_submitted", providerName));
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.provider.healthcheck_failed", providerName, error.Message));
+        }
+    }
+
+    // ---- 系统代理（意图/守护语义与启动恢复链） ----
+
+    private void SetupSystemProxy()
+    {
+        var controller = new WindowsSystemProxyController();
+        _systemProxy = new SystemProxyService(controller);
+        _systemProxy.Logged += message => Dispatcher.UIThread.Post(() => AppendLog(message));
+        _systemProxy.EnabledChanged += enabled => Dispatcher.UIThread.Post(() =>
+        {
+            _systemProxySection?.SetEnabled(enabled);
+            if (_flyout is { } flyout)
+            {
+                flyout.IsSystemProxyOn = enabled;
+            }
+        });
+
+        _proxyWatcher = new RegistryWatcher(
+            WindowsSystemProxyController.InternetSettingsRegistryPath,
+            () => Dispatcher.UIThread.Post(() => _systemProxy?.NotifyRegistryChanged()))
+        {
+            Logged = message => Dispatcher.UIThread.Post(() => AppendLog(message)),
+        };
+        _proxyWatcher.Start();
+
+        // 网络页系统代理区块（开关 + 绕过列表）
+        _systemProxySection = new SystemProxySectionViewModel(SaveSystemProxyBypassListAsync);
+        _systemProxySection.LoadExceptions(_settingsStore.Load().SystemProxyBypassList);
+        _systemProxySection.ToggleRequested += enable =>
+        {
+            if (enable)
+            {
+                _ = EnableSystemProxyFromCoreConfigAsync(reason: "user toggle");
+            }
+            else
+            {
+                _systemProxy?.Disable();
+                _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = false });
+            }
+        };
+        _mainWindow.SetSystemProxySection(_systemProxySection);
+
+        // 初始观测同步（外部工具可能已开/关代理）
+        SystemProxySnapshot snapshot = _systemProxy.RefreshState();
+        _systemProxySection.SetEnabled(snapshot.Enabled);
+
+        // 既有退出记忆恢复链：开关开（且非启动开关来源）时收编为就绪后消费
+        AppSettings saved = _settingsStore.Load();
+        if (saved.SystemProxyEnabled && !saved.AutoEnableSystemProxyOnLaunch)
+        {
+            _ = EnableSystemProxyFromCoreConfigAsync(reason: "startup restore");
+        }
+    }
+
+    private void EvaluateLaunchRestoreAtStartup()
+    {
+        AppSettings saved = _settingsStore.Load();
+        foreach (SystemProxyLaunchRestoreAction action in _launchRestore.EvaluateAtLaunch(
+                     saved.AutoEnableSystemProxyOnLaunch, saved.SystemProxyEnabled))
+        {
+            if (action == SystemProxyLaunchRestoreAction.LogArmed)
+            {
+                Dispatcher.UIThread.Post(() => AppendLog(L("log.system_proxy.auto_enable_armed")));
+            }
+        }
+    }
+
+    private async Task ConsumeLaunchRestoreOnCoreReadyAsync()
+    {
+        if (_remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        if (!_launchRestore.NoteCoreBootstrapCompleted().Contains(SystemProxyLaunchRestoreAction.ApplyRestore))
+        {
+            return;
+        }
+
+        if (await EnableSystemProxyFromCoreConfigAsync(reason: "startup restore"))
+        {
+            _launchRestore.RestoreConsumed();
+        }
+    }
+
+    private void NoteLaunchRestoreCoreFailure()
+    {
+        if (_launchRestore.NoteCoreStartFailed().Contains(SystemProxyLaunchRestoreAction.LogSkipped))
+        {
+            Dispatcher.UIThread.Post(() => AppendLog(L("log.system_proxy.auto_enable_skipped")));
+        }
+    }
+
+    private void NoteLaunchRestoreCoreTermination()
+    {
+        if (_launchRestore.NoteCoreTerminatedUnexpectedly().Contains(SystemProxyLaunchRestoreAction.LogSkipped))
+        {
+            Dispatcher.UIThread.Post(() => AppendLog(L("log.system_proxy.auto_enable_skipped")));
+        }
+    }
+
+    private async Task SaveSystemProxyBypassListAsync()
+    {
+        IReadOnlyList<string> bypass =
+            _systemProxySection?.NormalizedExceptions() ?? SystemProxySectionViewModel.DefaultBypassList.ToList();
+
+        AppSettings saved = _settingsStore.Load();
+        _settingsStore.Save(saved with { SystemProxyBypassList = bypass });
+
+        if (_systemProxy?.ExpectedTarget is { } expected)
+        {
+            try
+            {
+                _systemProxy.Enable(new SystemProxyTarget(expected.Host, expected.Port, bypass));
+                AppendLog(L("log.system_proxy.bypass_saved_rewrite", bypass.Count));
+            }
+            catch (Exception error)
+            {
+                AppendLog(L("log.system_proxy.bypass_rewrite_failed", error.Message));
+            }
+        }
+        else
+        {
+            AppendLog(L("log.system_proxy.bypass_saved", bypass.Count));
+        }
+
+        await Task.CompletedTask;
+    }
+
+    private Task OnSystemProxyToggled(bool enable)
+    {
+        if (enable)
+        {
+            return EnableSystemProxyFromCoreConfigAsync(reason: "user toggle");
+        }
+
+        _systemProxy?.Disable();
+        _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = false });
+        return Task.CompletedTask;
+    }
+
+    /// <summary>开启系统代理：从 GET /configs 取混合端口后写入期望目标；返回是否设置成功。</summary>
+    private async Task<bool> EnableSystemProxyFromCoreConfigAsync(string reason)
+    {
+        try
+        {
+            ConfigSnapshot config = await _apiClient!.RequestAsync<ConfigSnapshot>(MihomoEndpoint.GetConfigs());
+            int mixedPort = config.MixedPort ?? 0;
+            if (mixedPort <= 0)
+            {
+                AppendLog(L("log.system_proxy.no_mixed_port", reason));
+                Dispatcher.UIThread.Post(() => _systemProxySection?.SetEnabled(false));
+                _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = false });
+                return false;
+            }
+
+            IReadOnlyList<string> bypass =
+                _settingsStore.Load().SystemProxyBypassList ?? SystemProxyDefaults.DefaultBypassList;
+            string proxyHost = _remoteStore?.ActiveMachine is { } machine ? machine.Host : "127.0.0.1";
+            _systemProxy?.Enable(new SystemProxyTarget(proxyHost, mixedPort, bypass));
+            _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = true });
+            ShowTransientMessage(L("log.system_proxy.enabled", proxyHost, mixedPort));
+            return true;
+        }
+        catch (Exception error)
+        {
+            AppendLog($"[system proxy] {reason}: {error.Message}");
+            return false;
+        }
+    }
+
+    // ---- SSID 策略 ----
+
+    private void SetupSsidStrategy()
+    {
+        AppSettings saved = _settingsStore.Load();
+        _ssidMonitor = new WlanSsidMonitor();
+        _ssidMonitor.SsidChanged += ssid => Dispatcher.UIThread.Post(() => OnSsidChanged(ssid));
+
+        _ssidStrategy = new SsidStrategySectionViewModel();
+        _ssidStrategy.RestoreEnabled(saved.SsidStrategyEnabled);
+        _ssidStrategy.ApplyBindings(LoadSsidStrategyRules());
+        _ssidStrategy.EnabledToggled += enabled =>
+        {
+            SaveCurrentSettings();
+            if (enabled)
+            {
+                _ssidMonitor?.Start();
+                _ = ApplySsidStrategyForCurrentSsidAsync();
+            }
+            else
+            {
+                _ssidStrategyLastLogFingerprint = null;
+                _ssidMonitor?.Stop();
+            }
+        };
+        _ssidStrategy.BindCurrentRequested += OnBindCurrentSsidRequested;
+        _ssidStrategy.RemoveBindingRequested += ssid =>
+        {
+            IReadOnlyList<SsidStrategyRule> next = SsidStrategyRule.Remove(ssid, LoadSsidStrategyRules());
+            SaveSsidStrategyRules(next);
+            AppendLog(L("log.ssid.unbound", ssid));
+            _ = ApplySsidStrategyForCurrentSsidAsync();
+        };
+        _mainWindow.SetSsidStrategySection(_ssidStrategy);
+
+        if (saved.SsidStrategyEnabled)
+        {
+            _ssidMonitor.Start();
+        }
+    }
+
+    private void OnSsidChanged(string? ssid)
+    {
+        _ssidStrategy?.ApplyCurrentSsid(ssid);
+        if (_ssidStrategy?.IsEnabled == true && _remoteStore?.IsRemoteTarget != true)
+        {
+            _ = ApplySsidStrategyForCurrentSsidAsync();
+        }
+    }
+
+    private void OnBindCurrentSsidRequested()
+    {
+        if (_remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        if (_ssidStrategy?.IsEnabled != true)
+        {
+            LogSsidStrategyOnce("warning", "enable-first", L("log.ssid.enable_first"));
+            return;
+        }
+
+        string? currentSsid = _ssidMonitor?.PublishCurrentSsid();
+        if (string.IsNullOrWhiteSpace(currentSsid))
+        {
+            AppendLog(L("log.ssid.ssid_unavailable"));
+            return;
+        }
+
+        string? selectedConfig = _subscriptions?.GetSelectedFileName();
+        if (string.IsNullOrWhiteSpace(selectedConfig))
+        {
+            AppendLog(L("log.ssid.no_selected_config"));
+            return;
+        }
+
+        IReadOnlyList<SsidStrategyRule> rules = LoadSsidStrategyRules();
+        if (rules.Any(rule => rule.Ssid == currentSsid && rule.ConfigFileName == selectedConfig))
+        {
+            // 重复绑定 → 解除（toggle 语义）
+            IReadOnlyList<SsidStrategyRule> next = SsidStrategyRule.Remove(currentSsid, rules);
+            SaveSsidStrategyRules(next);
+            AppendLog(L("log.ssid.unbound", currentSsid));
+            return;
+        }
+
+        IReadOnlyList<SsidStrategyRule> upserted = SsidStrategyRule.Upsert(currentSsid, selectedConfig, rules);
+        SaveSsidStrategyRules(upserted);
+        AppendLog(L("log.ssid.bound", currentSsid, selectedConfig));
+        _ = ApplySsidStrategyForCurrentSsidAsync();
+    }
+
+    private async Task ApplySsidStrategyForCurrentSsidAsync()
+    {
+        if (_ssidStrategy?.IsEnabled != true || _remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        string? currentSsid = _ssidMonitor?.QueryCurrentSsid();
+        string? currentConfigName = _subscriptions?.GetSelectedFileName();
+        IReadOnlyList<string> available = _subscriptions?.ListConfigFiles() ?? new List<string>();
+        SsidStrategyResolution resolution = SsidStrategyResolver.Resolve(
+            currentSsid, currentConfigName, LoadSsidStrategyRules(), available);
+
+        switch (resolution.Kind)
+        {
+            case SsidStrategyResolutionKind.NoAction:
+                _ssidStrategyLastLogFingerprint = null;
+                break;
+
+            case SsidStrategyResolutionKind.MissingConfig:
+                LogSsidStrategyOnce(
+                    "warning",
+                    $"missing-config:{resolution.ConfigFileName}",
+                    L("log.ssid.config_missing", resolution.ConfigFileName));
+                break;
+
+            case SsidStrategyResolutionKind.SwitchToConfig:
+                _ssidStrategyLastLogFingerprint = null;
+                string ssidDisplay = string.IsNullOrWhiteSpace(currentSsid) ? L("log.ssid.unknown_wifi") : currentSsid!;
+                AppendLog(L("log.ssid.switching", ssidDisplay, resolution.ConfigFileName));
+                _subscriptions!.Select(resolution.ConfigFileName!);
+                RefreshConfigList();
+                await ApplySelectedConfigAsync();
+                ShowTransientMessage(L("log.ssid.banner", ssidDisplay, resolution.ConfigFileName));
+                break;
+        }
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder 等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
+    private IReadOnlyList<SsidStrategyRule> LoadSsidStrategyRules()
+    {
+        try
+        {
+            string json = _settingsStore.Load().SsidStrategyRulesJson;
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return Array.Empty<SsidStrategyRule>();
+            }
+
+            // 批1 遗留死点批3 落点：SSID 规则 JSON 走 Core 上下文（AOT 无反射兜底；类型已登记）
+            return SsidStrategyRule.Normalize(
+                JsonSerializer.Deserialize<List<SsidStrategyRule>>(
+                    json, ClashBarX.Core.Json.JsonSharedOptions.Json) ?? new());
+        }
+        catch (JsonException)
+        {
+            return Array.Empty<SsidStrategyRule>();
+        }
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder 等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
+    private void SaveSsidStrategyRules(IReadOnlyList<SsidStrategyRule> rules)
+    {
+        string json = JsonSerializer.Serialize(
+            rules.ToList(), ClashBarX.Core.Json.JsonSharedOptions.Json);
+        _settingsStore.Save(_settingsStore.Load() with { SsidStrategyRulesJson = json });
+        _ssidStrategy?.ApplyBindings(rules);
+    }
+
+    private void LogSsidStrategyOnce(string level, string fingerprint, string message)
+    {
+        if (_ssidStrategyLastLogFingerprint == fingerprint)
+        {
+            return;
+        }
+
+        _ssidStrategyLastLogFingerprint = fingerprint;
+        AppendLog(message);
+        _ = level;
+    }
+
+    // ---- 服务连通性（纯观察探测） ----
+
+    private void SetupServiceChecks()
+    {
+        _serviceCheckStore = new ServiceCheckStore(
+            new ServiceCheckEngine(),
+            loadJson: () => _settingsStore.Load().ServiceChecksEntriesJson,
+            persistJson: json => _settingsStore.Save(_settingsStore.Load() with { ServiceChecksEntriesJson = json }));
+
+        _serviceChecks = new ServiceChecksSectionViewModel(id => _serviceCheckStore.FindEntry(id));
+        _serviceChecks.ApplyEntries(_serviceCheckStore.Entries);
+        _serviceChecks.EntryCommitRequested += draft =>
+        {
+            if (_serviceCheckStore.FindEntry(draft.Id) is not null)
+            {
+                _serviceCheckStore.UpdateEntry(draft);
+            }
+            else
+            {
+                _serviceCheckStore.AddEntry(draft);
+            }
+        };
+        _serviceChecks.EntryToggleRequested += id => _serviceCheckStore.ToggleEnabled(id);
+        _serviceChecks.EntryRemoveRequested += id => _serviceCheckStore.RemoveEntry(id);
+        _mainWindow.SetServiceChecksSection(_serviceChecks);
+
+        // 状态回填编组到 UI 线程（StatusChanged 可能从探测线程发出）
+        _serviceCheckStore.EntriesChanged += () =>
+            Dispatcher.UIThread.Post(() => _serviceChecks?.ApplyEntries(_serviceCheckStore!.Entries));
+        _serviceCheckStore.StatusChanged += id =>
+            Dispatcher.UIThread.Post(() => _serviceChecks?.ApplyStatus(id, _serviceCheckStore!.StatusOf(id)));
+
+        // 面板可见性（最小化时 IsVisible 不变，联动 WindowState；Show 早于订阅时主动对齐一次）
+        _mainWindow.PropertyChanged += OnMainWindowPropertyChanged;
+        UpdateServiceChecksPanelPresented();
+    }
+
+    private void OnMainWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Window.IsVisibleProperty || e.Property == Window.WindowStateProperty)
+        {
+            UpdateServiceChecksPanelPresented();
+        }
+    }
+
+    private void UpdateServiceChecksPanelPresented() =>
+        _serviceCheckStore?.SetPanelPresented(
+            _mainWindow is { IsVisible: true, WindowState: not WindowState.Minimized });
+
+    // ---- 代理守护 ----
+
+    private void SetupProxyGuard()
+    {
+        AppSettings settings = _settingsStore.Load();
+        _guardIntervalSeconds = Math.Max(ProxyGuardService.MinimumIntervalSeconds, settings.ProxyGuardIntervalSeconds);
+
+        _proxyGuard = new ProxyGuardService(
+            _apiClient!,
+            ProbeViaCoreProxyAsync,
+            () => _guardIntervalSeconds,
+            canProbe: () => _processManager?.IsRunning == true
+                && _remoteStore?.IsRemoteTarget != true
+                && _poller?.Status == ApiHealth.Healthy);
+        _proxyGuard.Logged += (level, message) =>
+            Dispatcher.UIThread.Post(() => AppendLog($"[guard] {message}"));
+        _proxyGuard.ProbeCompleted += state =>
+            Dispatcher.UIThread.Post(() => _guardSettings?.ApplyProbeState(state));
+        _proxyGuard.RecoveryCompleted += notice => Dispatcher.UIThread.Post(() =>
+        {
+            string message = notice.Succeeded
+                ? notice.SwitchTarget is { } target
+                    ? CoreL10n.T("guard.notify.recovered_switched", notice.OutageMinutes, target)
+                    : CoreL10n.T("guard.notify.recovered_plain", notice.OutageMinutes)
+                : CoreL10n.T("guard.notify.exhausted", notice.RetryRounds);
+            ShowTransientMessage(message);
+            // InfoBar 常驻浮条（§7 持续态示例：守护自愈结果常驻可关闭）
+            _mainWindow.ShowPersistentInfo(
+                message,
+                notice.Succeeded ? InfoBarSeverity.Success : InfoBarSeverity.Error);
+            // flyout 历史：守护自愈行（目标节点 ← 守护候选；分钟+恢复语义）
+            if (_flyout is { } flyout && notice.Succeeded)
+            {
+                string recoveredTarget = notice.SwitchTarget ?? "—";
+                flyout.PushHistory(new FlyHistoryItemViewModel(
+                    Geo.Shield,
+                    $"{recoveredTarget} ← {flyout.NodeName}",
+                    string.Format(Res("FlyoutHistoryGuardRecovered") ?? "守护自愈 · {0} 分钟恢复", notice.OutageMinutes),
+                    DateTime.Now.ToString("HH:mm")));
+            }
+        });
+
+        _guardSettings = new ProxyGuardSettingsViewModel(CheckGuardNowAsync, () => _processManager?.IsRunning == true);
+        _guardSettings.Restore(settings.ProxyGuardEnabled, _guardIntervalSeconds);
+        _guardSettings.GuardToggled += OnGuardToggled;
+        _guardSettings.IntervalChanged += seconds =>
+        {
+            _guardIntervalSeconds = seconds;
+            SaveCurrentSettings();
+        };
+        _mainWindow.SetGuardSettings(_guardSettings);
+
+        if (settings.ProxyGuardEnabled)
+        {
+            _proxyGuard.Start();
+        }
+    }
+
+    private async Task<bool> ProbeViaCoreProxyAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            ConfigSnapshot config = await _apiClient!.RequestAsync<ConfigSnapshot>(
+                MihomoEndpoint.GetConfigs(), cancellationToken);
+            int mixedPort = config.MixedPort ?? 0;
+            return mixedPort > 0
+                && await ProxyGuardProbe.ProbeAsync(ProxyGuardService.DefaultProbeUrl, mixedPort, null, cancellationToken);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private async Task CheckGuardNowAsync()
+    {
+        if (_proxyGuard is null)
+        {
+            return;
+        }
+
+        if (!_proxyGuard.IsRunning)
+        {
+            _proxyGuard.Start();
+        }
+
+        await _proxyGuard.ProbeNowAsync();
+    }
+
+    private void OnGuardToggled(bool enabled)
+    {
+        if (enabled)
+        {
+            _proxyGuard?.Start();
+        }
+        else
+        {
+            _proxyGuard?.Stop();
+        }
+
+        SaveCurrentSettings();
+    }
+
+    // ---- 设置页 ----
+
+    private void SetupSettingsPage()
+    {
+        AppSettings saved = _settingsStore.Load();
+        var appearance = saved.AppearanceMode switch
+        {
+            "light" => AppAppearanceMode.Light,
+            "dark" => AppAppearanceMode.Dark,
+            _ => AppAppearanceMode.System,
+        };
+        var language = saved.Language == "en" ? AppLanguage.English : AppLanguage.ChineseSimplified;
+
+        _settingsPage = new SettingsPageViewModel
+        {
+            LaunchAtLoginRequested = enabled =>
+            {
+                // 值名 ClashBarX.Avalonia（与 WPF 轨互不抢自启项）；写后复核失败抛错
+                // 由 VM 回滚开关并置行内错误提示（源：WPF LaunchAtLoginService.Apply 语义）
+                AutostartService.Apply(enabled, Environment.ProcessPath!);
+                SaveCurrentSettings();
+                return Task.CompletedTask;
+            },
+        };
+        _settingsPage.CoreSettings.PatchConfigAsync = async (key, value) =>
+        {
+            try
+            {
+                await _apiClient!.RequestNoResponseAsync(
+                    MihomoEndpoint.PatchConfigs(new JsonObject { [key] = WrapPatchValue(value) }));
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                AppendLog(L("log.settings.patch_failed", key, error.Message));
+            }
+        };
+        _settingsPage.CoreSettings.RestoreCloseConnections(saved.CloseConnectionsOnSwitch);
+        _settingsPage.CoreSettings.CloseConnectionsChanged += _ => SaveCurrentSettings();
+
+        var maintenance = new MaintenanceService(_apiClient!);
+        _settingsPage.UpgradeGeoRequested = async () =>
+        {
+            await maintenance.UpgradeGeoAsync();
+            string message = L("log.maintenance.geo_updated");
+            AppendLog($"[maintenance] {message}");
+            return message;
+        };
+        _settingsPage.UpgradeCoreRequested = async () =>
+        {
+            CoreUpgradeResult result = await maintenance.UpgradeCoreWithResultAsync();
+            string message = result.Outcome switch
+            {
+                CoreUpgradeOutcome.AlreadyLatest => result.Version is { Length: > 0 } latestVersion
+                    ? L("log.maintenance.core_latest_version", latestVersion)
+                    : L("log.maintenance.core_latest"),
+                CoreUpgradeOutcome.Failed => L("maintenance.failed", result.Message ?? L("log.tun.unknown_error")),
+                _ => result.Message is { Length: > 0 } detail
+                    ? L("log.maintenance.core", result.Status ?? L("log.maintenance.submitted"), detail)
+                    : L("log.maintenance.core_no_message", result.Status ?? L("log.maintenance.submitted")),
+            };
+            AppendLog($"[maintenance] {message}");
+            return message;
+        };
+        _settingsPage.FlushFakeIPRequested = async () =>
+        {
+            await maintenance.FlushFakeIPCacheAsync();
+            string message = L("log.maintenance.flush_fakeip");
+            AppendLog($"[maintenance] {message}");
+            return message;
+        };
+        _settingsPage.FlushDNSRequested = async () =>
+        {
+            await maintenance.FlushDNSCacheAsync();
+            string message = L("log.maintenance.flush_dns");
+            AppendLog($"[maintenance] {message}");
+            return message;
+        };
+        _settingsPage.AppearanceChanged += mode =>
+        {
+            AppearanceManager.ApplyTheme(mode);
+            SaveCurrentSettings();
+        };
+        // 标题栏主题钮：按实际变体取反 → 经设置 VM 落显式档（AppearanceChanged 链自动应用+持久化，
+        // 「跟随系统」档点击后转为显式 Light/Dark——与 WPF 设置页行为一致）
+        _mainWindow.ThemeToggleRequested += () =>
+        {
+            var current = Application.Current?.ActualThemeVariant;
+            _settingsPage.AppearanceMode = current == global::Avalonia.Styling.ThemeVariant.Dark
+                ? AppAppearanceMode.Light
+                : AppAppearanceMode.Dark;
+        };
+        _settingsPage.SilentStartupChanged += _ => SaveCurrentSettings();
+        _settingsPage.AutoEnableSystemProxyChanged += _ => SaveCurrentSettings();
+        _settingsPage.LanguageChanged += languageChanged =>
+        {
+            AppearanceManager.ApplyLanguage(languageChanged);
+            _settingsPage?.ReloadLocalizedTexts();
+            SaveCurrentSettings();
+            RefreshPresentationState();
+            _serviceChecks?.RefreshLanguage();
+            _mainWindow.SetStatusStripRelease(_availableAppUpdate);
+            _mainWindow.RefreshChromeTexts();
+        };
+
+        // 关于与更新检查（应用自身走发版列表按 Windows 资产过滤）
+        _releaseService = new AppReleaseService();
+        string currentVersion = CurrentAppVersionText();
+        _settingsPage.CurrentVersionText = currentVersion;
+        _mainWindow.SetStatusStripVersion(currentVersion);
+        _settingsPage.CheckUpdateRequested = async () =>
+        {
+            AppReleaseInfo? update = AppReleaseService.ResolveAvailableUpdate(
+                await _releaseService!.FetchLatestWindowsReleaseAsync(currentVersion), currentVersion);
+            Dispatcher.UIThread.Post(() => ApplyStatusStripRelease(update));
+            return update;
+        };
+        _mihomoReleaseService = new AppReleaseService(
+            latestReleaseUrl: "https://api.github.com/repos/MetaCubeX/mihomo/releases/latest");
+        _settingsPage.CheckKernelUpdateRequested = async () =>
+        {
+            string kernelVersion = _lastKnownCoreVersion is { Length: > 0 } known ? known : "0.0.0";
+            return AppReleaseService.ResolveAvailableUpdate(
+                await _mihomoReleaseService.FetchLatestReleaseAsync(kernelVersion), kernelVersion);
+        };
+        _settingsPage.OpenReleasePageRequested += OpenReleasePageUrl;
+        _ = CheckUpdateAtStartupAsync();
+        _settingsPage.TrafficOverviewChanged += _ => SaveCurrentSettings();
+        _settingsPage.Restore(appearance, language, saved.LaunchAtLogin, saved.ShowTrafficOverview, saved.SilentStartupEnabled, saved.AutoEnableSystemProxyOnLaunch);
+        _settingsPage.IsRemoteTarget = _remoteStore?.IsRemoteTarget == true;
+        AppearanceManager.ApplyTheme(appearance);
+        AppearanceManager.ApplyLanguage(language);
+        _mainWindow.SetSettingsPage(_settingsPage);
+        _mainWindow.SetProxyPortsSection(_settingsPage.CoreSettings);
+    }
+
+    private async Task CheckUpdateAtStartupAsync()
+    {
+        try
+        {
+            AppReleaseInfo? latest = await _releaseService!
+                .FetchLatestWindowsReleaseAsync(CurrentAppVersionText())
+                .ConfigureAwait(true);
+            AppReleaseInfo? update = AppReleaseService.ResolveAvailableUpdate(latest, CurrentAppVersionText());
+            Dispatcher.UIThread.Post(() =>
+            {
+                _settingsPage?.ApplyLatestRelease(latest);
+                ApplyStatusStripRelease(update);
+            });
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            Dispatcher.UIThread.Post(() => AppendLog(L("log.update_check.fetch_failed", error.Message)));
+        }
+    }
+
+    private void ApplyStatusStripRelease(AppReleaseInfo? update)
+    {
+        _availableAppUpdate = update;
+        _mainWindow.SetStatusStripRelease(update);
+    }
+
+    private void OpenReleasePageUrl(string url)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.about.open_failed", error.Message));
+        }
+    }
+
+    // ---- 内网前置代理 ----
+
+    private void SetupCorpProxy()
+    {
+        // 须在给 _corpProxy 赋值前读：CurrentCorpProxySettings 对非空 VM 优先返回
+        CorpProxySettings restored = CurrentCorpProxySettings();
+        _corpProxy = new CorpProxySectionViewModel();
+        _corpProxy.Restore(restored);
+        _corpProxy.Changed += SaveCurrentSettings;
+        _corpProxy.Committed += () => _ = ReloadForCorpProxyChangeAsync();
+        _mainWindow.SetCorpProxySection(_corpProxy);
+    }
+
+    private CorpProxySettings CurrentCorpProxySettings()
+    {
+        if (_corpProxy is { } viewModel)
+        {
+            return viewModel.ToSettings();
+        }
+
+        AppSettings saved = _settingsStore.Load();
+        return new CorpProxySettings(
+            saved.CorpProxyEnabled, saved.CorpProxyHost, saved.CorpProxyPort,
+            saved.CorpProxyUsername, saved.CorpProxyPassword);
+    }
+
+    private Task ReloadForCorpProxyChangeAsync()
+    {
+        if (_processManager?.IsRunning != true || _remoteStore?.IsRemoteTarget == true)
+        {
+            return Task.CompletedTask;
+        }
+
+        try
+        {
+            return ApplySelectedConfigAsync();
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.corpproxy.reload_failed", error.Message));
+            return Task.CompletedTask;
+        }
+    }
+
+    // ---- 订阅管理 ----
+
+    private void RefreshConfigList()
+    {
+        if (_subscriptions == null)
+        {
+            return;
+        }
+
+        IReadOnlyList<string> files = _subscriptions.ListConfigFiles();
+        string? selected = _subscriptions.GetSelectedFileName();
+
+        var personalized = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (_mergeService is not null)
+        {
+            string configsDirectory = Path.Combine(ClashBarXPaths.AppDataRoot(), "configs");
+            foreach (string name in files)
+            {
+                if (_mergeService.HasOverride(Path.Combine(configsDirectory, name)))
+                {
+                    personalized.Add(name);
+                }
+            }
+        }
+
+        _mainWindow.SetConfigFiles(files, selected, personalized);
+        _mainWindow.SetConfigName(selected);
+    }
+
+    private async void OnSubscriptionImportRequested(string urlText)
+    {
+        if (_remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        if (!Uri.TryCreate(urlText, UriKind.Absolute, out Uri? url))
+        {
+            string invalidUrl = L("log.subscription.invalid_url");
+            AppendLog(invalidUrl);
+            await ShowMessageAsync(L("guide.import_failed.title"), invalidUrl);
+            return;
+        }
+
+        int configCountBeforeImport = _subscriptions!.ListConfigFiles().Count;
+        bool corePresent = IsCoreBinaryPresent();
+        _mainWindow.SetImportBusy(true);
+        try
+        {
+            string version = _poller?.Version is string current && current.Length > 0
+                ? current
+                : DefaultMihomoVersionForUserAgent;
+            SubscriptionInfo info = await _subscriptions.AddAsync(url, $"clash.meta/{version}");
+
+            _subscriptions.Select(info.FileName);
+            AppendLog(L("log.subscription.imported", info.FileName));
+            _mainWindow.ShowInfoToast(L("log.subscription.imported", info.FileName), InfoBarSeverity.Success);
+            RefreshConfigList();
+            if (Services.FirstRunGuidePolicy.ShouldAnnounceImportSuccess(configCountBeforeImport, corePresent))
+            {
+                await ShowMessageAsync(
+                    L("guide.import_success.title"),
+                    L("guide.import_success.message", info.FileName));
+            }
+
+            await ApplySelectedConfigAsync();
+        }
+        catch (Exception error)
+        {
+            string message = L("log.subscription.import_failed", error.Message);
+            AppendLog(message);
+            // InfoBar 常驻错误条（§7 持续态示例：订阅失败常驻可关闭）+ 首导入失败模态（FR-W09）
+            _mainWindow.ShowPersistentInfo(message, InfoBarSeverity.Error);
+            await ShowMessageAsync(L("guide.import_failed.title"), message);
+        }
+        finally
+        {
+            _mainWindow.SetImportBusy(false);
+        }
+    }
+
+    private async void OnLocalImportRequested(string sourcePath)
+    {
+        if (_remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        int configCountBeforeImport = _subscriptions?.ListConfigFiles().Count ?? 0;
+        bool corePresent = IsCoreBinaryPresent();
+        try
+        {
+            string fileName = Path.GetFileName(sourcePath);
+            string configsDirectory = Path.Combine(ClashBarXPaths.AppDataRoot(), "configs");
+            Directory.CreateDirectory(configsDirectory);
+            string destination = Path.Combine(configsDirectory, fileName);
+            if (!string.Equals(
+                    Path.GetFullPath(sourcePath),
+                    Path.GetFullPath(destination),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                File.Copy(sourcePath, destination, overwrite: true);
+            }
+
+            _subscriptions!.Select(fileName);
+            AppendLog(L("log.subscription.local_imported", fileName));
+            RefreshConfigList();
+            if (Services.FirstRunGuidePolicy.ShouldAnnounceImportSuccess(configCountBeforeImport, corePresent))
+            {
+                await ShowMessageAsync(
+                    L("guide.import_success.title"),
+                    L("guide.import_success.message", fileName));
+            }
+
+            await ApplySelectedConfigAsync();
+        }
+        catch (Exception error)
+        {
+            string message = L("log.subscription.local_import_failed", error.Message);
+            AppendLog(message);
+            await ShowMessageAsync(L("guide.import_failed.title"), message);
+        }
+    }
+
+    private async void OnConfigActivateRequested(string fileName)
+    {
+        if (_remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        try
+        {
+            _subscriptions!.Select(fileName);
+            AppendLog(L("log.config.switched", fileName));
+            RefreshConfigList();
+            await ApplySelectedConfigAsync();
+            // 热重载用旧凭据完成；新配置的 secret 可能不同，重载后刷新本机凭据
+            (string controller, string? secret) = ResolveActiveController();
+            _apiClient?.UpdateCredentials(controller, secret);
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.config.switch_failed", error.Message));
+        }
+    }
+
+    private void OnConfigRemoveRequested(string fileName)
+    {
+        if (_remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        try
+        {
+            _subscriptions!.Remove(fileName);
+            AppendLog(L("log.config.removed", fileName));
+            RefreshConfigList();
+            if (_subscriptions.GetSelectedConfigPath() == null)
+            {
+                _ = ApplySelectedConfigAsync();   // 删除的是当前配置 → 回默认配置热重载
+            }
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.config.remove_failed", error.Message));
+        }
+    }
+
+    private async void OnSubscriptionRefreshRequested(string fileName)
+    {
+        SubscriptionInfo? info = _subscriptions!.List().FirstOrDefault(item => item.FileName == fileName);
+        if (info is null)
+        {
+            AppendLog(L("log.subscription.not_found", fileName));
+            return;
+        }
+
+        await RefreshSubscriptionCoreAsync(info);
+    }
+
+    private async void OnSubscriptionRefreshAllRequested()
+    {
+        foreach (SubscriptionInfo info in _subscriptions!.List().ToList())
+        {
+            await RefreshSubscriptionCoreAsync(info);
+        }
+    }
+
+    private async Task RefreshSubscriptionCoreAsync(SubscriptionInfo info)
+    {
+        if (_remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        try
+        {
+            string version = _poller?.Version is { Length: > 0 } current
+                ? current
+                : DefaultMihomoVersionForUserAgent;
+            await _subscriptions!.AddAsync(new Uri(info.Url), $"clash.meta/{version}");
+            AppendLog(L("log.subscription.updated", info.FileName));
+            _mainWindow.ShowInfoToast(L("log.subscription.updated", info.FileName), InfoBarSeverity.Success);
+
+            if (_subscriptions.GetSelectedFileName() == info.FileName)
+            {
+                await ApplySelectedConfigAsync();
+            }
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.subscription.update_failed", info.FileName, error.Message));
+            // InfoBar 常驻错误条（§7 持续态：订阅更新失败常驻可关闭）
+            _mainWindow.ShowPersistentInfo(
+                L("log.subscription.update_failed", info.FileName, error.Message), InfoBarSeverity.Error);
+        }
+    }
+
+    private static async Task ShowMessageAsync(string title, string message)
+    {
+        _ = title;
+        if (Application.Current?.ApplicationLifetime
+            is IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+        {
+            await Dispatcher.UIThread.InvokeAsync(() => MessageDialog.ShowAsync(owner, message, MessageDialogButtons.Ok));
+        }
+    }
+
+    // ---- 配置组装链（合并 → 规则覆写 → corp 注入 → TUN 策略禁用） ----
+
+    private (string LaunchPath, string? WorkingDirectory) ResolveCoreLaunchConfig(string configPath)
+    {
+        string launchPath = configPath;
+        string? workingDirectory = null;
+
+        // 链首：订阅合并管道
+        _lastLaunchMergePipelined = false;
+        if (_mergeService?.HasOverride(configPath) == true)
+        {
+            try
+            {
+                string? mergedPath = _mergeService.WriteRuntimeConfig(configPath);
+                if (mergedPath is not null)
+                {
+                    launchPath = mergedPath;
+                    workingDirectory = Path.GetDirectoryName(Path.GetFullPath(configPath));
+                    _lastLaunchMergePipelined = true;
+                    string runtimeName = Path.GetFileName(mergedPath);
+                    Dispatcher.UIThread.Post(() =>
+                        AppendLog(L("log.merge.applied", runtimeName)));
+                }
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                if (_processManager?.IsRunning == true)
+                {
+                    throw;   // 热重载路径：阻断
+                }
+
+                // 冷启动：降级裸模板 + 告警
+                Dispatcher.UIThread.Post(() =>
+                    AppendLog(L("log.merge.runtime_failed", error.Message)));
+            }
+        }
+
+        if (_settingsStore.Load().RuleOverrideEnabled)
+        {
+            RuleOverrideContent content = _ruleOverride!.LoadContent();
+            if (!content.Counts.IsEmpty)
+            {
+                // 段输入串联合并产物（Mac 侧实证：读原路径会丢合并结果）
+                launchPath = _ruleOverride.WriteRuntimeConfig(launchPath, content);
+                workingDirectory ??= Path.GetDirectoryName(Path.GetFullPath(configPath));
+                RuleOverrideCounts counts = content.Counts;
+                Dispatcher.UIThread.Post(() => AppendLog(L(
+                    "log.override.runtime_generated",
+                    Path.GetFileName(launchPath),
+                    counts.Prepend,
+                    counts.Append,
+                    counts.RuleProviders)));
+            }
+        }
+
+        (launchPath, workingDirectory) = ApplyCorpProxyToLaunch(launchPath, workingDirectory);
+        (launchPath, workingDirectory) = ApplyTunPolicyToLaunch(launchPath, workingDirectory);
+        if (workingDirectory is null
+            && !string.Equals(launchPath, configPath, StringComparison.OrdinalIgnoreCase))
+        {
+            workingDirectory = Path.GetDirectoryName(Path.GetFullPath(configPath));
+        }
+
+        return (launchPath, workingDirectory);
+    }
+
+    private (string LaunchPath, string? WorkingDirectory) ApplyCorpProxyToLaunch(
+        string launchPath, string? workingDirectory)
+    {
+        CorpProxySettings settings = CurrentCorpProxySettings();
+        if (!settings.IsReady)
+        {
+            return (launchPath, workingDirectory);
+        }
+
+        string raw;
+        try
+        {
+            raw = File.ReadAllText(launchPath);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            AppendLog(L("log.corpproxy.unreadable"));
+            return (launchPath, workingDirectory);
+        }
+
+        try
+        {
+            string? injected = CorpProxyInjector.Inject(raw, settings);
+            if (injected is null)
+            {
+                return (launchPath, workingDirectory);
+            }
+
+            string directory = ClashBarXPaths.CorpProxyDirectory();
+            Directory.CreateDirectory(directory);
+            string target = Path.Combine(directory, "runtime-" + Path.GetFileName(launchPath));
+            string temporary = target + ".tmp";
+            File.WriteAllText(temporary, injected, new System.Text.UTF8Encoding(false));
+            File.Move(temporary, target, overwrite: true);
+            AppendLog(L("log.corpproxy.applied", settings.TrimmedHost, settings.Port));
+            return (target, workingDirectory);
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.corpproxy.failed", error.Message));
+            return (launchPath, workingDirectory);
+        }
+    }
+
+    private (string LaunchPath, string? WorkingDirectory) ApplyTunPolicyToLaunch(
+        string launchPath, string? workingDirectory)
+    {
+        string raw;
+        try
+        {
+            raw = File.ReadAllText(launchPath);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new TunPolicyNormalizer.TunPolicyException(
+                $"cannot read the config file: {error.Message}");
+        }
+
+        string? aligned = TunPolicyNormalizer.DisableTun(raw);
+        if (aligned is null)
+        {
+            return (launchPath, workingDirectory);
+        }
+
+        string directory = ClashBarXPaths.TunPolicyDirectory();
+        Directory.CreateDirectory(directory);
+        string fileName = Path.GetFileName(launchPath);
+        if (fileName.StartsWith("runtime-", StringComparison.OrdinalIgnoreCase))
+        {
+            fileName = fileName["runtime-".Length..];
+        }
+
+        string target = Path.Combine(directory, "runtime-" + fileName);
+        string temporary = target + ".tmp";
+        File.WriteAllText(temporary, aligned, new System.Text.UTF8Encoding(false));
+        File.Move(temporary, target, overwrite: true);
+        AppendLog(L("log.tunpolicy.applied"));
+        return (target, workingDirectory);
+    }
+
+    /// <summary>热重载成功文案按产物目录归因（tun 最前——链路末段叠加全链效果）。</summary>
+    private static string HotReloadedProductKey(string launchPath)
+    {
+        string separator = Path.DirectorySeparatorChar.ToString();
+        string normalized = Path.GetFullPath(launchPath);
+        if (normalized.Contains($"{separator}tun{separator}", StringComparison.OrdinalIgnoreCase))
+        {
+            return "log.config.hot_reloaded_tun";
+        }
+
+        if (normalized.Contains($"{separator}merged{separator}", StringComparison.OrdinalIgnoreCase))
+        {
+            return "log.config.hot_reloaded_merge";
+        }
+
+        if (normalized.Contains($"{separator}runtime{separator}", StringComparison.OrdinalIgnoreCase))
+        {
+            return "log.config.hot_reloaded_override";
+        }
+
+        return "log.config.hot_reloaded_corp";
+    }
+
+    private async Task ApplySelectedConfigAsync()
+    {
+        string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+        try
+        {
+            (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
+            if (_processManager is { IsRunning: true })
+            {
+                // 生成版配置必须推 payload 全文，否则内核按原配置重载丢注入
+                bool generated = !string.Equals(launchPath, configPath, StringComparison.OrdinalIgnoreCase);
+                if (generated)
+                {
+                    string payload = await File.ReadAllTextAsync(launchPath);
+                    await _apiClient!.RequestNoResponseAsync(
+                        MihomoEndpoint.PutConfigs(force: false, path: launchPath, payload: payload));
+                    AppendLog(L(HotReloadedProductKey(launchPath), Path.GetFileName(launchPath)));
+                }
+                else
+                {
+                    await _apiClient!.RequestNoResponseAsync(
+                        MihomoEndpoint.PutConfigs(force: false, path: launchPath, payload: null));
+                    AppendLog(L("log.config.hot_reloaded_plain", Path.GetFileName(launchPath)));
+                }
+
+                _configReloadGate.UpdateBaseline(configPath);
+                return;
+            }
+
+            await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
+            _configReloadGate.UpdateBaseline(configPath);
+        }
+        catch (MihomoBinaryResolutionException)
+        {
+            // 内核未安装：引导窗归 3c，先日志指路（无配置可启动时不打扰）
+            if (HasRunnableConfig())
+            {
+                AppendLog(L("log.core.binary_missing", ClashBarXPaths.CoreDirectory()));
+                MarkCoreSetupGuideShownIfFirst();
+            }
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.core.restart_failed", error.Message));
+        }
+        finally
+        {
+            Dispatcher.UIThread.Post(RefreshPresentationState);
+        }
+    }
+
+    // ---- 手动内核生命周期 ----
+
+    private async Task StartCoreManualAsync()
+    {
+        if (_processManager?.IsRunning == true)
+        {
+            AppendLog(L("log.core.already_running"));
+            return;
+        }
+
+        if (!IsCoreBinaryPresent())
+        {
+            AppendLog(L("log.core.binary_missing", ClashBarXPaths.CoreDirectory()));
+            NoteLaunchRestoreCoreFailure();
+            await ShowCoreSetupGuideAsync(CoreSetupGuideTrigger.Manual);
+            return;
+        }
+
+        if (!HasRunnableConfig())
+        {
+            NoteLaunchRestoreCoreFailure();
+            await ShowNoConfigPromptAsync();
+            return;
+        }
+
+        string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+        try
+        {
+            (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
+            await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
+            AppendLog(L("log.core.started"));
+            _mainWindow.ShowInfoToast(L("log.core.started"), InfoBarSeverity.Success);
+            _configReloadGate.UpdateBaseline(configPath);
+        }
+        catch (MihomoBinaryResolutionException)
+        {
+            AppendLog(L("log.core.binary_missing", ClashBarXPaths.CoreDirectory()));
+            NoteLaunchRestoreCoreFailure();
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.core.start_failed", error.Message));
+            NoteLaunchRestoreCoreFailure();
+        }
+        finally
+        {
+            Dispatcher.UIThread.Post(RefreshPresentationState);
+        }
+    }
+
+    private async Task StopCoreManualAsync()
+    {
+        if (_processManager?.IsRunning != true)
+        {
+            AppendLog(L("log.core.not_running"));
+            return;
+        }
+
+        try
+        {
+            await _processManager.StopAsync();
+            AppendLog(L("log.core.stopped"));
+            _mainWindow.ShowInfoToast(L("log.core.stopped"));
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.core.stop_failed", error.Message));
+        }
+        finally
+        {
+            Dispatcher.UIThread.Post(RefreshPresentationState);
+        }
+    }
+
+    private async Task RestartCoreManualAsync()
+    {
+        if (!IsCoreBinaryPresent())
+        {
+            AppendLog(L("log.core.restart_binary_missing", ClashBarXPaths.CoreDirectory()));
+            await ShowCoreSetupGuideAsync(CoreSetupGuideTrigger.Manual);
+            return;
+        }
+
+        if (!HasRunnableConfig())
+        {
+            await ShowNoConfigPromptAsync();
+            return;
+        }
+
+        string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+        try
+        {
+            (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
+            await _processManager!.RestartAsync(launchPath, workingDirectory, DefaultController);
+            AppendLog(L("log.core.restarted"));
+            _mainWindow.ShowInfoToast(L("log.core.restarted"), InfoBarSeverity.Success);
+            _configReloadGate.UpdateBaseline(configPath);
+        }
+        catch (MihomoBinaryResolutionException)
+        {
+            AppendLog(L("log.core.restart_binary_missing", ClashBarXPaths.CoreDirectory()));
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.core.restart_failed", error.Message));
+        }
+        finally
+        {
+            Dispatcher.UIThread.Post(RefreshPresentationState);
+        }
+    }
+
+    // ---- 远程机器 ----
+
+    private void RefreshMachineSelector()
+    {
+        string localLabel = L("machine.local_label", DefaultController);
+        _mainWindow.SetMachineTargets(
+            localLabel,
+            _remoteStore!.Machines.Select(machine => (machine.Id, machine.Name)).ToList(),
+            _remoteStore.ActiveMachineId);
+        UpdateMachineStatusDot(null);
+    }
+
+    private void UpdateMachineStatusDot(Guid? _)
+    {
+        if (_remoteStore?.ActiveMachine is { } machine)
+        {
+            MachineConnectionStatus status = _remoteStore.StatusOf(machine.Id);
+            (string color, string text) = status.Kind switch
+            {
+                MachineConnectionKind.Checking => ("#7FA8D9", L("machine.tooltip.checking")),
+                MachineConnectionKind.Connected => ("#34A853", L("machine.tooltip.connected", status.Version ?? "OK")),
+                MachineConnectionKind.Failed => ("#D93025", L("machine.tooltip.failed", status.Reason ?? L("machine.tooltip.unknown"))),
+                _ => ("#B0B7C0", L("machine.tooltip.unknown")),
+            };
+            _mainWindow.SetMachineStatusDot(color, text);
+        }
+        else
+        {
+            bool healthy = _poller?.Status == ApiHealth.Healthy;
+            _mainWindow.SetMachineStatusDot(
+                healthy ? "#34A853" : "#B0B7C0",
+                healthy ? L("machine.tooltip.local_healthy") : L("machine.tooltip.local_unhealthy"));
+        }
+    }
+
+    private void ApplyRemoteReadonlyState()
+    {
+        bool isRemote = _remoteStore?.IsRemoteTarget == true;
+        _mainWindow.SetRemoteReadonly(isRemote);
+        if (_settingsPage is not null)
+        {
+            _settingsPage.IsRemoteTarget = isRemote;
+        }
+    }
+
+    private async Task SwitchMachineTargetAsync(Guid? machineId)
+    {
+        if (_isSwitchingMachine || _remoteStore == null)
+        {
+            return;
+        }
+
+        RemoteMachine? machine = machineId is { } id
+            ? _remoteStore.Machines.FirstOrDefault(item => item.Id == id)
+            : null;
+        if (machineId is not null && machine is null)
+        {
+            return;
+        }
+
+        if (machine is not null)
+        {
+            MachineConnectionStatus status = await _remoteStore.RefreshConnectivityAsync(machine).ConfigureAwait(true);
+            if (!status.IsConnected)
+            {
+                AppendLog(L(
+                    "log.machine.unreachable",
+                    machine.Name,
+                    machine.DisplayAddress,
+                    status.Reason ?? L("machine.tooltip.unknown")));
+                Dispatcher.UIThread.Post(RefreshMachineSelector);
+                return;
+            }
+        }
+
+        _isSwitchingMachine = true;
+        _mainWindow.SetMachineSwitching(true);
+        try
+        {
+            _remoteStore.SelectTarget(machineId);
+            (string controller, string? secret) = ResolveActiveController();
+            _apiClient?.UpdateCredentials(controller, secret);
+
+            _coreSettingsLoaded = false;
+            if (machine is null)
+            {
+                AppendLog(L("log.remote.switched_local"));
+                _mainWindow.ShowInfoToast(L("log.remote.switched_local"));
+                if (_processManager?.IsRunning != true)
+                {
+                    _ = StartCoreAtStartupAsync();
+                }
+            }
+            else
+            {
+                AppendLog(L("log.remote.switched_remote", machine.Name, machine.DisplayAddress));
+                _mainWindow.ShowInfoToast(L("log.remote.switched_remote", machine.Name, machine.DisplayAddress));
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                RefreshMachineSelector();
+                ApplyRemoteReadonlyState();
+                RefreshPresentationState();
+            });
+        }
+        finally
+        {
+            _isSwitchingMachine = false;
+            _mainWindow.SetMachineSwitching(false);
+        }
+    }
+
+    // ---- 配置目录监视 ----
+
+    private void SetupConfigMonitoring()
+    {
+        string configsDirectory = Path.Combine(ClashBarXPaths.AppDataRoot(), "configs");
+        Directory.CreateDirectory(configsDirectory);
+        var watcher = new FileSystemWatcher(configsDirectory)
+        {
+            NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size,
+            IncludeSubdirectories = false,
+            EnableRaisingEvents = true,
+        };
+        // 事件当信号、签名做判定（原子保存的临时文件、rename 覆盖等各形态按路径放行会漏检）
+        watcher.Changed += OnConfigEvent;
+        watcher.Created += OnConfigEvent;
+        watcher.Renamed += OnConfigEvent;
+        watcher.Deleted += OnConfigEvent;
+        watcher.Error += OnConfigWatcherError;
+        _configWatcher = watcher;
+
+        string rootConfig = ClashBarXPaths.DefaultConfigPath();
+        if (File.Exists(rootConfig))
+        {
+            var rootWatcher = new FileSystemWatcher(Path.GetDirectoryName(rootConfig)!)
+            {
+                Filter = Path.GetFileName(rootConfig),
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size,
+                EnableRaisingEvents = true,
+            };
+            rootWatcher.Changed += OnConfigEvent;
+            rootWatcher.Created += OnConfigEvent;
+            rootWatcher.Renamed += OnConfigEvent;
+            rootWatcher.Deleted += OnConfigEvent;
+            rootWatcher.Error += OnConfigWatcherError;
+            _configRootWatcher = rootWatcher;
+        }
+    }
+
+    private void OnConfigEvent(object sender, FileSystemEventArgs e)
+    {
+        lock (_configDebounceGate)
+        {
+            _configDebounceTimer?.Dispose();
+            _configDebounceTimer = new System.Threading.Timer(
+                _ => Dispatcher.UIThread.Post(() => _ = ApplyPendingConfigChangeAsync()),
+                null,
+                TimeSpan.FromMilliseconds(350),
+                Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private void OnConfigWatcherError(object sender, ErrorEventArgs e) =>
+        Dispatcher.UIThread.Post(() =>
+            AppendLog(L("log.config.watcher_error", e.GetException().Message)));
+
+    private async Task ApplyPendingConfigChangeAsync()
+    {
+        if (_processManager?.IsRunning != true || _remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        string selectedPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+        if (!_configReloadGate.TryConsumeChange(selectedPath))
+        {
+            return;
+        }
+
+        AppendLog(L("log.config.hot_reloaded", Path.GetFileName(selectedPath)));
+        await ApplySelectedConfigAsync();
+    }
+
+    // ---- 持久化 ----
+
+    /// <summary>合并当前守护与覆写设置后落盘（其他字段保持已存值）。</summary>
+    private void SaveCurrentSettings()
+    {
+        AppSettings saved = _settingsStore.Load();
+        _settingsStore.Save(saved with
+        {
+            ProxyGuardEnabled = _guardSettings?.IsGuardEnabled ?? saved.ProxyGuardEnabled,
+            ProxyGuardIntervalSeconds = _guardIntervalSeconds,
+            RuleOverrideEnabled = saved.RuleOverrideEnabled,
+            SystemProxyBypassList = _systemProxySection?.NormalizedExceptions() ?? saved.SystemProxyBypassList,
+            AppearanceMode = _settingsPage?.AppearanceMode switch
+            {
+                AppAppearanceMode.Light => "light",
+                AppAppearanceMode.Dark => "dark",
+                _ => "system",
+            },
+            Language = _settingsPage?.Language == AppLanguage.English ? "en" : "zh-Hans",
+            LaunchAtLogin = _settingsPage?.LaunchAtLogin ?? saved.LaunchAtLogin,
+            ShowTrafficOverview = _settingsPage?.ShowTrafficOverview ?? saved.ShowTrafficOverview,
+            SilentStartupEnabled = _settingsPage?.SilentStartupEnabled ?? saved.SilentStartupEnabled,
+            AutoEnableSystemProxyOnLaunch = _settingsPage?.AutoEnableSystemProxy ?? saved.AutoEnableSystemProxyOnLaunch,
+            CloseConnectionsOnSwitch = _settingsPage?.CoreSettings.CloseConnections ?? saved.CloseConnectionsOnSwitch,
+            SsidStrategyEnabled = _ssidStrategy?.IsEnabled ?? saved.SsidStrategyEnabled,
+            CorpProxyEnabled = _corpProxy?.IsEnabled ?? saved.CorpProxyEnabled,
+            CorpProxyHost = _corpProxy?.Host ?? saved.CorpProxyHost,
+            CorpProxyPort = _corpProxy?.Port ?? saved.CorpProxyPort,
+            CorpProxyUsername = _corpProxy?.Username ?? saved.CorpProxyUsername,
+            CorpProxyPassword = _corpProxy?.Password ?? saved.CorpProxyPassword,
+        });
+    }
+
+    // ---- TUN（M5-1：源 AppViewModel+Tun.swift + ProxyTabView 的 tunModeQuickToggleRow/tunStackMenu。
+    //      权限语义：macOS 对 mihomo 二进制 setuid root；Windows 无 setuid，TUN 需内核进程持
+    //      管理员令牌（内核由本应用拉起、令牌继承），故收敛为「应用以管理员身份运行」——
+    //      未提权开启时经 UAC 重启引导，拒绝/失败如实反馈并回滚开关意图。
+    //      提权判定/重启为 WPF 版 WindowsElevationService（ClashBarX.App.Core，WPF 工程私有类，
+    //      本工程不可引用）的就地内联对应物 ----
+
+    private void SetupTunSection()
+    {
+        AppSettings saved = _settingsStore.Load();
+        _tunControl = new TunControlService(_apiClient!);
+        // 源：isTunToggleEnabled = (isRemoteTarget || isRuntimeRunning) && !isCoreActionProcessing && !isTunSyncing
+        _tunSection = new TunSectionViewModel(
+            () => _remoteStore?.IsRemoteTarget == true || _processManager?.IsRunning == true);
+        // 启动初值来自持久化快照（源：overlay）；运行态待 API 就绪后校验（restore 链路）
+        _tunSection.ApplySnapshot(saved.TunEnabled, saved.TunStack);
+        _tunSection.ToggleRequested += enable => _ = OnTunToggleRequestedAsync(enable);
+        _tunSection.StackSelected += stack => _ = OnTunStackSelectedAsync(stack);
+        _mainWindow.SetTunSection(_tunSection);
+        SyncTrayTunState();
+        RefreshTunMipsSupport();
+    }
+
+    /// <summary>托盘 TUN 二级同步（快照/开关/stack 变化与 mips 门槛刷新共用）。</summary>
+    private void SyncTrayTunState() =>
+        _trayMenu?.SetTunMenuState(
+            _tunSection?.IsTunEnabled ?? false,
+            _tunSection?.SelectedStack,
+            _poller?.Version);
+
+    /// <summary>mips stack 门槛随内核版本刷新（源：isMipsStackSupported；版本未知时不支持）。</summary>
+    private void RefreshTunMipsSupport()
+    {
+        _tunSection?.SetMipsSupport(TunControlService.IsMipsStackSupported(_poller?.Version));
+        SyncTrayTunState();
+    }
+
+    /// <summary>开关请求（源：toggleTunMode——防重入、PATCH、GET 验证、状态回填与日志）。</summary>
+    private async Task OnTunToggleRequestedAsync(bool enable)
+    {
+        if (_tunSection is not { IsTunSyncing: false })
+        {
+            return;
+        }
+
+        // 源：if enabled, !isRemoteTarget { ensureTunPermissions }（远程目标免本机提权）
+        if (enable && _remoteStore?.IsRemoteTarget != true && !IsCurrentProcessElevated())
+        {
+            await PromptElevationForTunAsync(enable: true, requestedStack: null);
+            return;
+        }
+
+        await RunTunPatchAsync(enable, stack: null, reason: "user toggle");
+    }
+
+    /// <summary>stack 选择请求（源：selectTunStack——mips 门槛、开态判等防抖、PATCH+验证）。</summary>
+    private async Task OnTunStackSelectedAsync(string stack)
+    {
+        if (_tunSection is not { IsTunSyncing: false })
+        {
+            return;
+        }
+
+        if (stack.Equals("mips", StringComparison.OrdinalIgnoreCase)
+            && !TunControlService.IsMipsStackSupported(_poller?.Version))
+        {
+            // 源：banner 警告 + log warning + return（Windows 对应物：tooltip 闪现）
+            string detail = L("log.tun.mips_requires", TunControlService.MipsStackMinimumCoreVersion);
+            AppendLog(L("log.tun.mips_unsupported", detail));
+            ShowTransientMessage(detail);
+            RollbackTunSelection();
+            return;
+        }
+
+        // 源：isTunEnabled 且 stack 与当前一致（忽略大小写）时跳过
+        if (_tunSection.IsTunEnabled
+            && string.Equals(_tunSection.SelectedStack, stack, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (_remoteStore?.IsRemoteTarget != true && !IsCurrentProcessElevated())
+        {
+            await PromptElevationForTunAsync(enable: true, requestedStack: stack);
+            return;
+        }
+
+        await RunTunPatchAsync(enable: true, stack, reason: "stack switch");
+    }
+
+    /// <summary>
+    /// UAC 重启引导（Windows 特有；源对应物：ensureTunPermissions 的管理员授权）：
+    /// 先落盘开关意图（新实例启动恢复链路自动开启 TUN），再拆内核与系统代理
+    /// （避免新旧实例内核端口竞态），runas 提权启动新实例后退出。拒绝/失败回滚意图。
+    /// </summary>
+    private async Task PromptElevationForTunAsync(bool enable, string? requestedStack)
+    {
+        var choice = await MessageDialog.ShowAsync(
+            _mainWindow, L("log.tun.elevation_prompt"), MessageDialogButtons.YesNo);
+        if (choice != MessageDialogResult.Yes)
+        {
+            AppendLog(L("log.tun.auth_cancelled"));
+            RollbackTunSelection();
+            return;
+        }
+
+        if (requestedStack is null)
+        {
+            requestedStack = await ResolvePreferredTunStackAsync().ConfigureAwait(true);
+        }
+
+        AppSettings saved = _settingsStore.Load();
+        _settingsStore.Save(saved with { TunEnabled = true, TunStack = NormalizeTunStack(requestedStack) });
+
+        // 提权换位是「先启新再退旧」：提前拆除单实例锁，新实例冷启动走到防双开检查时
+        // 才不会撞上本进程尚未释放的互斥体被激活-退出（拆除后语义=新实例当首实例）
+        SingleInstanceGuard.Release();
+
+        if (!TryRestartAsAdministrator(out string? failureMessage))
+        {
+            // 提权失败回滚开关与 stack 意图（评审 P1：TunStack 未回滚会静默改写偏好）
+            _settingsStore.Save(_settingsStore.Load() with { TunEnabled = saved.TunEnabled, TunStack = saved.TunStack });
+            AppendLog(L("log.tun.elevation_failed", failureMessage ?? L("log.tun.unknown_error")));
+            RollbackTunSelection();
+            return;
+        }
+
+        // 先拆内核与系统代理再退出（新实例拉内核时旧内核必然已死，规避 9090 端口竞态）
+        if (_systemProxy?.ExpectedTarget != null)
+        {
+            _systemProxy.Disable();
+        }
+
+        _processManager?.StopImmediately();
+        _mainWindow.RequestExit();   // WPF Shutdown() 的对应物（放行 Closing → host.Dispose 全链收尾）
+    }
+
+    /// <summary>TUN PATCH 主链路（源：toggleTunMode/selectTunStack 的 try 段）：PATCH → 验证 → 回填 → 持久化。</summary>
+    private async Task RunTunPatchAsync(bool enable, string? stack, string reason)
+    {
+        _tunSection!.SetSyncing(true);
+        try
+        {
+            string? effectiveStack = stack;
+            if (enable && string.IsNullOrWhiteSpace(effectiveStack))
+            {
+                effectiveStack = await ResolvePreferredTunStackAsync().ConfigureAwait(true);
+            }
+
+            TunToggleResult result = await _tunControl!
+                .ToggleAsync(enable, effectiveStack)
+                .ConfigureAwait(true);
+            _tunSection.ApplySnapshot(result.State.Enabled, result.State.Stack);
+            PersistTunState(result.State);
+            if (result.Outcome == TunToggleOutcome.Applied)
+            {
+                string message = stack is null
+                    ? L("log.tun.toggled", result.State.Enabled ? L("log.tun.enabled") : L("log.tun.disabled"))
+                    : L("log.tun.stack_changed", result.State.Stack ?? string.Empty);
+                AppendLog(message);
+                _mainWindow.ShowInfoToast(message);
+            }
+            else
+            {
+                // 源：runtime_state_mismatch → log error（不抛）
+                AppendLog(L("log.tun.state_mismatch"));
+            }
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.tun.toggle_failed", reason, error.Message));
+            await RefreshTunFromRuntimeAsync().ConfigureAwait(true);
+        }
+        finally
+        {
+            _tunSection.SetSyncing(false);
+            Dispatcher.UIThread.Post(RefreshPresentationState);
+        }
+    }
+
+    /// <summary>偏好 stack（源：preferredTunStack）：保存值优先；配置自带 stack 时不注入；否则 mixed。</summary>
+    private async Task<string?> ResolvePreferredTunStackAsync()
+    {
+        AppSettings saved = _settingsStore.Load();
+        if (!string.IsNullOrWhiteSpace(saved.TunStack))
+        {
+            return saved.TunStack.Trim();
+        }
+
+        string? configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+        try
+        {
+            if (File.Exists(configPath)
+                && TunYamlStackScanner.DeclaresTunStack(await File.ReadAllTextAsync(configPath).ConfigureAwait(true)))
+            {
+                return null;   // 配置已声明 stack，交内核使用配置值
+            }
+        }
+        catch (IOException)
+        {
+            // 读取失败按未声明处理（用默认值兜底）
+        }
+
+        return TunControlService.DefaultStack;
+    }
+
+    /// <summary>启动恢复（源：validateTunPermissionsOnStartup + verifyTunAfterOverlayIfNeeded +
+    /// ensureTunStackOnStartupIfNeeded 的组合）：API 就绪后执行一次。远程目标免本机提权判定。</summary>
+    private async Task RestoreTunAtStartupAsync()
+    {
+        AppSettings saved = _settingsStore.Load();
+        if (!saved.TunEnabled)
+        {
+            return;
+        }
+
+        if (_remoteStore?.IsRemoteTarget != true && !IsCurrentProcessElevated())
+        {
+            // 源：权限失败 → 关闭 TUN + 持久化 + warning（Windows：未以管理员运行）
+            try
+            {
+                if (_processManager?.IsRunning == true)
+                {
+                    await _tunControl!.ToggleAsync(enable: false).ConfigureAwait(true);
+                }
+            }
+            catch (Exception)
+            {
+                // 关闭失败不阻断启动（源：try? patchTunConfig）
+            }
+
+            _settingsStore.Save(_settingsStore.Load() with { TunEnabled = false });
+            _tunSection?.ApplySnapshot(enabled: false, saved.TunStack);
+            AppendLog(L("log.tun.needs_admin"));
+            Dispatcher.UIThread.Post(RefreshPresentationState);
+            return;
+        }
+
+        try
+        {
+            TunToggleResult result = await _tunControl!
+                .RestoreAtStartupAsync(savedEnabled: true, await ResolvePreferredTunStackAsync().ConfigureAwait(true))
+                .ConfigureAwait(true);
+            _tunSection?.ApplySnapshot(result.State.Enabled, result.State.Stack);
+            PersistTunState(result.State);
+            if (result.Outcome == TunToggleOutcome.Applied)
+            {
+                AppendLog(L("log.tun.restored"));
+                await TryAlignTunStackAsync().ConfigureAwait(true);
+            }
+            else
+            {
+                AppendLog(L("log.tun.restore_mismatch"));
+                await RefreshTunFromRuntimeAsync().ConfigureAwait(true);
+            }
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.tun.restore_failed", error.Message));
+            await RefreshTunFromRuntimeAsync().ConfigureAwait(true);
+        }
+
+        Dispatcher.UIThread.Post(RefreshPresentationState);
+    }
+
+    /// <summary>启动 stack 对齐（源：ensureTunStackOnStartupIfNeeded；失败仅记日志）。</summary>
+    private async Task TryAlignTunStackAsync()
+    {
+        try
+        {
+            string? preferred = await ResolvePreferredTunStackAsync().ConfigureAwait(true);
+            if (await _tunControl!.AlignStackIfEnabledAsync(preferred).ConfigureAwait(true))
+            {
+                TunRuntimeState state = await _tunControl.FetchRuntimeStateAsync().ConfigureAwait(true);
+                _tunSection?.ApplySnapshot(state.Enabled, state.Stack);
+                PersistTunState(state);
+                AppendLog(L("log.tun.aligned", state.Stack ?? string.Empty));
+            }
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.tun.align_failed", error.Message));
+        }
+    }
+
+    /// <summary>从运行态回读开关与 stack（源：refreshTunStatusFromRuntimeConfig；失败静默）。</summary>
+    private async Task RefreshTunFromRuntimeAsync()
+    {
+        try
+        {
+            TunRuntimeState state = await _tunControl!.FetchRuntimeStateAsync().ConfigureAwait(true);
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                _tunSection?.ApplySnapshot(state.Enabled, state.Stack);
+                PersistTunState(state);
+            });
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            _ = error;   // 回读失败静默（源：catch {}）
+        }
+    }
+
+    /// <summary>回滚 UI 开关/stack 到当前实际显示前的值（拒绝授权或失败后，抑制事件回放）。</summary>
+    private void RollbackTunSelection()
+    {
+        if (_tunSection == null)
+        {
+            return;
+        }
+
+        AppSettings saved = _settingsStore.Load();
+        _tunSection.ApplySnapshot(saved.TunEnabled, saved.TunStack);
+        Dispatcher.UIThread.Post(RefreshPresentationState);
+    }
+
+    /// <summary>持久化 TUN 实际态（源：persistEditableSettingsSnapshot 的 tun 字段对）。</summary>
+    private void PersistTunState(TunRuntimeState state)
+    {
+        AppSettings saved = _settingsStore.Load();
+        _settingsStore.Save(saved with
+        {
+            TunEnabled = state.Enabled,
+            TunStack = string.IsNullOrWhiteSpace(state.Stack) ? saved.TunStack : state.Stack.Trim(),
+        });
+    }
+
+    private static string NormalizeTunStack(string? stack) =>
+        string.IsNullOrWhiteSpace(stack) ? TunControlService.DefaultStack : stack.Trim();
+
+    // ---- Windows 提权（WPF 版 WindowsElevationService 的就地内联对应物） ----
+
+    /// <summary>当前进程是否已提权（管理员令牌；UAC 关闭时管理员组直通亦为 true）。</summary>
+    private static bool IsCurrentProcessElevated()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    /// <summary>
+    /// 以管理员身份重启应用（runas verb 提权启动新实例）。返回是否成功启动；
+    /// 用户在 UAC 弹窗点「否」返回 false（调用方回滚开关意图并如实反馈）。
+    /// </summary>
+    private static bool TryRestartAsAdministrator(out string? failureMessage)
+    {
+        string? executablePath = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(executablePath))
+        {
+            failureMessage = "无法确定应用可执行文件路径";
+            return false;
+        }
+
+        try
+        {
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(executablePath)
+            {
+                Verb = "runas",
+                UseShellExecute = true,
+                WorkingDirectory = Environment.CurrentDirectory,
+            });
+            failureMessage = null;
+            return true;
+        }
+        catch (System.ComponentModel.Win32Exception error) when (error.NativeErrorCode == 1223)
+        {
+            // 用户取消了 UAC 授权（源：authorizationCancelled 的对应物）
+            failureMessage = "已取消管理员授权";
+            return false;
+        }
+        catch (Exception error)
+        {
+            failureMessage = error.Message;
+            return false;
+        }
+    }
+
+    // ---- 托盘状态与呈现刷新 ----
+
+    /// <summary>主窗状态行的统一刷新（源：macOS 菜单栏 run/sleep 状态语义；托盘图标四态在下方 SetKind）。</summary>
+    private void RefreshPresentationState()
+    {
+        bool coreRunning = _processManager?.IsRunning == true;
+        ApiHealth apiHealth = _poller?.Status ?? ApiHealth.Unknown;
+        if (_poller?.Version is { Length: > 0 } version)
+        {
+            _lastKnownCoreVersion = version;
+        }
+
+        // 代理页空态：未运行时显示「启动内核后…」并清掉陈旧面板（源：stopCore 的 clearProxyPresentation）
+        _proxyPage?.ApplyCoreRunning(coreRunning);
+        if (!coreRunning)
+        {
+            _proxyProviders?.ClearProviders();
+        }
+
+        // TUN 开启用 TUN 品牌图（源：StatusItemContentView 的 tunBrandStatusIconImage 分支）
+        _tray?.SetKind(coreRunning
+            ? apiHealth == ApiHealth.Healthy
+                ? _tunSection?.IsTunEnabled == true ? TrayIconKind.Tun : TrayIconKind.Running
+                : TrayIconKind.Logo
+            : TrayIconKind.Sleeping);
+
+        _trayMenu?.SetCoreMenuState(coreRunning, _remoteStore?.IsRemoteTarget == true);
+        _trayMenu?.SetTrayHead(
+            coreRunning, _flyout?.NodeName ?? "—",
+            Res("TrayMenuHeadRunning") ?? "运行中", Res("TrayMenuHeadStopped") ?? "已停止");
+        UpdateTrayToolTip();
+
+        _mainWindow.SetCoreRunning(coreRunning);
+        if (_flyout is { } flyout)
+        {
+            flyout.StateText = coreRunning ? Res("FlyoutStateRunning") ?? "运行中" : Res("FlyoutStateStopped") ?? "已停止";
+            flyout.StateIsOk = coreRunning;
+        }
+
+        _mainWindow.SetCoreStatusDot(!coreRunning
+            ? "#B0B7C0"
+            : apiHealth == ApiHealth.Healthy ? "#34A853" : "#B45309");
+
+        if (_settingsPage is not null)
+        {
+            _settingsPage.KernelVersionText = _lastKnownCoreVersion is { Length: > 0 } kernelVersion
+                ? kernelVersion
+                : "—";
+            _settingsPage.KernelStatusText = coreRunning
+                ? _processManager?.RunningProcessId is { } pid
+                    ? L("tray.core_status.running_healthy", pid, string.Empty)
+                    : null
+                : L("tray.core_status.stopped");
+        }
+
+        if (!coreRunning)
+        {
+            _trayCoreStatus = _lastKnownCoreVersion is { Length: > 0 } stoppedVersion
+                ? L("tray.core_status.stopped_with_version", stoppedVersion)
+                : L("tray.core_status.stopped");
+            _mainWindow.SetCoreStatus(_trayCoreStatus);
+            _mainWindow.SetStatusRate("—");
+            _mainWindow.SetStatusMisc(CoreL10n.T("proxy.traffic.connections", 0));
+        }
+        else if (apiHealth == ApiHealth.Healthy)
+        {
+            string healthyVersion = _poller?.Version is string v ? $" · {v}" : string.Empty;
+            _trayCoreStatus = L("tray.core_status.running_healthy", _processManager!.RunningProcessId, healthyVersion);
+            _mainWindow.SetCoreStatus(_trayCoreStatus);
+        }
+        else if (apiHealth == ApiHealth.Degraded)
+        {
+            _trayCoreStatus = L("tray.core_status.running_degraded", _processManager!.RunningProcessId);
+            _mainWindow.SetCoreStatus(_trayCoreStatus);
+        }
+        else
+        {
+            _trayCoreStatus = L("tray.core_status.running_waiting", _processManager!.RunningProcessId);
+            _mainWindow.SetCoreStatus(_trayCoreStatus);
+        }
+    }
+
+    // ---- 清理 ----
+
+
+    // ---- 规则页 + 规则覆写（批3 子批 B-2：FR-R01-18；WPF App.xaml.cs 1940-2010 平移） ----
+
+    private void SetupRulesPage()
+    {
+        _rulesBoard = new RulesBoardService(_apiClient!);
+        _rulesPage = new RulesPageViewModel(
+            () => RefreshRulesAsync(useProvidersRefresh: true),
+            () => _processManager?.IsRunning == true);
+        _mainWindow.SetRulesPage(_rulesPage);
+
+        // 规则 tab 前台低频轮询（20s；3s 初延迟——源 refreshLowFrequency）
+        _rulesRefreshTimer = new System.Threading.Timer(
+            _ => Dispatcher.UIThread.Post(() => _ = RefreshRulesAsync(useProvidersRefresh: false)),
+            null,
+            TimeSpan.FromSeconds(3),
+            TimeSpan.FromSeconds(20));
+
+        // tab 激活即刷（切到规则页立即拉取，不等下一周期；刷新内部自判窗口可见+规则页选中+内核在跑）
+        _mainWindow.TabSelectionChanged += (_, _) =>
+            Dispatcher.UIThread.Post(() => _ = RefreshRulesAsync(useProvidersRefresh: false));
+
+        SetupRuleOverride();
+    }
+
+    private async Task RefreshRulesAsync(bool useProvidersRefresh)
+    {
+        if (!_mainWindow.IsVisible || !_mainWindow.IsRulesTabSelected || _processManager?.IsRunning != true)
+        {
+            return;
+        }
+
+        // 防重入：tab 激活即刷/20s 定时器三源叠加时只保留一次在途请求
+        if (Interlocked.CompareExchange(ref _rulesRefreshInFlight, 1, 0) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            RulesBoard board = useProvidersRefresh
+                ? await _rulesBoard!.RefreshProvidersAsync()
+                : await _rulesBoard!.RefreshAsync();
+            _rulesPage?.ApplyBoard(board);
+            _lastRulesRefreshError = null;
+        }
+        catch (Exception error)
+        {
+            string fingerprint = error.GetType().FullName + ":" + error.Message;
+            if (_lastRulesRefreshError != fingerprint)
+            {
+                _lastRulesRefreshError = fingerprint;
+                AppendLog(L("log.rules.board_refresh_failed", error.Message));
+            }
+        }
+        finally
+        {
+            Volatile.Write(ref _rulesRefreshInFlight, 0);
+        }
+    }
+
+    private void SetupRuleOverride()
+    {
+        _ruleOverridePage = new RuleOverrideViewModel(
+            _ruleOverride!,
+            ApplyRuleOverridesAsync,
+            () => _processManager?.IsRunning == true,
+            message => Dispatcher.UIThread.Post(() => AppendLog(message)),
+            OpenOverridesFolder);
+        _ruleOverridePage.Restore(_settingsStore.Load().RuleOverrideEnabled);
+        _ruleOverridePage.ReloadFromFilesystem();
+        _ruleOverridePage.EnabledToggled += enabled =>
+        {
+            Dispatcher.UIThread.Post(SaveCurrentSettings);
+            if (enabled)
+            {
+                Dispatcher.UIThread.Post(() => _ = ApplyRuleOverridesAsync());
+            }
+        };
+        _mainWindow.SetRuleOverride(_ruleOverridePage);
+    }
+
+    private async Task ApplyRuleOverridesAsync()
+    {
+        if (!_ruleOverridePage?.IsEnabled == true || _remoteStore?.IsRemoteTarget == true)
+        {
+            return;
+        }
+
+        if (_processManager?.IsRunning != true)
+        {
+            _ruleOverridePage?.MarkPending();
+            return;
+        }
+
+        try
+        {
+            string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+            RuleOverrideContent content = _ruleOverride!.LoadContent();
+            if (content.Counts.IsEmpty)
+            {
+                _ruleOverridePage?.MarkEmpty();
+                return;
+            }
+
+            // 重载走完整组装链（覆写→前置代理注入）：推 payload 全文
+            (string launchPath, string? _) = ResolveCoreLaunchConfig(configPath);
+            string payload = await File.ReadAllTextAsync(launchPath).ConfigureAwait(false);
+            await _apiClient!.RequestNoResponseAsync(
+                MihomoEndpoint.PutConfigs(force: false, path: launchPath, payload: payload))
+                .ConfigureAwait(false);
+            RuleOverrideCounts counts = content.Counts;
+            Dispatcher.UIThread.Post(() =>
+            {
+                _ruleOverridePage?.MarkApplied(Path.GetFileName(configPath), counts);
+                AppendLog(L("log.override.applied_running", Path.GetFileName(launchPath)));
+            });
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                _ruleOverridePage?.MarkFailed(error.Message);
+                AppendLog(L("log.override.apply_failed", error.Message));
+            });
+        }
+    }
+
+    /// <summary>打开覆写目录（不存在则先创建）。</summary>
+    private void OpenOverridesFolder()
+    {
+        try
+        {
+            string directory = ClashBarXPaths.OverridesDirectory();
+            _ruleOverride?.EnsureOverridesDirectory();
+            Process.Start(new ProcessStartInfo("explorer.exe", directory) { UseShellExecute = true });
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.override.open_folder_failed", error.Message));
+        }
+    }
+
+
+    // ---- 连接页（批3 子批 B-2b：FR-C01-15；WPF App.xaml.cs 2229-2345 平移） ----
+
+    private void SetupConnectionsPage()
+    {
+        _connectionStatistics = new ConnectionStatisticsService();
+        _connectionsPage = new ConnectionsPageViewModel(
+            CloseConnectionAsync,
+            CloseAllConnectionsAsync,
+            message => Dispatcher.UIThread.Post(() => AppendLog(message)));
+        _mainWindow.SetConnectionsPage(_connectionsPage);
+
+        // UI 可见性在 UI 线程上缓存成快照（WS 回调线程直读 UI 属性会跨线程）
+        _mainWindow.TabSelectionChanged += (_, _) => RefreshConnectionsVisibility();
+        _mainWindow.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == global::Avalonia.Controls.Window.IsVisibleProperty
+                || e.Property == global::Avalonia.Controls.Window.WindowStateProperty)
+            {
+                RefreshConnectionsVisibility();
+            }
+        };
+        _connectionsPage.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ConnectionsPageViewModel.ShowsStatistics)
+                || e.PropertyName == nameof(ConnectionsPageViewModel.StatisticsDimension))
+            {
+                RefreshConnectionsVisibility();
+            }
+        };
+        RefreshConnectionsVisibility();
+        StartConnectionsStream();
+    }
+
+    /// <summary>连接页可见性与统计视图态快照（仅 UI 线程调用：tab 选中 + 窗口可见且非最小化）。</summary>
+    private void RefreshConnectionsVisibility()
+    {
+        _connectionsUiVisible = _mainWindow
+            is { IsVisible: true, WindowState: not global::Avalonia.Controls.WindowState.Minimized, IsConnectionsTabSelected: true };
+        _connectionsShowsStatistics = _connectionsPage?.ShowsStatistics == true;
+        _connectionsStatisticsDimension = _connectionsPage?.StatisticsDimension ?? TrafficStatisticsDimension.Node;
+    }
+
+    private void StartConnectionsStream()
+    {
+        _connectionsProcessMatchingEnabled = false;
+        _streams!.Start(
+            "connections",
+            () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Connections(intervalMilliseconds: 1000)),
+            async payload =>
+            {
+                try
+                {
+                    // 首帧确认 controller 就绪后开启进程识别（FR-C14：应用维度统计前提）
+                    if (!_connectionsProcessMatchingEnabled)
+                    {
+                        _connectionsProcessMatchingEnabled = true;
+                        try
+                        {
+                            await _apiClient!.RequestNoResponseAsync(MihomoEndpoint.PatchConfigs(
+                                new JsonObject { ["find-process-mode"] = "always" })).ConfigureAwait(false);
+                        }
+                        catch (Exception error) when (error is not OperationCanceledException)
+                        {
+                            Dispatcher.UIThread.Post(() =>
+                                AppendLog(L("log.connections.process_matching_failed", error.Message)));
+                        }
+                    }
+
+                    // 可见性感知（FR-C15）：列表仅连接页可见且非统计视图时输出；统计视图喂当前维度
+                    bool statisticsVisible = _connectionsUiVisible && _connectionsShowsStatistics;
+                    bool connectionsVisible = _connectionsUiVisible && !_connectionsShowsStatistics;
+                    ConnectionStatisticsUpdate update = _connectionStatistics!.Process(
+                        payload,
+                        includeConnections: connectionsVisible,
+                        statisticsDimension: statisticsVisible ? _connectionsStatisticsDimension : null);
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        _connectionsPage?.IngestSnapshot(update);
+                        _proxyPage?.UpdateConnectionsCount(update.TotalCount);
+                        _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty);
+                    });
+                }
+                catch (JsonException)
+                {
+                    // 噪声/半包 payload 丢弃（normalize 已滤常见噪声）
+                }
+                catch (Exception error)
+                {
+                    Dispatcher.UIThread.Post(() => AppendLog(L("log.connections.handle_failed", error.Message)));
+                }
+            });
+    }
+
+    private Task CloseConnectionAsync(string connectionId) =>
+        _apiClient!.RequestNoResponseAsync(MihomoEndpoint.CloseConnection(connectionId));
+
+    private Task CloseAllConnectionsAsync() =>
+        _apiClient!.RequestNoResponseAsync(MihomoEndpoint.CloseAllConnections());
+
+
+    // ---- 日志页（批3 子批 B-2c：FR-L01-13；WPF App.xaml.cs 2358-2400 平移） ----
+
+    private void SetupLogsPage()
+    {
+        _logsPage = new LogsPageViewModel();
+        _logsPage.LogLevelChanged += level =>
+        {
+            _settingsPage?.CoreSettings.SyncLogLevel(level);   // 设置页同步显示（不重复 PATCH）
+            _ = PatchLogLevelAsync(level);
+        };
+        _mainWindow.SetLogsPage(_logsPage);
+
+        // mihomo 日志 150ms 批量刷（FR-L11：40 条缓冲）
+        _mihomoLogFlushTimer = new global::Avalonia.Threading.DispatcherTimer
+        {
+            Interval = LogsPageViewModel.MihomoLogFlushInterval,
+        };
+        _mihomoLogFlushTimer.Tick += (_, _) => _logsPage.FlushPendingMihomoLogs();
+        _mihomoLogFlushTimer.Start();
+
+        // 面板可见性：隐藏或最小化时收紧内存上限到 20（FR-L12）
+        _mainWindow.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == global::Avalonia.Controls.Window.IsVisibleProperty
+                || e.Property == global::Avalonia.Controls.Window.WindowStateProperty)
+            {
+                UpdateLogsPanelVisibility();
+            }
+        };
+        UpdateLogsPanelVisibility();
+
+        StartLogsStream();
+    }
+
+    private void UpdateLogsPanelVisibility() =>
+        _logsPage?.SetPanelVisible(
+            _mainWindow is { IsVisible: true, WindowState: not global::Avalonia.Controls.WindowState.Minimized });
+
+    private async Task PatchLogLevelAsync(string level)
+    {
+        try
+        {
+            await _apiClient!.RequestNoResponseAsync(MihomoEndpoint.PatchConfigs(
+                new JsonObject { ["log-level"] = level })).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            AppendLog(L("log.logs.handle_failed", error.Message));
+        }
+    }
+
+    private void StartLogsStream()
+    {
+        _streams!.Start(
+            "logs",
+            () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Logs(level: null)),
+            HandleLogsPayload);
+    }
+
+    /// <summary>logs WS payload 解码+入队（lambda 体提取；无 await 的 async lambda 报 CS1998）。</summary>
+    private Task HandleLogsPayload(ReadOnlyMemory<byte> payload)
+    {
+        try
+        {
+            if (MihomoLogDecoder.TryDecode(payload.Span, out string level, out string message))
+            {
+                // 守护开启时统计「TCP 走代理的拨号失败」（日志流常开为即时触发源）
+                _proxyGuard?.NoteKernelLogLine(level, message);
+                Dispatcher.UIThread.Post(() => _logsPage?.QueueMihomoLog(level, message));
+            }
+        }
+        catch (Exception error)
+        {
+            Dispatcher.UIThread.Post(() => AppendLog(L("log.logs.handle_failed", error.Message)));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _proxyRefreshTimer?.Dispose();
+        _rulesRefreshTimer?.Dispose();
+        _mihomoLogFlushTimer?.Stop();
+        _streams?.Dispose();   // traffic WS（连接/重连循环随会话取消收尾）
+        _ssidMonitor?.Dispose();
+        _serviceCheckStore?.Dispose();
+        _releaseService?.Dispose();
+        _mihomoReleaseService?.Dispose();
+        _configWatcher?.Dispose();
+        _configRootWatcher?.Dispose();
+        _configDebounceTimer?.Dispose();
+        _proxyGuard?.Dispose();
+        _proxyWatcher?.Dispose();
+        _poller?.Dispose();
+        _apiClient?.Dispose();
+
+        // 内核随退出终结，系统代理必须一并关闭——否则注册表指向死端口、用户断网
+        if (_systemProxy?.ExpectedTarget != null)
+        {
+            _systemProxy.Disable();
+        }
+
+        _systemProxy?.Dispose();
+        _tray?.Dispose();
+        _processManager?.StopImmediately();
+        _processManager?.Dispose();
+    }
+
+}

@@ -3,7 +3,9 @@ using System.Text.Json.Serialization;
 using ClashBarX.Core.Models;
 using ClashBarX.Core.Remote;
 using ClashBarX.Core.ServiceChecks;
+using ClashBarX.Core.Ssid;
 using ClashBarX.Core.Subscriptions;
+using ClashBarX.Core.Updates;
 
 namespace ClashBarX.Core.Json;
 
@@ -38,6 +40,15 @@ namespace ClashBarX.Core.Json;
 [JsonSerializable(typeof(ServiceCheckEntry))]
 [JsonSerializable(typeof(List<ServiceCheckEntry>))]
 [JsonSerializable(typeof(RemoteMachineStorage))]
+// SSID 策略规则（设置持久化 SsidStrategyRulesJson 的根类型；批3 Avalonia 轨 AOT 化补登记，
+// WPF 轨沿用反射序列化不受影响，wire 格式逐字一致）
+[JsonSerializable(typeof(SsidStrategyRule))]
+[JsonSerializable(typeof(List<SsidStrategyRule>))]
+// GitHub Releases DTO（批3 终验 AOT 清零补登：AppReleaseService 原走无 resolver 的
+// ReadFromJsonAsync<T> 反射死点，NativeAOT 下运行时抛——注册后改 context 重载）
+[JsonSerializable(typeof(AppReleaseInfo))]
+[JsonSerializable(typeof(AppReleaseAsset))]
+[JsonSerializable(typeof(List<AppReleaseInfo>))]
 [JsonSerializable(typeof(JsonObject))]
 [JsonSerializable(typeof(JsonArray))]
 [JsonSerializable(typeof(JsonNode))]
