@@ -43,6 +43,25 @@ internal sealed class TrayIconNative : IDisposable
     /// <summary>第二实例唤窗请求（注册消息到达）。带屏幕坐标场景与左键同路。</summary>
     public event Action? ShowRequested;
 
+    /// <summary>tooltip 状态化（FR-T13：内核状态+实时速率；NIM_MODIFY NIF_TIP，128 字符截断）。</summary>
+    public bool UpdateTooltip(string tooltip)
+    {
+        if (_hwnd == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        var data = new NOTIFYICONDATAW
+        {
+            cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
+            hWnd = _hwnd,
+            uID = 1,
+            uFlags = NIF_TIP,
+            szTip = tooltip.Length > 127 ? tooltip[..127] : tooltip,
+        };
+        return Shell_NotifyIconW(NIM_MODIFY, in data);
+    }
+
     public bool ShowBalloon(string title, string text)
     {
         if (_hwnd == IntPtr.Zero)

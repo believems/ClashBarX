@@ -197,3 +197,9 @@ infobar 四档/行族 Border 类）、TrayMenu.axaml ctx 菜单视觉、Icons.cs
   6. 托盘左键注入同右键（WM_APP+1 lParam 低字=WM_LBUTTONUP
      0x0202）；flyout 打点（show begin/shown）入 shell-fatal.log 供
      终验时序。
+
+- **批3 E1 新坑（托盘菜单重做）**：MenuItem.InputGesture 是
+  KeyGesture 类型（文本尾注如 mips 门槛「≥ v1.19.31」不能塞——
+  Header 拼接近似）；托盘菜单结构断言走右键注入后 UIA 根级子窗
+  Descendants MenuItem dump（13 项全名单可达）；head 行
+  IsEnabled=False 的 UIA Name 报空（内容走终验真机目检）。

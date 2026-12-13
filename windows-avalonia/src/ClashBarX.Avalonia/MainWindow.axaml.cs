@@ -349,6 +349,9 @@ public partial class MainWindow : Window
     public void SelectNetworkTab() => MainTabs.SelectedIndex = 4;
 
     /// <summary>切到设置页并滚动到维护卡（应用菜单「检查更新」的落点——「检查中…」即时可见）。</summary>
+    /// <summary>切到设置 tab（托盘「设置…」入口——不滚维护卡）。</summary>
+    public void SelectSettingsTab() => MainTabs.SelectedIndex = 5;
+
     public void SelectSettingsTabAtMaintenance()
     {
         MainTabs.SelectedIndex = 5;

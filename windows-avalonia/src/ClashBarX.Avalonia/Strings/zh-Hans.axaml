@@ -278,4 +278,8 @@
     <sys:String x:Key="FlyoutHistoryGuardRecovered">守护自愈 · {0} 分钟恢复</sys:String>
     <sys:String x:Key="FlyoutStateRunning">运行中</sys:String>
     <sys:String x:Key="FlyoutStateStopped">已停止</sys:String>
+    <sys:String x:Key="TrayMenuSettings">设置…</sys:String>
+    <sys:String x:Key="TrayMenuCheckUpdate">检查更新…</sys:String>
+    <sys:String x:Key="TrayMenuHeadRunning">运行中</sys:String>
+    <sys:String x:Key="TrayMenuHeadStopped">已停止</sys:String>
 </ResourceDictionary>

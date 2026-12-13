@@ -278,4 +278,8 @@
     <sys:String x:Key="FlyoutHistoryGuardRecovered">Guard self-healed · {0} min outage</sys:String>
     <sys:String x:Key="FlyoutStateRunning">Running</sys:String>
     <sys:String x:Key="FlyoutStateStopped">Stopped</sys:String>
+    <sys:String x:Key="TrayMenuSettings">Settings…</sys:String>
+    <sys:String x:Key="TrayMenuCheckUpdate">Check for updates…</sys:String>
+    <sys:String x:Key="TrayMenuHeadRunning">Running</sys:String>
+    <sys:String x:Key="TrayMenuHeadStopped">Stopped</sys:String>
 </ResourceDictionary>

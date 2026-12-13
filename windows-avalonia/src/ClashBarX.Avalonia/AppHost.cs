@@ -75,6 +75,7 @@ internal sealed class AppHost : IDisposable
     private SystemProxyLaunchRestoreMachine _launchRestore = new();
     private RegistryWatcher? _proxyWatcher;
     private TrayIconNative? _tray;
+    private TrayMenuController? _trayMenu;
     private readonly MainWindow _mainWindow;
     private RemoteMachineStore? _remoteStore;
     private bool _isSwitchingMachine;
@@ -238,6 +239,7 @@ internal sealed class AppHost : IDisposable
             _mainWindow.SelectSettingsTabAtMaintenance();
             _settingsPage?.CheckUpdateCommand.Execute(null);
         });
+        _mainWindow.CopyProxyCommandRequested += shell => _ = CopyProxyCommandAsync(shell);
         _mainWindow.StatusStripReleaseOpenRequested += OpenReleasePageUrl;
         _mainWindow.ResetAppRequested += () => _ = ResetAppAsync();
     }
@@ -312,10 +314,40 @@ internal sealed class AppHost : IDisposable
 
             var menu = new TrayMenuController(
                 showMainWindow: _mainWindow.ShowAndActivate,
-                runSelfTest: RunSelfTest,
-                exitApp: () => Dispatcher.UIThread.Post(_mainWindow.RequestExit, DispatcherPriority.Normal));
+                exitApp: () => Dispatcher.UIThread.Post(_mainWindow.RequestExit, DispatcherPriority.Normal),
+                settingsLabel: Res("TrayMenuSettings"),
+                checkUpdateLabel: Res("TrayMenuCheckUpdate"));
             menu.SystemProxyToggled += enable => Dispatcher.UIThread.Post(() => _ = OnSystemProxyToggled(enable));
+            menu.ModeRequested += mode => _ = PatchModeAsync(mode);
+            menu.TunRequested += (off, stack) => Dispatcher.UIThread.Post(() =>
+            {
+                if (off)
+                {
+                    _ = OnTunToggleRequestedAsync(false);
+                }
+                else if (stack is { } tunStack)
+                {
+                    _ = OnTunStackSelectedAsync(tunStack);
+                }
+            });
+            menu.CopyCommandRequested += variant => Dispatcher.UIThread.Post(() => _ = CopyProxyCommandAsync(variant));
+            menu.CoreStartRequested += () => _ = StartCoreManualAsync();
+            menu.CoreStopRequested += () => _ = StopCoreManualAsync();
+            menu.CoreRestartRequested += () => _ = RestartCoreManualAsync();
+            menu.OpenSettingsRequested += () =>
+            {
+                _mainWindow.ShowAndActivate();
+                _mainWindow.SelectSettingsTab();
+            };
+            menu.CheckUpdateRequested += () =>
+            {
+                _mainWindow.ShowAndActivate();
+                _mainWindow.SelectSettingsTabAtMaintenance();
+                _settingsPage?.CheckUpdateCommand.Execute(null);
+            };
             menu.SetSystemProxyChecked(_systemProxy?.RefreshState().Enabled ?? false);
+            menu.SetCoreMenuState(_processManager?.IsRunning == true, _remoteStore?.IsRemoteTarget == true);
+            _trayMenu = menu;
 
             _tray.LeftClick += () => Dispatcher.UIThread.Post(() => _flyoutWindow?.ToggleFromTray());
             _tray.ShowRequested += _mainWindow.ShowAndActivate;
@@ -445,6 +477,52 @@ internal sealed class AppHost : IDisposable
         }
     }
 
+    /// <summary>复制代理命令（FR-T07/P02-04：cmd/powershell/bash 三变体；WPF 平移）。</summary>
+    private async Task CopyProxyCommandAsync(string shell)
+    {
+        try
+        {
+            ConfigSnapshot config = await _apiClient!.RequestAsync<ConfigSnapshot>(MihomoEndpoint.GetConfigs());
+            int mixedPort = config.MixedPort ?? 0;
+            if (mixedPort <= 0)
+            {
+                AppendLog(L("log.proxy.no_mixed_port_for_command"));
+                return;
+            }
+
+            string endpoint = $"http://127.0.0.1:{mixedPort}";
+            string command = BuildProxyCommand(shell, endpoint);
+            await Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                try
+                {
+                    if (_mainWindow.Clipboard is { } clipboard)
+                    {
+                        await clipboard.SetTextAsync(command);
+                    }
+
+                    _tray?.UpdateTooltip("ClashBarX · " + (L("log.tray.command_copied")));
+                }
+                catch (Exception)
+                {
+                    // 剪贴板被占用时静默（WPF COMException 同语义）
+                }
+            });
+            AppendLog(L("log.proxy.command_copied"));
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.proxy.copy_failed", error.Message));
+        }
+    }
+
+    private static string BuildProxyCommand(string shell, string endpoint) => shell switch
+    {
+        "cmd" => $"set http_proxy={endpoint} && set https_proxy={endpoint} && set all_proxy={endpoint}",
+        "powershell" => $"$env:http_proxy=\"{endpoint}\"; $env:https_proxy=\"{endpoint}\"; $env:all_proxy=\"{endpoint}\"",
+        _ => $"export http_proxy={endpoint} https_proxy={endpoint} all_proxy={endpoint}",
+    };
+
     private void RunSelfTest()
     {
         var proxy = SystemProxyNative.RunSelfTest();
@@ -462,6 +540,19 @@ internal sealed class AppHost : IDisposable
     // ---- L10n 与版本 ----
 
     private static string L(string key, params object?[] args) => CoreL10n.T(key, args);
+
+    /// <summary>托盘 tooltip 状态化（FR-T13：内核状态行+实时速率；traffic 回调高频直刷）。</summary>
+    private void UpdateTrayToolTip()
+    {
+        bool coreRunning = _processManager?.IsRunning == true;
+        string status = coreRunning
+            ? Res("TrayMenuHeadRunning") ?? "运行中"
+            : Res("TrayMenuHeadStopped") ?? "已停止";
+        string text = _trayTraffic.Length > 0
+            ? "ClashBarX · " + status + "\\n" + _trayTraffic
+            : "ClashBarX · " + status;
+        _tray?.UpdateTooltip(text);
+    }
 
     /// <summary>取 Avalonia 资源字典字符串（App 层装配文案兜底；缺键返回 null）。</summary>
     private static string? Res(string key) =>
@@ -615,7 +706,7 @@ internal sealed class AppHost : IDisposable
                     snapshot.AllowLan, snapshot.Ipv6, snapshot.TcpConcurrent, snapshot.LogLevel,
                     snapshot.MixedPort, snapshot.Port, snapshot.SocksPort, snapshot.RedirPort, snapshot.TproxyPort);
                 _proxyPage?.ApplyMode(snapshot.Mode ?? "rule");
-                // TODO(托盘): _tray?.SetModeChecked(snapshot.Mode ?? "rule") —— TrayMenuController 无该面，托盘菜单重做归子批 E
+                _trayMenu?.SetModeChecked(snapshot.Mode ?? "rule");
                 _tunSection?.ApplySnapshot(snapshot.TunEnabled ?? false, snapshot.Tun?.Stack);   // 运行态显示同步（源：AppViewModel+Polling 的 tunStack 同步）
                 _ = RestoreTunAtStartupAsync();   // API 就绪后的 TUN 恢复链路（源：validate/verify/align 三连）
                 ApplyControllerUiUrl(snapshot);
@@ -660,8 +751,7 @@ internal sealed class AppHost : IDisposable
             () => _processManager?.IsRunning == true);
         _proxyPage.ModeChanged += mode =>
         {
-            // TODO(托盘): _tray?.SetModeChecked(mode) 子菜单勾选同步（抑制回环）——
-            //   TrayMenuController 无该面，托盘菜单重做归子批 E
+            _trayMenu?.SetModeChecked(mode);
             _ = PatchModeAsync(mode);
         };
         _mainWindow.SetProxyPage(_proxyPage);
@@ -711,6 +801,7 @@ internal sealed class AppHost : IDisposable
                             _proxyPage?.UpdateTraffic(
                                 snapshot.Up, snapshot.Down, snapshot.UpTotal, snapshot.DownTotal);
                             _trayTraffic = _proxyPage?.TrafficSummary ?? string.Empty;
+                            UpdateTrayToolTip();
                             UpdateFlyoutRates(snapshot.Down, snapshot.Up);
                             // TODO(托盘): UpdateTrayToolTip()（内核状态 + 实时速率 tooltip）——
                             //   TrayIconNative 无 SetToolTip 面，托盘重做归子批 E 后接入
@@ -2413,16 +2504,22 @@ internal sealed class AppHost : IDisposable
         _tunSection.ToggleRequested += enable => _ = OnTunToggleRequestedAsync(enable);
         _tunSection.StackSelected += stack => _ = OnTunStackSelectedAsync(stack);
         _mainWindow.SetTunSection(_tunSection);
-        // TODO(托盘): TUN 二级菜单同步（SyncTrayTunState + PropertyChanged 联动；勾选/单选/mips 门槛）——
-        //   TrayMenuController 无 SetTunMenuState 面，托盘菜单重做归子批 E
+        SyncTrayTunState();
         RefreshTunMipsSupport();
     }
+
+    /// <summary>托盘 TUN 二级同步（快照/开关/stack 变化与 mips 门槛刷新共用）。</summary>
+    private void SyncTrayTunState() =>
+        _trayMenu?.SetTunMenuState(
+            _tunSection?.IsTunEnabled ?? false,
+            _tunSection?.SelectedStack,
+            _poller?.Version);
 
     /// <summary>mips stack 门槛随内核版本刷新（源：isMipsStackSupported；版本未知时不支持）。</summary>
     private void RefreshTunMipsSupport()
     {
         _tunSection?.SetMipsSupport(TunControlService.IsMipsStackSupported(_poller?.Version));
-        // TODO(托盘): SyncTrayTunState() —— 托盘 TUN 菜单归子批 E
+        SyncTrayTunState();
     }
 
     /// <summary>开关请求（源：toggleTunMode——防重入、PATCH、GET 验证、状态回填与日志）。</summary>
@@ -2783,8 +2880,11 @@ internal sealed class AppHost : IDisposable
             _proxyProviders?.ClearProviders();
         }
 
-        // TODO(托盘): TUN 品牌图（SetKind）/内核操作组互斥（SetCoreMenuState）/tooltip 状态化
-        //   （UpdateTrayToolTip）——TrayIconNative/TrayMenuController 无对应面，托盘重做归子批 E
+        _trayMenu?.SetCoreMenuState(coreRunning, _remoteStore?.IsRemoteTarget == true);
+        _trayMenu?.SetTrayHead(
+            coreRunning, _flyout?.NodeName ?? "—",
+            Res("TrayMenuHeadRunning") ?? "运行中", Res("TrayMenuHeadStopped") ?? "已停止");
+        UpdateTrayToolTip();
 
         _mainWindow.SetCoreRunning(coreRunning);
         if (_flyout is { } flyout)
