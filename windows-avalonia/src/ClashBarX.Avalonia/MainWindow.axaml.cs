@@ -344,6 +344,11 @@ public partial class MainWindow : Window
 
         PersistentInfoBarText.Text = message;
         PersistentInfoBar.IsVisible = true;
+        if (!MainTabs.Classes.Contains("guard"))
+        {
+            MainTabs.Classes.Add("guard");   // G8/A18：内容区顶部让位 68
+        }
+
         PersistentInfoBar.Opacity = 0;
         Dispatcher.UIThread.Post(() => PersistentInfoBar.Opacity = 1, DispatcherPriority.Render);
     }
@@ -362,6 +367,7 @@ public partial class MainWindow : Window
         {
             timer.Stop();
             PersistentInfoBar.IsVisible = false;
+            MainTabs.Classes.Remove("guard");   // G8/A18：恢复内容区顶部 20
         };
         timer.Start();
     }

@@ -756,8 +756,7 @@
                             </ItemsPresenter.ItemsPanel>
                         </ItemsPresenter>
                     </Border>
-                    <ScrollViewer Padding="20,20,20,20"
-                                  HorizontalScrollBarVisibility="Disabled"
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                   VerticalScrollBarVisibility="Auto">
                         <ContentPresenter Name="PART_SelectedContentHost"
                                           Content="{TemplateBinding SelectedContent}"
@@ -766,6 +765,13 @@
                 </DockPanel>
             </ControlTemplate>
         </Setter>
+    </Style>
+    <!-- 内容区统一 20 边距（原模板本地值移入样式，供 guard 让位覆盖）；G8/A18：守护条显示时顶部留 68 -->
+    <Style Selector="TabControl /template/ ScrollViewer">
+        <Setter Property="Padding" Value="20,20,20,20" />
+    </Style>
+    <Style Selector="TabControl.guard /template/ ScrollViewer">
+        <Setter Property="Padding" Value="20,68,20,20" />
     </Style>
     <Style Selector="TabItem">
         <!-- G1：Fluent 默认 TabItemHeaderFontSize=24/SemiLight/MinHeight=48 必须显式覆盖（R3）；
