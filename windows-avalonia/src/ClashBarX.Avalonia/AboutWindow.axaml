@@ -14,7 +14,7 @@
                 <Button Classes="icon-btn" DockPanel.Dock="Right" Click="OnCloseClick"
                         AutomationProperties.Name="{DynamicResource AboutClose}"
                         ToolTip.Tip="{DynamicResource AboutClose}">
-                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                    <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                 </Button>
                 <Path Data="{x:Static local:Geo.Logo}" Stroke="{DynamicResource OnAccentBrush}"
                       StrokeThickness="1.7" Width="14" Height="14"
@@ -47,7 +47,7 @@
             <DockPanel>
                 <Button Classes="sm" DockPanel.Dock="Left" Click="OnOpenReleaseClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Link}" />
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.Link}" />
                         <TextBlock Text="{DynamicResource AboutOpenRelease}" />
                     </StackPanel>
                 </Button>

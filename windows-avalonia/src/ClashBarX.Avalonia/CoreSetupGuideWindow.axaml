@@ -15,9 +15,9 @@
                 <Button Classes="icon-btn" DockPanel.Dock="Right" Click="OnCloseClick"
                         AutomationProperties.Name="{DynamicResource GuideCoreClose}"
                         ToolTip.Tip="{DynamicResource GuideCoreClose}">
-                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                    <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                 </Button>
-                <TextBlock Classes="ico" Text="{x:Static local:Icons.Cpu}" VerticalAlignment="Center" />
+                <Path Classes="ico" Data="{x:Static local:Geo.Chip}" VerticalAlignment="Center" />
                 <TextBlock Text="{DynamicResource GuideCoreTitle}" FontWeight="SemiBold"
                            Margin="9,0,0,0" VerticalAlignment="Center" />
             </DockPanel>
@@ -36,13 +36,13 @@
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button Classes="sm" Click="OnOpenReleasePageClick">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Link}" />
+                            <Path Classes="ico sm" Data="{x:Static local:Geo.Link}" />
                             <TextBlock Text="{DynamicResource GuideCoreOpenReleasePage}" />
                         </StackPanel>
                     </Button>
                     <Button Classes="sm" Click="OnOpenCoreDirectoryClick">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Folder}" />
+                            <Path Classes="ico sm" Data="{x:Static local:Geo.Folder}" />
                             <TextBlock Text="{DynamicResource GuideCoreOpenDirectory}" />
                         </StackPanel>
                     </Button>

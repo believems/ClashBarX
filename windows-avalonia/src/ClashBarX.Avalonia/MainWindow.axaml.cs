@@ -330,11 +330,11 @@ public partial class MainWindow : Window
     /// </summary>
     public void ShowPersistentInfo(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
     {
-        (string iconClass, string glyph) = SeverityVisual(severity);
+        (string iconClass, string geoData) = SeverityVisual(severity);
         PersistentInfoBarIcon.Classes.Clear();
         PersistentInfoBarIcon.Classes.Add("ico");
         PersistentInfoBarIcon.Classes.Add(iconClass);
-        PersistentInfoBarIcon.Text = glyph;
+        PersistentInfoBarIcon.Data = Geometry.Parse(geoData);
         PersistentInfoBar.Classes.Clear();
         PersistentInfoBar.Classes.Add("infobar");
         if (severity != InfoBarSeverity.Informational)
@@ -380,11 +380,11 @@ public partial class MainWindow : Window
     /// </summary>
     public void ShowInfoToast(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
     {
-        (string iconClass, string glyph) = SeverityVisual(severity);
-        var icon = new TextBlock
+        (string iconClass, string geoData) = SeverityVisual(severity);
+        var icon = new global::Avalonia.Controls.Shapes.Path
         {
             Classes = { "ico", iconClass },
-            Text = glyph,
+            Data = Geometry.Parse(geoData),
             Margin = new Thickness(0, 0, 10, 0),
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -428,12 +428,12 @@ public partial class MainWindow : Window
         lifetime.Start();
     }
 
-    private static (string IconClass, string Glyph) SeverityVisual(InfoBarSeverity severity) => severity switch
+    private static (string IconClass, string GeoData) SeverityVisual(InfoBarSeverity severity) => severity switch
     {
-        InfoBarSeverity.Success => ("succ", Icons.Check),
-        InfoBarSeverity.Warning => ("warn", Icons.Warning),
-        InfoBarSeverity.Error => ("err", Icons.Blocked),
-        _ => ("acc", Icons.Info),
+        InfoBarSeverity.Success => ("succ", Geo.Check),
+        InfoBarSeverity.Warning => ("warn", Geo.Alert),
+        InfoBarSeverity.Error => ("err", Geo.Ban),
+        _ => ("acc", Geo.Info),
     };
 
     // ---- 取证入口内部可见性（VisualDumpRunner 取面根；正常路径不使用） ----
@@ -528,7 +528,7 @@ public partial class MainWindow : Window
         var update = new MenuItem
         {
             Header = TryGetString("SubscriptionUpdateNow") ?? "立即更新",
-            Icon = new TextBlock { Classes = { "ico" }, Text = Icons.Refresh },
+            Icon = MenuIcon.Create(Geo.Refresh),
         };
         update.Click += (_, _) => SubscriptionRefreshRequested?.Invoke(fileName);
 
@@ -542,7 +542,7 @@ public partial class MainWindow : Window
         var remove = new MenuItem
         {
             Header = TryGetString("NetworkSubscriptionRemove") ?? "删除",
-            Icon = new TextBlock { Classes = { "ico" }, Text = Icons.Delete },
+            Icon = MenuIcon.Create(Geo.Trash, danger: true),
         };
         remove.Classes.Add("danger");
         remove.Click += (_, _) => ConfigRemoveRequested?.Invoke(fileName);
@@ -748,11 +748,7 @@ public partial class MainWindow : Window
             var manageItem = new MenuItem
             {
                 Header = TryGetString("MachineManage") ?? "管理机器…",
-                Icon = new TextBlock
-                {
-                    Classes = { "ico", "sm" },
-                    Text = Icons.Settings,
-                },
+                Icon = MenuIcon.Create(Geo.Settings),
             };
             manageItem.Click += OnManageMachinesClick;
             menu.Items.Add(manageItem);

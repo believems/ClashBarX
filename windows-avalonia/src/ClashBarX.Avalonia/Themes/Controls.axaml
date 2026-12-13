@@ -52,7 +52,8 @@
         <Setter Property="StrokeThickness" Value="1.4" />
         <Setter Property="StrokeLineCap" Value="Round" />
         <Setter Property="StrokeJoin" Value="Round" />
-        <Setter Property="Stretch" Value="None" />
+        <!-- G6/B8：Uniform 使 16 视口线稿按 Width/Height 缩放（sm14/签15 等不裁切） -->
+        <Setter Property="Stretch" Value="Uniform" />
         <Setter Property="Width" Value="16" />
         <Setter Property="Height" Value="16" />
     </Style>

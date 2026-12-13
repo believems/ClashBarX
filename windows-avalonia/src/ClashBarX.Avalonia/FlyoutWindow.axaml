@@ -19,7 +19,7 @@
                     Command="{Binding OpenMainWindowCommand}"
                     AutomationProperties.Name="{DynamicResource FlyoutOpenMain}">
                 <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeRestore}" />
+                    <Path Classes="ico sm" Data="{x:Static local:Geo.Max}" />
                     <TextBlock Text="{DynamicResource FlyoutOpenMain}" />
                 </StackPanel>
             </Button>
@@ -52,7 +52,7 @@
                 <Button Classes="icon-btn" Click="OnPinClick"
                         AutomationProperties.Name="{DynamicResource FlyoutPin}"
                         ToolTip.Tip="{DynamicResource FlyoutPin}">
-                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Pin}" />
+                    <Path Classes="ico" Data="{x:Static local:Geo.Pin}" />
                 </Button>
             </StackPanel>
 
@@ -129,7 +129,7 @@
                         AutomationProperties.Name="{DynamicResource FlyoutSpeedTest}"
                         ToolTip.Tip="{DynamicResource FlyoutSpeedTestTip}">
                     <StackPanel Orientation="Horizontal" Spacing="5">
-                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Bolt}" />
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.Bolt}" />
                         <TextBlock Text="{DynamicResource FlyoutSpeedTest}" />
                     </StackPanel>
                 </Button>

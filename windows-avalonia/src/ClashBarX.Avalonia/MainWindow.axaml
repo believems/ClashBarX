@@ -36,12 +36,12 @@
                     <Button x:Name="WinMinButton" Classes="win-btn" ToolTip.Tip="{DynamicResource TitleBarMinimize}"
                             AutomationProperties.Name="{DynamicResource TitleBarMinimize}"
                             Click="OnMinimizeClick">
-                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeMinimize}" />
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.Min}" />
                     </Button>
                     <Button x:Name="WinCloseButton" Classes="win-btn close" ToolTip.Tip="{DynamicResource TitleBarClose}"
                             AutomationProperties.Name="{DynamicResource TitleBarClose}"
                             Click="OnCloseClick">
-                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                     </Button>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -58,18 +58,18 @@
                             <ContextMenu>
                                 <MenuItem Header="{DynamicResource AppMenuAbout}" Click="OnAppAboutClick">
                                     <MenuItem.Icon>
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Info}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Info}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Header="{DynamicResource AppMenuCheckUpdate}" Click="OnAppCheckUpdateClick">
                                     <MenuItem.Icon>
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Download}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Download}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <Separator />
                                 <MenuItem Header="{DynamicResource AppMenuHideWindow}" Click="OnAppHideWindowClick">
                                     <MenuItem.Icon>
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Hide}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.EyeOff}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                             </ContextMenu>
@@ -80,7 +80,7 @@
                     <ContentControl x:Name="ConfigPill" Classes="pill accent" VerticalAlignment="Center"
                                     AutomationProperties.Name="ConfigPill">
                         <StackPanel Orientation="Horizontal" Spacing="5">
-                            <TextBlock Classes="ico" FontSize="11" Text="{x:Static local:Icons.Globe}" />
+                            <Path Classes="ico" Width="11" Height="11" Data="{x:Static local:Geo.Globe}" />
                             <TextBlock x:Name="ConfigName" Text="—" />
                         </StackPanel>
                     </ContentControl>
@@ -93,21 +93,21 @@
                                     ToolTip.Tip="{DynamicResource CoreStart}"
                                     AutomationProperties.Name="{DynamicResource CoreStart}"
                                     Click="OnCoreStartClick">
-                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Play}" />
+                                <Path Classes="ico sm solid" Data="{x:Static local:Geo.PlayFilled}" />
                             </Button>
                             <Button x:Name="StopCoreButton" Classes="icon-btn"
                                     ToolTip.Tip="{DynamicResource CoreStop}"
                                     AutomationProperties.Name="{DynamicResource CoreStop}"
                                     IsVisible="False"
                                     Click="OnCoreStopClick">
-                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Stop}" />
+                                <Path Classes="ico sm solid" Data="{x:Static local:Geo.StopFilled}" />
                             </Button>
                             <Button x:Name="RestartCoreButton" Classes="icon-btn"
                                     ToolTip.Tip="{DynamicResource CoreRestart}"
                                     AutomationProperties.Name="{DynamicResource CoreRestart}"
                                     IsVisible="False"
                                     Click="OnCoreRestartClick">
-                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
+                                <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
                             </Button>
                         </StackPanel>
                     </Border>
@@ -118,7 +118,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <Ellipse x:Name="MachineStatusDot" Classes="dot muted" Width="6" Height="6" />
                             <TextBlock x:Name="MachineBtnLabel" Text="—" />
-                            <TextBlock Classes="ico" FontSize="12" Text="{x:Static local:Icons.ChevronDown}" />
+                            <Path Classes="ico" Width="12" Height="12" Data="{x:Static local:Geo.ChevDown}" />
                         </StackPanel>
                         <Button.ContextMenu>
                             <!-- 机器目标菜单由 SetMachineTargets 程序化重建（本机 + 机器项 + 管理入口） -->
@@ -128,7 +128,7 @@
                     <Button x:Name="WebUiButton" Classes="icon-btn" Click="OnOpenWebUIClick"
                             ToolTip.Tip="{DynamicResource WebUIOpen}"
                             AutomationProperties.Name="{DynamicResource WebUIOpen}">
-                        <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Globe}" />
+                        <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Globe}" />
                     </Button>
                     <Button x:Name="ThemeButton" Classes="icon-btn" Click="OnThemeClick"
                             ToolTip.Tip="{DynamicResource TitleBarThemeDark}"
@@ -155,7 +155,7 @@
                             <Button x:Name="StatusStripVersionUpdate" Classes="ver-item"
                                     IsVisible="False" Click="OnStatusStripVersionUpdateClick">
                                 <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Classes="ico" FontSize="13" Text="{x:Static local:Icons.Download}" />
+                                    <Path Classes="ico" Width="13" Height="13" Data="{x:Static local:Geo.Download}" />
                                     <TextBlock x:Name="StatusStripVersionUpdateText" Text="—" FontSize="11.5" />
                                 </StackPanel>
                             </Button>
@@ -191,7 +191,7 @@
                                     <Button x:Name="CopyCommandButton" Classes="sm" Click="OnCopyCommandClick"
                                             AutomationProperties.Name="{DynamicResource ProxyCopyCommand}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Copy}" />
+                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Copy}" />
                                             <TextBlock Text="{DynamicResource ProxyCopyCommand}" />
                                         </StackPanel>
                                         <Button.ContextMenu>
@@ -263,7 +263,7 @@
                                     <Button Classes="zone-caret" Click="OnProvZoneCaretClick"
                                             Classes.folded="{Binding IsCollapsed}"
                                             AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronUp}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.ChevUp}" />
                                     </Button>
                                     <TextBlock Classes="card-title" Text="{DynamicResource ProvidersTitle}" VerticalAlignment="Center" />
                                     <Panel />
@@ -271,7 +271,7 @@
                                             IsEnabled="{Binding !IsRefreshingAll}"
                                             AutomationProperties.Name="{DynamicResource ProvidersUpdateAll}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
+                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
                                             <TextBlock Text="{DynamicResource ProvidersUpdateAll}" />
                                         </StackPanel>
                                     </Button>
@@ -291,7 +291,7 @@
                                                                         IsEnabled="{Binding !IsUpdating}"
                                                                         ToolTip.Tip="{DynamicResource ProvidersRefresh}"
                                                                         AutomationProperties.Name="{DynamicResource ProvidersRefresh}">
-                                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
+                                                                    <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
                                                                 </Button>
                                                                 <Button DockPanel.Dock="Right" Classes="icon-btn"
                                                                         Command="{Binding $parent[ItemsControl].((vm:ProxyProvidersSectionViewModel)DataContext).HealthcheckProviderCommand}"
@@ -299,7 +299,7 @@
                                                                         IsEnabled="{Binding !IsUpdating}"
                                                                         ToolTip.Tip="{DynamicResource ProvidersHealthcheck}"
                                                                         AutomationProperties.Name="{DynamicResource ProvidersHealthcheck}">
-                                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Bolt}" />
+                                                                    <Path Classes="ico sm" Data="{x:Static local:Geo.Bolt}" />
                                                                 </Button>
                                                                 <StackPanel DockPanel.Dock="Right" Spacing="4" Width="170"
                                                                             VerticalAlignment="Center"
@@ -338,7 +338,7 @@
                                     <Button Classes="zone-caret" Click="OnGroupZoneCaretClick"
                                             Classes.folded="{Binding IsGroupsCollapsed}"
                                             AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronUp}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.ChevUp}" />
                                     </Button>
                                     <TextBlock Classes="card-title" Text="{DynamicResource GroupsTitle}" VerticalAlignment="Center" />
                                     <Panel />
@@ -383,7 +383,7 @@
                                                                 <Button Classes="zone-caret" Click="OnGroupCaretClick"
                                                                         Classes.folded="{Binding !IsExpanded}"
                                                                         AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
-                                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronUp}" />
+                                                                    <Path Classes="ico sm" Data="{x:Static local:Geo.ChevUp}" />
                                                                 </Button>
                                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                                                                 <ContentControl Classes="pill accent">
@@ -424,7 +424,7 @@
                                                                                           InputGesture="Ctrl+C"
                                                                                           Click="OnCopyNodeNameClick">
                                                                                     <MenuItem.Icon>
-                                                                                        <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+                                                                                        <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
                                                                                     </MenuItem.Icon>
                                                                                 </MenuItem>
                                                                             </ContextMenu>
@@ -441,7 +441,7 @@
                                                                                     CommandParameter="{Binding}"
                                                                                     ToolTip.Tip="{DynamicResource NodeTestTooltip}"
                                                                                     AutomationProperties.Name="{DynamicResource NodeTestTooltip}">
-                                                                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Bolt}" />
+                                                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Bolt}" />
                                                                             </Button>
                                                                             <StackPanel DockPanel.Dock="Right" Width="26" VerticalAlignment="Center"
                                                                                         IsVisible="{Binding !HasSignalBars}" />
@@ -501,13 +501,13 @@
                                     <!-- 空态引导（FR-P25：内核未运行→引导启动；运行中无分组→暂无代理分组） -->
                                     <Border Classes="card" Padding="12,16" IsVisible="{Binding HasEmptyStateHint}">
                                         <StackPanel Orientation="Horizontal" Spacing="12">
-                                            <TextBlock Classes="ico" Text="{x:Static local:Icons.Info}" />
+                                            <Path Classes="ico" Data="{x:Static local:Geo.Info}" />
                                             <TextBlock Text="{Binding EmptyStateHint}" VerticalAlignment="Center" />
                                             <Panel />
                                             <Button x:Name="CoreGuideStartButton" Classes="accent sm" Click="OnCoreGuideStartClick"
                                                     AutomationProperties.Name="{DynamicResource CoreStart}">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Play}" />
+                                                    <Path Classes="ico sm solid" Data="{x:Static local:Geo.PlayFilled}" />
                                                     <TextBlock Text="{DynamicResource CoreStart}" />
                                                 </StackPanel>
                                             </Button>
@@ -552,7 +552,7 @@
                                 <Button Classes="icon-btn" Command="{Binding RefreshCommand}"
                                         IsEnabled="{Binding !IsRefreshing}"
                                         AutomationProperties.Name="{DynamicResource RulesRefreshProviders}">
-                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Refresh}" />
+                                    <Path Classes="ico" Data="{x:Static local:Geo.Refresh}" />
                                 </Button>
                             </StackPanel>
 
@@ -600,7 +600,7 @@
                                                     <ContentControl Classes="pill">
                                                         <TextBlock Text="{Binding Count}" />
                                                     </ContentControl>
-                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronDown}" />
+                                                    <Path Classes="ico sm" Data="{x:Static local:Geo.ChevDown}" />
                                                 </StackPanel>
                                             </Button>
                                         </DataTemplate>
@@ -689,7 +689,7 @@
                                 <Button Classes="danger sm" Command="{Binding CloseAllConnectionsCommand}"
                                         AutomationProperties.Name="{DynamicResource ConnectionsCloseAll}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                                         <TextBlock Text="{DynamicResource ConnectionsCloseAll}" />
                                     </StackPanel>
                                 </Button>
@@ -725,19 +725,19 @@
             <MenuItem Header="{DynamicResource ConnectionsCloseOne}"
             Command="{Binding CloseConnectionCommand}">
             <MenuItem.Icon>
-            <TextBlock Classes="ico" Text="{x:Static local:Icons.ChromeClose}" />
+            <Path Classes="ico" Data="{x:Static local:Geo.Close}" />
             </MenuItem.Icon>
             </MenuItem>
             <MenuItem Header="{DynamicResource ConnectionsCopyHost}"
             Click="OnCopyConnHostClick">
             <MenuItem.Icon>
-            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
             </MenuItem.Icon>
             </MenuItem>
             <MenuItem Header="{DynamicResource ConnectionsCopyId}"
             Click="OnCopyConnIdClick">
             <MenuItem.Icon>
-            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
             </MenuItem.Icon>
             </MenuItem>
             </ContextMenu>
@@ -755,7 +755,7 @@
                                                     <DockPanel>
                                                         <Button DockPanel.Dock="Right" Classes="icon-btn" Margin="8,0,0,0"
                                                                 Command="{Binding CloseConnectionCommand}">
-                                                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                                                         </Button>
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -881,12 +881,12 @@
                                 <Button Classes="icon-btn" Click="OnCopyAllLogsClick"
                                         ToolTip.Tip="{DynamicResource LogsCopyAll}"
                                         AutomationProperties.Name="{DynamicResource LogsCopyAll}">
-                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+                                    <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
                                 </Button>
                                 <Button Classes="icon-btn" Command="{Binding ClearAllCommand}"
                                         ToolTip.Tip="{DynamicResource LogsClear}"
                                         AutomationProperties.Name="{DynamicResource LogsClear}">
-                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Delete}" />
+                                    <Path Classes="ico" Data="{x:Static local:Geo.Trash}" />
                                 </Button>
                             </StackPanel>
 
@@ -928,13 +928,13 @@
             <MenuItem Header="{DynamicResource LogsCopyMessage}"
             Click="OnCopyLogMessageClick">
             <MenuItem.Icon>
-            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
             </MenuItem.Icon>
             </MenuItem>
             <MenuItem Header="{DynamicResource LogsCopyLine}"
             Click="OnCopyLogLineClick">
             <MenuItem.Icon>
-            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
             </MenuItem.Icon>
             </MenuItem>
             </ContextMenu>
@@ -1085,7 +1085,7 @@
                                                             CommandParameter="{Binding}"
                                                             ToolTip.Tip="{DynamicResource NetworkBypassRemove}"
                                                             AutomationProperties.Name="{DynamicResource NetworkBypassRemove}">
-                                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                                                     </Button>
                                                     <TextBox Classes="mono" FontSize="11.5" Text="{Binding Value}" />
                                                 </DockPanel>
@@ -1099,7 +1099,7 @@
                                                 IsEnabled="{Binding CanAddException}"
                                                 AutomationProperties.Name="{DynamicResource NetworkBypassAdd}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Add}" />
+                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Plus}" />
                                                 <TextBlock Text="{DynamicResource NetworkBypassAdd}" />
                                             </StackPanel>
                                         </Button>
@@ -1137,7 +1137,7 @@
                                                         IsVisible="{Binding !IsProbing}"
                                                         AutomationProperties.Name="{DynamicResource GuardCheckNow}">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
+                                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
                                                         <TextBlock Text="{DynamicResource GuardCheckNow}" />
                                                     </StackPanel>
                                                 </Button>
@@ -1163,7 +1163,7 @@
                             <Border x:Name="SubscriptionSectionRoot" Classes="card pad">
                                 <StackPanel Spacing="12">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Classes="ico" Text="{x:Static local:Icons.Cloud}" />
+                                        <Path Classes="ico" Data="{x:Static local:Geo.Cloud}" />
                                         <TextBlock Classes="card-title" Text="{DynamicResource NetworkSubscriptionTitle}" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -1176,7 +1176,7 @@
                                         <Button x:Name="ImportLocalButton" Classes="sm" Click="OnImportLocalClick"
                                                 ToolTip.Tip="{DynamicResource NetworkSubscriptionImportLocalHint}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Folder}" />
+                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Folder}" />
                                                 <TextBlock Text="{DynamicResource NetworkSubscriptionImportLocal}" />
                                             </StackPanel>
                                         </Button>
@@ -1239,7 +1239,7 @@
                                                                 Command="{Binding RemoveCommand}"
                                                                 ToolTip.Tip="{Binding RemoveLabel}"
                                                                 AutomationProperties.Name="{Binding RemoveLabel}">
-                                                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                                                         </Button>
                                                         <StackPanel DockPanel.Dock="Right" Width="90">
                                                             <TextBlock Classes="sub" TextAlignment="Right" TextTrimming="CharacterEllipsis"
@@ -1284,7 +1284,7 @@
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Button Classes="sm" Command="{Binding BeginAddCommand}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Add}" />
+                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Plus}" />
                                                 <TextBlock Text="{Binding AddLabel}" />
                                             </StackPanel>
                                         </Button>
@@ -1891,9 +1891,9 @@
                                 Click="OnPersistentInfoBarCloseClick"
                                 AutomationProperties.Name="{DynamicResource InfoBarClose}"
                                 ToolTip.Tip="{DynamicResource InfoBarClose}">
-                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                            <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                         </Button>
-                        <TextBlock x:Name="PersistentInfoBarIcon" Classes="ico acc" Text="{x:Static local:Icons.Info}"
+                        <Path x:Name="PersistentInfoBarIcon" Classes="ico acc" Data="{x:Static local:Geo.Info}"
                                    VerticalAlignment="Center" />
                         <TextBlock x:Name="PersistentInfoBarText" Margin="10,0,0,0" TextWrapping="Wrap"
                                    VerticalAlignment="Center" />

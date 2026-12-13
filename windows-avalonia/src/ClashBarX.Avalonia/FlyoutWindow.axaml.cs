@@ -97,11 +97,13 @@ public partial class FlyoutWindow : Window
 
         if (sender is Button btn)
         {
-            btn.Content = new TextBlock
+            var pin = MenuIcon.Create(Geo.Pin);
+            if (Model?.IsPinned == true)
             {
-                Classes = { "ico" },
-                Text = Model?.IsPinned == true ? Icons.Pinned : Icons.Pin,
-            };
+                pin.Classes.Add("acc");   // 原型 pinBtn.on 固定态主题色
+            }
+
+            btn.Content = pin;
         }
 
         Dispatcher.UIThread.Post(() => _suppressCloseOnBlur = false, DispatcherPriority.Input);
