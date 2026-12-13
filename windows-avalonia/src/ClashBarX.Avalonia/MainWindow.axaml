@@ -964,17 +964,17 @@
                                                             <ContentControl Grid.Column="2" Classes="pill danger"
                                                                             VerticalAlignment="Center"
                                                                             IsVisible="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=error}">
-                                                                <TextBlock Text="{Binding Level}" />
+                                                                <TextBlock Text="{Binding LevelText}" />
                                                             </ContentControl>
                                                             <ContentControl Grid.Column="2" Classes="pill warn"
                                                                             VerticalAlignment="Center"
                                                                             IsVisible="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=warning}">
-                                                                <TextBlock Text="{Binding Level}" />
+                                                                <TextBlock Text="{Binding LevelText}" />
                                                             </ContentControl>
                                                             <ContentControl Grid.Column="2" Classes="pill"
                                                                             VerticalAlignment="Center"
                                                                             IsVisible="{Binding Level, Converter={x:Static local:StringNotEqualsAnyConverter.Instance}, ConverterParameter='error,warning'}">
-                                                                <TextBlock Text="{Binding Level}" />
+                                                                <TextBlock Text="{Binding LevelText}" />
                                                             </ContentControl>
                                                             <TextBlock Grid.Column="3" Classes="mono"
                                                                        Text="{Binding Message}"

@@ -358,7 +358,7 @@ public sealed class RulesPageViewModel : INotifyPropertyChanged
 
         return new RuleRowViewModel(
             string.IsNullOrWhiteSpace(rule.Payload) ? "—" : rule.Payload!,
-            rule.Type ?? string.Empty,
+            DisplayName.RuleType(rule.Type),
             hidePolicy ? null : rule.Proxy,
             statsText);
     }

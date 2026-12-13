@@ -110,7 +110,7 @@ public sealed class ProxyNodeViewModel : INotifyPropertyChanged
     public ProxyNodeViewModel(string name, string nodeType)
     {
         Name = name;
-        NodeType = nodeType;
+        NodeType = DisplayName.NodeType(nodeType);
     }
 
     public string Name { get; }
