@@ -1,4 +1,7 @@
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace ClashBarX.Avalonia.Interop;
 
@@ -9,8 +12,28 @@ namespace ClashBarX.Avalonia.Interop;
 /// </summary>
 internal static class SingleInstanceGuard
 {
-    private const string MutexName = @"Global\ClashBarX.Avalonia.Mutex";
-    private const string ShowWindowMessageName = "ClashBarX.Avalonia.ShowMainWindow";
+    private const string MutexNameBase = @"Global\ClashBarX.Avalonia.Mutex";
+    private const string ShowWindowMessageNameBase = "ClashBarX.Avalonia.ShowMainWindow";
+
+    /// <summary>数据根被重定向时名称追加路径短哈希——取证实例与日常实例并存、互不唤窗；
+    /// 未重定向时逐字不变（VISUAL_ALIGN_PLAN §4.1-1）。</summary>
+    internal static string MutexName => AppendDataRootSuffix(MutexNameBase);
+
+    internal static string ShowWindowMessageName => AppendDataRootSuffix(ShowWindowMessageNameBase);
+
+    private static string AppendDataRootSuffix(string baseName)
+    {
+        string? root = Environment.GetEnvironmentVariable(Persistence.ClashBarXPaths.DataRootEnvironmentVariable);
+        return root is { Length: > 0 } ? baseName + "." + ShortPathHash(root) : baseName;
+    }
+
+    /// <summary>路径短哈希（SHA256 前 4 字节 hex；大小写与斜杠归一，同目录同后缀）。</summary>
+    internal static string ShortPathHash(string path)
+    {
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(
+            Path.GetFullPath(path).Replace('\\', '/').ToLowerInvariant()));
+        return Convert.ToHexString(hash.AsSpan(0, 4)).ToLowerInvariant();
+    }
 
     internal const int SecondInstanceExitCode = 2;
 

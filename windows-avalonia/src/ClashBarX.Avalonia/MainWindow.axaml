@@ -32,8 +32,8 @@
                     Padding="14,0,8,0"
                     PointerPressed="OnTitleBarPointerPressed">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="0">
-                    <Button Classes="win-btn" ToolTip.Tip="{DynamicResource TitleBarMinimize}"
+                    <StackPanel x:Name="WinControlsRoot" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="0">
+                    <Button x:Name="WinMinButton" Classes="win-btn" ToolTip.Tip="{DynamicResource TitleBarMinimize}"
                             AutomationProperties.Name="{DynamicResource TitleBarMinimize}"
                             Click="OnMinimizeClick">
                         <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeMinimize}" />
@@ -44,7 +44,7 @@
                             Click="OnMaximizeClick">
                         <TextBlock x:Name="WinMaxIcon" Classes="ico sm" Text="{x:Static local:Icons.ChromeMaximize}" />
                     </Button>
-                    <Button Classes="win-btn close" ToolTip.Tip="{DynamicResource TitleBarClose}"
+                    <Button x:Name="WinCloseButton" Classes="win-btn close" ToolTip.Tip="{DynamicResource TitleBarClose}"
                             AutomationProperties.Name="{DynamicResource TitleBarClose}"
                             Click="OnCloseClick">
                         <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
@@ -81,9 +81,9 @@
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
-                    <TextBlock Text="ClashBarX" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock x:Name="AppNameText" Text="ClashBarX" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <!-- 配置 pill：当前配置名（AppHost 推送；原为纯展示，切换入口在网络页订阅列表） -->
-                    <ContentControl Classes="pill accent" VerticalAlignment="Center"
+                    <ContentControl x:Name="ConfigPill" Classes="pill accent" VerticalAlignment="Center"
                                     AutomationProperties.Name="ConfigPill">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="ico" FontSize="11" Text="{x:Static local:Icons.Globe}" />
@@ -93,7 +93,7 @@
                     <Panel />
                     <Ellipse x:Name="CoreStatusDot" Classes="dot muted" Width="9" Height="9"
                              VerticalAlignment="Center" ToolTip.Tip="{DynamicResource CoreStatusDefault}" />
-                    <Border Classes="core-btns" VerticalAlignment="Center">
+                    <Border x:Name="CoreBtnsRoot" Classes="core-btns" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <Button x:Name="StartCoreButton" Classes="icon-btn"
                                     ToolTip.Tip="{DynamicResource CoreStart}"
@@ -149,7 +149,7 @@
             </Border>
             <!-- 底部状态栏 32h（原型 statusbar：状态点+粗体状态 | 速率 | 连接+内存+版本项）。
                  须先于 TabControl 声明（dock Bottom）——TabControl 作为最后子元素 Fill 剩余空间 -->
-            <Border Classes="statusbar" DockPanel.Dock="Bottom" Height="32" Padding="14,0">
+            <Border x:Name="StatusBarRoot" Classes="statusbar" DockPanel.Dock="Bottom" Height="32" Padding="14,0">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                         <TextBlock x:Name="StatusStripMisc" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" />
@@ -180,14 +180,14 @@
             <TabControl x:Name="MainTabs">
                     <!-- ==== 代理页（子批 B 真身：FR-P01-26——工具栏/订阅源区/分组区/空态引导；
                          原型 markup index.html:710-896，枚举与文案 FR 逐字） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabProxy}">
+                    <TabItem x:Name="TabProxyItem" AutomationProperties.Name="{DynamicResource TabProxy}">
                         <TabItem.Header>
                             <!-- 批 A 0a：原型 tab 全六签线稿 svg（15×15 stroke1.4）；图标随签态换色
                                  （currentColor 语义=TabItem.Foreground：选中 accent/hover 主色/常态次色） -->
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
                                 <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Globe}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabProxy}" />
+                                <TextBlock x:Name="TabProxyText" Text="{DynamicResource TabProxy}" />
                             </StackPanel>
                         </TabItem.Header>
                         <StackPanel x:Name="ProxyPageRoot" Spacing="16">
@@ -513,12 +513,12 @@
                     </TabItem>
 
                     <!-- ==== 规则页（子批 B-2 真身：FR-R01-18；原型 markup index.html:898-958） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabRules}">
+                    <TabItem x:Name="TabRulesItem" AutomationProperties.Name="{DynamicResource TabRules}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
                                 <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Rules}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabRules}" />
+                                <TextBlock x:Name="TabRulesText" Text="{DynamicResource TabRules}" />
                             </StackPanel>
                         </TabItem.Header>
                         <StackPanel x:Name="RulesPageRoot" Spacing="16" x:DataType="vm:RulesPageViewModel">
@@ -656,12 +656,12 @@
                     </TabItem>
 
                     <!-- ==== 连接页（子批 B-2b 真身：FR-C01-15；原型 markup index.html:960-1050） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabConnections}">
+                    <TabItem x:Name="TabConnItem" AutomationProperties.Name="{DynamicResource TabConnections}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
                                 <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Link}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabConnections}" />
+                                <TextBlock x:Name="TabConnText" Text="{DynamicResource TabConnections}" />
                             </StackPanel>
                         </TabItem.Header>
                         <StackPanel x:Name="ConnectionsPageRoot" Spacing="16" x:DataType="vm:ConnectionsPageViewModel">
@@ -833,12 +833,12 @@
                     </TabItem>
 
                     <!-- ==== 日志页（子批 B-2c 真身：FR-L01-13；原型 log-table 段） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabLogs}">
+                    <TabItem x:Name="TabLogsItem" AutomationProperties.Name="{DynamicResource TabLogs}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
                                 <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Log}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabLogs}" />
+                                <TextBlock x:Name="TabLogsText" Text="{DynamicResource TabLogs}" />
                             </StackPanel>
                         </TabItem.Header>
                         <StackPanel x:Name="LogsPageRoot" Spacing="16" x:DataType="vm:LogsPageViewModel">
@@ -986,19 +986,19 @@
                     </TabItem>
 
                     <!-- ==== 网络页（批3a 真身：系统代理+绕过列表 / 代理端口+守护 / 订阅 / 服务连通性） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabNetwork}">
+                    <TabItem x:Name="TabNetItem" AutomationProperties.Name="{DynamicResource TabNetwork}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
                                 <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Network}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabNetwork}" />
+                                <TextBlock x:Name="TabNetText" Text="{DynamicResource TabNetwork}" />
                             </StackPanel>
                         </TabItem.Header>
                         <!-- 批3 B-3 重排：原型五卡纵列（net-card 形态 index.html:1084-1185）；
                              3a 接线名全保（SystemProxySectionRoot/ProxyPortsRoot/GuardSettingsRoot/
                              SubscriptionSectionRoot/ConfigFilesBox/ServiceChecksSectionRoot 等） -->
                         <ScrollViewer>
-                        <StackPanel Spacing="16" Margin="2,0,6,16">
+                        <StackPanel x:Name="NetworkPageRoot" Spacing="16" Margin="2,0,6,16">
                             <TextBlock Classes="page-title" Text="{DynamicResource TabNetwork}" />
                             <!-- ① 代理端口卡：五端口 4 列（原型 port-grid；必补① TProxy/Redirect 齐按 FR 基线）+ 允许局域网 -->
                             <Border x:Name="ProxyPortsRoot" Classes="card pad" x:DataType="vm:CoreSettingsViewModel">
@@ -1297,12 +1297,12 @@
                     </TabItem>
 
                     <!-- ==== 设置页（批3 B-3 重排：六 settings-group srow 行式，原型 index.html:1187-1350） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabSettings}">
+                    <TabItem x:Name="TabSettingsItem" AutomationProperties.Name="{DynamicResource TabSettings}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
                                 <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Settings}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabSettings}" />
+                                <TextBlock x:Name="TabSettingsText" Text="{DynamicResource TabSettings}" />
                             </StackPanel>
                         </TabItem.Header>
                                                 <!-- 批3 B-3 重排：原型六 settings-group（index.html:1187-1350 srow 行式）；

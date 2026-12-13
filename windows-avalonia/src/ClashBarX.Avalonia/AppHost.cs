@@ -230,7 +230,28 @@ internal sealed class AppHost : IDisposable
         SetupLogsPage();
         SetupSettingsPage();
         SetupConfigMonitoring();
+
+        // 取证模式：主窗显示、内核就绪、首轮数据到齐后离屏取证（VISUAL_ALIGN_PLAN §4.1）
+        if (ForensicMode.IsVisualDump)
+        {
+            new VisualDumpRunner(this, _mainWindow).Start();
+        }
     }
+
+    // ---- 取证入口内部可见性（VisualDumpRunner 读装配根状态；正常路径不使用） ----
+
+    internal bool DumpCoreReady => _processManager?.IsRunning == true && _poller?.Status == ApiHealth.Healthy;
+    internal FlyoutWindow? DumpFlyoutWindow => _flyoutWindow;
+    internal FlyoutViewModel? DumpFlyout => _flyout;
+    internal TrayMenuController? DumpTrayMenu => _trayMenu;
+    internal ProxyPageViewModel? DumpProxyPage => _proxyPage;
+    internal RulesPageViewModel? DumpRulesPage => _rulesPage;
+    internal ConnectionsPageViewModel? DumpConnectionsPage => _connectionsPage;
+    internal LogsPageViewModel? DumpLogsPage => _logsPage;
+    internal Task DumpSyncFlyoutQuickNodesAsync() => SyncFlyoutQuickNodesAsync();
+    internal SubscriptionMergeViewModel? DumpMergeEditor => _mergeEditor;
+    internal string? DumpCoreVersion => _poller?.Version;
+    internal string? DumpSelectedConfigName => _subscriptions?.GetSelectedFileName();
 
     private void WireMainWindowEvents()
     {
@@ -755,11 +776,12 @@ internal sealed class AppHost : IDisposable
 
     // ---- API 轮询与启动链 ----
 
-    /// <summary>当前控制器地址与密钥（远程目标用机器值；本机用默认 127.0.0.1:9090 + 生效配置的 secret）。</summary>
+    /// <summary>当前控制器地址与密钥（远程目标用机器值；本机用默认 127.0.0.1:9090 + 生效配置的 secret）。
+    /// 取证端口组整体 +10000 时经 CLASHBARX_CONTROLLER 覆盖（仅数据根重定向时生效，正常路径逐字不变）。</summary>
     private (string Controller, string? Secret) ResolveActiveController() =>
         _remoteStore?.ActiveMachine is { } machine
             ? (machine.ControllerAddress, machine.Secret)
-            : (DefaultController, LocalConfigSecret());
+            : (ForensicMode.ControllerOverride ?? DefaultController, LocalConfigSecret());
 
     /// <summary>本机控制器密钥：读生效配置顶层 secret（无 secret 返回 null）。</summary>
     private string? LocalConfigSecret()
@@ -807,7 +829,7 @@ internal sealed class AppHost : IDisposable
         {
             string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
-            CoreLifecycleStatus status = await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
+            CoreLifecycleStatus status = await _processManager!.StartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
             _ = status;
             _configReloadGate.UpdateBaseline(configPath);
         }
@@ -1834,7 +1856,11 @@ internal sealed class AppHost : IDisposable
                 await _mihomoReleaseService.FetchLatestReleaseAsync(kernelVersion), kernelVersion);
         };
         _settingsPage.OpenReleasePageRequested += OpenReleasePageUrl;
-        _ = CheckUpdateAtStartupAsync();
+        // 取证模式跳过启动更新检查（依赖网络、结果不定、改状态栏呈现；VISUAL_ALIGN_PLAN §4.1-3）
+        if (!ForensicMode.IsVisualDump)
+        {
+            _ = CheckUpdateAtStartupAsync();
+        }
         _settingsPage.TrafficOverviewChanged += _ => SaveCurrentSettings();
         _settingsPage.Restore(appearance, language, saved.LaunchAtLogin, saved.ShowTrafficOverview, saved.SilentStartupEnabled, saved.AutoEnableSystemProxyOnLaunch);
         _settingsPage.IsRemoteTarget = _remoteStore?.IsRemoteTarget == true;
@@ -2353,7 +2379,7 @@ internal sealed class AppHost : IDisposable
                 return;
             }
 
-            await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
+            await _processManager!.StartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
             _configReloadGate.UpdateBaseline(configPath);
         }
         catch (MihomoBinaryResolutionException)
@@ -2404,7 +2430,7 @@ internal sealed class AppHost : IDisposable
         try
         {
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
-            await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
+            await _processManager!.StartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
             AppendLog(L("log.core.started"));
             _mainWindow.ShowInfoToast(L("log.core.started"), InfoBarSeverity.Success);
             _configReloadGate.UpdateBaseline(configPath);
@@ -2468,7 +2494,7 @@ internal sealed class AppHost : IDisposable
         try
         {
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
-            await _processManager!.RestartAsync(launchPath, workingDirectory, DefaultController);
+            await _processManager!.RestartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
             AppendLog(L("log.core.restarted"));
             _mainWindow.ShowInfoToast(L("log.core.restarted"), InfoBarSeverity.Success);
             _configReloadGate.UpdateBaseline(configPath);
@@ -2491,7 +2517,7 @@ internal sealed class AppHost : IDisposable
 
     private void RefreshMachineSelector()
     {
-        string localLabel = L("machine.local_label", DefaultController);
+        string localLabel = L("machine.local_label", ForensicMode.ControllerOverride ?? DefaultController);
         _mainWindow.SetMachineTargets(
             localLabel,
             _remoteStore!.Machines.Select(machine => (machine.Id, machine.Name)).ToList(),

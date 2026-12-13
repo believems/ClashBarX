@@ -1,0 +1,987 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using ClashBarX.Avalonia.ViewModels;
+
+namespace ClashBarX.Avalonia.Services;
+
+/// <summary>
+/// 应用内离屏取证入口（VISUAL_ALIGN_PLAN §4.1/§5.1）：CLASHBARX_VISUAL_DUMP 触发。
+/// 遍历可视化树读渲染有效值（字号/字重/颜色取 TextElement 附加属性生效值，盒取 Bounds），
+/// RenderTargetBitmap 逐面渲染（取证实例固定软件渲染，锁屏可用）。菜单在真实打开状态下
+/// 取弹出层根。序列化走 Utf8JsonWriter/JsonNode.WriteTo（零反射，NativeAOT 可运行）。
+/// 样式数据不依赖位图：某面渲染失败如实记录并继续。
+/// </summary>
+internal sealed class VisualDumpRunner
+{
+    private const string GuardInfobarText = "代理守护已自动切换到「日本东京 IPLC」· 52 秒恢复";
+
+    private readonly AppHost _host;
+    private readonly MainWindow _main;
+    private readonly string _outDir;
+    private readonly double _scale;
+    private readonly string[] _themes;
+    private readonly HashSet<string>? _filter;
+    private readonly List<JsonObject> _surfaceRecords = new();
+    private readonly List<string> _errors = new();
+    private DispatcherTimer? _readyTimer;
+    private int _warmTick;
+    private int _warmPhase = 5;   // 首个 tick 进 0（代理页）
+    private bool _groupsOk, _rulesOk, _connOk, _logsOk, _quickOk;
+    private int _peakConn, _peakLogs;
+    private DateTimeOffset _startedUtc;
+    private int _readyWaitMs;
+    private bool _historySeeded;
+    private bool _infobarShown;
+    private ContextMenu? _openMenu;
+    private MenuItem? _openSubmenu;
+    private AboutWindow? _dumpAboutWindow;
+    private SubscriptionMergeEditorWindow? _dumpMergeWindow;
+    private List<ScrollViewer>? _fullPageExpanded;
+
+    public VisualDumpRunner(AppHost host, MainWindow main)
+    {
+        _host = host;
+        _main = main;
+        _outDir = ForensicMode.DumpOutputDirectory!;
+        _scale = ForensicMode.Scale;
+        _themes = ForensicMode.Themes;
+        _filter = ForensicMode.Surfaces is { } surfaces ? new HashSet<string>(surfaces) : null;
+    }
+
+    /// <summary>面清单（与原型 extract-styles.js 的 SURFACES 同名同原点口径；win-*-full 为整页长图）。</summary>
+    private static readonly string[] AllSurfaces =
+    {
+        "titlebar", "tabs", "statusbar", "infobar-guard",
+        "page-proxy", "page-rules", "page-conn", "page-logs", "page-net", "page-settings",
+        "win-proxy", "win-rules", "win-conn", "win-logs", "win-net", "win-settings",
+        "win-proxy-full", "win-net-full", "win-settings-full",
+        "flyout-nodes", "flyout-hist",
+        "menu-tray", "menu-tray-tun", "menu-tray-copy",
+        "menu-node", "menu-sub", "menu-conn", "menu-log",
+        "menu-copycmd", "menu-machine", "menu-app",
+        "modal-about", "modal-merge",
+    };
+
+    public void Start()
+    {
+        _startedUtc = DateTimeOffset.UtcNow;
+        Directory.CreateDirectory(_outDir);
+        // 启动器清理残留取证实例的凭据（只认数据根内的 pidfile，不碰其他进程）
+        try
+        {
+            File.WriteAllText(
+                Path.Combine(Persistence.ClashBarXPaths.AppDataRoot(), "instance.pid"),
+                Environment.ProcessId.ToString());
+        }
+        catch (IOException)
+        {
+        }
+
+        FatalLog.Info($"visual-dump start out={_outDir} scale={_scale} themes={string.Join(",", _themes)}");
+        _readyTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _readyTimer.Tick += (_, _) => CheckReady();
+        _readyTimer.Start();
+    }
+
+    private void CheckReady()
+    {
+        _readyWaitMs += 500;
+        _warmTick++;
+        // 各页数据懒加载（tab 激活才刷新；快切列表仅弹层可见时同步）：就绪等待期轮巡六页
+        // 每页驻留 2s，门项达标即锁存；快切列表走取证专用同步入口主动喂。
+        if (_warmTick % 4 == 1)
+        {
+            _warmPhase = (_warmPhase + 1) % 6;
+            _main.DumpTabs.SelectedIndex = _warmPhase;
+        }
+
+        if (_warmTick % 4 == 0)
+        {
+            _ = _host.DumpSyncFlyoutQuickNodesAsync();
+        }
+
+        _groupsOk |= (_host.DumpProxyPage?.Groups.Count ?? 0) > 0;
+        _rulesOk |= (_host.DumpRulesPage?.Rows.Count ?? 0) > 0;
+        int conn = _host.DumpConnectionsPage?.Connections.Count ?? 0;
+        int logs = _host.DumpLogsPage?.DumpTotalLogCount ?? 0;
+        _peakConn = Math.Max(_peakConn, conn);
+        _peakLogs = Math.Max(_peakLogs, logs);
+        _connOk |= conn >= 4;
+        _logsOk |= logs >= 100;
+        _quickOk |= (_host.DumpFlyout?.QuickNodes.Count ?? 0) > 0;
+        bool ready = _main.IsVisible
+            && _host.DumpCoreReady
+            && _host.DumpTrayMenu is not null
+            && _groupsOk && _rulesOk && _connOk && _logsOk && _quickOk;
+        if (ready)
+        {
+            _readyTimer!.Stop();
+            _main.DumpTabs.SelectedIndex = 0;
+            _ = RunAsync();
+        }
+        else if (_readyWaitMs >= 180_000)
+        {
+            _readyTimer!.Stop();
+            _errors.Add($"ready-timeout: core={_host.DumpCoreReady} groups={_groupsOk} rules={_rulesOk} conn={_connOk}(peak={_peakConn}) logs={_logsOk}(peak={_peakLogs}) quick={_quickOk}");
+            _main.DumpTabs.SelectedIndex = 0;
+            _ = RunAsync();
+        }
+    }
+
+    private async Task RunAsync()
+    {
+        try
+        {
+            // 测速一次：各分组延迟回填（占位节点测不通时如实显示）；整体封顶 60s
+            if (_host.DumpProxyPage is { } page && page.TestAllGroupsCommand.CanExecute(null))
+            {
+                page.TestAllGroupsCommand.Execute(null);
+                var sw = Stopwatch.StartNew();
+                while (page.IsTestingAllGroupLatencies && sw.Elapsed.TotalSeconds < 60)
+                {
+                    await Task.Delay(300);
+                }
+            }
+
+            await Task.Delay(800);
+            SeedFlyoutHistory();
+
+            // 原型默认态：首组展开、其余折叠（页卡数量由 fixture 组数决定，形态对齐原型）
+            if (_host.DumpProxyPage is { } board)
+            {
+                for (int i = 1; i < board.Groups.Count; i++)
+                {
+                    board.Groups[i].IsExpanded = false;
+                }
+            }
+
+            foreach (string theme in _themes)
+            {
+                await CaptureThemeAsync(theme);
+            }
+        }
+        catch (Exception ex)
+        {
+            _errors.Add("run: " + ex);
+            FatalLog.Report("VisualDump", ex);
+        }
+        finally
+        {
+            WriteManifest();
+            FatalLog.Info($"visual-dump done errors={_errors.Count}");
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            {
+                Environment.ExitCode = _errors.Count > 0 ? 1 : 0;
+                desktop.Shutdown();
+            }
+        }
+    }
+
+    /// <summary>历史页签数据态：离线制造四条代表事件（切换/守护/测速优选），与原型四行同构。</summary>
+    private void SeedFlyoutHistory()
+    {
+        if (_historySeeded || _host.DumpFlyout is not { } flyout || flyout.HistoryItems.Count >= 4)
+        {
+            return;
+        }
+
+        _historySeeded = true;
+        flyout.PushHistory(new FlyHistoryItemViewModel(Geo.Gauge, "测速优选 · 香港 aw2", "延迟 120ms · 全组 12 节点", "12:31"));
+        flyout.PushHistory(new FlyHistoryItemViewModel(Geo.Shield, "日本东京 IPLC ← 香港 aw2", "守护自愈 · 52 秒恢复", "12:26"));
+        flyout.PushHistory(new FlyHistoryItemViewModel(Geo.Swap, "香港 aw2 ← 日本东京 IPLC", "手动切换", "12:14"));
+        flyout.PushHistory(new FlyHistoryItemViewModel(Geo.Gauge, "测速优选 · 香港 IEPL 03", "延迟 128ms · 全组 12 节点", "12:02"));
+    }
+
+    private async Task CaptureThemeAsync(string theme)
+    {
+        AppearanceManager.ApplyTheme(theme == "dark" ? AppAppearanceMode.Dark : AppAppearanceMode.Light);
+        await Task.Delay(450);   // 主题刷过渡（120ms）收敛后取终值
+        await WaitFramesAsync(2);
+
+        var surfaces = new JsonObject();
+        foreach (string key in AllSurfaces)
+        {
+            if (_filter is not null && !_filter.Contains(key))
+            {
+                continue;
+            }
+
+            var sw = Stopwatch.StartNew();
+            string? error = null;
+            ScrollState[] scrolls = Array.Empty<ScrollState>();
+            try
+            {
+                (Control? root, Visual? scope) = await PrepareSurfaceAsync(key);
+                if (root is null)
+                {
+                    error = "root not found";
+                }
+                else
+                {
+                    Visual scrollScope = scope ?? root;
+                    ZeroScrolls(scrollScope);
+                    await WaitFramesAsync(2);
+                    scrolls = ReadScrolls(scrollScope);
+                    surfaces[key] = CollectSurface(root, OriginFor(key, root));
+                    TryRender(root, theme, key);
+                }
+            }
+            catch (Exception ex)
+            {
+                error = ex.ToString();
+                _errors.Add($"{theme}/{key}: {ex.Message}");
+                FatalLog.Report($"VisualDump {theme}/{key}", ex);
+            }
+            finally
+            {
+                await CleanupSurfaceAsync(key);
+            }
+
+            _surfaceRecords.Add(new JsonObject
+            {
+                ["surface"] = key,
+                ["theme"] = theme,
+                ["ok"] = error is null,
+                ["error"] = error,
+                ["elapsedMs"] = (int)sw.ElapsedMilliseconds,
+                ["scrolls"] = new JsonArray(scrolls.Select(s => (JsonNode)new JsonObject
+                {
+                    ["name"] = s.Name,
+                    ["offsetX"] = s.OffsetX,
+                    ["offsetY"] = s.OffsetY,
+                }).ToArray()),
+            });
+        }
+
+        var doc = new JsonObject
+        {
+            ["meta"] = BuildMeta(theme),
+            ["surfaces"] = surfaces,
+        };
+        string path = Path.Combine(_outDir, "dump", $"{theme}.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await using var stream = File.Create(path);
+        await using var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true });
+        doc.WriteTo(writer);
+        await writer.FlushAsync();
+    }
+
+    private JsonObject BuildMeta(string theme)
+    {
+        (JsonObject ports, string fixture, string commit) = ReadFixtureMeta();
+        return new JsonObject
+        {
+            ["commit"] = commit,
+            ["theme"] = theme,
+            ["scale"] = _scale,
+            ["window"] = new JsonArray(880, 600),
+            ["fixture"] = fixture,
+            ["aot"] = !System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported,
+            ["ports"] = ports,
+            ["mutexSuffix"] = Interop.SingleInstanceGuard.ShortPathHash(Persistence.ClashBarXPaths.AppDataRoot()),
+            ["dataState"] = new JsonObject
+            {
+                ["core"] = _host.DumpCoreReady ? "running" : "stopped",
+                ["nodes"] = ReadFixtureNodeCount(),
+                ["groups"] = _host.DumpProxyPage?.Groups.Count ?? 0,
+                ["subscriptions"] = _main.DumpConfigFilesBox.ItemCount,
+                ["connections"] = Math.Max(_peakConn, _host.DumpConnectionsPage?.Connections.Count ?? 0),
+                ["logs"] = Math.Max(_peakLogs, _host.DumpLogsPage?.DumpTotalLogCount ?? 0),
+            },
+        };
+    }
+
+    /// <summary>配置级节点总数（fixture 物化清单；代理页组内成员有跨组重复，不能当节点数）。</summary>
+    private static int ReadFixtureNodeCount()
+    {
+        try
+        {
+            string metaPath = Path.Combine(Persistence.ClashBarXPaths.AppDataRoot(), "fixture-meta.json");
+            if (File.Exists(metaPath) && JsonNode.Parse(File.ReadAllText(metaPath)) is JsonObject meta
+                && meta["counts"]?["nodes"]?.GetValue<int>() is int n)
+            {
+                return n;
+            }
+        }
+        catch (Exception)
+        {
+            // 清单缺失时回落 0，如实记录
+        }
+
+        return 0;
+    }
+
+    private (JsonObject Ports, string Fixture, string Commit) ReadFixtureMeta()
+    {
+        string commit = Environment.GetEnvironmentVariable("CLASHBARX_VISUAL_COMMIT") is { Length: > 0 } c
+            ? c
+            : "unknown";
+        string fixture = Path.GetFileName(Persistence.ClashBarXPaths.AppDataRoot());
+        var ports = new JsonObject();
+        try
+        {
+            string metaPath = Path.Combine(Persistence.ClashBarXPaths.AppDataRoot(), "fixture-meta.json");
+            if (File.Exists(metaPath) && JsonNode.Parse(File.ReadAllText(metaPath)) is JsonObject meta)
+            {
+                if (meta["ports"] is JsonObject p)
+                {
+                    ports = (JsonObject)p.DeepClone();
+                }
+
+                if (meta["fixture"]?.GetValue<string>() is { Length: > 0 } f)
+                {
+                    fixture = f;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _errors.Add("fixture-meta: " + ex.Message);
+        }
+
+        return (ports, fixture, commit);
+    }
+
+    // ---- 面状态准备（返回 面根 与 滚动归零作用域） ----
+
+    private async Task<(Control? Root, Visual? Scope)> PrepareSurfaceAsync(string key)
+    {
+        switch (key)
+        {
+            case "titlebar":
+                await ShowPageAsync(0);
+                return (_main.DumpTitleBar, _main);
+            case "tabs":
+                await ShowPageAsync(0);
+                return (FindTabStrip(), _main);
+            case "statusbar":
+                await ShowPageAsync(0);
+                return (_main.DumpStatusBar, _main);
+            case "infobar-guard":
+                await ShowPageAsync(0);
+                await EnsureInfobarAsync();
+                return (_main.DumpPersistentInfoBar, _main);
+            case "page-proxy":
+                await ShowPageAsync(0);
+                await EnsureInfobarAsync();
+                return (_main.DumpProxyPageRoot, _main);
+            case "page-rules":
+                await ShowPageAsync(1);
+                await EnsureInfobarAsync();
+                return (_main.DumpRulesPageRoot, _main);
+            case "page-conn":
+                await ShowPageAsync(2);
+                await EnsureInfobarAsync();
+                return (_main.DumpConnectionsPageRoot, _main);
+            case "page-logs":
+                await ShowPageAsync(3);
+                await EnsureInfobarAsync();
+                return (_main.DumpLogsPageRoot, _main);
+            case "page-net":
+                await ShowPageAsync(4);
+                await EnsureInfobarAsync();
+                return (_main.DumpNetworkPageRoot, _main);
+            case "page-settings":
+                await ShowPageAsync(5);
+                await EnsureInfobarAsync();
+                return (_main.DumpSettingsRoot, _main);
+            case "win-proxy":
+            case "win-rules":
+            case "win-conn":
+            case "win-logs":
+            case "win-net":
+            case "win-settings":
+                await ShowPageAsync(PageIndex(key["win-".Length..]));
+                await EnsureInfobarAsync();
+                return (_main.DumpWindowFrame, _main);
+            case "win-proxy-full":
+            case "win-net-full":
+            case "win-settings-full":
+                return await PrepareFullPageAsync(key);
+            case "flyout-nodes":
+            case "flyout-hist":
+                return await PrepareFlyoutAsync(key == "flyout-nodes");
+            case "menu-tray":
+                return await PrepareTrayMenuAsync(submenu: null);
+            case "menu-tray-tun":
+                return await PrepareTrayMenuAsync(submenu: 0);
+            case "menu-tray-copy":
+                return await PrepareTrayMenuAsync(submenu: 1);
+            case "menu-node":
+                return await PrepareRowMenuAsync(0);
+            case "menu-sub":
+                return await PrepareSubmenuAsync();
+            case "menu-conn":
+                return await PrepareRowMenuAsync(2);
+            case "menu-log":
+                return await PrepareRowMenuAsync(3);
+            case "menu-copycmd":
+                return await OpenButtonMenuAsync(_main.DumpCopyCommandButton);
+            case "menu-machine":
+                return await OpenButtonMenuAsync(_main.DumpMachineBtn);
+            case "menu-app":
+                return await OpenButtonMenuAsync(_main.DumpAppMenuButton);
+            case "modal-about":
+                return await PrepareAboutAsync();
+            case "modal-merge":
+                return await PrepareMergeAsync();
+            default:
+                return (null, null);
+        }
+    }
+
+    private static int PageIndex(string page) => page switch
+    {
+        "proxy" => 0,
+        "rules" => 1,
+        "conn" => 2,
+        "logs" => 3,
+        "net" => 4,
+        "settings" => 5,
+        _ => 0,
+    };
+
+    /// <summary>主窗内各面原点=主窗（原型 origin=#mainWin）；独立弹层/窗原点=自身根。</summary>
+    private Visual OriginFor(string key, Control root) =>
+        key.StartsWith("page-", StringComparison.Ordinal)
+        || key is "titlebar" or "tabs" or "statusbar" or "infobar-guard"
+        || (key.StartsWith("win-", StringComparison.Ordinal) && !key.EndsWith("-full", StringComparison.Ordinal))
+            ? _main
+            : root;
+
+    private async Task ShowPageAsync(int index)
+    {
+        if (_main.DumpTabs.SelectedIndex != index)
+        {
+            _main.DumpTabs.SelectedIndex = index;
+        }
+
+        await WaitFramesAsync(2);
+    }
+
+    private async Task EnsureInfobarAsync()
+    {
+        if (!_infobarShown)
+        {
+            _infobarShown = true;
+            _main.ShowPersistentInfo(GuardInfobarText);
+            await Task.Delay(500);   // 淡入过渡 400ms 收敛
+        }
+    }
+
+    private Border? FindTabStrip()
+    {
+        // TabControl 模板：DockPanel 顶部 Border 承载 PART_ItemsPresenter（页签条）
+        ItemsPresenter? presenter = _main.DumpTabs.GetVisualDescendants()
+            .OfType<ItemsPresenter>().FirstOrDefault(p => p.Name == "PART_ItemsPresenter");
+        return presenter?.GetVisualAncestors().OfType<Border>().FirstOrDefault();
+    }
+
+    private ScrollViewer? FindContentScroll() =>
+        _main.DumpTabs.GetVisualDescendants().OfType<ScrollViewer>()
+            .FirstOrDefault(s => s.GetVisualDescendants().OfType<ContentPresenter>()
+                .Any(p => p.Name == "PART_SelectedContentHost"));
+
+    /// <summary>整页长图（原型 win-*&full=1 同语义：整窗高度随内容）：内容 ScrollViewer 临时
+    /// 展开到页根期望高、主窗临时增高，渲染整窗根（渲染后恢复；不脱离可视化树）。</summary>
+    private async Task<(Control? Root, Visual? Scope)> PrepareFullPageAsync(string key)
+    {
+        string page = key["win-".Length..^"-full".Length];
+        await ShowPageAsync(PageIndex(page));
+        await EnsureInfobarAsync();
+        Control pageRoot = page switch
+        {
+            "proxy" => _main.DumpProxyPageRoot,
+            "net" => _main.DumpNetworkPageRoot,
+            _ => _main.DumpSettingsRoot,
+        };
+
+        var expanded = new List<ScrollViewer>();
+        ScrollViewer? outer = FindContentScroll();
+        if (outer is not null)
+        {
+            expanded.Add(outer);
+        }
+
+        // 网络/设置页自带页级 ScrollViewer（页根是其内容）
+        ScrollViewer? inner = pageRoot.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault();
+        if (inner is not null && inner != outer)
+        {
+            expanded.Add(inner);
+        }
+
+        foreach (ScrollViewer sv in expanded)
+        {
+            sv.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        }
+
+        await WaitFramesAsync(2);
+        double width = pageRoot.Bounds.Width > 0 ? pageRoot.Bounds.Width : 838;
+        pageRoot.Measure(new Size(width, double.PositiveInfinity));
+        double height = Math.Ceiling(pageRoot.DesiredSize.Height) + 60;
+        foreach (ScrollViewer sv in expanded)
+        {
+            sv.Height = height;
+        }
+
+        _fullPageExpanded = expanded;
+        _fullPageOriginalHeight = _main.Height;
+        _main.Height = 44 + 41 + height + 32 + 2;
+        await WaitFramesAsync(3);
+        return (_main.DumpWindowFrame, _main);
+    }
+
+    private double _fullPageOriginalHeight = 600;
+
+    private async Task<(Control? Root, Visual? Scope)> PrepareFlyoutAsync(bool nodesPane)
+    {
+        if (_host.DumpFlyoutWindow is not { } window || _host.DumpFlyout is not { } vm)
+        {
+            return (null, null);
+        }
+
+        vm.IsNodesPane = nodesPane;
+        window.ShowFlyout();
+        await WaitFramesAsync(3);
+        await Task.Delay(250);
+        return (window.DumpShell, window);
+    }
+
+    private async Task<(Control? Root, Visual? Scope)> PrepareTrayMenuAsync(int? submenu)
+    {
+        if (_host.DumpTrayMenu is not { } tray)
+        {
+            return (null, null);
+        }
+
+        tray.ShowAt(300, 300);
+        await WaitFramesAsync(3);
+        await Task.Delay(250);
+        _openMenu = tray.DumpMenu;
+        if (submenu is not { } index)
+        {
+            return (tray.DumpMenu, tray.DumpMenu);
+        }
+
+        MenuItem? parent = tray.DumpMenu.Items.OfType<MenuItem>().Where(m => m.Items.Count > 0).ElementAtOrDefault(index);
+        if (parent is null)
+        {
+            return (null, null);
+        }
+
+        parent.IsSubMenuOpen = true;
+        _openSubmenu = parent;
+        await WaitFramesAsync(3);
+        await Task.Delay(250);
+        Popup? popup = parent.GetVisualDescendants().OfType<Popup>().FirstOrDefault(p => p.Name == "PART_Popup");
+        Control? subRoot = popup?.Child as Control;
+        return (subRoot, subRoot);
+    }
+
+    private async Task<(Control? Root, Visual? Scope)> PrepareRowMenuAsync(int pageIndex)
+    {
+        await ShowPageAsync(pageIndex);
+        await EnsureInfobarAsync();
+        await WaitFramesAsync(2);
+        Control? container = pageIndex switch
+        {
+            0 => _main.DumpProxyPageRoot.GetVisualDescendants().OfType<ListBoxItem>()
+                .FirstOrDefault(i => i.DataContext is ProxyNodeViewModel && i.ContextMenu is not null && i.IsVisible),
+            2 => _main.DumpConnectionsPageRoot.GetVisualDescendants().OfType<ContentPresenter>()
+                .FirstOrDefault(i => i.DataContext is ConnectionRowViewModel && i.ContextMenu is not null && i.IsVisible),
+            _ => _main.DumpLogsPageRoot.GetVisualDescendants().OfType<ContentPresenter>()
+                .FirstOrDefault(i => i.DataContext is LogEntryViewModel && i.ContextMenu is not null && i.IsVisible),
+        };
+        if (container?.ContextMenu is not { } menu)
+        {
+            return (null, null);
+        }
+
+        menu.Open(container);
+        _openMenu = menu;
+        await WaitFramesAsync(3);
+        await Task.Delay(250);
+        return (menu, menu);
+    }
+
+    private async Task<(Control? Root, Visual? Scope)> PrepareSubmenuAsync()
+    {
+        if (_main.DumpConfigFilesBox.ItemCount == 0
+            || _main.DumpConfigFilesBox.Items[0] is not ListBoxItem item
+            || item.ContextMenu is not { } menu)
+        {
+            return (null, null);
+        }
+
+        menu.Open(item);
+        _openMenu = menu;
+        await WaitFramesAsync(3);
+        await Task.Delay(250);
+        return (menu, menu);
+    }
+
+    private async Task<(Control? Root, Visual? Scope)> OpenButtonMenuAsync(Button button)
+    {
+        if (button.ContextMenu is not { } menu)
+        {
+            return (null, null);
+        }
+
+        menu.Open(button);
+        _openMenu = menu;
+        await WaitFramesAsync(3);
+        await Task.Delay(250);
+        return (menu, menu);
+    }
+
+    private async Task<(Control? Root, Visual? Scope)> PrepareAboutAsync()
+    {
+        AboutWindow window = AboutWindow.CreateForDump(
+            typeof(AppHost).Assembly.GetName().Version?.ToString(3) ?? "0.0.1",
+            _host.DumpCoreVersion,
+            _host.DumpSelectedConfigName ?? string.Empty,
+            Persistence.ClashBarXPaths.AppDataRoot());
+        window.Show(_main);
+        await WaitFramesAsync(3);
+        await Task.Delay(250);
+        _dumpAboutWindow = window;
+        return (window.DumpRoot, window);
+    }
+
+    private async Task<(Control? Root, Visual? Scope)> PrepareMergeAsync()
+    {
+        if (_host.DumpMergeEditor is not { } editor
+            || _host.DumpSelectedConfigName is not { Length: > 0 } configName
+            || !editor.OpenFor(configName))
+        {
+            return (null, null);
+        }
+
+        var window = new SubscriptionMergeEditorWindow();
+        window.Closed += (_, _) => editor.Close();
+        window.OpenFor(editor, configName);   // OpenFor 内含 Show+Activate
+        await WaitFramesAsync(3);
+        await Task.Delay(250);
+        _dumpMergeWindow = window;
+        return (window.DumpRoot, window);
+    }
+
+    private async Task CleanupSurfaceAsync(string key)
+    {
+        try
+        {
+            if (_openSubmenu is { } submenu)
+            {
+                submenu.IsSubMenuOpen = false;
+                _openSubmenu = null;
+            }
+
+            if (_openMenu is { } menu)
+            {
+                menu.Close();
+                _openMenu = null;
+            }
+
+            switch (key)
+            {
+                case "flyout-nodes":
+                case "flyout-hist":
+                    _host.DumpFlyoutWindow?.HideFlyout();
+                    break;
+                case "modal-about":
+                    _dumpAboutWindow?.Close();
+                    _dumpAboutWindow = null;
+                    break;
+                case "modal-merge":
+                    _dumpMergeWindow?.Close();
+                    _dumpMergeWindow = null;
+                    break;
+            }
+
+            if (_fullPageExpanded is { } expanded)
+            {
+                foreach (ScrollViewer sv in expanded)
+                {
+                    sv.Height = double.NaN;
+                    sv.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+                }
+
+                _fullPageExpanded = null;
+                _main.Height = _fullPageOriginalHeight;
+            }
+
+            await WaitFramesAsync(1);
+        }
+        catch (Exception ex)
+        {
+            _errors.Add($"cleanup {key}: {ex.Message}");
+        }
+    }
+
+    // ---- 滚动归零与读回校验 ----
+
+    private readonly record struct ScrollState(string Name, double OffsetX, double OffsetY);
+
+    private static void ZeroScrolls(Visual root)
+    {
+        foreach (ScrollViewer sv in root.GetVisualDescendants().OfType<ScrollViewer>())
+        {
+            sv.Offset = new Vector(0, 0);
+        }
+    }
+
+    private static ScrollState[] ReadScrolls(Visual root) =>
+        root.GetVisualDescendants().OfType<ScrollViewer>()
+            .Select(sv => new ScrollState(sv.Name ?? sv.GetType().Name, sv.Offset.X, sv.Offset.Y))
+            .ToArray();
+
+    private static async Task WaitFramesAsync(int frames)
+    {
+        for (int i = 0; i < frames; i++)
+        {
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+        }
+    }
+
+    // ---- 有效值采集 ----
+
+    private JsonObject CollectSurface(Control root, Visual origin)
+    {
+        var elements = new JsonArray();
+        Collect(root, origin, elements);
+        Point rootPos = root.TranslatePoint(new Point(0, 0), origin) ?? default;
+        return new JsonObject
+        {
+            ["origin"] = origin is MainWindow ? "MainWindow" : origin.GetType().Name,
+            ["rootBox"] = new JsonArray(R05(rootPos.X), R05(rootPos.Y), R05(root.Bounds.Width), R05(root.Bounds.Height)),
+            ["elements"] = elements,
+        };
+    }
+
+    private static void Collect(Visual visual, Visual origin, JsonArray elements)
+    {
+        if (visual is Control c)
+        {
+            if (!c.IsVisible || c.Opacity <= 0 || (c.Bounds.Width <= 0 && c.Bounds.Height <= 0))
+            {
+                return;
+            }
+
+            elements.Add((JsonNode)Record(c, origin));
+        }
+
+        foreach (Visual child in visual.GetVisualChildren())
+        {
+            Collect(child, origin, elements);
+        }
+    }
+
+    private static JsonObject Record(Control c, Visual origin)
+    {
+        Point pos = c.TranslatePoint(new Point(0, 0), origin) ?? default;
+        var classes = c.Classes.Where(x => !x.StartsWith(':')).ToList();
+        var state = c.Classes.Where(x => x.StartsWith(':')).Select(x => x[1..]).ToList();
+        if (!c.IsEnabled)
+        {
+            state.Add("disabled");
+        }
+
+        return new JsonObject
+        {
+            ["id"] = c.Name ?? string.Empty,
+            ["aid"] = AutomationProperties.GetAutomationId(c) ?? string.Empty,
+            ["type"] = c.GetType().Name,
+            ["classes"] = string.Join(' ', classes),
+            ["b"] = new JsonArray(R05(pos.X), R05(pos.Y), R05(c.Bounds.Width), R05(c.Bounds.Height)),
+            ["size"] = new JsonObject
+            {
+                ["w"] = double.IsNaN(c.Width) ? null : (JsonNode)c.Width,
+                ["h"] = double.IsNaN(c.Height) ? null : (JsonNode)c.Height,
+            },
+            ["font"] = new JsonObject
+            {
+                ["family"] = TextElement.GetFontFamily(c)?.ToString() ?? string.Empty,
+                ["size"] = TextElement.GetFontSize(c),
+                ["weight"] = TextElement.GetFontWeight(c).ToString(),
+                ["color"] = BrushHex(TextElement.GetForeground(c)),
+                ["lineHeight"] = c is TextBlock tb && !double.IsNaN(tb.LineHeight) ? (JsonNode)tb.LineHeight : null,
+            },
+            ["box"] = BoxOf(c),
+            ["layout"] = new JsonObject
+            {
+                ["pad"] = ThicknessOf(c is TemplatedControl tc ? tc.Padding : c is Border bd ? bd.Padding : default),
+                ["margin"] = ThicknessOf(c.Margin),
+            },
+            ["text"] = TextOf(c),
+            ["state"] = string.Join(' ', state),
+        };
+    }
+
+    private static JsonObject BoxOf(Control c)
+    {
+        IBrush? background = c switch
+        {
+            Border b => b.Background,
+            TemplatedControl tc => tc.Background,
+            Panel p => p.Background,
+            _ => null,
+        };
+        IBrush? borderBrush = c switch
+        {
+            Border b => b.BorderBrush,
+            TemplatedControl tc => tc.BorderBrush,
+            _ => null,
+        };
+        Thickness border = c switch
+        {
+            Border b => b.BorderThickness,
+            TemplatedControl tc => tc.BorderThickness,
+            _ => default,
+        };
+        CornerRadius radius = c switch
+        {
+            Border b => b.CornerRadius,
+            TemplatedControl tc => tc.CornerRadius,
+            _ => default,
+        };
+
+        var box = new JsonObject
+        {
+            ["bg"] = BrushHex(background),
+            ["radius"] = new JsonArray(radius.TopLeft, radius.TopRight, radius.BottomRight, radius.BottomLeft),
+        };
+        if (borderBrush is not null && (border.Left > 0 || border.Top > 0 || border.Right > 0 || border.Bottom > 0))
+        {
+            bool uniform = border.Left == border.Top && border.Top == border.Right && border.Right == border.Bottom;
+            box["border"] = new JsonArray(
+                uniform ? (JsonNode)border.Left : new JsonArray(border.Left, border.Top, border.Right, border.Bottom),
+                BrushHex(borderBrush));
+        }
+
+        if (c is global::Avalonia.Controls.Shapes.Shape shape)
+        {
+            box["stroke"] = BrushHex(shape.Stroke);
+            box["fill"] = BrushHex(shape.Fill);
+            box["strokeWidth"] = shape.StrokeThickness;
+        }
+
+        return box;
+    }
+
+    private static string? TextOf(Control c)
+    {
+        string? text = c switch
+        {
+            TextBlock tb => tb.Text,
+            TextBox box => box.Text,
+            TextPresenter presenter => presenter.Text,
+            MenuItem item => item.Header as string,
+            ContentControl cc => cc.Content as string,
+            _ => null,
+        };
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        text = text.Replace('\n', ' ').Trim();
+        return text.Length > 48 ? text[..48] + "…" : text;
+    }
+
+    private static JsonArray ThicknessOf(Thickness t) => new(t.Left, t.Top, t.Right, t.Bottom);
+
+    private static string? BrushHex(IBrush? brush) => brush switch
+    {
+        ISolidColorBrush solid => Hex(solid.Color),
+        null => null,
+        _ => brush.GetType().Name,
+    };
+
+    private static string Hex(Color color) =>
+        color.A == 255
+            ? $"#{color.R:X2}{color.G:X2}{color.B:X2}"
+            : $"#{color.R:X2}{color.G:X2}{color.B:X2}{color.A:X2}";
+
+    private static double R05(double v) => Math.Round(v * 2, MidpointRounding.AwayFromZero) / 2;
+
+    // ---- 渲染 ----
+
+    private void TryRender(Control root, string theme, string key)
+    {
+        try
+        {
+            double w = root.Bounds.Width, h = root.Bounds.Height;
+            if (w <= 0 || h <= 0)
+            {
+                _errors.Add($"{theme}/{key}: empty bounds");
+                return;
+            }
+
+            var pixelSize = new PixelSize(
+                Math.Max(1, (int)Math.Ceiling(w * _scale)),
+                Math.Max(1, (int)Math.Ceiling(h * _scale)));
+            using var rtb = new RenderTargetBitmap(pixelSize, new Vector(96 * _scale, 96 * _scale));
+            rtb.Render(root);
+            string path = Path.Combine(_outDir, "shots", theme, $"{key}.png");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            rtb.Save(path);
+        }
+        catch (Exception ex)
+        {
+            // 样式数据不依赖位图：缺图如实记录并继续
+            _errors.Add($"{theme}/{key}: render {ex.Message}");
+            FatalLog.Report($"VisualDump render {theme}/{key}", ex);
+        }
+    }
+
+    private void WriteManifest()
+    {
+        try
+        {
+            (JsonObject ports, string fixture, string commit) = ReadFixtureMeta();
+            var manifest = new JsonObject
+            {
+                ["commit"] = commit,
+                ["fixture"] = fixture,
+                ["startedUtc"] = _startedUtc.ToString("yyyy-MM-dd HH:mm:ss"),
+                ["finishedUtc"] = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+                ["scale"] = _scale,
+                ["themes"] = new JsonArray(_themes.Select(t => (JsonNode)t).ToArray()),
+                ["ports"] = ports,
+                ["mutexSuffix"] = Interop.SingleInstanceGuard.ShortPathHash(Persistence.ClashBarXPaths.AppDataRoot()),
+                ["dataState"] = new JsonObject
+                {
+                    ["core"] = _host.DumpCoreReady ? "running" : "stopped",
+                    ["groups"] = _host.DumpProxyPage?.Groups.Count ?? 0,
+                    ["rules"] = _host.DumpRulesPage?.Rows.Count ?? 0,
+                    ["connectionsPeak"] = _peakConn,
+                    ["logsPeak"] = _peakLogs,
+                    ["quickNodes"] = _host.DumpFlyout?.QuickNodes.Count ?? 0,
+                    ["gates"] = $"groups={_groupsOk} rules={_rulesOk} conn={_connOk} logs={_logsOk} quick={_quickOk}",
+                },
+                ["readyWaitMs"] = _readyWaitMs,
+                ["errors"] = new JsonArray(_errors.Select(e => (JsonNode)e).ToArray()),
+                ["surfaces"] = new JsonArray(_surfaceRecords.Select(r => (JsonNode)r).ToArray()),
+            };
+            string path = Path.Combine(_outDir, "manifest.json");
+            File.WriteAllText(path, manifest.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex)
+        {
+            FatalLog.Report("VisualDump manifest", ex);
+        }
+    }
+}

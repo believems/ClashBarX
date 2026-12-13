@@ -21,6 +21,14 @@ public partial class AboutWindow : Window
     public static async Task ShowAsync(
         Window owner, string appVersion, string? kernelVersion, string configName, string dataDirectory)
     {
+        AboutWindow window = CreateForDump(appVersion, kernelVersion, configName, dataDirectory);
+        await window.ShowDialog(owner);
+    }
+
+    /// <summary>装配内容不显示（取证入口离屏取证用；ShowAsync 同链路）。</summary>
+    internal static AboutWindow CreateForDump(
+        string appVersion, string? kernelVersion, string configName, string dataDirectory)
+    {
         var window = new AboutWindow();
         window.AppVersionText.Text = appVersion;
         window.KernelVersionText.Text = string.IsNullOrEmpty(kernelVersion)
@@ -30,8 +38,11 @@ public partial class AboutWindow : Window
             ? ClashBarX.Core.L10n.CoreL10n.T("about.active_config.none")
             : configName;
         window.DataDirBox.Text = dataDirectory;
-        await window.ShowDialog(owner);
+        return window;
     }
+
+    /// <summary>取证入口：窗内容根（StackPanel）。</summary>
+    internal StackPanel DumpRoot => RootPanel;
 
     private void OnOpenReleaseClick(object? sender, RoutedEventArgs e) =>
         _ = ShellNavigator.TryOpenUrl(ReleasesUrl, out _);

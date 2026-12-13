@@ -1,15 +1,34 @@
 ﻿# Shell acceptance probe (4 items) — programmatic evidence (screenshots unavailable in locked sessions,
 # so we verify via shell-fatal.log + Win32 window state).
-# Usage: powershell -File tools\verify-shell.ps1 -ExePath <path-to-ClashBarX.Avalonia.exe>
+# Usage: powershell -File tools\verify-shell.ps1 -ExePath <path-to-ClashBarX.Avalonia.exe> -DataRoot <取证数据根>
 # Item order: start+main window+tray -> second instance -> theme toggle (UIA) -> close-to-tray (last,
 # because it hides the window).
+# 环境隔离（VISUAL_ALIGN_PLAN §4.1）：以 CLASHBARX_DATA_ROOT 启动应用，日志随数据根走，
+# 不再删除/读写正式目录的 shell-fatal.log；互斥名随数据根加后缀，与日常实例并存。
 param(
-    [Parameter(Mandatory = $true)][string]$ExePath
+    [Parameter(Mandatory = $true)][string]$ExePath,
+    [Parameter(Mandatory = $true)][string]$DataRoot
 )
 
 $ErrorActionPreference = 'Continue'
-$logPath = Join-Path $env:LOCALAPPDATA 'ClashBarX\logs\shell-fatal.log'
+New-Item -ItemType Directory -Path $DataRoot -Force | Out-Null
+$DataRoot = (Resolve-Path $DataRoot).Path
+$logPath = Join-Path $DataRoot 'logs\shell-fatal.log'
+New-Item -ItemType Directory -Path (Join-Path $DataRoot 'logs') -Force | Out-Null
 Remove-Item $logPath -ErrorAction SilentlyContinue
+# 取证数据根最小设置：静默关（启动见主窗）+ 无引导弹窗
+$settingsPath = Join-Path $DataRoot 'settings.json'
+if (-not (Test-Path $settingsPath)) {
+    '{"SystemProxyEnabled":false,"AppearanceMode":"light","Language":"zh-Hans","CoreSetupGuideShown":true,"SilentStartupEnabled":false}' | Set-Content $settingsPath -Encoding UTF8
+}
+function Start-ForensicApp {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $ExePath
+    $psi.UseShellExecute = $false
+    $psi.WorkingDirectory = (Split-Path $ExePath)
+    $psi.EnvironmentVariables['CLASHBARX_DATA_ROOT'] = $DataRoot
+    return [System.Diagnostics.Process]::Start($psi)
+}
 
 Add-Type @"
 using System;
@@ -35,7 +54,7 @@ $results = @()
 
 # --- 1. start; main window visible; tray NIM_ADD ---
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
-$p = Start-Process -FilePath $ExePath -PassThru
+$p = Start-ForensicApp
 $handle = [IntPtr]::Zero
 while ($sw.Elapsed.TotalSeconds -lt 30) {
     $p.Refresh()
@@ -55,7 +74,7 @@ $results += [pscustomobject]@{
 }
 
 # --- 2. second instance: exit code 2 + first instance shows window ---
-$p2 = Start-Process -FilePath $ExePath -PassThru
+$p2 = Start-ForensicApp
 $null = $p2.WaitForExit(15000)
 $secondExit = if ($p2.HasExited) { $p2.ExitCode } else { -1 }
 $showLog = Wait-Log 'show-and-activate'

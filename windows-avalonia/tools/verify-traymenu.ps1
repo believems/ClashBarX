@@ -5,14 +5,32 @@
 #      (class ClashBarX.Avalonia.TrayWnd) and verify the ContextMenu rendered
 #      (the menu item is findable in the UIA desktop tree = TrayMenu template works).
 # Tray menu item clicking itself is left for manual verification on the BOSS machine.
-# Usage: powershell -File tools\verify-traymenu.ps1 -ExePath <exe>
+# Usage: powershell -File tools\verify-traymenu.ps1 -ExePath <exe> -DataRoot <取证数据根>
+# 环境隔离（VISUAL_ALIGN_PLAN §4.1）：以 CLASHBARX_DATA_ROOT 启动应用，日志随数据根走；
+# 托盘消息窗按本脚本启动的进程 PID 过滤（两实例并存时按类名取「第一个」会找到日常实例）。
 param(
-    [Parameter(Mandatory = $true)][string]$ExePath
+    [Parameter(Mandatory = $true)][string]$ExePath,
+    [Parameter(Mandatory = $true)][string]$DataRoot
 )
 
 $ErrorActionPreference = 'Continue'
-$logPath = Join-Path $env:LOCALAPPDATA 'ClashBarX\logs\shell-fatal.log'
+New-Item -ItemType Directory -Path $DataRoot -Force | Out-Null
+$DataRoot = (Resolve-Path $DataRoot).Path
+$logPath = Join-Path $DataRoot 'logs\shell-fatal.log'
+New-Item -ItemType Directory -Path (Join-Path $DataRoot 'logs') -Force | Out-Null
 Remove-Item $logPath -ErrorAction SilentlyContinue
+$settingsPath = Join-Path $DataRoot 'settings.json'
+if (-not (Test-Path $settingsPath)) {
+    '{"SystemProxyEnabled":false,"AppearanceMode":"light","Language":"zh-Hans","CoreSetupGuideShown":true,"SilentStartupEnabled":false}' | Set-Content $settingsPath -Encoding UTF8
+}
+function Start-ForensicApp {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $ExePath
+    $psi.UseShellExecute = $false
+    $psi.WorkingDirectory = (Split-Path $ExePath)
+    $psi.EnvironmentVariables['CLASHBARX_DATA_ROOT'] = $DataRoot
+    return [System.Diagnostics.Process]::Start($psi)
+}
 
 Add-Type @"
 using System;
@@ -31,8 +49,28 @@ public static class Win32Tray {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string cls, IntPtr title);
     [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr hWnd, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassNameW(IntPtr h, System.Text.StringBuilder sb, int max);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    public delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
 }
 "@
+function Find-TrayWnd([int]$pid_) {
+    $script:trayFound = [IntPtr]::Zero
+    $cb = [Win32Tray+EnumProc] {
+        param($h, $l)
+        $sb = New-Object System.Text.StringBuilder 256
+        [void][Win32Tray]::GetClassNameW($h, $sb, 256)
+        if ($sb.ToString() -eq 'ClashBarX.Avalonia.TrayWnd') {
+            $wpid = [uint32]0
+            [void][Win32Tray]::GetWindowThreadProcessId($h, [ref]$wpid)
+            if ($wpid -eq $pid_) { $script:trayFound = $h; return $false }
+        }
+        return $true
+    }
+    [void][Win32Tray]::EnumWindows($cb, [IntPtr]::Zero)
+    return $script:trayFound
+}
 
 function Wait-Log([string]$pattern, [int]$timeoutMs = 10000) {
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -46,7 +84,7 @@ function Wait-Log([string]$pattern, [int]$timeoutMs = 10000) {
 }
 
 # start app and wait for the main window
-$p = Start-Process -FilePath $ExePath -PassThru
+$p = Start-ForensicApp
 $deadline = [DateTime]::UtcNow.AddSeconds(20)
 while ([DateTime]::UtcNow -lt $deadline) {
     $p.Refresh()
@@ -71,12 +109,13 @@ public static class Win32Click {
 "@
     # 时序坑：主窗句柄可见 ≠ 托盘菜单控制器就绪——等「托盘初始化 ok」日志再开菜单
     $trayReady = Wait-Log ([string]::Join('', @([char]0x6258, [char]0x76D8, [char]0x521D, [char]0x59CB, [char]0x5316, ' ok'))) 15000
-    $trayHwndA = [Win32Tray]::FindWindowW('ClashBarX.Avalonia.TrayWnd', [IntPtr]::Zero)
+    $trayHwndA = Find-TrayWnd $p.Id
     $null = [Win32Tray]::PostMessageW($trayHwndA, 0x8001, [IntPtr]::Zero, [IntPtr]0x0205)
     Start-Sleep -Milliseconds 1200
     $desktop = [System.Windows.Automation.AutomationElement]::RootElement
     $names = New-Object System.Collections.Generic.List[string]
     foreach ($child in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+        if ($child.Current.ProcessId -ne $p.Id) { continue }   # 只认本脚本实例（两实例并存防认错）
         $items = $child.FindAll([System.Windows.Automation.TreeScope]::Descendants,
             (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)))
         foreach ($item in $items) {
@@ -113,7 +152,7 @@ public static class Win32Click {
 #      上一轮菜单残留会吃掉一次注入（首击仅 dismiss）——两轮注入重试。
 $menuOk = $false
 $menuDetail = 'n/a'
-$trayHwnd = [Win32Tray]::FindWindowW('ClashBarX.Avalonia.TrayWnd', [IntPtr]::Zero)
+$trayHwnd = Find-TrayWnd $p.Id
 if ($trayHwnd -ne [IntPtr]::Zero) {
     $itemName = [string]::Join('', @([char]0x663E, [char]0x793A, [char]0x4E3B, [char]0x7A97))
     try {
@@ -124,6 +163,7 @@ if ($trayHwnd -ne [IntPtr]::Zero) {
             Start-Sleep -Milliseconds 1200
             $names = New-Object System.Collections.Generic.List[string]
             foreach ($child in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+                if ($child.Current.ProcessId -ne $p.Id) { continue }   # 只认本脚本实例
                 $items = $child.FindAll([System.Windows.Automation.TreeScope]::Descendants,
                     (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)))
                 foreach ($item in $items) {

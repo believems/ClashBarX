@@ -1,0 +1,44 @@
+{
+  "$comment": "原型元素路径 → 实现元素定位 两层比对映射（VISUAL_ALIGN_PLAN §5.2）。proto=基线 elements[].p 完整面内路径（nth 取同路径第 n 个，1 起）；impl 定位优先级 name(x:Name) > aid(AutomationId) > type+classes+index（面内深度优先）。waive 维度: attr/box/text/state/all，须附 why。覆盖率铁律：基线可见元素（文本/可见背景边框/图标）必须映射或豁免。",
+  "surfaces": {
+    "titlebar": {
+      "origin": { "impl": "MainWindow" },
+      "map": [
+        { "proto": "", "impl": { "name": "TitleBarRoot" } },
+        { "proto": "button.app-logo", "impl": { "name": "AppMenuButton" } },
+        { "proto": "span.app-name", "impl": { "name": "AppNameText" } },
+        { "proto": "span.pill.pill-accent", "impl": { "name": "ConfigPill" } },
+        { "proto": "span.pill.pill-accent > span", "impl": { "name": "ConfigName" }, "waive": ["text"],
+          "why": "规格 §0.1-8 有意差异：胶囊承载当前配置名（fixture=sub-a.yaml），原型演示为节点名" },
+        { "proto": "span.dot.dot-ok", "impl": { "name": "CoreStatusDot" } },
+        { "proto": "span.core-btns", "impl": { "name": "CoreBtnsRoot" } },
+        { "proto": "span.core-btns > button.icon-btn[1]", "impl": { "name": "StopCoreButton" } },
+        { "proto": "span.core-btns > button.icon-btn[2]", "impl": { "name": "RestartCoreButton" } },
+        { "proto": "button.machine-btn", "impl": { "name": "MachineBtn" } },
+        { "proto": "button.icon-btn[1]", "impl": { "name": "WebUiButton" } },
+        { "proto": "button.icon-btn[2]", "impl": { "name": "ThemeButton" } },
+        { "proto": "div.win-controls", "impl": { "name": "WinControlsRoot" } },
+        { "proto": "div.win-controls > button.win-btn", "impl": { "name": "WinMinButton" } },
+        { "proto": "div.win-controls > button.win-btn.close", "impl": { "name": "WinCloseButton" } }
+      ]
+    },
+    "tabs": {
+      "origin": { "impl": "MainWindow" },
+      "map": [
+        { "proto": "", "impl": { "type": "Border", "classes": "", "index": 1 } },
+        { "proto": "button.on", "impl": { "name": "TabProxyItem" }, "waive": ["text"], "why": "文本在子 TextBlock 单独比（TabProxyText 条）" },
+        { "proto": "button.on", "impl": { "name": "TabProxyText" }, "waive": ["box", "state"], "why": "盒/态在 TabItem 比（TabProxyItem 条）" },
+        { "proto": "button[1]", "impl": { "name": "TabRulesItem" }, "waive": ["text"], "why": "文本在子 TextBlock 单独比" },
+        { "proto": "button[1]", "impl": { "name": "TabRulesText" }, "waive": ["box", "state"], "why": "盒/态在 TabItem 比" },
+        { "proto": "button[2]", "impl": { "name": "TabConnItem" }, "waive": ["text"], "why": "文本在子 TextBlock 单独比" },
+        { "proto": "button[2]", "impl": { "name": "TabConnText" }, "waive": ["box", "state"], "why": "盒/态在 TabItem 比" },
+        { "proto": "button[3]", "impl": { "name": "TabLogsItem" }, "waive": ["text"], "why": "文本在子 TextBlock 单独比" },
+        { "proto": "button[3]", "impl": { "name": "TabLogsText" }, "waive": ["box", "state"], "why": "盒/态在 TabItem 比" },
+        { "proto": "button[4]", "impl": { "name": "TabNetItem" }, "waive": ["text"], "why": "文本在子 TextBlock 单独比" },
+        { "proto": "button[4]", "impl": { "name": "TabNetText" }, "waive": ["box", "state"], "why": "盒/态在 TabItem 比" },
+        { "proto": "button[5]", "impl": { "name": "TabSettingsItem" }, "waive": ["text"], "why": "文本在子 TextBlock 单独比" },
+        { "proto": "button[5]", "impl": { "name": "TabSettingsText" }, "waive": ["box", "state"], "why": "盒/态在 TabItem 比" }
+      ]
+    }
+  }
+}

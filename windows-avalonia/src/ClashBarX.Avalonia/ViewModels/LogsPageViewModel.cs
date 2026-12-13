@@ -56,6 +56,9 @@ public sealed class LogsPageViewModel : INotifyPropertyChanged
 
     public ObservableCollection<LogEntryViewModel> VisibleLogs { get; }
 
+    /// <summary>内存内全部日志条数（取证数据态口径；渲染上限之外的也计数）。</summary>
+    internal int DumpTotalLogCount => _entries.Count;
+
     /// <summary>全部匹配数徽章（渲染上限之外也计数；源：matchedCount）。</summary>
     public string MatchedCountText
     {

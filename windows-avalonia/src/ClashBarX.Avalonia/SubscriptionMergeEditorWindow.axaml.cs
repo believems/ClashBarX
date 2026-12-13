@@ -17,6 +17,9 @@ public partial class SubscriptionMergeEditorWindow : Window
         InitializeComponent();
     }
 
+    /// <summary>取证入口：窗内容根（DockPanel）。</summary>
+    internal DockPanel DumpRoot => RootPanel;
+
     /// <summary>非模态打开（源：WPF window.Show()+Activate()；VM 经参数注入，无参 ctor 供
     /// XAML 运行时加载器兼容）。</summary>
     public void OpenFor(SubscriptionMergeViewModel viewModel, string configName)

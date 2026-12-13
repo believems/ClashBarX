@@ -11,7 +11,7 @@
         Title="{DynamicResource FlyoutName}"
         AutomationProperties.Name="{DynamicResource FlyoutName}">
     <!-- 原型 #flyout：右下角锚定 360×520、bg+border 圆角 8、阴影；本层透明窗承载圆角与阴影 -->
-    <Border Classes="fly-shell">
+    <Border x:Name="FlyShell" Classes="fly-shell">
         <!-- 批 A G13：DockPanel 约束列表高度——StackPanel 内 ScrollViewer 无约束会按期望高
              撑满，把底部通栏钮推出 520 窗外（真机实证底钮「不绘制」的第二根因） -->
         <DockPanel LastChildFill="True">

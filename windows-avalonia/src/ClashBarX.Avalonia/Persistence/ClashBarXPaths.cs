@@ -5,11 +5,29 @@ namespace ClashBarX.Avalonia.Persistence;
 /// <summary>运行时数据目录约定（源：MIGRATION-GUIDE.md §5，%APPDATA%\ClashBarX）。</summary>
 public static class ClashBarXPaths
 {
-    /// <summary>数据根目录（配置 / 订阅 / 状态；内核与 Geo 资源在其 core/ 子目录）。</summary>
-    public static string AppDataRoot(string? overrideBase = null) =>
-        overrideBase ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "ClashBarX");
+    /// <summary>数据根重定向环境变量（取证隔离用；未设时一切路径与名称逐字不变）。</summary>
+    public const string DataRootEnvironmentVariable = "CLASHBARX_DATA_ROOT";
+
+    /// <summary>数据根是否被环境变量重定向（取证运行判据）。</summary>
+    public static bool IsDataRootRedirected =>
+        Environment.GetEnvironmentVariable(DataRootEnvironmentVariable) is { Length: > 0 };
+
+    /// <summary>数据根目录（配置 / 订阅 / 状态；内核与 Geo 资源在其 core/ 子目录）。
+    /// CLASHBARX_DATA_ROOT 设即重定向（取证数据态隔离，VISUAL_ALIGN_PLAN §4.1）。</summary>
+    public static string AppDataRoot(string? overrideBase = null)
+    {
+        if (overrideBase is not null)
+        {
+            return overrideBase;
+        }
+
+        string? redirected = Environment.GetEnvironmentVariable(DataRootEnvironmentVariable);
+        return redirected is { Length: > 0 }
+            ? Path.GetFullPath(redirected)
+            : Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "ClashBarX");
+    }
 
     /// <summary>mihomo 内核目录（no-core 策略：首启引导用户放置 mihomo.exe）。</summary>
     public static string CoreDirectory(string? overrideBase = null) =>

@@ -9,7 +9,7 @@
         Title="ClashBarX">
     <!-- 订阅个性化覆写编辑窗（FR-W05 / 原型 mergeMask + WPF 非模态可调窗）：
          等宽编辑区双向草稿 + 未保存标记 + 合并状态行（error 换红）+ 还原/保存并重载/关闭 -->
-    <DockPanel x:DataType="vm:SubscriptionMergeViewModel" Margin="16">
+    <DockPanel x:Name="RootPanel" x:DataType="vm:SubscriptionMergeViewModel" Margin="16">
         <Border Classes="modal-foot" DockPanel.Dock="Bottom">
             <DockPanel>
                 <Button Classes="sm" Command="{Binding RevertCommand}"

@@ -11,3 +11,7 @@ publish/
 .idea/
 *.user
 *.suo
+
+# Python
+__pycache__/
+*.pyc

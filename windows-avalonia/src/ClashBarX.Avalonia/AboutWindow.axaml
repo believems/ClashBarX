@@ -8,7 +8,7 @@
         Background="{DynamicResource WindowBackgroundBrush}"
         Title="ClashBarX">
     <!-- 关于窗（FR-W01 / 原型 aboutMask）：应用版本+内核版本(仅运行时)+生效配置+数据目录(只读可复制)+打开发布页+关闭 -->
-    <StackPanel>
+    <StackPanel x:Name="RootPanel">
         <Border Classes="modal-head">
             <DockPanel>
                 <Button Classes="icon-btn" DockPanel.Dock="Right" Click="OnCloseClick"

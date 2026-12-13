@@ -462,6 +462,24 @@ public partial class MainWindow : Window
         _ => ("acc", Icons.Info),
     };
 
+    // ---- 取证入口内部可见性（VisualDumpRunner 取面根；正常路径不使用） ----
+
+    internal TabControl DumpTabs => MainTabs;
+    internal Border DumpTitleBar => TitleBarRoot;
+    internal Border DumpStatusBar => StatusBarRoot;
+    internal Border DumpWindowFrame => WindowFrame;
+    internal StackPanel DumpProxyPageRoot => ProxyPageRoot;
+    internal StackPanel DumpRulesPageRoot => RulesPageRoot;
+    internal StackPanel DumpConnectionsPageRoot => ConnectionsPageRoot;
+    internal StackPanel DumpLogsPageRoot => LogsPageRoot;
+    internal StackPanel DumpNetworkPageRoot => NetworkPageRoot;
+    internal StackPanel DumpSettingsRoot => SettingsRoot;
+    internal Border DumpPersistentInfoBar => PersistentInfoBar;
+    internal Button DumpCopyCommandButton => CopyCommandButton;
+    internal Button DumpMachineBtn => MachineBtn;
+    internal Button DumpAppMenuButton => AppMenuButton;
+    internal ListBox DumpConfigFilesBox => ConfigFilesBox;
+
     // ---- tab 切换辅助 ----
 
     /// <summary>切换到网络页（订阅区在此页；「去导入」引导的落点）。</summary>
