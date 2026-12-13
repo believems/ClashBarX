@@ -183,9 +183,7 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:26px;
   display:flex;flex-direction:column;z-index:10;
   transition:opacity .25s,transform .25s;
 }
-#mainWin.maximized{left:20px;top:20px;width:calc(100vw - 40px);height:calc(100vh - 40px);transform:none}
 #mainWin.hidden-win{opacity:0;transform:translateY(-50%) scale(.96);pointer-events:none}
-#mainWin.maximized.hidden-win{transform:scale(.96)}
 #mainWin.flash{animation:winFlash .9s ease}
 @keyframes winFlash{
   0%{box-shadow:var(--shadow-win),0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}
@@ -422,9 +420,9 @@ button.app-logo:hover{opacity:.85}
 .core-guide .grow{flex:1}
 
 /* ============ 规则页增补 ============ */
-.chip-stat{display:inline-flex;flex-direction:column;align-items:center;padding:3px 12px;border-radius:6px;border:1px solid var(--border);background:var(--card);line-height:1.2}
-.chip-stat b{font-size:15px;font-weight:600}
-.chip-stat span{font-size:10.5px;color:var(--text2)}
+.chip-stat{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:6px;border:1px solid var(--border);background:var(--card);line-height:1}
+.chip-stat b{font-size:12.5px;font-weight:600;color:var(--text)}
+.chip-stat span{font-size:11.5px;color:var(--text2)}
 .rule-target{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
 .rule-target .rule-match{flex:0 1 auto}
 .rule-setcol{width:168px;flex:none;font-size:11px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -644,6 +642,9 @@ button.app-logo:hover{opacity:.85}
     <symbol id="i-devices" viewBox="0 0 16 16"><rect x="1.8" y="3" width="9" height="6.4" rx="1.2"/><path d="M4.6 12h3.4M6.3 9.4V12"/><rect x="11.6" y="6.6" width="2.8" height="5.4" rx=".9"/></symbol>
     <symbol id="i-diamond" viewBox="0 0 16 16"><path d="M8 1.8 14.2 8 8 14.2 1.8 8Z"/><path d="M8 5.4 10.6 8 8 10.6 5.4 8Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-dots" viewBox="0 0 16 16"><circle cx="3.6" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="12.4" cy="8" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-term-cmd" viewBox="0 0 16 16"><rect x="1.8" y="3" width="12.4" height="10" rx="1.6"/><path d="m4.6 6.2 2 1.8-2 1.8"/><path d="M8 9.8h3.2"/></symbol>
+    <symbol id="i-term-ps" viewBox="0 0 16 16"><path d="M3 3h8.4l1.6 10H4.6Z"/><path d="m6 6.2 2 1.8-2 1.8"/></symbol>
+    <symbol id="i-term-bash" viewBox="0 0 16 16"><rect x="1.8" y="3" width="12.4" height="10" rx="1.6"/><path d="M9.4 6.2c-.3-.8-1-1.3-1.9-1.3-1.1 0-1.9.7-1.9 1.6 0 2.1 3.9 1 3.9 3.2 0 1-.9 1.6-2 1.6-1 0-1.8-.5-2.1-1.3"/><path d="M7.6 3.9v8.2"/></symbol>
     <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.4" y="5.4" width="8" height="8" rx="1.4"/><path d="M10.6 5.4V4a1.4 1.4 0 0 0-1.4-1.4H4A1.4 1.4 0 0 0 2.6 4v5.2A1.4 1.4 0 0 0 4 10.6h1.4"/></symbol>
     <symbol id="i-ban" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="m4 4 8 8"/></symbol>
     <symbol id="i-edit" viewBox="0 0 16 16"><path d="m11.3 2.9 1.8 1.8L5.4 12.4l-2.5.7.7-2.5Z"/><path d="m9.8 4.4 1.8 1.8"/></symbol>
@@ -688,7 +689,6 @@ button.app-logo:hover{opacity:.85}
     </button>
     <div class="win-controls">
       <button class="win-btn" id="winMin" data-tip="最小化到托盘" aria-label="最小化"><svg class="icon sm"><use href="#i-min"/></svg></button>
-      <button class="win-btn" id="winMax" data-tip="最大化" aria-label="最大化"><svg class="icon sm"><use href="#i-max"/></svg></button>
       <button class="win-btn close" id="winClose" data-tip="关闭主窗（驻留托盘）" aria-label="关闭"><svg class="icon sm"><use href="#i-close"/></svg></button>
     </div>
   </div>
@@ -1913,9 +1913,9 @@ button.app-logo:hover{opacity:.85}
   function copyText(t){ if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).catch(function(){}); }
   function cmdItems(){
     return [
-      { icon:"i-copy", label:"CMD", fn:function(){ copyText("set HTTP_PROXY=http://127.0.0.1:7890 && set HTTPS_PROXY=http://127.0.0.1:7890"); showToast("已复制 CMD 代理命令"); } },
-      { icon:"i-copy", label:"PowerShell", fn:function(){ copyText('$env:HTTP_PROXY="http://127.0.0.1:7890"; $env:HTTPS_PROXY="http://127.0.0.1:7890"'); showToast("已复制 PowerShell 代理命令"); } },
-      { icon:"i-copy", label:"Bash", fn:function(){ copyText("export HTTP_PROXY=http://127.0.0.1:7890 HTTPS_PROXY=http://127.0.0.1:7890"); showToast("已复制 Bash 代理命令"); } }
+      { icon:"i-term-cmd", label:"CMD", fn:function(){ copyText("set HTTP_PROXY=http://127.0.0.1:7890 && set HTTPS_PROXY=http://127.0.0.1:7890"); showToast("已复制 CMD 代理命令"); } },
+      { icon:"i-term-ps", label:"PowerShell", fn:function(){ copyText('$env:HTTP_PROXY="http://127.0.0.1:7890"; $env:HTTPS_PROXY="http://127.0.0.1:7890"'); showToast("已复制 PowerShell 代理命令"); } },
+      { icon:"i-term-bash", label:"Bash", fn:function(){ copyText("export HTTP_PROXY=http://127.0.0.1:7890 HTTPS_PROXY=http://127.0.0.1:7890"); showToast("已复制 Bash 代理命令"); } }
     ];
   }
   $("#copyCmdBtn").addEventListener("click", function(e){
@@ -2126,10 +2126,6 @@ button.app-logo:hover{opacity:.85}
     mainWin.classList.add("hidden-win");
     showToast("主窗已关闭 · 内核仍在托盘驻留运行", "info");
   });
-  $("#winMax").addEventListener("click", function(){
-    mainWin.classList.toggle("maximized");
-    this.dataset.tip = mainWin.classList.contains("maximized") ? "还原" : "最大化";
-  });
 
   /* ---------- 托盘「切换」入口 ---------- */
   $("#flySwitchBtn").addEventListener("click", function(e){
@@ -2256,11 +2252,11 @@ button.app-logo:hover{opacity:.85}
   function tunSubItems(){
     var stack = $("#tunStack").value;
     return [
-      { label:"关闭 TUN", checked:!tunOn, fn:function(){ tunOn = false; $("#tunSwitch").setAttribute("aria-checked", "false"); showToast("TUN 模式已关闭", "info"); } },
-      { label:"system", checked:tunOn && stack === "system", fn:function(){ setTunStack("system"); } },
-      { label:"gvisor", checked:tunOn && stack === "gvisor", fn:function(){ setTunStack("gvisor"); } },
-      { label:"mixed", checked:tunOn && stack === "mixed", fn:function(){ setTunStack("mixed"); } },
-      { label:"mips", checked:tunOn && stack === "mips", kbd:"≥ v1.19.31", fn:function(){ setTunStack("mips"); } }
+      { icon:"i-power", label:"关闭 TUN", checked:!tunOn, fn:function(){ tunOn = false; $("#tunSwitch").setAttribute("aria-checked", "false"); showToast("TUN 模式已关闭", "info"); } },
+      { icon:"i-chip", label:"system", checked:tunOn && stack === "system", fn:function(){ setTunStack("system"); } },
+      { icon:"i-shield", label:"gvisor", checked:tunOn && stack === "gvisor", fn:function(){ setTunStack("gvisor"); } },
+      { icon:"i-layers", label:"mixed", checked:tunOn && stack === "mixed", fn:function(){ setTunStack("mixed"); } },
+      { icon:"i-dots", label:"mips", checked:tunOn && stack === "mips", kbd:"≥ v1.19.31", fn:function(){ setTunStack("mips"); } }
     ];
   }
   function trayItems(){
@@ -2494,6 +2490,72 @@ button.app-logo:hover{opacity:.85}
   sortGroupsByLat(true);
   applyRuleFilter();
   applyLogFilter();
+})();
+</script>
+<script>
+/* ---------- 无头截图 / 取数模式（取证用；不带 URL 参数时不做任何事）----------
+   用法①截图：index.html?surface=<面名>&theme=light|dark[&full=1]
+   面名见 baseline/extract-styles.js 的面清单（win-proxy / page-net / titlebar / menu-tray / flyout-nodes …）。
+   切面逻辑复用 baseline/extract-styles.js；本段只负责把目标面摆到视口左上角并报告尺寸。
+   full=1 仅配 win-* 使用：主窗高度随内容撑开，用于整页长图。
+   用法②取数：index.html?extract=<保存端地址>（形如 http://127.0.0.1:8322/save）
+   浅、深各提取一遍并 POST 到保存端（文件名 prototype-styles.<主题>.json）。盒坐标取决于本机字体行盒，
+   在哪台机器上取数就得到那台机器的盒尺寸——比对实现侧时须在目标平台现场取数。
+   完成后 <html> 上标 data-extract-done，出错标 data-extract-error。 */
+(function(){
+  var q = new URLSearchParams(location.search), key = q.get('surface'), save = q.get('extract');
+  if(!key && !save) return;
+  if(save){
+    var er = document.documentElement, es = document.createElement('script');
+    es.src = 'baseline/extract-styles.js';
+    es.onerror = function(){ er.setAttribute('data-extract-error', 'baseline/extract-styles.js 未加载'); };
+    es.onload = function(){
+      window.__cbxExtract.run('light', save).then(function(a){
+        return window.__cbxExtract.run('dark', save).then(function(b){
+          var bad = (a.errors || []).concat(a.notOpen || [], b.errors || [], b.notOpen || []);
+          if(!a.saved || !b.saved) bad.push('save failed: ' + (a.saveError || b.saveError || ''));
+          er.setAttribute(bad.length ? 'data-extract-error' : 'data-extract-done', bad.join('; ') || '2 files');
+        });
+      });
+    };
+    document.head.appendChild(es);
+    return;
+  }
+  var theme = q.get('theme') === 'dark' ? 'dark' : 'light', full = q.get('full') === '1';
+  var root = document.documentElement;
+  document.body.setAttribute('data-theme', theme);
+  document.body.classList.add('shot-mode'); if(full) document.body.classList.add('full');
+  var css = document.createElement('style');
+  css.textContent =
+    'body.shot-mode{background:var(--bg)!important;overflow:hidden!important}' +
+    'body.shot-mode #deskNote,body.shot-mode #trayHotspot,body.shot-mode #toast{display:none!important}' +
+    'body.shot-mode #mainWin{left:0;top:0;transform:none}' +
+    'body.shot-mode.floating #mainWin{display:none}' +
+    'body.shot-mode #flyout{right:auto;left:0;bottom:auto;top:0}' +
+    'body.shot-mode #ctxMenu,body.shot-mode #ctxSub{left:0!important;top:0!important}' +
+    'body.shot-mode .modal-mask.open{inset:auto;left:0;top:0;background:none;display:block}' +
+    'body.shot-mode .modal{margin:0}' +
+    'body.shot-mode.full #mainWin{height:auto!important}' +
+    'body.shot-mode.full .content{overflow:visible!important;flex:none!important}';
+  document.head.appendChild(css);
+  var s = document.createElement('script');
+  s.src = 'baseline/extract-styles.js';
+  s.onerror = function(){ root.setAttribute('data-shot-error', 'baseline/extract-styles.js 未加载'); };
+  s.onload = function(){
+    window.__cbxExtract.state(key).then(function(st){
+      if(!st.clip){ root.setAttribute('data-shot-error', st.error || ('unknown surface ' + key)); return; }
+      var w, h;
+      if(st.inMain){
+        var mw = document.querySelector('#mainWin'), mr = mw.getBoundingClientRect();
+        mw.style.transform = 'translate(' + (-st.clip[0]) + 'px,' + (-st.clip[1]) + 'px)';
+        w = full ? mr.width : st.clip[2]; h = full ? mr.height : st.clip[3];
+      } else {
+        document.body.classList.add('floating'); w = st.clip[2]; h = st.clip[3];
+      }
+      root.setAttribute('data-shot-ready', Math.round(w) + 'x' + Math.round(h));
+    });
+  };
+  document.head.appendChild(s);
 })();
 </script>
 </body>
