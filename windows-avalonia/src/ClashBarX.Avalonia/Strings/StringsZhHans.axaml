@@ -180,6 +180,9 @@
     <sys:String x:Key="ConnectionsSortKey">排序</sys:String>
     <sys:String x:Key="ConnectionsSortDesc">降序</sys:String>
     <sys:String x:Key="ConnectionsTotal">合计</sys:String>
+    <sys:String x:Key="ConnectionsStatColName">名称</sys:String>
+    <sys:String x:Key="ConnectionsStatColUpload">↑ 上传</sys:String>
+    <sys:String x:Key="ConnectionsStatColDownload">↓ 下载</sys:String>
     <sys:String x:Key="LogsClear">清空</sys:String>
     <sys:String x:Key="LogsCopyAll">复制全部</sys:String>
     <sys:String x:Key="LogsCopyMessage">复制消息</sys:String>

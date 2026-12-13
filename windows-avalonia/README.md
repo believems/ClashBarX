@@ -239,3 +239,41 @@ infobar 四档/行族 Border 类）、TrayMenu.axaml ctx 菜单视觉、Icons.cs
   5. **PowerShell 参数模式+拼接坑（三犯）**：`Zh @(...) + 'str'` 在赋值右侧整体解析成多参
      命令调用→赋值 $null→比较永假；ASCII 一律进 Zh 数组不外拼；转写码点表须逐字核对
      （曾把「化」写两遍成「个性化化」）。
+
+## 批 A 视觉返工工作现场（2026-12-13，feature/win-avalonia-visual 续 @ 804fb9d）
+
+BOSS 点名 0a（六页顶栏 TAB）/0b（连接页行高列对齐）+ G1/G2/G4/G5/G13 呈现链根因批。
+验收探针 `tools/verify-visual.ps1`（13 面双主题 + 每面像素判据 >=3 + 六页 UIA >=5）。
+AOT 实测：六页 12/12（conn 10/10 含行距/列网格/表头）、flyout 2/2、traymenu 2/2、
+verify-shell ALL PASS、verify-traymenu 2/2、Core 539/App.Tests 243 全绿。
+交付资产 `visual-gap-assets/batchA/`（含 0a/0b 前后对比图）。
+
+### 批 A 新踩坑（真机实证）
+
+1. **G1 单点根因**：Avalonia `ContentPresenter` 不像 WPF 自动继承 templated parent 的
+   Content/ContentTemplate——`Themes/Controls.axaml` 9 处模板 presenter 补
+   `Content/ContentTemplate` 双 TemplateBinding 即全愈（13 面漏绘同源，UIA 树正常）。
+2. **G2**：派生 positional record 合成 `ToString` 覆盖基类 override——`EnumOption`/
+   `PolicyOption` 须显式 `override ToString() => Label`，否则 ComboBox 显示类型名。
+3. **G4**：跨线程读 `Window.IsVisible` 抛 InvalidOperationException 静默杀
+   `ApiStatusPoller` 循环——volatile 字段 + `PropertyChanged(Visual.IsVisibleProperty)`
+   订阅；`LoopAsync` 外层 catch 留 `ErrorLogged` 痕（防再静默）。
+4. **行右键菜单挂容器不挂模板根（E2.1 复发）**：conn/log 行 ContextMenu 原挂 DataTemplate
+   根 Border，注入右键始终不开（popup 窗不存在实证）；改挂 `ItemsControl.Styles` 的
+   ContentPresenter setter（与节点 ListBoxItem 同证实路径）。**待真机人工复核开菜单**。
+5. **UIA 弹层取证三坑**：Menu 元素 `NativeWindowHandle=0`；popup 真身=主窗/宿主的
+   owned window（EnumWindows+GW_OWNER 反查且排除主窗自身——owner=0 反查会命中 TOPMOST
+   主窗）；托盘 Menu 子树挂 60x71 锚点宿主根级子窗（尺寸过滤不得加在根级子窗上）。
+6. **UIA 矩形谎报全集**：关闭态菜单项 rect≈-25000 仍报 IsOffscreen=false；未实现虚拟化行
+   rect=∞（`[int]∞` 终止性异常）；采样前必须有限性+窗口包含过滤。外层 ScrollViewer peer
+   无 ScrollPattern，但其 **ScrollBar 带 ValuePattern**——`SetValue("0")` 程序化归零
+   （滚轮落 padding 透明区不命中、落内层 ListBox 被吞噬，两坑皆废）。
+7. **mihomo 连接登记**：环回目的不登记；LAN-IP 目的被防火墙丢包进半开态（metadata 全空
+   且冻 UIA 遍历）；小页面 10s 下完即闭——循环补弹维持 >=2 活行供行距/右键取证。
+8. **PS 5.1 四犯**：双 BOM 亦炸（utf-8-sig 读写须 lstrip ﻿）；`New-Object` 实参模式
+   内联算术解析成数组（op_Subtraction on Object[]）；函数内 `Write-Output` 污染返回值
+   （Grab-Window 的 DBG 行致 `$shot` 变 Object[]）；函数内 `$results +=` 须 `$script:` 显式。
+   探针输出经管道全缓冲——落文件再 `grep -a`。
+9. **存疑（未决）**：ctx 四面注入取证 flicker——node 菜单曾以 SetFocus+VK_APPS 开菜单
+   （hits 2/2 实证功能在），conn/log/sub 在本轮桌面环境下注入右键/APPS 均不稳定开菜单
+   （疑似并行会话桌面争用）；本轮 AOT 交付含 9 面双主题+对比图，ctx 四面待真机人工复核。

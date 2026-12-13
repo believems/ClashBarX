@@ -180,6 +180,9 @@
     <sys:String x:Key="ConnectionsSortKey">Sort</sys:String>
     <sys:String x:Key="ConnectionsSortDesc">Descending</sys:String>
     <sys:String x:Key="ConnectionsTotal">Total</sys:String>
+    <sys:String x:Key="ConnectionsStatColName">Name</sys:String>
+    <sys:String x:Key="ConnectionsStatColUpload">↑ Upload</sys:String>
+    <sys:String x:Key="ConnectionsStatColDownload">↓ Download</sys:String>
     <sys:String x:Key="LogsClear">Clear</sys:String>
     <sys:String x:Key="LogsCopyAll">Copy All</sys:String>
     <sys:String x:Key="LogsCopyMessage">Copy message</sys:String>

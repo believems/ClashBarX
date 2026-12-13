@@ -314,7 +314,7 @@ public sealed class FlyoutViewModel : INotifyPropertyChanged
     {
         const int width = 328;
         const int height = 46;
-        if (window is not { Count: > 1 })
+        if (window is not { Count: > 1 } || window.Max() <= 0)
         {
             return (string.Empty, string.Empty);
         }

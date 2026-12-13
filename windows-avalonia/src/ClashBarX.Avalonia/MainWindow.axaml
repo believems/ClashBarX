@@ -182,8 +182,11 @@
                          原型 markup index.html:710-896，枚举与文案 FR 逐字） ==== -->
                     <TabItem AutomationProperties.Name="{DynamicResource TabProxy}">
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Globe}" />
+                            <!-- 批 A 0a：原型 tab 全六签线稿 svg（15×15 stroke1.4）；图标随签态换色
+                                 （currentColor 语义=TabItem.Foreground：选中 accent/hover 主色/常态次色） -->
+                            <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
+                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Globe}"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock Text="{DynamicResource TabProxy}" />
                             </StackPanel>
                         </TabItem.Header>
@@ -512,8 +515,9 @@
                     <!-- ==== 规则页（子批 B-2 真身：FR-R01-18；原型 markup index.html:898-958） ==== -->
                     <TabItem AutomationProperties.Name="{DynamicResource TabRules}">
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Rules}" />
+                            <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
+                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Rules}"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock Text="{DynamicResource TabRules}" />
                             </StackPanel>
                         </TabItem.Header>
@@ -654,8 +658,9 @@
                     <!-- ==== 连接页（子批 B-2b 真身：FR-C01-15；原型 markup index.html:960-1050） ==== -->
                     <TabItem AutomationProperties.Name="{DynamicResource TabConnections}">
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Link}" />
+                            <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
+                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Link}"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock Text="{DynamicResource TabConnections}" />
                             </StackPanel>
                         </TabItem.Header>
@@ -706,49 +711,60 @@
                                 <Border Classes="card" ClipToBounds="True"
                                         PointerEntered="OnConnListPointerEntered" PointerExited="OnConnListPointerExited">
                                     <ItemsControl ItemsSource="{Binding Connections}">
+                                        <ItemsControl.Styles>
+                                            <!-- 行右键挂容器（E2.1 实证：模板根 Border 收不到 ContextRequested） -->
+                                            <Style Selector="ContentPresenter" x:DataType="vm:ConnectionRowViewModel">
+                                                <Setter Property="ContextMenu">
+            <ContextMenu>
+            <MenuItem Header="{DynamicResource ConnectionsCloseOne}"
+            Command="{Binding CloseConnectionCommand}">
+            <MenuItem.Icon>
+            <TextBlock Classes="ico" Text="{x:Static local:Icons.ChromeClose}" />
+            </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource ConnectionsCopyHost}"
+            Click="OnCopyConnHostClick">
+            <MenuItem.Icon>
+            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource ConnectionsCopyId}"
+            Click="OnCopyConnIdClick">
+            <MenuItem.Icon>
+            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            </MenuItem.Icon>
+            </MenuItem>
+            </ContextMenu>
+                                                </Setter>
+                                            </Style>
+                                        </ItemsControl.Styles>
+                                        
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:ConnectionRowViewModel">
                                                 <Border Classes="conn-row2">
-                                                    <!-- 连接行右键（FR-M28 / 原型 ctxItems connItems：关闭/复制 host/复制连接 ID） -->
-                                                    <Border.ContextMenu>
-                                                        <ContextMenu>
-                                                            <MenuItem Header="{DynamicResource ConnectionsCloseOne}"
-                                                                      Command="{Binding CloseConnectionCommand}">
-                                                                <MenuItem.Icon>
-                                                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.ChromeClose}" />
-                                                                </MenuItem.Icon>
-                                                            </MenuItem>
-                                                            <MenuItem Header="{DynamicResource ConnectionsCopyHost}"
-                                                                      Click="OnCopyConnHostClick">
-                                                                <MenuItem.Icon>
-                                                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
-                                                                </MenuItem.Icon>
-                                                            </MenuItem>
-                                                            <MenuItem Header="{DynamicResource ConnectionsCopyId}"
-                                                                      Click="OnCopyConnIdClick">
-                                                                <MenuItem.Icon>
-                                                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
-                                                                </MenuItem.Icon>
-                                                            </MenuItem>
-                                                        </ContextMenu>
-                                                    </Border.ContextMenu>
+
+                                                    <!-- 批 A 0b：原型 conn-row2 逐值——p6,12/gap8（main↔✕）、
+                                                         l1 host 12.5/600 非 mono、l2「时间 · 协议 · ↓速 ↑速 · 累计 总量」
+                                                         tabular-nums、l3 chain tabular-nums、三行 gap2 -->
                                                     <DockPanel>
-                                                        <Button DockPanel.Dock="Right" Classes="icon-btn"
+                                                        <Button DockPanel.Dock="Right" Classes="icon-btn" Margin="8,0,0,0"
                                                                 Command="{Binding CloseConnectionCommand}">
                                                             <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
                                                         </Button>
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                                                <TextBlock Text="{Binding Host}" Classes="mono"
+                                                                <TextBlock Text="{Binding Host}" FontSize="12.5"
                                                                            FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                                                 <ContentControl Classes="pill">
                                                                     <TextBlock Text="{Binding Rule}" />
                                                                 </ContentControl>
                                                             </StackPanel>
-                                                            <TextBlock Classes="sub" TextTrimming="CharacterEllipsis">
-                                                                <Run Text="{Binding Started}" /> · <Run Text="{Binding Network}" /> · ↑<Run Text="{Binding UploadRate}" /> ↓<Run Text="{Binding DownloadRate}" /> · ↑<Run Text="{Binding Upload}" /> ↓<Run Text="{Binding Download}" />
+                                                            <TextBlock Classes="sub" TextTrimming="CharacterEllipsis"
+                                                                       FontFeatures="tnum">
+                                                                <Run Text="{Binding Started}" /> · <Run Text="{Binding Network}" /> · ↓<Run Text="{Binding DownloadRate}" /> ↑<Run Text="{Binding UploadRate}" /> · 累计 <Run Text="{Binding Total}" />
                                                             </TextBlock>
                                                             <TextBlock Classes="sub" TextTrimming="CharacterEllipsis"
+                                                                       FontFeatures="tnum"
                                                                        Text="{Binding Chain}" />
                                                         </StackPanel>
                                                     </DockPanel>
@@ -766,25 +782,51 @@
                                               SelectedItem="{Binding SelectedDimensionOption}" />
                                     <TextBlock Classes="sub" Text="{Binding StatisticsHint}" VerticalAlignment="Center" />
                                 </StackPanel>
+                                <!-- 批 A 0b：原型 conn-head 28h/p0,12/11px 表头与 stat-row 列网格对齐
+                                     （名称 flex + 92×3 右对齐 tabular-nums；↑上传 accent/↓下载 success） -->
                                 <Border Classes="card" ClipToBounds="True">
-                                    <ItemsControl ItemsSource="{Binding StatisticsRows}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:StatisticRowViewModel">
-                                                <Border Classes="stat-row">
-                                                    <DockPanel>
-                                                        <TextBlock DockPanel.Dock="Right" Classes="sub" Width="92"
-                                                                   Text="{Binding DownloadText}" TextAlignment="Right" />
-                                                        <TextBlock DockPanel.Dock="Right" Classes="sub" Width="92"
-                                                                   Text="{Binding UploadText}" TextAlignment="Right" />
-                                                        <TextBlock DockPanel.Dock="Right" Width="92"
-                                                                   Text="{Binding TotalText}" TextAlignment="Right" />
-                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
-                                                                   VerticalAlignment="Center" />
-                                                    </DockPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <StackPanel>
+                                        <Grid Height="28" Margin="12,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="92" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Classes="sub" FontSize="11" VerticalAlignment="Center"
+                                                       Text="{DynamicResource ConnectionsStatColName}" />
+                                            <TextBlock Grid.Column="1" Classes="sub" FontSize="11" VerticalAlignment="Center"
+                                                       TextAlignment="Right" Text="{DynamicResource ConnectionsTotal}" />
+                                            <TextBlock Grid.Column="2" Classes="sub" FontSize="11" VerticalAlignment="Center"
+                                                       TextAlignment="Right" Text="{DynamicResource ConnectionsStatColUpload}" />
+                                            <TextBlock Grid.Column="3" Classes="sub" FontSize="11" VerticalAlignment="Center"
+                                                       TextAlignment="Right" Text="{DynamicResource ConnectionsStatColDownload}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding StatisticsRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:StatisticRowViewModel">
+                                                    <Border Classes="stat-row">
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Width="92" Margin="10,0,0,0"
+                                                                       FontSize="12" FontFeatures="tnum"
+                                                                       Foreground="{DynamicResource SuccessBrush}"
+                                                                       Text="{Binding DownloadText}" TextAlignment="Right" />
+                                                            <TextBlock DockPanel.Dock="Right" Width="92" Margin="10,0,0,0"
+                                                                       FontSize="12" FontFeatures="tnum"
+                                                                       Foreground="{DynamicResource AccentBrush}"
+                                                                       Text="{Binding UploadText}" TextAlignment="Right" />
+                                                            <TextBlock DockPanel.Dock="Right" Width="92" Margin="10,0,0,0"
+                                                                       FontSize="12" FontFeatures="tnum"
+                                                                       Classes="sub"
+                                                                       Text="{Binding TotalText}" TextAlignment="Right" />
+                                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                                       VerticalAlignment="Center" />
+                                                        </DockPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
                                 </Border>
                             </StackPanel>
                         </StackPanel>
@@ -793,8 +835,9 @@
                     <!-- ==== 日志页（子批 B-2c 真身：FR-L01-13；原型 log-table 段） ==== -->
                     <TabItem AutomationProperties.Name="{DynamicResource TabLogs}">
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Document}" />
+                            <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
+                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Log}"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock Text="{DynamicResource TabLogs}" />
                             </StackPanel>
                         </TabItem.Header>
@@ -803,6 +846,7 @@
                                  （FR-L05 含 silent 第五档·必补③）+ 搜索（FR-L03）+ 计数（FR-L04）+
                                  复制全部（FR-L06）/ 清空（FR-L07） -->
                             <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="page-title" Text="{DynamicResource TabLogs}" />
                                 <Border Classes="seg">
                                     <StackPanel Orientation="Horizontal" Spacing="2">
                                         <ToggleButton Classes="seg-item" IsChecked="{Binding IsMihomoSourceSelected}"
@@ -870,27 +914,33 @@
                                     </Border>
                                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                                         <ItemsControl ItemsSource="{Binding VisibleLogs}">
+                                        <ItemsControl.Styles>
+                                            <!-- 行右键挂容器（E2.1 实证：模板根 Border 收不到 ContextRequested） -->
+                                            <Style Selector="ContentPresenter" x:DataType="vm:LogEntryViewModel">
+                                                <Setter Property="ContextMenu">
+            <ContextMenu>
+            <MenuItem Header="{DynamicResource LogsCopyMessage}"
+            Click="OnCopyLogMessageClick">
+            <MenuItem.Icon>
+            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource LogsCopyLine}"
+            Click="OnCopyLogLineClick">
+            <MenuItem.Icon>
+            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            </MenuItem.Icon>
+            </MenuItem>
+            </ContextMenu>
+                                                </Setter>
+                                            </Style>
+                                        </ItemsControl.Styles>
+                                        
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:LogEntryViewModel">
                                                     <Border Classes="svc-row" MinHeight="28"
                                                             Padding="12,6" ToolTip.Tip="{Binding Message}">
-                                                        <!-- 日志行右键（FR-M31 / 原型 ctxItems logItems：复制消息/复制整行） -->
-                                                        <Border.ContextMenu>
-                                                            <ContextMenu>
-                                                                <MenuItem Header="{DynamicResource LogsCopyMessage}"
-                                                                          Click="OnCopyLogMessageClick">
-                                                                    <MenuItem.Icon>
-                                                                        <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
-                                                                    </MenuItem.Icon>
-                                                                </MenuItem>
-                                                                <MenuItem Header="{DynamicResource LogsCopyLine}"
-                                                                          Click="OnCopyLogLineClick">
-                                                                    <MenuItem.Icon>
-                                                                        <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
-                                                                    </MenuItem.Icon>
-                                                                </MenuItem>
-                                                            </ContextMenu>
-                                                        </Border.ContextMenu>
+
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="72" />
@@ -938,8 +988,9 @@
                     <!-- ==== 网络页（批3a 真身：系统代理+绕过列表 / 代理端口+守护 / 订阅 / 服务连通性） ==== -->
                     <TabItem AutomationProperties.Name="{DynamicResource TabNetwork}">
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Network}" />
+                            <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
+                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Network}"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock Text="{DynamicResource TabNetwork}" />
                             </StackPanel>
                         </TabItem.Header>
@@ -948,6 +999,7 @@
                              SubscriptionSectionRoot/ConfigFilesBox/ServiceChecksSectionRoot 等） -->
                         <ScrollViewer>
                         <StackPanel Spacing="16" Margin="2,0,6,16">
+                            <TextBlock Classes="page-title" Text="{DynamicResource TabNetwork}" />
                             <!-- ① 代理端口卡：五端口 4 列（原型 port-grid；必补① TProxy/Redirect 齐按 FR 基线）+ 允许局域网 -->
                             <Border x:Name="ProxyPortsRoot" Classes="card pad" x:DataType="vm:CoreSettingsViewModel">
                                 <StackPanel Spacing="12">
@@ -1247,8 +1299,9 @@
                     <!-- ==== 设置页（批3 B-3 重排：六 settings-group srow 行式，原型 index.html:1187-1350） ==== -->
                     <TabItem AutomationProperties.Name="{DynamicResource TabSettings}">
                         <TabItem.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Settings}" />
+                            <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
+                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Settings}"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock Text="{DynamicResource TabSettings}" />
                             </StackPanel>
                         </TabItem.Header>
@@ -1258,6 +1311,7 @@
                         <ScrollViewer>
                             <StackPanel x:Name="SettingsRoot" Spacing="20" Margin="2,0,6,16"
                                         x:DataType="vm:SettingsPageViewModel">
+                                <TextBlock Classes="page-title" Text="{DynamicResource TabSettings}" />
 
                                 <!-- 常规组：六 srow（FR-ST01-07） -->
                                 <StackPanel Spacing="8">

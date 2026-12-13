@@ -132,10 +132,22 @@ internal sealed class AppHost : IDisposable
     private string _trayTraffic = string.Empty;
     private string? _lastKnownCoreVersion;
     private bool _disposed;
+    // 批 A G4：轮询间隔回调跑在线程池，跨线程读 Window.IsVisible 抛
+    // InvalidOperationException 会 silently 杀死轮询循环（状态栏永驻「等待 API 响应」）——
+    // 可见性改由 UI 线程维护的 volatile 旗标承载
+    private volatile bool _mainWindowVisible;
 
     public AppHost(MainWindow mainWindow)
     {
         _mainWindow = mainWindow;
+        _mainWindowVisible = mainWindow.IsVisible;
+        mainWindow.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Visual.IsVisibleProperty)
+            {
+                _mainWindowVisible = mainWindow.IsVisible;
+            }
+        };
     }
 
     /// <summary>装配入口（App.OnFrameworkInitializationCompleted 调用；同步段内不弹窗）。</summary>
@@ -837,7 +849,7 @@ internal sealed class AppHost : IDisposable
         _apiClient = new MihomoApiClient(controller, secret);
         _poller = new ApiStatusPoller(
             _apiClient,
-            intervalProvider: () => _mainWindow.IsVisible ? ForegroundPollInterval : BackgroundPollInterval);
+            intervalProvider: () => _mainWindowVisible ? ForegroundPollInterval : BackgroundPollInterval);
         _poller.StatusChanged += status =>
         {
             Dispatcher.UIThread.Post(RefreshPresentationState);
@@ -859,6 +871,7 @@ internal sealed class AppHost : IDisposable
             RefreshTunMipsSupport();   // 内核版本就绪后刷新 mips 门槛（源：isMipsStackSupported）
         });
         _poller.ErrorLogged += message => Dispatcher.UIThread.Post(() => AppendLog($"[api] {message}"));
+        _poller.StatusChanged += status => FatalLog.Info($"api-health {status}");
         _poller.Start();
     }
 
