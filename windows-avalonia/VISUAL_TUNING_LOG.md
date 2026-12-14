@@ -305,3 +305,12 @@
 - BOSS 原话：「复制代理命令改名为：代理命令」
 - 判定：BOSS 定值；Strings tray.menu.copy_proxy_command zh→代理命令 / en→Proxy Command
 - BOSS 是否确认：待复看（攒批出包）
+
+## TL-40 快速面板速率区看不到流量曲线
+- 时间：2026-12-14（BOSS 在场第十五批，逐条模式）
+- 面：快速面板速率区
+- BOSS 原话：「这里的曲线呢？没看到啊」
+- 判定：差距·修（曲线被 HasNoSpark 门控：无样本/全 0 时几何为空→整块隐藏；速率 0 _idle 时 Boss 看不到曲线）
+- 锚点：FlyoutViewModel BuildSparkGeometry 无样本/全 0 返回平底基线（不再空）；_sparkLine/_sparkArea 初始即平底（首帧可见）
+- 修前：idle/0 流量时曲线区隐藏；修后：恒显曲线区，0 流量为平底基线，有流量按 60 点窗归一
+- BOSS 是否确认：待复看（攒批出包）

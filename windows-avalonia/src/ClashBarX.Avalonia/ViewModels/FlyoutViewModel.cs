@@ -108,8 +108,9 @@ public sealed class FlyoutViewModel : INotifyPropertyChanged
     private string _upValue = "0";
     private string _downUnit = "B/s";
     private string _upUnit = "B/s";
-    private string _sparkLineGeometry = string.Empty;
-    private string _sparkAreaGeometry = string.Empty;
+    // TL-40：初始即平底基线，首帧就显示曲线区（不等首轮流量采样）
+    private string _sparkLineGeometry = "M0,44 L328,44";
+    private string _sparkAreaGeometry = "M0,44 L328,44 L328,46 L0,46 Z";
     private bool _isNodesPane = true;
     private bool _isTesting;
 
@@ -314,9 +315,11 @@ public sealed class FlyoutViewModel : INotifyPropertyChanged
     {
         const int width = 328;
         const int height = 46;
+        // TL-40（BOSS）：无样本/全 0 时不再隐藏曲线，画平底基线（速率 0 也见曲线区）
         if (window is not { Count: > 1 } || window.Max() <= 0)
         {
-            return (string.Empty, string.Empty);
+            string flat = $"M0,{height - 2} L{width},{height - 2}";
+            return (flat, flat + $" L{width},{height} L0,{height} Z");
         }
 
         double max = Math.Max(1.0, window.Max());
