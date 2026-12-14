@@ -523,7 +523,7 @@
 
 ### light / page-conn
 
-映射 53 条；超差 60；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）4 组 48 个；豁免 34 条
+映射 53 条；超差 65；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）4 组 47 个；豁免 33 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -568,31 +568,35 @@
 | div.card[1] | box.w | 828 | 838 | 10 | box |
 | div.card[1] | box.h | 650 | 530 | -120 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.y | 261 | 582 | 321 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.y | 261 | 384 | 123 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.w | 89 | 65 | -24 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | text | github.com:443 | github.com |  | text |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 135 | 207 | 72 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 260 | 253.5 | -6.5 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 135 | 138 | 3 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 260 | 319.5 | 59.5 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 157.5 | 138 | -19.5 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.y | 325 | 318 | -7 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.w | 111 | 87 | -24 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | text | api.openai.com:443 | api.openai.com |  | text |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 157.5 | 116 | -41.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 388 | 385.5 | -2.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 173 | 116 | -57 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 644 | 649.5 | 5.5 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 161.5 | 116 | -45.5 | box |
+| div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 161.5 | 207 | 45.5 | box |
 | div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 708 | 715.5 | 7.5 | box |
 | div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 177 | 227 | 50 | box |
-| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 836 | 517.5 | -318.5 | box |
+| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 177 | 207 | 30 | box |
+| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 836 | 583.5 | -252.5 | box |
 | div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
 
-实现有原型无（类型.类 → 数）：Border.-×16, TextBlock.-×16, ContentControl.pill ok×8, TextBlock.sub×8
+实现有原型无（类型.类 → 数）：Border.-×16, TextBlock.-×15, ContentControl.pill ok×8, TextBlock.sub×8
 
 - 豁免 `div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l2`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l3`：实现无对应元素（结构差异/未取证），收尾映射登记
-- 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l2`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l3`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -627,7 +631,7 @@
 
 ### light / page-logs
 
-映射 92 条；超差 239；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 947 个；豁免 30 条
+映射 92 条；超差 239；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 940 个；豁免 30 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -733,33 +737,33 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | text |  | 00:53:14 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | text |  | 06:15:34 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.y | 350 | 344.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | box.h | 31 | 18 | -13 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.y | 350 | 499.5 | 149.5 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 258 | 56 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.y | 350 | 162 | -188 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 28 | -13.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | text |  | 00:53:14 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | text |  | 06:15:33 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.y | 381 | 375.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] | box.h | 31 | 18 | -13 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 258 | 56 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.y | 381 | 162 | -219 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 28 | -13.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.y | 381 | 1088.5 | 707.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | text |  | 00:53:14 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | text |  | 06:15:33 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.y | 412 | 406.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
@@ -767,61 +771,61 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.y | 412 | 840.5 | 428.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.y | 412 | 1057.5 | 645.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | text |  | 00:53:14 |  | text |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 115 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.y | 443 | 499.5 | 56.5 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 46 | -18 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | text |  | 06:15:33 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 157 | 51 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.y | 443 | 162 | -281 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 53 | -11 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.y | 443 | 840.5 | 397.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.y | 443 | 1026.5 | 583.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | text |  | 00:53:14 |  | text |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 157 | 51 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.y | 474 | 162 | -312 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 53 | -11 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | text |  | 06:15:33 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.y | 474 | 840.5 | 366.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.y | 474 | 995.5 | 521.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | text |  | 00:53:14 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | text |  | 06:15:33 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 115 | 9 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] > span.pill.pill-muted.src-b | box.y | 505 | 530.5 | 25.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 46 | -18 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.x | 190 | 202 | 12 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.w | 88 | 42 | -46 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.y | 505 | 840.5 | 335.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.y | 505 | 964.5 | 459.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | text |  | 00:53:13 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | text |  | 06:15:33 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.y | 536 | 530.5 | -5.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.y | 536 | 499.5 | -36.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.x | 190 | 202 | 12 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.w | 88 | 67 | -21 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.w | 88 | 42 | -46 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.y | 536 | 499.5 | -36.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.y | 536 | 530.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | text |  | 00:53:12 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | text |  | 06:15:33 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.y | 567 | 561.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
@@ -832,7 +836,7 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] > span.pill.pill-warn.src-b | box.y | 567 | 561.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] > span.pill.pill-warn.src-b | box.w | 66 | 49 | -17 | box |
 
-实现有原型无（类型.类 → 数）：Border.-×240, TextBlock.-×236, ContentControl.pill×105, Border.card×1, TextBlock.mono sub×109, ContentControl.pill accent×119, ContentControl.pill warn×17, TextBlock.mono log-msg×120
+实现有原型无（类型.类 → 数）：Border.-×240, TextBlock.-×229, ContentControl.pill×104, Border.card×1, TextBlock.mono sub×109, ContentControl.pill accent×119, ContentControl.pill warn×18, TextBlock.mono log-msg×120
 
 - 豁免 `div.infobar > span.grow`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.action-row[1] > span.pill.pill-muted`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -846,9 +850,9 @@
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td.t-time`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td.msg-td`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td.t-time`：实现无对应元素（结构差异/未取证），收尾映射登记
+- 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td.msg-td`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td.t-time`：实现无对应元素（结构差异/未取证），收尾映射登记
-- 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] > span.pill.pill-muted.src-b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td.msg-td`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td.t-time`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td.msg-td`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -1301,11 +1305,11 @@
 | div.fly-rates > div.line.down > span.arr | box.y | 130 | 133 | 3 | box |
 | div.fly-rates > div.line.down > span.arr | box.h | 20 | 18 | -2 | box |
 | div.fly-rates > div.line.down > span.rate-down-v | box.y | 124 | 129 | 5 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | box.w | 38 | 25 | -13 | box |
+| div.fly-rates > div.line.down > span.rate-down-v | box.w | 38 | 24 | -14 | box |
 | div.fly-rates > div.line.down > span.rate-down-v | box.h | 27 | 23 | -4 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | text | 11.5 | 1.6 |  | text |
+| div.fly-rates > div.line.down > span.rate-down-v | text | 11.5 | 1.5 |  | text |
 | div.fly-rates > div.line.down > span.unit | margin.top | 0.0 | 8 | 8.0 | attr |
-| div.fly-rates > div.line.down > span.unit | box.x | 74 | 62 | -12 | box |
+| div.fly-rates > div.line.down > span.unit | box.x | 74 | 61 | -13 | box |
 | div.fly-rates > div.line.down > span.unit | box.y | 134 | 137 | 3 | box |
 | div.fly-rates > div.line.down > span.unit | box.h | 15 | 13 | -2 | box |
 | div.fly-rates > div.line.up > span.arr | margin.top | 0.0 | 4 | 4.0 | attr |
@@ -1400,7 +1404,7 @@
 
 ### light / flyout-hist
 
-映射 38 条；超差 96；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 26 个；豁免 7 条
+映射 38 条；超差 100；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 25 个；豁免 6 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -1431,8 +1435,12 @@
 | div.fly-rates > div.line.down > span.arr | margin.top | 0.0 | 4 | 4.0 | attr |
 | div.fly-rates > div.line.down > span.arr | box.y | 130 | 133 | 3 | box |
 | div.fly-rates > div.line.down > span.arr | box.h | 20 | 18 | -2 | box |
+| div.fly-rates > div.line.down > span.rate-down-v | box.y | 124 | 129 | 5 | box |
+| div.fly-rates > div.line.down > span.rate-down-v | box.w | 38 | 24 | -14 | box |
+| div.fly-rates > div.line.down > span.rate-down-v | box.h | 27 | 23 | -4 | box |
+| div.fly-rates > div.line.down > span.rate-down-v | text | 11.5 | 1.5 |  | text |
 | div.fly-rates > div.line.down > span.unit | margin.top | 0.0 | 8 | 8.0 | attr |
-| div.fly-rates > div.line.down > span.unit | box.x | 74 | 62 | -12 | box |
+| div.fly-rates > div.line.down > span.unit | box.x | 74 | 61 | -13 | box |
 | div.fly-rates > div.line.down > span.unit | box.y | 134 | 137 | 3 | box |
 | div.fly-rates > div.line.down > span.unit | box.h | 15 | 13 | -2 | box |
 | div.fly-rates > div.line.up > span.arr | margin.top | 0.0 | 4 | 4.0 | attr |
@@ -1501,10 +1509,9 @@
 | button.btn.btn-accent.fly-open-btn | radius.bl | 6.0 | 7 | 1.0 | attr |
 | button.btn.btn-accent.fly-open-btn | margin.top | 0.0 | 12 | 12.0 | attr |
 
-实现有原型无（类型.类 → 数）：Border.-×10, TextBlock.-×8, ContentControl.pill warn×1, TextBlock.sub×6, Thumb.-×1
+实现有原型无（类型.类 → 数）：Border.-×10, TextBlock.-×7, ContentControl.pill warn×1, TextBlock.sub×6, Thumb.-×1
 
 - 豁免 `div.fly-node > span.pill.pill-ok`：实现无对应元素（结构差异/未取证），收尾映射登记
-- 豁免 `div.fly-rates > div.line.down > span.rate-down-v`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[2] > time`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[3] > div.txt > b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[3] > time`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -2259,7 +2266,7 @@
 
 ### dark / page-conn
 
-映射 53 条；超差 60；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）4 组 48 个；豁免 34 条
+映射 53 条；超差 65；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）4 组 47 个；豁免 33 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -2304,31 +2311,35 @@
 | div.card[1] | box.w | 828 | 838 | 10 | box |
 | div.card[1] | box.h | 650 | 530 | -120 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.y | 261 | 582 | 321 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.y | 261 | 384 | 123 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.w | 89 | 65 | -24 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | text | github.com:443 | github.com |  | text |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 135 | 207 | 72 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 260 | 253.5 | -6.5 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 135 | 138 | 3 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 260 | 319.5 | 59.5 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 157.5 | 138 | -19.5 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.y | 325 | 318 | -7 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.w | 111 | 87 | -24 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | text | api.openai.com:443 | api.openai.com |  | text |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 157.5 | 116 | -41.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 388 | 385.5 | -2.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 173 | 116 | -57 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 644 | 649.5 | 5.5 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 161.5 | 116 | -45.5 | box |
+| div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 161.5 | 207 | 45.5 | box |
 | div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 708 | 715.5 | 7.5 | box |
 | div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 177 | 227 | 50 | box |
-| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 836 | 517.5 | -318.5 | box |
+| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 177 | 207 | 30 | box |
+| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 836 | 583.5 | -252.5 | box |
 | div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
 
-实现有原型无（类型.类 → 数）：Border.-×16, TextBlock.-×16, ContentControl.pill ok×8, TextBlock.sub×8
+实现有原型无（类型.类 → 数）：Border.-×16, TextBlock.-×15, ContentControl.pill ok×8, TextBlock.sub×8
 
 - 豁免 `div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l2`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l3`：实现无对应元素（结构差异/未取证），收尾映射登记
-- 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l2`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l3`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -2363,7 +2374,7 @@
 
 ### dark / page-logs
 
-映射 92 条；超差 239；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 947 个；豁免 30 条
+映射 92 条；超差 239；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 940 个；豁免 30 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -2469,33 +2480,33 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | text |  | 00:53:14 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | text |  | 06:15:34 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.y | 350 | 344.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | box.h | 31 | 18 | -13 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.y | 350 | 499.5 | 149.5 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 258 | 56 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.y | 350 | 162 | -188 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 28 | -13.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | text |  | 00:53:14 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | text |  | 06:15:33 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.y | 381 | 375.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] | box.h | 31 | 18 | -13 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 258 | 56 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.y | 381 | 162 | -219 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 28 | -13.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.y | 381 | 1088.5 | 707.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | text |  | 00:53:14 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | text |  | 06:15:33 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.y | 412 | 406.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
@@ -2503,61 +2514,61 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.y | 412 | 840.5 | 428.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.y | 412 | 1057.5 | 645.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | text |  | 00:53:14 |  | text |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 115 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.y | 443 | 499.5 | 56.5 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 46 | -18 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | text |  | 06:15:33 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 157 | 51 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.y | 443 | 162 | -281 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 53 | -11 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.y | 443 | 840.5 | 397.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.y | 443 | 1026.5 | 583.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | text |  | 00:53:14 |  | text |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 157 | 51 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.y | 474 | 162 | -312 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 53 | -11 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | text |  | 06:15:33 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.y | 474 | 840.5 | 366.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.y | 474 | 995.5 | 521.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | text |  | 00:53:14 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | text |  | 06:15:33 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 115 | 9 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] > span.pill.pill-muted.src-b | box.y | 505 | 530.5 | 25.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 46 | -18 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.x | 190 | 202 | 12 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.w | 88 | 42 | -46 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.y | 505 | 840.5 | 335.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.y | 505 | 964.5 | 459.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | text |  | 00:53:13 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | text |  | 06:15:33 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.y | 536 | 530.5 | -5.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.y | 536 | 499.5 | -36.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.x | 190 | 202 | 12 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.w | 88 | 67 | -21 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.w | 88 | 42 | -46 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.y | 536 | 499.5 | -36.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.y | 536 | 530.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | text |  | 00:53:12 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | text |  | 06:15:33 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.y | 567 | 561.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
@@ -2568,7 +2579,7 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] > span.pill.pill-warn.src-b | box.y | 567 | 561.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] > span.pill.pill-warn.src-b | box.w | 66 | 49 | -17 | box |
 
-实现有原型无（类型.类 → 数）：Border.-×240, TextBlock.-×236, ContentControl.pill×105, Border.card×1, TextBlock.mono sub×109, ContentControl.pill accent×119, ContentControl.pill warn×17, TextBlock.mono log-msg×120
+实现有原型无（类型.类 → 数）：Border.-×240, TextBlock.-×229, ContentControl.pill×104, Border.card×1, TextBlock.mono sub×109, ContentControl.pill accent×119, ContentControl.pill warn×18, TextBlock.mono log-msg×120
 
 - 豁免 `div.infobar > span.grow`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.action-row[1] > span.pill.pill-muted`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -2582,9 +2593,9 @@
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td.t-time`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td.msg-td`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td.t-time`：实现无对应元素（结构差异/未取证），收尾映射登记
+- 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td.msg-td`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td.t-time`：实现无对应元素（结构差异/未取证），收尾映射登记
-- 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] > span.pill.pill-muted.src-b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td.msg-td`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td.t-time`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td.msg-td`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -3061,7 +3072,7 @@
 | svg > path[2] | box.x | 20 | 17 | -3 | box |
 | svg > path[2] | box.y | 200 | 189 | -11 | box |
 | svg > path[2] | box.w | 320 | 326 | 6 | box |
-| svg > path[2] | box.h | 10.5 | 46 | 35.5 | box |
+| svg > path[2] | box.h | 8 | 46 | 38 | box |
 | div.fly-tabrow > div.fly-tabs | box.y | 250 | 247 | -3 | box |
 | div.fly-tabrow > div.fly-tabs | box.w | 256 | 118 | -138 | box |
 | div.fly-tabrow > div.fly-tabs > button.on | border.top | 0 | 1 | 1 | attr |
@@ -3136,7 +3147,7 @@
 
 ### dark / flyout-hist
 
-映射 38 条；超差 96；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 26 个；豁免 7 条
+映射 38 条；超差 100；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 25 个；豁免 6 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -3167,8 +3178,12 @@
 | div.fly-rates > div.line.down > span.arr | margin.top | 0.0 | 4 | 4.0 | attr |
 | div.fly-rates > div.line.down > span.arr | box.y | 130 | 133 | 3 | box |
 | div.fly-rates > div.line.down > span.arr | box.h | 20 | 18 | -2 | box |
+| div.fly-rates > div.line.down > span.rate-down-v | box.y | 124 | 129 | 5 | box |
+| div.fly-rates > div.line.down > span.rate-down-v | box.w | 38 | 25 | -13 | box |
+| div.fly-rates > div.line.down > span.rate-down-v | box.h | 27 | 23 | -4 | box |
+| div.fly-rates > div.line.down > span.rate-down-v | text | 12.8 | 1.6 |  | text |
 | div.fly-rates > div.line.down > span.unit | margin.top | 0.0 | 8 | 8.0 | attr |
-| div.fly-rates > div.line.down > span.unit | box.x | 74 | 61 | -13 | box |
+| div.fly-rates > div.line.down > span.unit | box.x | 74 | 62 | -12 | box |
 | div.fly-rates > div.line.down > span.unit | box.y | 134 | 137 | 3 | box |
 | div.fly-rates > div.line.down > span.unit | box.h | 15 | 13 | -2 | box |
 | div.fly-rates > div.line.up > span.arr | margin.top | 0.0 | 4 | 4.0 | attr |
@@ -3188,7 +3203,7 @@
 | svg > path[2] | box.x | 20 | 17 | -3 | box |
 | svg > path[2] | box.y | 200 | 189 | -11 | box |
 | svg > path[2] | box.w | 320 | 326 | 6 | box |
-| svg > path[2] | box.h | 10.5 | 46 | 35.5 | box |
+| svg > path[2] | box.h | 8 | 46 | 38 | box |
 | div.fly-tabrow > div.fly-tabs | box.y | 250 | 247 | -3 | box |
 | div.fly-tabrow > div.fly-tabs | box.w | 256 | 118 | -138 | box |
 | div.fly-tabrow > div.fly-tabs > button | border.top | 0 | 1 | 1 | attr |
@@ -3237,10 +3252,9 @@
 | button.btn.btn-accent.fly-open-btn | radius.bl | 6.0 | 7 | 1.0 | attr |
 | button.btn.btn-accent.fly-open-btn | margin.top | 0.0 | 12 | 12.0 | attr |
 
-实现有原型无（类型.类 → 数）：Border.-×10, TextBlock.-×8, ContentControl.pill warn×1, TextBlock.sub×6, Thumb.-×1
+实现有原型无（类型.类 → 数）：Border.-×10, TextBlock.-×7, ContentControl.pill warn×1, TextBlock.sub×6, Thumb.-×1
 
 - 豁免 `div.fly-node > span.pill.pill-ok`：实现无对应元素（结构差异/未取证），收尾映射登记
-- 豁免 `div.fly-rates > div.line.down > span.rate-down-v`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[2] > time`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[3] > div.txt > b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[3] > time`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -3480,4 +3494,4 @@
 
 无
 
-## 总计：超差 3082；未覆盖 0；原型孤儿 0；实现孤儿 5531
+## 总计：超差 3100；未覆盖 0；原型孤儿 0；实现孤儿 5513

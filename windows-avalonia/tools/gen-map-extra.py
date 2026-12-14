@@ -57,6 +57,10 @@ DATA_RE = re.compile(
 
 # TL 豁免规则：(面匹配, 原型路径子串) → (waive 维度, why)。盒级 waive 用 "box"（§5.2 整条盒不比）。
 # 顺序敏感：先匹配先生效。增删元素类（impl 无对应）走 NO_IMPL 表。
+# 行为级定值（无从挂 waive 的定值类——§14.8 豁免链完备性在此登记说明）：
+#   TL-62/TL-63/TL-78 飞窗锚定＝飞窗在屏幕上的位置（FlyoutWindow.axaml.cs AnchorToWorkArea
+#   只写窗口 Position，不触任何面内样式/元素）；映射比对维度 attr/box/text/state 的元素坐标
+#   均相对各面 origin（§5.2），窗口屏幕位置不入 dump → 零差值项、零孤儿，故不产生可挂 waive 条目。
 TL_WAIVES = [
     # 标题栏右簇重排：TL-34 砍主题钮 + TL-65 WebUI 占原主题钮位 → 右簇 x 整体平移
     ("titlebar", "span.dot.dot-ok", ["box"], "TL-34/TL-65 BOSS 定值：砍主题钮后右簇重排，x 平移"),
