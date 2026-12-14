@@ -142,10 +142,7 @@
                             AutomationProperties.Name="{DynamicResource WebUIOpen}">
                         <Path Classes="ico s15" Data="{x:Static local:Geo.Globe}" />
                     </Button>
-                    <!-- TL-16（BOSS 定值）：主题改下拉（浅色/深色/跟随系统），默认显示当前选中；原月形图标钮只切浅/深缺跟随系统 -->
-                    <ComboBox x:Name="ThemeCombo" Width="110" VerticalAlignment="Center"
-                              SelectionChanged="OnThemeComboSelectionChanged"
-                              AutomationProperties.Name="{DynamicResource SettingsAppearanceTitle}" />
+                    <!-- TL-34（BOSS 定值）：标题栏主题切换控件砍掉（做得烂宁愿没有）；主题经设置页外观三选切换 -->
                     </StackPanel>
                     <Panel />
                 </DockPanel>

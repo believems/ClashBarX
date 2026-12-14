@@ -99,7 +99,6 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        PopulateThemeCombo();   // TL-16：主题下拉三档填充
 
         // InfoBar 常驻浮条淡入淡出（0.4s；原型 .infobar 过渡；瞬态 toast 的过渡逐条挂在元素上）
         PersistentInfoBar.Transitions = new Transitions
@@ -141,12 +140,11 @@ public partial class MainWindow : Window
             {
                 if (e.Property == Application.ActualThemeVariantProperty)
                 {
-                    RefreshThemeButton();
+                    // TL-34：标题栏主题控件已砍，主题变体变化无需补刷标题栏
                 }
             };
         }
 
-        RefreshThemeButton();
         FatalLog.Info($"smoke-fields MainTabs={MainTabs is not null} ConfigFilesBox={ConfigFilesBox is not null} SubscriptionUrlBox={SubscriptionUrlBox is not null} StatusStripText={StatusStripText is not null}");
         RefreshImportActionState();
     }
@@ -220,79 +218,9 @@ public partial class MainWindow : Window
 
     // ---- 标题栏主题钮 ----
 
-    /// <summary>TL-16：主题下拉选中请求（AppAppearanceMode：system/light/dark）。</summary>
-    public event Action<AppAppearanceMode>? ThemeModeRequested;
-
-    private bool _suppressThemeCombo;
-
-    private void OnThemeComboSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_suppressThemeCombo)
-        {
-            return;
-        }
-
-        if (ThemeCombo.SelectedItem is ComboBoxItem { Tag: AppAppearanceMode mode })
-        {
-            ThemeModeRequested?.Invoke(mode);
-        }
-    }
-
-    /// <summary>TL-16：填充主题下拉三档（跟随系统/浅色/深色），文案走资源键随语言热换。</summary>
-    private void PopulateThemeCombo()
-    {
-        _suppressThemeCombo = true;
-        AppAppearanceMode current = ThemeCombo.SelectedItem is ComboBoxItem { Tag: AppAppearanceMode m } ? m : AppAppearanceMode.System;
-        ThemeCombo.Items.Clear();
-        // TL-24（BOSS 定值）：三档用图标不用文字（系统=半圆 Contrast/浅=Sun/深=Moon）
-        foreach ((AppAppearanceMode mode, string geo) in new[]
-                 {
-                     (AppAppearanceMode.System, Geo.Contrast),
-                     (AppAppearanceMode.Light, Geo.Sun),
-                     (AppAppearanceMode.Dark, Geo.Moon),
-                 })
-        {
-            ThemeCombo.Items.Add(new ComboBoxItem
-            {
-                Tag = mode,
-                Content = new global::Avalonia.Controls.Shapes.Path
-                {
-                    Classes = { "ico", "s15" },
-                    Data = Geometry.Parse(geo),
-                },
-            });
-        }
-
-        SetThemeCombo(current);
-        _suppressThemeCombo = false;
-    }
-
-    /// <summary>TL-16：回显当前选中档（AppHost 外观变化/初始化时调用）。</summary>
-    public void SetThemeCombo(AppAppearanceMode mode)
-    {
-        _suppressThemeCombo = true;
-        foreach (object? item in ThemeCombo.Items)
-        {
-            if (item is ComboBoxItem ci && ci.Tag is AppAppearanceMode m && m == mode)
-            {
-                ThemeCombo.SelectedItem = ci;
-                break;
-            }
-        }
-
-        _suppressThemeCombo = false;
-    }
-
-    /// <summary>主题下拉文案随语言补刷。</summary>
-    private void RefreshThemeButton()
-    {
-        PopulateThemeCombo();
-    }
-
-    /// <summary>语言切换后由 AppHost 调用：重取窗控/主题钮提示文案（本地值覆盖动态资源后的补刷）。</summary>
+    /// <summary>语言切换后由 AppHost 调用补刷窗控文案。TL-34：标题栏主题控件已砍，无主题文案需补刷。</summary>
     public void RefreshChromeTexts()
     {
-        RefreshThemeButton();
     }
 
     /// <summary>从 Application 资源取字符串键（语言字典热换后即时取当前语言值）。</summary>

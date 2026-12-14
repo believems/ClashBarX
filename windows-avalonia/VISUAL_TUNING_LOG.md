@@ -255,3 +255,12 @@
 - 锚点：MainWindow.axaml ConfigCombo 加 ItemTemplate(TextBlock 11.5 省略)；code-behind 改字符串 ItemsSource+SelectedItem（SetConfigOptions/SetConfigName/OnConfigComboSelectionChanged）
 - 修前：收起空白不显当前配置；修后：收起显当前配置名、下拉列全部配置
 - BOSS 是否确认：待复看（攒批出包）
+
+## TL-34 标题栏主题切换控件砍掉
+- 时间：2026-12-14（BOSS 在场第十批，逐条模式）
+- 面：标题栏
+- BOSS 原话：「这个切换浅色神色你直接砍掉吧，你弄的太烂了，我宁愿它没有了」
+- 判定：BOSS 定值·删除（撤销 TL-16/24 的标题栏主题下拉；主题仅经设置页外观三选切换）
+- 锚点：MainWindow.axaml 删 ThemeCombo；MainWindow.axaml.cs 删 Populate/SetThemeCombo/OnThemeComboSelectionChanged/ThemeModeRequested/ctor 填充/RefreshThemeButton；AppHost 删 ThemeModeRequested 订阅与 SetThemeCombo 调用
+- 修前：标题栏主题下拉（收起/弹层显示异常）；修后：标题栏无主题控件，设置页外观保留三选
+- BOSS 是否确认：待复看（攒批出包）

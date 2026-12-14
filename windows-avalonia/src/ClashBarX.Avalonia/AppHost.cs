@@ -1827,11 +1827,8 @@ internal sealed class AppHost : IDisposable
         {
             AppearanceManager.ApplyTheme(mode);
             SaveCurrentSettings();
-            _mainWindow.SetThemeCombo(mode);   // TL-16：标题栏下拉回显当前档
         };
-        // TL-16：标题栏主题下拉（浅色/深色/跟随系统）→ 经设置 VM 落档（AppearanceChanged 链自动应用+持久化）
-        _mainWindow.ThemeModeRequested += mode => _settingsPage.AppearanceMode = mode;
-        _mainWindow.SetThemeCombo(_settingsPage.AppearanceMode);
+        // TL-34（BOSS 定值）：标题栏主题下拉砍掉；主题仅经设置页外观三选切换（AppearanceChanged 链应用+持久化）
         _settingsPage.SilentStartupChanged += _ => SaveCurrentSettings();
         _settingsPage.AutoEnableSystemProxyChanged += _ => SaveCurrentSettings();
         _settingsPage.LanguageChanged += languageChanged =>
