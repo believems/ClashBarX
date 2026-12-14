@@ -85,3 +85,54 @@
 - 修前：显示 `Ctrl+OemComma`
 - 修后：新增 KeyGestureDisplayConverter（`Converters.cs`）Oem 键映射回字符；`Themes/TrayMenu.axaml` Kbd 改绑转换器 → 显示 `Ctrl+,`（= 补单 B2 闭环）
 - BOSS 是否确认：待复看
+
+## TL-09 托盘菜单仅设置项带快捷键提示显别扭
+- 时间：2026-12-14（BOSS 在场第二轮）
+- 面：托盘菜单（menu-tray）设置项
+- BOSS 原话：「托盘右键为啥就他自己有快捷键，太别扭了」
+- 判定：BOSS 定值（基线 §8 设置…带 Ctrl+,；BOSS 嫌仅一项带提示别扭 → 托盘统一不带）
+- 改动锚点：`TrayMenuController.cs` settings 去掉 InputGesture
+- 修前：设置项右侧显示 Ctrl+,（TL-08 修后形态），其余项无
+- 修后：托盘所有项均无快捷键提示
+- BOSS 是否确认：待复看
+- 备注：BOSS 定值，visual-map.json menu-tray 设置项 kbd 元素须 waive 指向 TL-09
+
+## TL-10 快速面板「切换」钮作用 / 单实例疑问（问答）
+- 时间：2026-12-14
+- 面：快速面板（flyout-nodes）当前节点卡
+- BOSS 原话：「这里的切换什么作用？Windows版本考虑单实例了吗？」
+- 判定：问答·不改代码（解释）
+- 答复：切换钮=把快速面板切到「节点」页签（OnSwitchListClick 置 IsNodesPane=true），非直接切节点；单实例已考虑（SingleInstanceGuard 互斥+唤窗，重复运行只唤已有窗；取证数据根重定向时互斥名加后缀才并存）
+- 修前→修后：无代码改动
+- BOSS 是否确认：待复看
+
+## TL-11 规则页刷新无反馈、不知状态
+- 时间：2026-12-14
+- 面：规则页（rules）刷新钮
+- BOSS 原话：「点击了，连个提醒都没有？也不知道啥状态了」
+- 判定：差距·照基线/原型 toast 反馈（结合 TL-13 位置）
+- 改动锚点：`AppHost.cs RefreshRulesAsync` 用户主动刷新成功/失败 ShowInfoToast（轮询不弹）；新增 RulesRefreshed/RulesRefreshFailed 中英键
+- 修前：点刷新无任何反馈
+- 修后：成功弹「规则已刷新」、失败弹「规则刷新失败」（Error 档），左下角 4s
+- BOSS 是否确认：待复看
+
+## TL-12 代理页总是滚到中部/选中处
+- 时间：2026-12-14
+- 面：代理页（proxy）
+- BOSS 原话：「这里为啥总是滚到这里呢？是不是设计有缺陷？」
+- 判定：差距·关联 TL-01（BOSS 当时仍跑旧包未含切页归顶）；新包已修切页归顶，待复看确认是否仍自动滚到选中行
+- 改动锚点：同 TL-01 ResetPageScroll
+- 修前：旧包进代理页停留旧偏移
+- 修后：新包切页归顶（待 BOSS 新包复看）
+- BOSS 是否确认：待复看
+
+## TL-13 瞬态提醒改左下角、3~5s 消失
+- 时间：2026-12-14
+- 面：全应用瞬态 toast
+- BOSS 原话：「如果要提醒，原型里面不是有那种提醒样式吗？让它出现在应用左下角的位置，默认3~5秒消失，具体多少你是专家，你看着办」
+- 判定：BOSS 定值（原型 toast 顶中；BOSS 定左下；寿命小T定 4s）
+- 改动锚点：`MainWindow.axaml` ToastStack VerticalAlignment=Bottom HorizontalAlignment=Left Margin=20,0,0,52；寿命沿用 ShowInfoToast 4s
+- 修前：toast 顶中
+- 修后：toast 左下角（状态栏上方）、4s 淡出
+- BOSS 是否确认：待复看
+- 备注：BOSS 定值（位置），差异表 toast 位置项 waive 指向 TL-13

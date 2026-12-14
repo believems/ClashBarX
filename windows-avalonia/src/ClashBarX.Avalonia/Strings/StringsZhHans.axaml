@@ -181,6 +181,9 @@
     <sys:String x:Key="ConnectionsSearch">搜索连接</sys:String>
     <sys:String x:Key="ConnectionsSearchPlaceholder">搜主机或节点…</sys:String>
     <sys:String x:Key="RulesSearchPlaceholder">搜索匹配串或策略…</sys:String>
+    <sys:String x:Key="NetworkSubscriptionNodesUnit">节点</sys:String>
+    <sys:String x:Key="RulesRefreshed">规则已刷新</sys:String>
+    <sys:String x:Key="RulesRefreshFailed">规则刷新失败</sys:String>
     <sys:String x:Key="ConnectionsSortKey">排序</sys:String>
     <sys:String x:Key="ConnectionsSortDesc">降序</sys:String>
     <sys:String x:Key="ConnectionsTotal">合计</sys:String>

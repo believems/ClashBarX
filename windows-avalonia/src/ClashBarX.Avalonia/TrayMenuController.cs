@@ -140,11 +140,11 @@ internal sealed class TrayMenuController
 
         var show = new MenuItem { Header = L("tray.menu.show_window"), Icon = MenuIcon.Create(Geo.Max) };
         show.Click += (_, _) => showMainWindow();
+        // TL-09（BOSS 定值）：托盘菜单统一不带快捷键提示（原仅设置项带 Ctrl+, 显别扭），去掉 InputGesture
         var settings = new MenuItem
         {
             Header = settingsLabel ?? "设置…",
             Icon = MenuIcon.Create(Geo.Settings),
-            InputGesture = new KeyGesture(Key.OemComma, KeyModifiers.Control),
         };
         settings.Click += (_, _) => OpenSettingsRequested?.Invoke();
         var checkUpdate = new MenuItem { Header = checkUpdateLabel ?? "检查更新…", Icon = MenuIcon.Create(Geo.Download) };

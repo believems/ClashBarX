@@ -512,18 +512,38 @@ public partial class MainWindow : Window
     /// 刷新配置列表与选中标记；有个性化覆写的文件名加 ◈ 徽标。Avalonia 侧 ListBoxItem 直作
     /// ItemsSource 项（Avalonia 容器生成器对已是容器的项不再包一层）。调用方负责 UI 线程编组。
     /// </summary>
-    public void SetConfigFiles(IReadOnlyList<string> fileNames, string? selected, IReadOnlySet<string>? mergePersonalized = null)
+    public void SetConfigFiles(IReadOnlyList<string> fileNames, string? selected, IReadOnlySet<string>? mergePersonalized = null,
+        IReadOnlyDictionary<string, string>? subLines = null)
     {
         var items = new List<ListBoxItem>();
         ListBoxItem? activeItem = null;
         foreach (string name in fileNames)
         {
             bool personalized = mergePersonalized?.Contains(name) == true;
+            string nameLine = personalized
+                ? (name == selected ? $"{name}  ✓  ◈" : $"{name}  ◈")
+                : (name == selected ? $"{name}  ✓" : name);
+            // B10：订阅行副行「节点数 · 更新时间」（基线结构）；无元数据时回落单行
+            object content = nameLine;
+            if (subLines is not null && subLines.TryGetValue(name, out string? sub) && sub.Length > 0)
+            {
+                var sp = new StackPanel { Spacing = 2 };
+                sp.Children.Add(new TextBlock
+                {
+                    Text = nameLine,
+                    FontSize = 12.5,
+                    FontWeight = FontWeight.SemiBold,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                });
+                var subBlock = new TextBlock { Text = sub, FontSize = 11.5, FontWeight = FontWeight.Normal };
+                subBlock.Classes.Add("sub");
+                sp.Children.Add(subBlock);
+                content = sp;
+            }
+
             var item = new ListBoxItem
             {
-                Content = personalized
-                    ? (name == selected ? $"{name}  ✓  ◈" : $"{name}  ◈")
-                    : (name == selected ? $"{name}  ✓" : name),
+                Content = content,
                 Tag = name,
             };
             if (personalized)

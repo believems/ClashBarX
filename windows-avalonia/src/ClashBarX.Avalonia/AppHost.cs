@@ -741,6 +741,12 @@ internal sealed class AppHost : IDisposable
 
     private static string L(string key, params object?[] args) => CoreL10n.T(key, args);
 
+    /// <summary>Avalonia Strings 文案解析（缺失回退键名；TL-11 瞬态反馈用）。</summary>
+    private static string Tr(string key) =>
+        global::Avalonia.Application.Current is { } app
+        && global::Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, key, null, out object? value)
+        && value is string s ? s : key;
+
     /// <summary>托盘 tooltip 状态化（FR-T13：内核状态行+实时速率；traffic 回调高频直刷）。</summary>
     private void UpdateTrayToolTip()
     {
@@ -1982,8 +1988,43 @@ internal sealed class AppHost : IDisposable
             }
         }
 
-        _mainWindow.SetConfigFiles(files, selected, personalized);
+        // B10：订阅行副行「节点数 · 更新时间」（节点数=配置 proxies 条目计数；更新时间=订阅 LastSuccessAt）
+        var subLines = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        string configsDir = Path.Combine(ClashBarXPaths.AppDataRoot(), "configs");
+        string nodesUnit = global::Avalonia.Application.Current is { } app
+            && global::Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, "NetworkSubscriptionNodesUnit", null, out object? unit)
+            && unit is string u ? u : "节点";
+        foreach (SubscriptionInfo info in _subscriptions.List())
+        {
+            int nodeCount = CountConfigProxies(Path.Combine(configsDir, info.FileName));
+            string updated = info.LastSuccessAt?.ToLocalTime().ToString("MM-dd HH:mm") ?? "—";
+            subLines[info.FileName] = $"{nodeCount} {nodesUnit} · {updated}";
+        }
+
+        _mainWindow.SetConfigFiles(files, selected, personalized, subLines);
         _mainWindow.SetConfigName(selected);
+    }
+
+    /// <summary>B10：配置 proxies 条目计数（顶层「  - name:」行；供订阅副行节点数）。</summary>
+    private static int CountConfigProxies(string path)
+    {
+        try
+        {
+            int n = 0;
+            foreach (string line in File.ReadLines(path))
+            {
+                if (line.StartsWith("  - name:", StringComparison.Ordinal))
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
     }
 
     private async void OnSubscriptionImportRequested(string urlText)
@@ -3246,6 +3287,11 @@ internal sealed class AppHost : IDisposable
                 : await _rulesBoard!.RefreshAsync();
             _rulesPage?.ApplyBoard(board);
             _lastRulesRefreshError = null;
+            // TL-11：用户主动刷新给瞬态反馈（轮询不弹，避免刷屏）
+            if (useProvidersRefresh)
+            {
+                _mainWindow.ShowInfoToast(Tr("RulesRefreshed"));
+            }
         }
         catch (Exception error)
         {
@@ -3254,6 +3300,11 @@ internal sealed class AppHost : IDisposable
             {
                 _lastRulesRefreshError = fingerprint;
                 AppendLog(L("log.rules.board_refresh_failed", error.Message));
+            }
+
+            if (useProvidersRefresh)
+            {
+                _mainWindow.ShowInfoToast(Tr("RulesRefreshFailed"), InfoBarSeverity.Error);
             }
         }
         finally

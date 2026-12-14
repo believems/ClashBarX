@@ -2045,9 +2045,10 @@
                                    VerticalAlignment="Center" />
                     </DockPanel>
                 </Border>
+                <!-- TL-13（BOSS 定值）：瞬态提醒改左下角（状态栏上方），寿命 4s（ShowInfoToast） -->
                 <StackPanel x:Name="ToastStack" Orientation="Vertical" Spacing="8"
-                            VerticalAlignment="Top" HorizontalAlignment="Center"
-                            Margin="0,22,0,0" />
+                            VerticalAlignment="Bottom" HorizontalAlignment="Left"
+                            Margin="20,0,0,52" />
             </Panel>
         </Panel>
     </Border>
