@@ -498,3 +498,11 @@
 - 判定：差距·修（TL-28 Background 二次锚定执行时光标已移开图标→锚到移开位置；撤销二次锚定，首锚在点击瞬间光标=图标、Height 固定已知）
 - 锚点：FlyoutWindow.axaml.cs ShowFlyout 删 Dispatcher.Post(AnchorToWorkArea, Background)
 - BOSS 是否确认：待复看（攒批）
+
+## TL-64 静默启动开着双击仍出主窗
+- 时间：2026-12-14（BOSS 逐条模式）
+- 面：启动/单实例唤窗
+- BOSS 原话：「静默启动开关开着，但是实际上打开还是默认出现了主窗口」
+- 判定：差距·修（首启策略正确 silent=true 不 Show；但二次启动经 SingleInstanceGuard.ShowWindowMessage→ShowRequested→ShowAndActivate 无条件唤窗致「双击仍出主窗」。改 ShowRequested 处理读 SilentStartupEnabled，开时不弹主窗；托盘双击/菜单打开主窗不受影响）
+- 锚点：AppHost _tray.ShowRequested 处理加静默门控
+- BOSS 是否确认：待复看（攒批）

@@ -385,7 +385,14 @@ internal sealed class AppHost : IDisposable
             _trayMenu = menu;
 
             _tray.LeftClick += () => Dispatcher.UIThread.Post(() => _flyoutWindow?.ToggleFromTray());
-            _tray.ShowRequested += _mainWindow.ShowAndActivate;
+            // TL-64：静默启动开时，二次启动唤窗不弹主窗（BOSS：静默开着双击仍出主窗）；托盘双击不受影响
+            _tray.ShowRequested += () =>
+            {
+                if (!_settingsStore.Load().SilentStartupEnabled)
+                {
+                    _mainWindow.ShowAndActivate();
+                }
+            };
             _tray.RightClick += (x, y) => menu.ShowAt(x, y);
         }
         catch (Exception ex)
