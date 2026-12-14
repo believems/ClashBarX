@@ -10,7 +10,7 @@ namespace ClashBarX.Avalonia.ViewModels;
 /// </summary>
 public sealed class QuickNodeViewModel : INotifyPropertyChanged
 {
-    private string _latencyText = "—";
+    private string _latencyText = string.Empty;   // B3：无延迟留空
     private bool _isSelected;
 
     public QuickNodeViewModel(string name, string nodeType, bool isSubGroup, string subGroupCurrent)
@@ -102,7 +102,7 @@ public sealed class FlyoutViewModel : INotifyPropertyChanged
     private bool _isSystemProxyOn;
     private bool _isPinned;
     private string _nodeName = "—";
-    private string _nodeLatencyText = "—";
+    private string _nodeLatencyText = string.Empty;   // B3：无延迟留空
     private bool _nodeIsOk;
     private string _downValue = "0";
     private string _upValue = "0";

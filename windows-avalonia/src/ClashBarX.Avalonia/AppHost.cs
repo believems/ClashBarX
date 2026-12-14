@@ -502,7 +502,7 @@ internal sealed class AppHost : IDisposable
                 {
                     flyout.NodeName = group.Now ?? "—";
                     var currentRow = rows.FirstOrDefault(r => r.Item1 == group.Now);
-                    flyout.NodeLatencyText = currentRow.Item5 ?? "—";
+                    flyout.NodeLatencyText = currentRow.Item5 ?? string.Empty;   // B3：无延迟留空
                     flyout.NodeIsOk = currentRow.Item6;
                 }
             });

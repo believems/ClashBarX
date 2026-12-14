@@ -39,9 +39,11 @@
     <sys:String x:Key="MergeEditorWindowTitle">订阅个性化</sys:String>
     <sys:String x:Key="MergeEditorTitle">订阅个性化覆写</sys:String>
     <sys:String x:Key="MergeEditorUnsaved">未保存</sys:String>
-    <sys:String x:Key="MergeEditorRevert">恢复</sys:String>
+    <sys:String x:Key="MergeEditorRevert">还原</sys:String>
     <sys:String x:Key="MergeEditorSave">保存并重载</sys:String>
     <sys:String x:Key="MergeEditorClose">关闭</sys:String>
+    <sys:String x:Key="MergeEditorHeading">个性化合并</sys:String>
+    <sys:String x:Key="MergeEditorLoaded">已加载</sys:String>
 
     <sys:String x:Key="SettingsAppearanceTitle">外观</sys:String>
     <sys:String x:Key="SettingsLanguageTitle">语言</sys:String>
@@ -54,7 +56,7 @@
     <sys:String x:Key="SettingsBasicSection">基础设置</sys:String>
     <sys:String x:Key="SettingsGeneralTitle">常规</sys:String>
     <sys:String x:Key="SettingsTrafficOverviewShort">代理页顶部实时速率</sys:String>
-    <sys:String x:Key="AboutOpenRelease">发布页 ↗</sys:String>
+    <sys:String x:Key="AboutOpenRelease">打开发布页</sys:String>
     <sys:String x:Key="AboutKernelTitle">mihomo 内核 </sys:String>
 
     <sys:String x:Key="ProxyTunMode">TUN 模式</sys:String>
