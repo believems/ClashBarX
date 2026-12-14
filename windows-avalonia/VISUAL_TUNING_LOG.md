@@ -410,3 +410,11 @@
 - 判定：差距·修（开关原只持久化未接 UI 可见性。接线：MainWindow.ShowTrafficOverview StyledProperty 绑状态栏↓/↑ IsVisible；FlyoutViewModel.ShowTrafficOverview 绑飞窗速率双行+spark IsVisible；AppHost TrafficOverviewChanged/初始化 ApplyTrafficOverviewVisibility 联动）
 - 锚点：MainWindow.axaml.cs StyledProperty；MainWindow.axaml 状态栏↓/↑ IsVisible；FlyoutViewModel 属性；FlyoutWindow.axaml 速率/曲线 IsVisible；AppHost ApplyTrafficOverviewVisibility
 - BOSS 是否确认：待复看（攒批）
+
+## TL-53 维护卡按钮右对齐
+- 时间：2026-12-14（BOSS 逐条模式，出包前攒批）
+- 面：设置页系统维护卡右钮
+- BOSS 原话：「这一堆按钮你右对齐吧」
+- 判定：BOSS 定值（右钮在定宽 Grid 内默认居中、文本超宽溢出致右缘参差；加样式 Border#MaintenanceCard Button HorizontalAlignment=Right 统一右对齐）
+- 锚点：Themes/Controls.axaml 新增 MaintenanceCard Button 右对齐样式
+- BOSS 是否确认：待复看（攒批）

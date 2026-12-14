@@ -1061,6 +1061,10 @@
     <Style Selector="Border.svc-row.off">
         <Setter Property="Opacity" Value="0.6" />
     </Style>
+    <!-- TL-53（BOSS）：维护卡右钮右对齐（定宽 Grid 内居中溢出致右缘参差） -->
+    <Style Selector="Border#MaintenanceCard Button">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
     <!-- B7：日志行独立行级类（31 高，不借 svc-row 的 40 高）；B9：消息按等级三色 -->
     <Style Selector="Border.log-row">
         <Setter Property="Height" Value="31" />
