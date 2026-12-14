@@ -1568,29 +1568,6 @@
                                                     </StackPanel>
                                                 </DockPanel>
                                             </Border>
-                                            <Border Classes="rowdiv" />
-                                            <Border Classes="srow">
-                                                <DockPanel>
-                                                    <Grid DockPanel.Dock="Right" Width="96" VerticalAlignment="Center">
-                                                        <Button Classes="sm" VerticalAlignment="Center"
-                                                                Command="{Binding CheckUpdateCommand}"
-                                                                Content="{DynamicResource AboutCheckUpdate}"
-                                                                IsVisible="{Binding !IsCheckingUpdate}" />
-                                                        <Button Classes="sm" VerticalAlignment="Center" IsEnabled="False"
-                                                                Content="{DynamicResource CommonChecking}"
-                                                                IsVisible="{Binding IsCheckingUpdate}" />
-                                                    </Grid>
-                                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                                        <Path Classes="ico" Data="{x:Static local:Geo.Download}" />
-                                                        <StackPanel Spacing="2" VerticalAlignment="Center">
-                                                            <TextBlock FontWeight="SemiBold" FontSize="12.5"
-                                                                       Text="{DynamicResource AboutCheckUpdate}" />
-                                                            <TextBlock Classes="sub"
-                                                                       Text="{DynamicResource SettingsCheckUpdateHint}" />
-                                                        </StackPanel>
-                                                    </StackPanel>
-                                                </DockPanel>
-                                            </Border>
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -1881,6 +1858,30 @@
                                                Text="{DynamicResource SettingsMaintenance}" />
                                     <Border Classes="card" x:Name="MaintenanceCard">
                                         <StackPanel x:DataType="vm:SettingsPageViewModel">
+                                            <!-- TL-35：检查更新（应用升级）移入系统维护卡首位（原在常规卡致 BOSS 在维护卡找不到） -->
+                                            <Border Classes="srow">
+                                                <DockPanel>
+                                                    <Grid DockPanel.Dock="Right" Width="96" VerticalAlignment="Center">
+                                                        <Button Classes="sm" VerticalAlignment="Center"
+                                                                Command="{Binding CheckUpdateCommand}"
+                                                                Content="{DynamicResource AboutCheckUpdate}"
+                                                                IsVisible="{Binding !IsCheckingUpdate}" />
+                                                        <Button Classes="sm" VerticalAlignment="Center" IsEnabled="False"
+                                                                Content="{DynamicResource CommonChecking}"
+                                                                IsVisible="{Binding IsCheckingUpdate}" />
+                                                    </Grid>
+                                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                        <Path Classes="ico" Data="{x:Static local:Geo.Download}" />
+                                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock FontWeight="SemiBold" FontSize="12.5"
+                                                                       Text="{DynamicResource AboutCheckUpdate}" />
+                                                            <TextBlock Classes="sub"
+                                                                       Text="{DynamicResource SettingsCheckUpdateHint}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                            <Border Classes="rowdiv" />
                                             <Border Classes="srow">
                                                 <DockPanel>
                                                     <Grid DockPanel.Dock="Right" Width="72" VerticalAlignment="Center">

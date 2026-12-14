@@ -264,3 +264,12 @@
 - 锚点：MainWindow.axaml 删 ThemeCombo；MainWindow.axaml.cs 删 Populate/SetThemeCombo/OnThemeComboSelectionChanged/ThemeModeRequested/ctor 填充/RefreshThemeButton；AppHost 删 ThemeModeRequested 订阅与 SetThemeCombo 调用
 - 修前：标题栏主题下拉（收起/弹层显示异常）；修后：标题栏无主题控件，设置页外观保留三选
 - BOSS 是否确认：待复看（攒批出包）
+
+## TL-35 系统维护卡找不到「检查更新/检查升级」
+- 时间：2026-12-14（BOSS 在场第十一批，逐条模式）
+- 面：设置页系统维护卡
+- BOSS 原话：「这里的检查升级呢？被盖住了还是说就是没有啊？」
+- 判定：差距·修（检查更新行原在常规卡语言行下，不在系统维护卡，BOSS 在维护卡找不到；非被盖）
+- 锚点：MainWindow.axaml 检查更新 srow 从常规卡移入 MaintenanceCard 首位（升级内核之前），常规卡旧行删除
+- 修前：维护卡无检查更新行；修后：维护卡首行=检查更新（应用升级），与升级内核/更新GEO 同卡
+- BOSS 是否确认：待复看（攒批出包）
