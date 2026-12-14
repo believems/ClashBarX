@@ -80,6 +80,12 @@ public sealed class AppSettingsStore
 
     public void Save(AppSettings settings)
     {
+        // 取证模式冻结写回（主题切换等只改实际呈现；两次取证运行数据态必须一致，VISUAL_ALIGN_PLAN §4.1-4）
+        if (Services.ForensicMode.IsVisualDump)
+        {
+            return;
+        }
+
         lock (_gate)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);

@@ -95,7 +95,7 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
     /// <summary>传输过滤下拉选项（中文标签，源：ui.network.filter.transport.*）。</summary>
     public IReadOnlyList<EnumOption<ConnectionsTransportFilter>> TransportFilterOptions { get; } = new[]
     {
-        new EnumOption<ConnectionsTransportFilter>("全部", ConnectionsTransportFilter.All),
+        new EnumOption<ConnectionsTransportFilter>("全部类型", ConnectionsTransportFilter.All),
         new EnumOption<ConnectionsTransportFilter>("TCP", ConnectionsTransportFilter.Tcp),
         new EnumOption<ConnectionsTransportFilter>("UDP", ConnectionsTransportFilter.Udp),
         new EnumOption<ConnectionsTransportFilter>("其他", ConnectionsTransportFilter.Other),
@@ -104,7 +104,7 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
     /// <summary>排序键下拉选项（源：ui.network.sort.key.*）。</summary>
     public IReadOnlyList<EnumOption<ConnectionsSortKey>> SortKeyOptions { get; } = new[]
     {
-        new EnumOption<ConnectionsSortKey>("默认顺序", ConnectionsSortKey.Default),
+        new EnumOption<ConnectionsSortKey>("默认排序", ConnectionsSortKey.Default),
         new EnumOption<ConnectionsSortKey>("连接时间", ConnectionsSortKey.StartTime),
         new EnumOption<ConnectionsSortKey>("下载速度", ConnectionsSortKey.DownloadSpeed),
         new EnumOption<ConnectionsSortKey>("上传速度", ConnectionsSortKey.UploadSpeed),
@@ -478,6 +478,7 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
             FormatBytes((connection.Upload ?? 0) + (connection.Download ?? 0)))
         {
             CloseConnectionCommand = CloseConnectionCommand,
+            Policy = connection.Chains is { Count: > 0 } chains ? chains[0] : "--",
         };
     }
 
@@ -614,6 +615,15 @@ public sealed class ConnectionRowViewModel
     public string Total { get; }
 
     public ICommand? CloseConnectionCommand { get; internal set; }
+
+    /// <summary>A16：规则命中的策略名（链路首元=顶层组/节点；DIRECT/REJECT 直连/拒绝）。</summary>
+    public string Policy { get; internal set; } = "--";
+
+    public bool IsDirect => Policy == "DIRECT";
+
+    public bool IsReject => Policy == "REJECT";
+
+    public bool IsPolicy => !IsDirect && !IsReject && Policy != "--";
 }
 
 /// <summary>统计行：名称 + 合计 + 上/下行字节（源：TrafficStatisticsView 的行）。</summary>

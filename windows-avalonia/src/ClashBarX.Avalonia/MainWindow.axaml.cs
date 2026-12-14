@@ -8,6 +8,7 @@ using Avalonia.Animation;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Interactivity;
@@ -15,6 +16,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using ClashBarX.Avalonia.Services;
 using ClashBarX.Avalonia.ViewModels;
 using ClashBarX.Core.L10n;
@@ -81,7 +83,6 @@ public partial class MainWindow : Window
     public event Action? OpenWebUIRequested;
 
     /// <summary>用户点击标题栏主题钮（App 层经设置 VM 落显式 Light/Dark 并持久化）。</summary>
-    public event Action? ThemeToggleRequested;
 
     /// <summary>状态栏右下角版本项打开发布页（参数为发版页 URL）。</summary>
     public event Action<string>? StatusStripReleaseOpenRequested;
@@ -95,9 +96,23 @@ public partial class MainWindow : Window
     /// <summary>请求检查应用更新（应用菜单；App 层触发设置页检查命令并滚到维护卡）。</summary>
     public event Action? AppCheckUpdateRequested;
 
+    /// <summary>TL-52：流量概览开关（设置页联动）——关则隐藏状态栏速率段。</summary>
+    public static readonly StyledProperty<bool> ShowTrafficOverviewProperty =
+        AvaloniaProperty.Register<MainWindow, bool>(nameof(ShowTrafficOverview), true);
+
+    public bool ShowTrafficOverview
+    {
+        get => GetValue(ShowTrafficOverviewProperty);
+        set => SetValue(ShowTrafficOverviewProperty, value);
+    }
+
     public MainWindow()
     {
         InitializeComponent();
+
+        // TL-83：容器挂 ContextMenu 后 ContextRequested 被标记 Handled，普通冒泡订阅收不到→
+        // 窗级 handledEventsToo 订阅（行 VM 判定在 handler 内，非节点行自然落空）
+        AddHandler(Control.ContextRequestedEvent, OnNodeListContextRequested, RoutingStrategies.Bubble, true);
 
         // InfoBar 常驻浮条淡入淡出（0.4s；原型 .infobar 过渡；瞬态 toast 的过渡逐条挂在元素上）
         PersistentInfoBar.Transitions = new Transitions
@@ -113,9 +128,22 @@ public partial class MainWindow : Window
             if (ReferenceEquals(e.Source, MainTabs))
             {
                 TabSelectionChanged?.Invoke(this, EventArgs.Empty);
+                // TL-01/02/05：TabControl 模板为共享 ScrollViewer，切页偏移残留致「进来不在顶部」；
+                // 切页后归顶（内容换装后再清一次，避免旧 extent 夹取）。
+                ResetPageScroll();
+                Dispatcher.UIThread.Post(ResetPageScroll, DispatcherPriority.Loaded);
             }
         };
         ConfigFilesBox.SelectionChanged += (_, _) => RefreshSubscriptionActionState();
+        // B6：内层表 ScrollViewer 动态夹到页根宽-2（Avalonia 编译绑定不认 ElementName+ActualWidth，改代码侧随布局更新）
+        LogTableScroll.MaxWidth = Math.Max(0, LogsPageRoot.Bounds.Width - 2);
+        LogsPageRoot.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Visual.BoundsProperty)
+            {
+                LogTableScroll.MaxWidth = Math.Max(0, LogsPageRoot.Bounds.Width - 2);
+            }
+        };
         SubscriptionUrlBox.TextChanged += (_, _) => RefreshImportActionState();
         // 主题钮图标随实际变体刷新（含「跟随系统」模式下系统深浅切换的联动）。
         // 坑：GetObservable().Subscribe(lambda) 需 System.Reactive——改 AvaloniaObject.PropertyChanged
@@ -126,20 +154,11 @@ public partial class MainWindow : Window
             {
                 if (e.Property == Application.ActualThemeVariantProperty)
                 {
-                    RefreshThemeButton();
+                    // TL-34：标题栏主题控件已砍，主题变体变化无需补刷标题栏
                 }
             };
         }
 
-        // 最大化态联动窗控图标（E922 最大化 / E923 还原）
-        PropertyChanged += (_, e) =>
-        {
-            if (e.Property == WindowStateProperty)
-            {
-                RefreshMaximizeState();
-            }
-        };
-        RefreshThemeButton();
         FatalLog.Info($"smoke-fields MainTabs={MainTabs is not null} ConfigFilesBox={ConfigFilesBox is not null} SubscriptionUrlBox={SubscriptionUrlBox is not null} StatusStripText={StatusStripText is not null}");
         RefreshImportActionState();
     }
@@ -187,62 +206,35 @@ public partial class MainWindow : Window
         base.OnClosing(e);
     }
 
-    // ---- 自绘标题栏窗控（拖动移窗/双击切最大化/最小化/最大化/关闭=收托盘） ----
+    // ---- 自绘标题栏窗控（拖动移窗/最小化/关闭=收托盘；G3 固定 880×600，无最大化） ----
 
     private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        // TL-23：落在交互控件（下拉/按钮/开关/输入框）上的按下不拖窗，否则 BeginMoveDrag 捕获指针致下拉点不开
+        if (e.Source is Visual src
+            && (src.FindAncestorOfType<ComboBox>(true) is not null
+                || src.FindAncestorOfType<Button>(true) is not null
+                || src.FindAncestorOfType<ToggleButton>(true) is not null
+                || src.FindAncestorOfType<TextBox>(true) is not null))
+        {
+            return;
+        }
+
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
-            // 双击标题栏 = 最大化/还原切换（规格 §0.2；单击仍为拖动移窗）
-            if (e.ClickCount == 2)
-            {
-                ToggleMaximize();
-                e.Handled = true;
-                return;
-            }
-
             BeginMoveDrag(e);
         }
     }
 
     private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
-    private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximize();
-
-    private void ToggleMaximize() =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-
-    /// <summary>最大化态联动：窗控图标换 E923 还原、tooltip 换「还原」。</summary>
-    private void RefreshMaximizeState()
-    {
-        bool maximized = WindowState == WindowState.Maximized;
-        WinMaxIcon.Text = maximized ? Icons.ChromeRestore : Icons.ChromeMaximize;
-        ToolTip.SetTip(WinMaxButton, maximized
-            ? TryGetString("TitleBarRestore") ?? "还原"
-            : TryGetString("TitleBarMaximize") ?? "最大化");
-    }
-
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();   // OnClosing 取消并隐藏（托盘常驻）
 
     // ---- 标题栏主题钮 ----
 
-    private void OnThemeClick(object? sender, RoutedEventArgs e) => ThemeToggleRequested?.Invoke();
-
-    /// <summary>主题钮图标/提示随实际变体：浅色显月（切深色）、深色显日（切浅色）。</summary>
-    private void RefreshThemeButton()
-    {
-        bool dark = Application.Current?.ActualThemeVariant == global::Avalonia.Styling.ThemeVariant.Dark;
-        ThemeSunIcon.IsVisible = dark;
-        ThemeMoonIcon.IsVisible = !dark;
-        string tipKey = dark ? "TitleBarThemeLight" : "TitleBarThemeDark";
-        ToolTip.SetTip(ThemeButton, TryGetString(tipKey));
-    }
-
-    /// <summary>语言切换后由 AppHost 调用：重取窗控/主题钮提示文案（本地值覆盖动态资源后的补刷）。</summary>
+    /// <summary>语言切换后由 AppHost 调用补刷窗控文案。TL-34：标题栏主题控件已砍，无主题文案需补刷。</summary>
     public void RefreshChromeTexts()
     {
-        RefreshThemeButton();
-        RefreshMaximizeState();
     }
 
     /// <summary>从 Application 资源取字符串键（语言字典热换后即时取当前语言值）。</summary>
@@ -250,7 +242,40 @@ public partial class MainWindow : Window
         Application.Current?.TryGetResource(key, null, out object? value) == true && value is string text ? text : null;
 
     /// <summary>配置 pill 显示当前配置名（AppHost 在配置启用/切换时推送）。</summary>
-    public void SetConfigName(string? configName) => ConfigName.Text = string.IsNullOrWhiteSpace(configName) ? "—" : configName;
+    private bool _suppressConfigCombo;
+
+    /// <summary>TL-19/33：配置下拉选项（字符串 ItemsSource，收起态显当前配置名）+ 回显选中。</summary>
+    public void SetConfigOptions(IReadOnlyList<string> files, string? selected)
+    {
+        _suppressConfigCombo = true;
+        ConfigCombo.ItemsSource = files.ToList();
+        ConfigCombo.SelectedItem = selected is not null && files.Contains(selected) ? selected : files.FirstOrDefault();
+        _suppressConfigCombo = false;
+    }
+
+    private void OnConfigComboSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressConfigCombo)
+        {
+            return;
+        }
+
+        if (ConfigCombo.SelectedItem is string fileName)
+        {
+            ConfigActivateRequested?.Invoke(fileName);
+        }
+    }
+
+    public void SetConfigName(string? configName)
+    {
+        _suppressConfigCombo = true;
+        if (configName is not null && ConfigCombo.ItemsSource is IEnumerable<string> files && files.Contains(configName))
+        {
+            ConfigCombo.SelectedItem = configName;
+        }
+
+        _suppressConfigCombo = false;
+    }
 
     // ---- 应用菜单（左上角 App 图标） ----
 
@@ -304,8 +329,12 @@ public partial class MainWindow : Window
 
     // ---- 底部状态栏 ----
 
-    /// <summary>底部状态栏速率段（traffic WS 流，3c 接线）。</summary>
-    public void SetStatusRate(string text) => StatusStripRate.Text = text;
+    /// <summary>底部状态栏速率两段（traffic WS 流，3c 接线；§13.3 ↓绿↑蓝分开）。</summary>
+    public void SetStatusRate(string down, string up)
+    {
+        StatusStripDown.Text = down;
+        StatusStripUp.Text = up;
+    }
 
     /// <summary>底部状态栏连接+内存段（connections/memory WS 流，3c 接线）。</summary>
     public void SetStatusMisc(string text) => StatusStripMisc.Text = text;
@@ -362,11 +391,11 @@ public partial class MainWindow : Window
     /// </summary>
     public void ShowPersistentInfo(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
     {
-        (string iconClass, string glyph) = SeverityVisual(severity);
+        (string iconClass, string geoData) = SeverityVisual(severity);
         PersistentInfoBarIcon.Classes.Clear();
         PersistentInfoBarIcon.Classes.Add("ico");
         PersistentInfoBarIcon.Classes.Add(iconClass);
-        PersistentInfoBarIcon.Text = glyph;
+        PersistentInfoBarIcon.Data = Geometry.Parse(geoData);
         PersistentInfoBar.Classes.Clear();
         PersistentInfoBar.Classes.Add("infobar");
         if (severity != InfoBarSeverity.Informational)
@@ -376,6 +405,11 @@ public partial class MainWindow : Window
 
         PersistentInfoBarText.Text = message;
         PersistentInfoBar.IsVisible = true;
+        if (!MainTabs.Classes.Contains("guard"))
+        {
+            MainTabs.Classes.Add("guard");   // G8/A18：内容区顶部让位 68
+        }
+
         PersistentInfoBar.Opacity = 0;
         Dispatcher.UIThread.Post(() => PersistentInfoBar.Opacity = 1, DispatcherPriority.Render);
     }
@@ -394,6 +428,7 @@ public partial class MainWindow : Window
         {
             timer.Stop();
             PersistentInfoBar.IsVisible = false;
+            MainTabs.Classes.Remove("guard");   // G8/A18：恢复内容区顶部 20
         };
         timer.Start();
     }
@@ -406,11 +441,11 @@ public partial class MainWindow : Window
     /// </summary>
     public void ShowInfoToast(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
     {
-        (string iconClass, string glyph) = SeverityVisual(severity);
-        var icon = new TextBlock
+        (string iconClass, string geoData) = SeverityVisual(severity);
+        var icon = new global::Avalonia.Controls.Shapes.Path
         {
             Classes = { "ico", iconClass },
-            Text = glyph,
+            Data = Geometry.Parse(geoData),
             Margin = new Thickness(0, 0, 10, 0),
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -454,17 +489,64 @@ public partial class MainWindow : Window
         lifetime.Start();
     }
 
-    private static (string IconClass, string Glyph) SeverityVisual(InfoBarSeverity severity) => severity switch
+    private static (string IconClass, string GeoData) SeverityVisual(InfoBarSeverity severity) => severity switch
     {
-        InfoBarSeverity.Success => ("succ", Icons.Check),
-        InfoBarSeverity.Warning => ("warn", Icons.Warning),
-        InfoBarSeverity.Error => ("err", Icons.Blocked),
-        _ => ("acc", Icons.Info),
+        InfoBarSeverity.Success => ("succ", Geo.Check),
+        InfoBarSeverity.Warning => ("warn", Geo.Alert),
+        InfoBarSeverity.Error => ("err", Geo.Ban),
+        // §13.3 守护提示条图标 ⓘ→盾形 i-shield（主题蓝 acc）
+        _ => ("acc", Geo.Shield),
     };
+
+    // ---- 取证入口内部可见性（VisualDumpRunner 取面根；正常路径不使用） ----
+
+    internal TabControl DumpTabs => MainTabs;
+    internal Border DumpTitleBar => TitleBarRoot;
+    internal Border DumpStatusBar => StatusBarRoot;
+    internal Border DumpWindowFrame => WindowFrame;
+    internal StackPanel DumpProxyPageRoot => ProxyPageRoot;
+    internal StackPanel DumpRulesPageRoot => RulesPageRoot;
+    internal StackPanel DumpConnectionsPageRoot => ConnectionsPageRoot;
+    internal StackPanel DumpLogsPageRoot => LogsPageRoot;
+    internal StackPanel DumpNetworkPageRoot => NetworkPageRoot;
+    internal StackPanel DumpSettingsRoot => SettingsRoot;
+    internal Border DumpPersistentInfoBar => PersistentInfoBar;
+    internal Button DumpCopyCommandButton => CopyCommandButton;
+    internal Button DumpMachineBtn => MachineBtn;
+    internal Button DumpAppMenuButton => AppMenuButton;
+    internal ListBox DumpConfigFilesBox => ConfigFilesBox;
 
     // ---- tab 切换辅助 ----
 
     /// <summary>切换到网络页（订阅区在此页；「去导入」引导的落点）。</summary>
+    /// <summary>TL-01/02/05：切页把共享 ScrollViewer 归顶（六页统一单滚动容器）。</summary>
+    private void ResetPageScroll()
+    {
+        foreach (ScrollViewer sv in MainTabs.GetVisualDescendants().OfType<ScrollViewer>())
+        {
+            sv.Offset = default;
+        }
+    }
+
+    /// <summary>
+    /// TL-14：代理刷新重建分组时，选中节点容器内部 BringIntoView 会冒泡到页 ScrollViewer，
+    /// 把页面自动滚到当前节点所在组（BOSS 实测「永远自动跳到海外媒体」）。刷新前后保存/恢复页偏移抑制之。
+    /// </summary>
+    public void UpdateProxyPreservingScroll(Action update)
+    {
+        ScrollViewer? sv = MainTabs.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        Vector saved = sv?.Offset ?? default;
+        update();
+        // Background 优先级晚于布局/Loaded 的内部 BringIntoView，恢复用户原偏移
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (sv is not null)
+            {
+                sv.Offset = saved;
+            }
+        }, DispatcherPriority.Background);
+    }
+
     public void SelectNetworkTab() => MainTabs.SelectedIndex = 4;
 
     /// <summary>切到设置页并滚动到维护卡（应用菜单「检查更新」的落点——「检查中…」即时可见）。</summary>
@@ -492,18 +574,38 @@ public partial class MainWindow : Window
     /// 刷新配置列表与选中标记；有个性化覆写的文件名加 ◈ 徽标。Avalonia 侧 ListBoxItem 直作
     /// ItemsSource 项（Avalonia 容器生成器对已是容器的项不再包一层）。调用方负责 UI 线程编组。
     /// </summary>
-    public void SetConfigFiles(IReadOnlyList<string> fileNames, string? selected, IReadOnlySet<string>? mergePersonalized = null)
+    public void SetConfigFiles(IReadOnlyList<string> fileNames, string? selected, IReadOnlySet<string>? mergePersonalized = null,
+        IReadOnlyDictionary<string, string>? subLines = null)
     {
         var items = new List<ListBoxItem>();
         ListBoxItem? activeItem = null;
         foreach (string name in fileNames)
         {
             bool personalized = mergePersonalized?.Contains(name) == true;
+            string nameLine = personalized
+                ? (name == selected ? $"{name}  ✓  ◈" : $"{name}  ◈")
+                : (name == selected ? $"{name}  ✓" : name);
+            // B10：订阅行副行「节点数 · 更新时间」（基线结构）；无元数据时回落单行
+            object content = nameLine;
+            if (subLines is not null && subLines.TryGetValue(name, out string? sub) && sub.Length > 0)
+            {
+                var sp = new StackPanel { Spacing = 2 };
+                sp.Children.Add(new TextBlock
+                {
+                    Text = nameLine,
+                    FontSize = 12.5,
+                    FontWeight = FontWeight.SemiBold,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                });
+                var subBlock = new TextBlock { Text = sub, FontSize = 11.5, FontWeight = FontWeight.Normal };
+                subBlock.Classes.Add("sub");
+                sp.Children.Add(subBlock);
+                content = sp;
+            }
+
             var item = new ListBoxItem
             {
-                Content = personalized
-                    ? (name == selected ? $"{name}  ✓  ◈" : $"{name}  ◈")
-                    : (name == selected ? $"{name}  ✓" : name),
+                Content = content,
                 Tag = name,
             };
             if (personalized)
@@ -536,7 +638,7 @@ public partial class MainWindow : Window
         var update = new MenuItem
         {
             Header = TryGetString("SubscriptionUpdateNow") ?? "立即更新",
-            Icon = new TextBlock { Classes = { "ico" }, Text = Icons.Refresh },
+            Icon = MenuIcon.Create(Geo.Refresh),
         };
         update.Click += (_, _) => SubscriptionRefreshRequested?.Invoke(fileName);
 
@@ -550,7 +652,7 @@ public partial class MainWindow : Window
         var remove = new MenuItem
         {
             Header = TryGetString("NetworkSubscriptionRemove") ?? "删除",
-            Icon = new TextBlock { Classes = { "ico" }, Text = Icons.Delete },
+            Icon = MenuIcon.Create(Geo.Trash, danger: true),
         };
         remove.Classes.Add("danger");
         remove.Click += (_, _) => ConfigRemoveRequested?.Invoke(fileName);
@@ -730,6 +832,7 @@ public partial class MainWindow : Window
                 ToggleType = MenuItemToggleType.Radio,
                 IsChecked = activeMachineId is null,
                 Tag = null,
+                Icon = MenuIcon.Create(Geo.Devices),
             };
             localItem.Click += OnMachineTargetSelectionChanged;
             menu.Items.Add(localItem);
@@ -741,6 +844,7 @@ public partial class MainWindow : Window
                     ToggleType = MenuItemToggleType.Radio,
                     IsChecked = id == activeMachineId,
                     Tag = id,
+                    Icon = MenuIcon.Create(Geo.Server),
                 };
                 item.Click += OnMachineTargetSelectionChanged;
                 menu.Items.Add(item);
@@ -754,11 +858,7 @@ public partial class MainWindow : Window
             var manageItem = new MenuItem
             {
                 Header = TryGetString("MachineManage") ?? "管理机器…",
-                Icon = new TextBlock
-                {
-                    Classes = { "ico", "sm" },
-                    Text = Icons.Settings,
-                },
+                Icon = MenuIcon.Create(Geo.Settings),
             };
             manageItem.Click += OnManageMachinesClick;
             menu.Items.Add(manageItem);
@@ -809,9 +909,10 @@ public partial class MainWindow : Window
         _settingsPage = viewModel;
         SettingsRoot.DataContext = viewModel;
 
-        viewModel.MaintenanceFeedback += (message, isError) => Dispatcher.UIThread.Post(async () =>
+        // TL-31（BOSS 定值）：维护/更新反馈改原型 toast（右下角 4s 自动隐藏），不再模态「确定」
+        viewModel.MaintenanceFeedback += (message, isError) => Dispatcher.UIThread.Post(() =>
         {
-            await MessageDialog.ShowAsync(this, message, MessageDialogButtons.Ok);
+            ShowInfoToast(message, isError ? InfoBarSeverity.Error : InfoBarSeverity.Success);
         });
         viewModel.UpdateCheckCompleted += (message, hasUpdate) => Dispatcher.UIThread.Post(async () =>
         {
@@ -828,7 +929,8 @@ public partial class MainWindow : Window
             }
             else
             {
-                await MessageDialog.ShowAsync(this, message, MessageDialogButtons.Ok);
+                // TL-31：已是最新 → 右下 toast 4s 自动隐藏（BOSS 指定原型通知样式）
+                ShowInfoToast(message);
             }
         });
     }
@@ -1102,6 +1204,15 @@ public partial class MainWindow : Window
     private void OnCopyCommandVariantClick(object? sender, RoutedEventArgs e) =>
         CopyProxyCommandRequested?.Invoke(sender == CopyCmdPowershell ? "powershell" : sender == CopyCmdBash ? "bash" : "cmd");
 
+    /// <summary>E5（§13.4）：取证复制命令菜单须执行与点击同款的三项 Header 赋值（点击时才赋值，
+    /// 离屏直接 Open 会三项无文字）。供 VisualDumpRunner 在 Open 前调用。</summary>
+    internal void PrepareCopyCommandMenuForDump()
+    {
+        CopyCmdPrompt.Header = TryGetString("ProxyCopyCmdPrompt");
+        CopyCmdPowershell.Header = TryGetString("ProxyCopyCmdPowershell");
+        CopyCmdBash.Header = TryGetString("ProxyCopyCmdBash");
+    }
+
     private void OnProvZoneCaretClick(object? sender, RoutedEventArgs e)
     {
         if (_providersSection is { } providers)
@@ -1118,33 +1229,96 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>分组卡折叠箭头（FR-P21；行级状态不回服务端）。</summary>
+    /// <summary>分组卡折叠箭头（FR-P21；行级状态不回服务端）。TL-70 手风琴：展开某组时收起其余组。</summary>
     private void OnGroupCaretClick(object? sender, RoutedEventArgs e)
     {
         if ((sender as Button)?.DataContext is ProxyGroupViewModel group)
         {
-            group.IsExpanded = !group.IsExpanded;
+            ToggleGroupExpanded(group);
         }
     }
 
-    /// <summary>节点行选中→切换节点（FR-P24：选中双向绑定 node.IsSelected，此处对新增选中执行命令；
-    /// VM 回写其他节点 IsSelected=false 引发的反选事件被 AddedItems 空过滤，不自续）。</summary>
-    private void OnNodeListSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    /// <summary>TL-74：点分组头整行即展开/收起（不必点小 caret）；点在按钮（caret/测本组）上交给按钮自身避免双触发。</summary>
+    private void OnGroupHeadPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.AddedItems.Count == 0 || sender is not ListBox { DataContext: ProxyGroupViewModel group })
+        if (sender is not Border head || head.DataContext is not ProxyGroupViewModel group)
         {
             return;
         }
-
-        if (e.AddedItems[0] is ProxyNodeViewModel node && node.IsSelected)
+        if (!e.GetCurrentPoint(head).Properties.IsLeftButtonPressed)
         {
-            // 同节点重复选择（VM 回写跟随事件）不重复打 PATCH
-            if (group.CurrentNode == node.Name)
+            return;
+        }
+        for (Visual? v = e.Source as Visual; v != null && v != head; v = v.GetVisualParent())
+        {
+            if (v is Button)
             {
                 return;
             }
+        }
+        ToggleGroupExpanded(group);
+    }
 
+    private void ToggleGroupExpanded(ProxyGroupViewModel group)
+    {
+        if (!group.IsExpanded && _proxyPage is { } page)
+        {
+            foreach (ProxyGroupViewModel other in page.Groups)
+            {
+                if (!ReferenceEquals(other, group))
+                {
+                    other.IsExpanded = false;
+                }
+            }
+        }
+        group.IsExpanded = !group.IsExpanded;
+    }
+
+    /// <summary>TL-76：双击节点行切换生效节点（单击/展开不切换防误触；高亮随 VM 当前节点）。</summary>
+    private void OnNodeRowDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if ((sender as Border)?.DataContext is ProxyNodeViewModel node)
+        {
+            e.Handled = true;
             _proxyPage?.SwitchNodeCommand.Execute(node);
+        }
+    }
+
+    /// <summary>TL-76：右键「切换到此节点」菜单切换生效节点（明确切换 affordance）。</summary>
+    private void OnSwitchNodeFromMenuClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as MenuItem)?.DataContext is ProxyNodeViewModel node)
+        {
+            _proxyPage?.SwitchNodeCommand.Execute(node);
+        }
+    }
+
+    /// <summary>TL-83：右键记录菜单开启行（popup 捕获指针后行 :pointerover 失效，hover 面按 VM 态保持）。</summary>
+    private void OnNodeListContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        for (Visual? v = e.Source as Visual; v != null; v = v.GetVisualParent())
+        {
+            if (v is ListBoxItem { DataContext: ProxyNodeViewModel node })
+            {
+                if (_proxyPage is { } page)
+                {
+                    page.MenuOpenNodeName = node.Name;
+                }
+                return;
+            }
+            if (v is ListBox)
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>TL-83：菜单收起（含点外/Escape/选命令）清开启态。</summary>
+    private void OnNodeMenuClosing(object? sender, CancelEventArgs e)
+    {
+        if (_proxyPage is { } page)
+        {
+            page.MenuOpenNodeName = null;
         }
     }
 

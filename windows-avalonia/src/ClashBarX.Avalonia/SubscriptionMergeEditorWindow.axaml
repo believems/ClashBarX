@@ -3,48 +3,72 @@
         xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
         xmlns:local="clr-namespace:ClashBarX.Avalonia"
         x:Class="ClashBarX.Avalonia.SubscriptionMergeEditorWindow"
-        Width="680" Height="580" MinWidth="600" MinHeight="480" CanResize="True"
+        Width="560" Height="366" CanResize="False"
+        SystemDecorations="BorderOnly"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         Background="{DynamicResource WindowBackgroundBrush}"
         Title="ClashBarX">
-    <!-- 订阅个性化覆写编辑窗（FR-W05 / 原型 mergeMask + WPF 非模态可调窗）：
-         等宽编辑区双向草稿 + 未保存标记 + 合并状态行（error 换红）+ 还原/保存并重载/关闭 -->
-    <DockPanel x:DataType="vm:SubscriptionMergeViewModel" Margin="16">
-        <Border Classes="modal-foot" DockPanel.Dock="Bottom">
-            <DockPanel>
-                <Button Classes="sm" Command="{Binding RevertCommand}"
-                        Content="{DynamicResource MergeEditorRevert}" />
-                <Button Classes="accent sm" HorizontalAlignment="Right" Click="OnCloseClick"
-                        Content="{DynamicResource MergeEditorClose}" />
-                <Button Classes="accent sm" HorizontalAlignment="Right" Margin="0,0,8,0"
-                        Command="{Binding SaveCommand}"
-                        IsEnabled="{Binding CanSaveDirty}"
-                        Content="{DynamicResource MergeEditorSave}" />
-            </DockPanel>
-        </Border>
-        <StackPanel Spacing="8" Margin="0,0,0,12">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Path Classes="ico acc" Data="{x:Static local:Geo.Diamond}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding EditorConfigName}" FontWeight="SemiBold" />
-                <TextBlock Text="{DynamicResource MergeEditorUnsaved}"
-                           Foreground="{DynamicResource CautionBrush}" FontSize="12"
-                           IsVisible="{Binding IsDirty}" VerticalAlignment="Center" />
-                <TextBlock Classes="sub" Text="{DynamicResource MachineRemoteReadonly}"
-                           Foreground="{DynamicResource CautionBrush}"
-                           IsVisible="{Binding IsRemote}" VerticalAlignment="Center" />
-                <Panel />
-                <TextBlock Classes="sub" IsVisible="{Binding IsSaving}"
-                           Text="{DynamicResource CommonProcessing}" />
+    <!-- 订阅个性化覆写编辑窗（FR-W05 / 原型 mergeMask；B13：整窗 560×366 固定不可缩放，
+         结构照基线 modal-head 55 / modal-body 258（代码区显式 200 + 已加载行）/ modal-foot 51）：
+         等宽编辑区双向草稿 + 未保存标记 + 状态行（有合并状态时顶替已加载行，同原型 mergeStatus 语义）
+         + 底钮左「还原」右「保存并重载(accent)+关闭」 -->
+    <Border x:Name="WindowFrame"
+            BorderBrush="{DynamicResource CardStrokeBrush}"
+            BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+        <DockPanel x:Name="RootPanel" x:DataType="vm:SubscriptionMergeViewModel">
+            <Border Classes="modal-head" DockPanel.Dock="Top" Background="Transparent">
+                <DockPanel>
+                    <Button Classes="icon-btn" DockPanel.Dock="Right" Click="OnCloseClick"
+                            AutomationProperties.Name="{DynamicResource MergeEditorClose}"
+                            ToolTip.Tip="{DynamicResource MergeEditorClose}">
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
+                    </Button>
+                    <TextBlock Classes="sub" DockPanel.Dock="Right" Margin="0,0,9,0"
+                               VerticalAlignment="Center" IsVisible="{Binding IsSaving}"
+                               Text="{DynamicResource CommonProcessing}" />
+                    <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                        <Path Classes="ico acc s12" Data="{x:Static local:Geo.Diamond}"
+                              StrokeThickness="1.2" VerticalAlignment="Center" />
+                        <TextBlock x:Name="HeadingText" FontSize="13" FontWeight="Bold"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource MergeEditorUnsaved}"
+                                   Foreground="{DynamicResource CautionBrush}" FontSize="12"
+                                   IsVisible="{Binding IsDirty}" VerticalAlignment="Center" />
+                        <TextBlock Classes="sub" Text="{DynamicResource MachineRemoteReadonly}"
+                                   Foreground="{DynamicResource CautionBrush}"
+                                   IsVisible="{Binding IsRemote}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <Border Classes="modal-foot" DockPanel.Dock="Bottom">
+                <DockPanel>
+                    <Button Classes="sm" DockPanel.Dock="Left" Command="{Binding RevertCommand}"
+                            Content="{DynamicResource MergeEditorRevert}" />
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="accent sm" Command="{Binding SaveCommand}"
+                                IsEnabled="{Binding CanSaveDirty}"
+                                Content="{DynamicResource MergeEditorSave}" />
+                        <Button Classes="sm" Click="OnCloseClick"
+                                Content="{DynamicResource MergeEditorClose}" />
+                    </StackPanel>
+                    <Panel />
+                </DockPanel>
+            </Border>
+            <StackPanel Margin="16" Spacing="10">
+                <TextBox Classes="code-area" Height="200" Padding="12,10"
+                         Background="{DynamicResource FieldBackgroundBrush}"
+                         Text="{Binding EditorDraft, Mode=TwoWay}"
+                         AutomationProperties.Name="{DynamicResource MergeEditorTitle}" />
+                <Panel>
+                    <TextBlock x:Name="LoadedText" Classes="sub"
+                               IsVisible="{Binding HasStatus, Converter={x:Static local:InverseBoolConverter.Instance}}" />
+                    <TextBlock Classes="sub" Text="{Binding StatusText}"
+                               IsVisible="{Binding StatusLevel, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=ok}" />
+                    <TextBlock Classes="sub" Foreground="{DynamicResource CriticalBrush}"
+                               Text="{Binding StatusText}"
+                               IsVisible="{Binding StatusLevel, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=error}" />
+                </Panel>
             </StackPanel>
-            <TextBox Classes="code-area" Text="{Binding EditorDraft, Mode=TwoWay}"
-                     AutomationProperties.Name="{DynamicResource MergeEditorTitle}" />
-            <Panel>
-                <TextBlock Classes="sub" Text="{Binding StatusText}"
-                           IsVisible="{Binding StatusLevel, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=ok}" />
-                <TextBlock Classes="sub" Foreground="{DynamicResource CriticalBrush}"
-                           Text="{Binding StatusText}"
-                           IsVisible="{Binding StatusLevel, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=error}" />
-            </Panel>
-        </StackPanel>
-    </DockPanel>
+        </DockPanel>
+    </Border>
 </Window>

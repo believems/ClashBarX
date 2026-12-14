@@ -6,25 +6,95 @@
 #      防「结构绿视觉崩」复发（G1 教训：UIA 树正常但模板内容漏绘）
 #   3) 13 面双主题截图（六页+flyout+托盘菜单+四类行右键+标题栏/状态栏裁切），AOT/JIT 同口径
 #   4) G4 判据：shell-fatal.log 必现 api-health Healthy（轮询循环存活实证）
-# 运行态数据：本地 HTTP 慢速下载经 mihomo 混合端口制造一条活连接（连接页/连接右键/spark 非零）。
-# 设置隔离：备份 settings.json，置 SilentStartupEnabled=false（启动即见主窗）+AppearanceMode=light，
-# finally 恢复（同 verify-pages3a 口径）。
-# Usage: powershell -File tools\verify-visual.ps1 -ExePath <exe> -OutDir <截图目录>
+# 运行态数据：取证 fixture 本地慢速响应端（仅 127.0.0.1、并发）+ 主机名目标经取证代理
+# （hosts 映射；mihomo 不登记环回字面量目的——真机实证）。
+# 环境隔离（VISUAL_ALIGN_PLAN §4.1）：-DataRoot 取证数据根，CLASHBARX_DATA_ROOT 启动应用，
+# 日志随数据根走；不再备份/改写正式目录 settings.json。
+# 三处硬伤修复：切页后重取窗口根（R1）、滚动归零读回校验、随图 sidecar。
+# 本脚本依赖屏幕（CopyFromScreen/PrintWindow 前台），锁屏下跑不了——解锁后复跑。
+# Usage: powershell -File tools\verify-visual.ps1 -ExePath <exe> -OutDir <截图目录> -DataRoot <取证数据根>
 param(
     [Parameter(Mandatory = $true)][string]$ExePath,
-    [Parameter(Mandatory = $true)][string]$OutDir
+    [Parameter(Mandatory = $true)][string]$OutDir,
+    [Parameter(Mandatory = $true)][string]$DataRoot
 )
 $ErrorActionPreference = 'Continue'
-$logPath = Join-Path $env:LOCALAPPDATA 'ClashBarX\logs\shell-fatal.log'
-$settingsPath = Join-Path $env:APPDATA 'ClashBarX\settings.json'
-$settingsBackup = Join-Path $env:TEMP ('cbx-vis-backup-' + [guid]::NewGuid().ToString('N') + '.json')
-$settingsExisted = Test-Path $settingsPath
-if ($settingsExisted) { Copy-Item $settingsPath $settingsBackup -Force }
+New-Item -ItemType Directory -Path $DataRoot -Force | Out-Null
+$DataRoot = (Resolve-Path $DataRoot).Path
+$logPath = Join-Path $DataRoot 'logs\shell-fatal.log'
+$settingsPath = Join-Path $DataRoot 'settings.json'
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 $results = @()
 $app = $null
 $curl = $null
 $server = $null
+$slowServer = $null
+$curls = @()
+
+# 端口预检（被占整体 +10000）+ fixture 物化（含内核只读复制）
+function Test-Port([int]$Port) {
+    try {
+        $client = New-Object System.Net.Sockets.TcpClient
+        $iar = $client.BeginConnect('127.0.0.1', $Port, $null, $null)
+        $ok = $iar.AsyncWaitHandle.WaitOne(300)
+        if ($ok) { $client.EndConnect($iar) }
+        $client.Close()
+        return $ok
+    } catch { return $false }
+}
+$offset = 0
+foreach ($p in @(7890, 7891, 7892, 9090)) { if (Test-Port $p) { $offset = 10000; break } }
+$mixed = 7890 + $offset; $ctl = 9090 + $offset
+$slowPort = 8321; while (Test-Port $slowPort) { $slowPort++ }
+& python -I (Join-Path $PSScriptRoot 'fixture\materialize.py') --data-root $DataRoot --port-offset $offset --slow-port $slowPort
+if ($LASTEXITCODE -ne 0) { throw 'fixture materialize failed' }
+
+# 取证数据根启动（环境变量隔离；互斥名随数据根加后缀，与日常实例并存）
+function Start-ForensicApp {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $ExePath
+    $psi.UseShellExecute = $false
+    $psi.WorkingDirectory = (Split-Path $ExePath)
+    $psi.EnvironmentVariables['CLASHBARX_DATA_ROOT'] = $DataRoot
+    $psi.EnvironmentVariables['CLASHBARX_CONTROLLER'] = "127.0.0.1:$ctl"
+    return [System.Diagnostics.Process]::Start($psi)
+}
+function Write-Sidecar([string]$pngPath, $meta) {
+    $meta | ConvertTo-Json -Depth 6 | Set-Content ($pngPath + '.json') -Encoding UTF8
+}
+function Get-ScrollState($root) {
+    $states = @()
+    try {
+        $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+        foreach ($el in $all) {
+            try {
+                $sp = $el.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern) -as [System.Windows.Automation.ScrollPattern]
+                if ($sp) {
+                    $states += @{ name = $el.Current.Name; v = $sp.Current.VerticalScrollPercent; h = $sp.Current.HorizontalScrollPercent }
+                }
+            } catch { }
+        }
+    } catch { }
+    return $states
+}
+function Find-TrayWnd([int]$pid_) {
+    # 按本脚本启动的进程 PID 过滤（两实例并存时 FindWindowW 取「第一个」会找到日常实例）
+    $found = [IntPtr]::Zero
+    $cb = [VisWin+EnumProc] {
+        param($h, $l)
+        $sb = New-Object System.Text.StringBuilder 256
+        [void][VisWin]::GetClassNameW($h, $sb, 256)
+        if ($sb.ToString() -eq 'ClashBarX.Avalonia.TrayWnd') {
+            $wpid = [uint32]0
+            [void][VisWin]::GetWindowThreadProcessId($h, [ref]$wpid)
+            if ($wpid -eq $pid_) { $script:trayFound = $h; return $false }
+        }
+        return $true
+    }
+    $script:trayFound = [IntPtr]::Zero
+    [void][VisWin]::EnumWindows($cb, [IntPtr]::Zero)
+    return $script:trayFound
+}
 
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName System.Drawing
@@ -46,6 +116,8 @@ public static class VisWin {
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
     [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassNameW(IntPtr h, System.Text.StringBuilder sb, int max);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     public delegate bool EnumProc(IntPtr h, IntPtr l);
     [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
@@ -413,7 +485,7 @@ function Invoke-CtxSection([string]$theme, $t) {
     foreach ($ctx in $ctxSpecs) {
         if ($script:app -and -not $script:app.HasExited) { Stop-Process -Id $script:app.Id -Force -ErrorAction SilentlyContinue }
         Start-Sleep -Milliseconds 800
-        $script:app = Start-Process -FilePath $ExePath -PassThru
+        $script:app = Start-ForensicApp
         $sw = [System.Diagnostics.Stopwatch]::StartNew()
         $script:handle = [IntPtr]::Zero
         while ($sw.Elapsed.TotalSeconds -lt 30) {
@@ -577,7 +649,9 @@ function Invoke-CtxSection([string]$theme, $t) {
                         $checks += ((Ink-Count $bmp @{ Left = $item0.Left - $base.Left; Top = $item0.Top - $base.Top; Right = $item0.Right - $base.Left; Bottom = $item0.Bottom - $base.Top }) -ge 8)
                     }
                     $pxOk = @($checks | Where-Object { $_ }).Count
-                    $bmp.Save((Join-Path $OutDir ("impl-{0}-ctx-{1}.png" -f $theme, $ctx.key)), [System.Drawing.Imaging.ImageFormat]::Png)
+                    $ctxPng = Join-Path $OutDir ("impl-{0}-ctx-{1}.png" -f $theme, $ctx.key)
+                    $bmp.Save($ctxPng, [System.Drawing.Imaging.ImageFormat]::Png)
+                    Write-Sidecar $ctxPng @{ surface = "menu-$($ctx.key)"; theme = $theme; takenUtc = [DateTime]::UtcNow.ToString('o') }
                     $bmp.Dispose()
                 }
                 $ctxOk = (($hit -eq $ctx.names.Count) -and ($pxOk -ge 3))
@@ -589,15 +663,15 @@ function Invoke-CtxSection([string]$theme, $t) {
 }
 
 try {
-    # 设置隔离：静默关（启动见主窗）+ 浅色起步
-    if ($settingsExisted) {
+    # 取证数据根内静默关（启动见主窗）+ 浅色起步（fixture 已物化；只动取证目录）
+    if (Test-Path $settingsPath) {
         $json = Get-Content $settingsPath -Raw | ConvertFrom-Json
         $json.SilentStartupEnabled = $false
         $json.AppearanceMode = 'light'
         $json | ConvertTo-Json -Depth 12 | Set-Content $settingsPath -Encoding UTF8
     }
     $logOffset = if (Test-Path $logPath) { (Get-Item $logPath).Length } else { 0 }
-    $app = Start-Process -FilePath $ExePath -PassThru
+    $app = Start-ForensicApp
     $handle = [IntPtr]::Zero
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     while ($sw.Elapsed.TotalSeconds -lt 30) {
@@ -612,23 +686,20 @@ try {
     $results += [pscustomobject]@{ Item = '0 G4 poller alive (api-health Healthy)'; Pass = $healthy; Detail = "log-probe=$healthy" }
     Start-Sleep -Milliseconds 2500
 
-    # 活连接制造：外网慢速下载经混合端口（mihomo 不登记环回目的——真机实证；LAN-IP 目的被
-    # 防火墙丢包进半开态：metadata 全空且冻 UIA 遍历——真机实证弃用）
-    $genScript = Join-Path $env:TEMP ('cbx-vis-gen-' + [guid]::NewGuid().ToString('N') + '.ps1')
-    @'
-while ($true) {
-    Start-Process -FilePath 'curl' -ArgumentList '-s -x http://127.0.0.1:8890 --limit-rate 6k -m 30 -o NUL http://www.baidu.com/' -WindowStyle Hidden
-    Start-Process -FilePath 'curl' -ArgumentList '-s -x http://127.0.0.1:8890 --limit-rate 4k -m 30 -o NUL http://www.qq.com/' -WindowStyle Hidden
-    Start-Sleep -Seconds 4
-}
-'@ | Set-Content $genScript -Encoding UTF8
-    $gen = Start-Process -FilePath 'powershell' -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$genScript`"" -PassThru -WindowStyle Hidden
-    Start-Sleep -Milliseconds 6000
-    $apiH = @{ Authorization = 'Bearer L0vehuan' }
+    # 活连接制造（取证口径）：本地慢速响应端仅绑 127.0.0.1 且并发；下载经取证代理、用主机名
+    # （fixture hosts 把假域名映射到 127.0.0.1；目标写环回字面量 mihomo 一条都不登记——实测）
+    $slowServer = Start-Process python -ArgumentList '-I', (Join-Path $PSScriptRoot 'fixture\slow-server.py'), '--port', "$slowPort" -WindowStyle Hidden -PassThru
+    $deadline = [DateTime]::UtcNow.AddSeconds(15)
+    while (-not (Test-Port $slowPort) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 200 }
+    foreach ($i in 1..4) {
+        $d = @('github.com', 'raw.githubusercontent.com', 'objects.githubusercontent.com', 'api.openai.com')[$i - 1]
+        $curls += Start-Process curl.exe -ArgumentList '-s', '-x', "http://127.0.0.1:$mixed", '-o', 'NUL', '--max-time', '420', "http://${d}:$slowPort/slow/$i" -WindowStyle Hidden -PassThru
+    }
+    Start-Sleep -Milliseconds 4000
     $swg = [System.Diagnostics.Stopwatch]::StartNew()
     $liveN = 0
     while ($swg.Elapsed.TotalSeconds -lt 40) {
-        try { $liveN = @((Invoke-RestMethod -Uri 'http://127.0.0.1:9090/connections' -Headers $apiH -TimeoutSec 3).connections).Count } catch { $liveN = 0 }
+        try { $liveN = @((Invoke-RestMethod -Uri "http://127.0.0.1:$ctl/connections" -TimeoutSec 3).connections).Count } catch { $liveN = 0 }
         if ($liveN -ge 2) { break }
         Start-Sleep -Milliseconds 1500
     }
@@ -649,8 +720,14 @@ while ($true) {
         Invoke-CtxSection $theme $t
         foreach ($pg in $pages) {
             $ok = Select-Tab $root $pg.tab $pg.marker
+            # R1 修复：切页后重取窗口根（旧根复用会把滚动归零滚到旧页面、UIA 检索失真）
+            $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
             Reset-Scroll $root
             Start-Sleep -Milliseconds 500
+            # 滚动归零读回校验（ScrollPattern 百分比全 0 才算归零成功）
+            $scrollState = Get-ScrollState $root
+            $scrollZero = @($scrollState | Where-Object { $_.v -gt 0.5 -or $_.h -gt 0.5 }).Count -eq 0
+            Write-Output ('DBG scroll-{0}-{1} zero={2} viewers={3}' -f $pg.key, $theme, $scrollZero, $scrollState.Count)
             if ($pg.key -eq 'conn') {
                 $swc = [System.Diagnostics.Stopwatch]::StartNew()
                 while ($swc.Elapsed.TotalSeconds -lt 45) {
@@ -730,13 +807,19 @@ while ($true) {
                         }
                     }
                 }
-                $bmp.Save((Join-Path $OutDir ("impl-{0}-page-{1}.png" -f $theme, $pg.key)), [System.Drawing.Imaging.ImageFormat]::Png)
+                $pagePng = Join-Path $OutDir ("impl-{0}-page-{1}.png" -f $theme, $pg.key)
+                $bmp.Save($pagePng, [System.Drawing.Imaging.ImageFormat]::Png)
+                Write-Sidecar $pagePng @{ surface = "page-$($pg.key)"; theme = $theme; scrollZero = $scrollZero; scrolls = $scrollState; rect = @{ L = $wr.L; T = $wr.T; R = $wr.R; B = $wr.B }; takenUtc = [DateTime]::UtcNow.ToString('o') }
                 # chrome 裁切（标题栏 44h / 状态栏 32h 逻辑 = 88/64 物理）
                 $tb = $bmp.Clone((New-Object System.Drawing.Rectangle(0, 0, $bmp.Width, 88)), $bmp.PixelFormat)
-                $tb.Save((Join-Path $OutDir ("impl-{0}-titlebar.png" -f $theme)), [System.Drawing.Imaging.ImageFormat]::Png); $tb.Dispose()
+                $tbPng = Join-Path $OutDir ("impl-{0}-titlebar.png" -f $theme)
+                $tb.Save($tbPng, [System.Drawing.Imaging.ImageFormat]::Png); $tb.Dispose()
+                Write-Sidecar $tbPng @{ surface = 'titlebar'; theme = $theme; scrollZero = $scrollZero; takenUtc = [DateTime]::UtcNow.ToString('o') }
                 $sbY = $bmp.Height - 64
                 $sb = $bmp.Clone((New-Object System.Drawing.Rectangle(0, $sbY, $bmp.Width, 64)), $bmp.PixelFormat)
-                $sb.Save((Join-Path $OutDir ("impl-{0}-statusbar.png" -f $theme)), [System.Drawing.Imaging.ImageFormat]::Png); $sb.Dispose()
+                $sbPng = Join-Path $OutDir ("impl-{0}-statusbar.png" -f $theme)
+                $sb.Save($sbPng, [System.Drawing.Imaging.ImageFormat]::Png); $sb.Dispose()
+                Write-Sidecar $sbPng @{ surface = 'statusbar'; theme = $theme; scrollZero = $scrollZero; takenUtc = [DateTime]::UtcNow.ToString('o') }
                 $bmp.Dispose()
             }
             } catch {
@@ -802,8 +885,8 @@ while ($true) {
                 Detail = ("tab={0} uia={1}/5 px={2}/{3} [{4}]" -f $ok, $hits.Count, $pxOk, $px.Count, (($px | ForEach-Object { $_.n + '=' + $_.ok }) -join ','))
             }
         }
-        # --- flyout（托盘左键注入）---
-        $trayH = [VisWin]::FindWindowW('ClashBarX.Avalonia.TrayWnd', [IntPtr]::Zero)
+        # --- flyout（托盘左键注入；托盘窗按本脚本进程 PID 过滤，两实例并存不认错）---
+        $trayH = Find-TrayWnd $app.Id
         $null = [VisWin]::PostMessageW($trayH, 0x8001, [IntPtr]::Zero, [IntPtr]0x0202)
         $null = Wait-Log 'flyout: shown' 8000
         Start-Sleep -Milliseconds 700
@@ -842,7 +925,9 @@ while ($true) {
                 }
                 $flyPx = @($checks | Where-Object { $_ }).Count
                 Write-Output ('DBG flyout-{0} checks={1}' -f $theme, ($checks -join ','))
-                $bmp.Save((Join-Path $OutDir ("impl-{0}-flyout.png" -f $theme)), [System.Drawing.Imaging.ImageFormat]::Png)
+                $flyPng = Join-Path $OutDir ("impl-{0}-flyout.png" -f $theme)
+                $bmp.Save($flyPng, [System.Drawing.Imaging.ImageFormat]::Png)
+                Write-Sidecar $flyPng @{ surface = 'flyout-nodes'; theme = $theme; takenUtc = [DateTime]::UtcNow.ToString('o') }
                 $bmp.Dispose()
                 $flyDetail = "uia=$flyHits/6 px=$flyPx/3"
             }
@@ -879,7 +964,9 @@ while ($true) {
                 $checks += ((Ink-Count $bmp $local) -ge 8)
                 $pxOk = @($checks | Where-Object { $_ }).Count
                 Write-Output ('DBG tray-{0} checks={1} rect={2},{3} {4}x{5}' -f $theme, ($checks -join ','), $mr.L, $mr.T, $mw_, $mh_)
-                $bmp.Save((Join-Path $OutDir ("impl-{0}-traymenu.png" -f $theme)), [System.Drawing.Imaging.ImageFormat]::Png)
+                $trayPng = Join-Path $OutDir ("impl-{0}-traymenu.png" -f $theme)
+                $bmp.Save($trayPng, [System.Drawing.Imaging.ImageFormat]::Png)
+                Write-Sidecar $trayPng @{ surface = 'menu-tray'; theme = $theme; takenUtc = [DateTime]::UtcNow.ToString('o') }
                 $bmp.Dispose()
                 $trayOk = (($missing.Count -eq 0) -and ($names.Count -ge 11) -and ($pxOk -ge 3))
                 $trayDetail = "items=$($names.Count) missing=[$($missing -join ',')] px=$pxOk/3"
@@ -898,16 +985,12 @@ finally {
     if ($handle -and $handle -ne [IntPtr]::Zero) {
         $null = [VisWin]::SetWindowPos($handle, [IntPtr](-2), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0010)
     }
-    if ($gen -and -not $gen.HasExited) { Stop-Process -Id $gen.Id -Force -ErrorAction SilentlyContinue }
-    Get-CimInstance Win32_Process -Filter "Name='curl.exe'" | Where-Object { $_.CommandLine -like '*8890*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    # 只结束本脚本起来的取证进程（curl/慢速端/应用），不碰其他进程
+    foreach ($c in $curls) { if ($c -and -not $c.HasExited) { Stop-Process -Id $c.Id -Force -ErrorAction SilentlyContinue } }
+    if ($slowServer -and -not $slowServer.HasExited) { Stop-Process -Id $slowServer.Id -Force -ErrorAction SilentlyContinue }
     if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
-    if ($genScript -and (Test-Path $genScript)) { Remove-Item $genScript -Force -ErrorAction SilentlyContinue }
     if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
     Start-Sleep -Milliseconds 800
-    if ($settingsExisted) {
-        Copy-Item $settingsBackup $settingsPath -Force
-        Remove-Item $settingsBackup -Force -ErrorAction SilentlyContinue
-    }
 }
 $results | ForEach-Object {
     $mark = if ($_.Pass) { 'PASS' } else { 'FAIL' }

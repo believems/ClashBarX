@@ -29,6 +29,9 @@ public partial class FlyoutWindow : Window
 
     private FlyoutViewModel? Model => DataContext as FlyoutViewModel;
 
+    /// <summary>取证入口：面板壳根（fly-shell Border）。</summary>
+    internal Border DumpShell => FlyShell;
+
     /// <summary>锚定屏幕右下（工作区右-24、底-70——原型 fixed right/bottom；var 推导屏类型免命名空间解析）。
     /// 多屏：取光标所在屏（托盘左键点击时光标≈托盘图标所在屏）——按窗口自身 Position 取屏在
     /// 首显（初始位置在主屏）与屏幕切换后会锚错屏。</summary>
@@ -44,9 +47,25 @@ public partial class FlyoutWindow : Window
 
         PixelRect work = screen.WorkingArea;
         double scale = screen.Scaling;
-        Position = new PixelPoint(
-            (int)((work.Right - 24 * scale - Width * scale) / scale),
-            (int)((work.Bottom - 70 * scale - Height * scale) / scale));
+        // TL-62/78（BOSS）：左键时光标即在托盘图标上→以光标锚定、底在图标上方 8；
+        // TL-78 水平改为以图标居中（原右缘贴图标致面板整体偏左）。无光标时回退工作区右下。
+        // Position/WorkingArea 物理、Width/Height 逻辑×scale。
+        int x;
+        int y;
+        if (TrayIconNative.TryGetCursorPos() is { } c)
+        {
+            x = (int)(c.X - Width * scale / 2);
+            y = (int)(c.Y - (Height + 8) * scale);
+        }
+        else
+        {
+            x = (int)(work.Right - (Width + 8) * scale);
+            y = (int)(work.Bottom - (Height + 8) * scale);
+        }
+
+        x = Math.Clamp(x, work.X, Math.Max(work.X, work.Right - (int)(Width * scale)));
+        y = Math.Clamp(y, work.Y, Math.Max(work.Y, work.Bottom - (int)(Height * scale)));
+        Position = new PixelPoint(x, y);
     }
 
     /// <summary>托盘左键 toggle 入口（含重开防抖：刚关闭后的立即点开视为误触，忽略）。</summary>
@@ -73,6 +92,8 @@ public partial class FlyoutWindow : Window
         AnchorToWorkArea();
         Show();
         Activate();
+        // TL-63：撤销 TL-28 的 Background 二次锚定——彼时光标已移开图标致锚偏；
+        // 首锚在点击瞬间（光标=图标）且 Height 固定已知，无需二次锚定
         FatalLog.Info("flyout: shown");
     }
 
@@ -94,11 +115,13 @@ public partial class FlyoutWindow : Window
 
         if (sender is Button btn)
         {
-            btn.Content = new TextBlock
+            var pin = MenuIcon.Create(Geo.Pin);
+            if (Model?.IsPinned == true)
             {
-                Classes = { "ico" },
-                Text = Model?.IsPinned == true ? Icons.Pinned : Icons.Pin,
-            };
+                pin.Classes.Add("acc");   // 原型 pinBtn.on 固定态主题色
+            }
+
+            btn.Content = pin;
         }
 
         Dispatcher.UIThread.Post(() => _suppressCloseOnBlur = false, DispatcherPriority.Input);

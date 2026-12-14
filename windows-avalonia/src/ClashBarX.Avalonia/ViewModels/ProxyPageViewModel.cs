@@ -1,7 +1,12 @@
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using ClashBarX.Avalonia.Services;
 using ClashBarX.Core.Models;
 using ClashBarX.Core.Proxies;
 
@@ -36,6 +41,10 @@ public sealed class ProxyGroupViewModel : INotifyPropertyChanged
         TestNodeCommand = testNodeCommand;
         TestGroupCommand = testGroupCommand;
         GroupIcon = groupIcon;
+        if (!string.IsNullOrEmpty(groupIcon))
+        {
+            _ = LoadIconAsync(groupIcon);
+        }
     }
 
     public string Name { get; }
@@ -45,6 +54,57 @@ public sealed class ProxyGroupViewModel : INotifyPropertyChanged
     /// <summary>分组图标 URL（源：proxyGroupIconURL；null 不显示）。</summary>
     public string? GroupIcon { get; }
 
+    /// <summary>TL-81（BOSS 必补）：分组图标位图（订阅 icon URL 异步下载＋进程内缓存；失败不显示）。</summary>
+    public Bitmap? IconBitmap
+    {
+        get => _iconBitmap;
+        private set
+        {
+            if (SetProperty(ref _iconBitmap, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasIcon)));
+            }
+        }
+    }
+
+    private Bitmap? _iconBitmap;
+
+    public bool HasIcon => IconBitmap is not null;
+
+    private static readonly ConcurrentDictionary<string, Bitmap?> IconCache = new();
+
+    private async Task LoadIconAsync(string url)
+    {
+        try
+        {
+            if (!IconCache.TryGetValue(url, out Bitmap? bmp))
+            {
+                // 下载走 fetcher（磁盘缓存＋在飞去重＋schannel 失败回退 BC TLS1.3）；解码在 UI 线程
+                byte[]? data = await ProxyGroupIconFetcher.FetchAsync(url).ConfigureAwait(false);
+                if (data is null)
+                {
+                    return;
+                }
+
+                bmp = await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    using var ms = new MemoryStream(data);
+                    Bitmap decoded = new(ms);
+                    IconCache[url] = decoded;
+                    return decoded;
+                });
+            }
+            if (bmp is not null)
+            {
+                await Dispatcher.UIThread.InvokeAsync(() => IconBitmap = bmp);
+            }
+        }
+        catch
+        {
+            // 图标下载/解码失败：不显示图标（分组头回退无图标形态）
+        }
+    }
+
     /// <summary>展开态（面板周期重建时从旧行保留；评审 P2：4s 刷新曾收起用户展开的分组）。</summary>
     public bool IsExpanded
     {
@@ -53,6 +113,16 @@ public sealed class ProxyGroupViewModel : INotifyPropertyChanged
     }
 
     private bool _isExpanded;
+
+    /// <summary>TL-75/77：含当前生效子节点的组（首个可见 Selector，对齐快切/托盘当前节点口径）。
+    /// 唯一标记口径（BOSS 嫌双亮）：仅生效组标「圆点＋当前徽标」，收起态亦标；展开态不另标。</summary>
+    public bool IsActive
+    {
+        get => _isActive;
+        set => SetProperty(ref _isActive, value);
+    }
+
+    private bool _isActive;
 
     public ObservableCollection<ProxyNodeViewModel> Nodes { get; }
 
@@ -110,7 +180,7 @@ public sealed class ProxyNodeViewModel : INotifyPropertyChanged
     public ProxyNodeViewModel(string name, string nodeType)
     {
         Name = name;
-        NodeType = nodeType;
+        NodeType = DisplayName.NodeType(nodeType);
     }
 
     public string Name { get; }
@@ -173,6 +243,15 @@ public sealed class ProxyNodeViewModel : INotifyPropertyChanged
         get => _isTesting;
         set => SetProperty(ref _isTesting, value);
     }
+
+    /// <summary>TL-83：右键菜单开启期保持 hover 面（popup 捕获指针致 :pointerover 失效；按名挂页模型，刷新重建不丢）。</summary>
+    public bool IsMenuOpen
+    {
+        get => _isMenuOpen;
+        set => SetProperty(ref _isMenuOpen, value);
+    }
+
+    private bool _isMenuOpen;
 
     /// <summary>行右键「测速此节点」命令（行内 ⚡ 同款组级命令，由分组模型注入；绑定根=行自身）。</summary>
     public ICommand? TestCommand { get; internal set; }
@@ -256,6 +335,44 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
             }
         }
     }
+
+    /// <summary>TL-80（BOSS 必补）：节点搜索串（按名称忽略大小写过滤；空=不过滤）。变更即时重排。</summary>
+    public string NodeSearchText
+    {
+        get => _nodeSearchText;
+        set
+        {
+            if (SetProperty(ref _nodeSearchText, value ?? string.Empty))
+            {
+                ReapplyBoard();
+            }
+        }
+    }
+
+    private string _nodeSearchText = string.Empty;
+
+    /// <summary>TL-83：右键菜单开启中的节点名（行 hover 保持）；置值即回写现有行 VM，ReapplyBoard 重建按名续挂。</summary>
+    internal string? MenuOpenNodeName
+    {
+        get => _menuOpenNodeName;
+        set
+        {
+            if (_menuOpenNodeName == value)
+            {
+                return;
+            }
+            _menuOpenNodeName = value;
+            foreach (ProxyGroupViewModel group in Groups)
+            {
+                foreach (ProxyNodeViewModel node in group.Nodes)
+                {
+                    node.IsMenuOpen = node.Name == value;
+                }
+            }
+        }
+    }
+
+    private string? _menuOpenNodeName;
 
     /// <summary>
     /// 隐藏不可用节点（源：hideUnavailableProxyNodes，@AppStorage 默认 false——
@@ -365,6 +482,11 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
 
     /// <summary>底部状态栏速率段（↑/↓ 实时速率；App 层经 traffic WS 回调读取）。</summary>
     public string StatusRateText => $"↑ {FormatRate(_upRate)}  ↓ {FormatRate(_downRate)}";
+
+    /// <summary>§13.3 状态栏速率两段（↓绿在前、↑蓝在后）。</summary>
+    public string StatusDownText => $"↓ {FormatRate(_downRate)}";
+
+    public string StatusUpText => $"↑ {FormatRate(_upRate)}";
 
     /// <summary>底部状态栏连接+内存段（App 层经 connections/memory WS 回调读取）。</summary>
     public string StatusMiscText
@@ -541,8 +663,36 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
     /// </summary>
     public void ApplyBoard(ProxyBoard board)
     {
+        // TL-59：数据未变不重建集合——避免 4s 轮询在用户滚动中重排/重渲染致列表「总在变」
+        string fingerprint = BuildBoardFingerprint(board);
+        if (fingerprint == _lastBoardFingerprint)
+        {
+            return;
+        }
+
+        _lastBoardFingerprint = fingerprint;
         _lastBoard = board;
         ReapplyBoard();
+    }
+
+    private string _lastBoardFingerprint = string.Empty;
+
+    /// <summary>TL-59：面板数据指纹（组名/类型/当前节点/末延迟 + 节点延迟样本），供未变跳过重建。</summary>
+    private static string BuildBoardFingerprint(ProxyBoard board)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (ProxyGroup group in board.Groups)
+        {
+            sb.Append(group.Name).Append('|').Append(group.Type).Append('|').Append(group.Now).Append('|');
+            sb.Append(group.DelayHistory.Count > 0 ? group.DelayHistory[^1] : -1).Append(';');
+        }
+
+        foreach (KeyValuePair<string, IReadOnlyList<int>> sample in board.DelaySamples.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+        {
+            sb.Append(sample.Key).Append('=').Append(sample.Value.Count > 0 ? sample.Value[^1] : -1).Append(',');
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>以最近一次面板数据按当前视图开关重排（开关切换即时生效）。</summary>
@@ -558,6 +708,29 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         var testingGroups = Groups.Where(item => item.IsTesting).Select(item => item.Name).ToHashSet();
         Groups.Clear();
         var groupNowByName = board.Groups.ToDictionary(item => item.Name, item => item.Now ?? "—");
+        // TL-71（BOSS 定值）：组套组链路解析到实际选中叶子节点——分组胶囊/子组副文本显叶子而非子组名
+        string ResolveLeaf(string? now)
+        {
+            string cur = now ?? "—";
+            var seen = new HashSet<string>();
+            while (cur != "—" && seen.Add(cur) && groupNowByName.TryGetValue(cur, out string? next))
+            {
+                cur = next;
+            }
+            return cur;
+        }
+        // TL-75：当前生效节点（首个可见 Selector 的 Now，对齐托盘/快切当前节点口径）所在分组高亮；
+        // 生效节点为子组时高亮其父组（如代理连接内含故障转移子组→代理连接亮），收起态亦亮。
+        ProxyGroup? selGroup = board.Groups.FirstOrDefault(g =>
+            string.Equals(g.Type, "Selector", StringComparison.OrdinalIgnoreCase) && ShouldShowGroup(g))
+            ?? board.Groups.FirstOrDefault(g => string.Equals(g.Type, "Selector", StringComparison.OrdinalIgnoreCase));
+        string? effectiveNode = selGroup?.Now;
+        string? activeName = effectiveNode is null
+            ? null
+            : board.Groups.FirstOrDefault(g => ShouldShowGroup(g) && g.All.Contains(effectiveNode))?.Name ?? selGroup?.Name;
+        // TL-80（BOSS 必补）：节点搜索——按名称过滤各组节点；搜索态隐藏无匹配组并自动展开有匹配组
+        string search = NodeSearchText.Trim();
+        bool searching = search.Length > 0;
         foreach (ProxyGroup group in board.Groups.Where(ShouldShowGroup))
         {
             var nodes = OrderGroupNodes(group, board.DelaySamples)
@@ -568,22 +741,30 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
                     DelayText = FormatDelay(board.DelaySamples.GetValueOrDefault(nodeName)),
                     SignalBars = ComputeSignalBars(board.DelaySamples.GetValueOrDefault(nodeName)),
                     IsSelected = nodeName == group.Now,
+                    IsMenuOpen = nodeName == MenuOpenNodeName,
                     TestCommand = TestNodeCommand,
                     // 组套组：成员名同时是分组名 → 子组行（四件套：徽章/副文本/点选/链路测速）
                     IsSubGroup = groupNowByName.ContainsKey(nodeName),
                     SubGroupCurrent = groupNowByName.TryGetValue(nodeName, out string? now)
-                        ? $"→ {now}"
+                        ? $"→ {ResolveLeaf(now)}"
                         : string.Empty,
-                });
+                })
+                .Where(n => !searching || n.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (searching && nodes.Count == 0)
+            {
+                continue;
+            }
             var groupViewModel = new ProxyGroupViewModel(
                 group.Name, group.Type ?? string.Empty, nodes,
                 SwitchNodeCommand, TestNodeCommand, TestGroupCommand,
                 group.Icon)
             {
-                CurrentNode = group.Now ?? "—",
+                CurrentNode = ResolveLeaf(group.Now),
                 DelayText = FormatDelay(group.DelayHistory.Count > 0 ? group.DelayHistory : null),
-                // 原型分组卡默认展开（group-card 无 collapsed；4s 刷新保留用户手收的折叠态）
-                IsExpanded = expandedByGroup.GetValueOrDefault(group.Name, true),
+                // TL-70（BOSS 定值）：分组默认收起＋手风琴单展开，避免页面内容过载；4s 刷新保留用户折叠态
+                IsExpanded = searching || expandedByGroup.GetValueOrDefault(group.Name, false),
+                IsActive = group.Name == activeName,
                 IsTesting = testingGroups.Contains(group.Name),
             };
             Groups.Add(groupViewModel);
@@ -700,7 +881,10 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         try
         {
             await _board.SwitchNodeAsync(group.Name, node.Name).ConfigureAwait(true);
-            group.CurrentNode = node.Name;
+            // TL-71：子组行切换后胶囊显解析叶子（SubGroupCurrent="→ 叶"），普通节点显本名
+            group.CurrentNode = node.IsSubGroup && node.SubGroupCurrent.Length > 2
+                ? node.SubGroupCurrent[2..].Trim()
+                : node.Name;
             foreach (ProxyNodeViewModel item in group.Nodes)
             {
                 item.IsSelected = ReferenceEquals(item, node);
@@ -785,7 +969,7 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
     {
         if (samples is not { Count: > 0 })
         {
-            return "—";
+            return string.Empty;   // B3：基线无延迟留空，不用「—」占位
         }
 
         int last = samples[^1];

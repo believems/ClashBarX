@@ -24,7 +24,11 @@ internal static class Program
 
         try
         {
-            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            int exit = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            if (exit != 0)
+            {
+                return exit;
+            }
         }
         catch (Exception ex)
         {
@@ -32,11 +36,25 @@ internal static class Program
             return 1;
         }
 
-        return 0;
+        // 取证运行以非 0 退出码报告失败面（VisualDumpRunner 设置）；正常路径恒 0
+        return Environment.ExitCode;
     }
 
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+    {
+        AppBuilder builder = AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .LogToTrace();
+        // 取证实例固定软件渲染：锁屏会话显卡上下文可用性无实证，CPU 渲染不依赖显卡
+        // （VISUAL_ALIGN_PLAN §4.1；几何与颜色与真机一致）
+        if (Services.ForensicMode.IsVisualDump)
+        {
+            builder = builder.With(new global::Avalonia.Win32PlatformOptions
+            {
+                RenderingMode = new[] { global::Avalonia.Win32RenderingMode.Software },
+            });
+        }
+
+        return builder;
+    }
 }

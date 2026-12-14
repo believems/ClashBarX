@@ -122,7 +122,8 @@
     </ResourceDictionary.ThemeDictionaries>
 
     <!-- 跨主题通用：字体族与图标字体（Segoe Fluent Icons 为 Win11 原生体系，MDL2 兜底 Win10） -->
-    <FontFamily x:Key="DefaultFontFamily">Segoe UI, Microsoft YaHei, Inter</FontFamily>
+    <!-- G4/A20：body 首选 Segoe UI Variable Text（基线 index.html:38），Win10 无此族时回落 Segoe UI -->
+    <FontFamily x:Key="DefaultFontFamily">Segoe UI Variable Text, Segoe UI, Microsoft YaHei, Inter</FontFamily>
     <FontFamily x:Key="MonoFontFamily">Cascadia Code, Consolas, Courier New</FontFamily>
     <FontFamily x:Key="IconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 </ResourceDictionary>

@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Data.Converters;
@@ -109,4 +110,57 @@ public sealed class StringNotEqualsAnyConverter : global::Avalonia.Data.Converte
 
     public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
         throw new NotSupportedException();
+}
+
+/// <summary>
+/// KeyGesture → 人读快捷键串（B2/TL-08）：KeyGesture.ToString 直出键枚举名（Ctrl+OemComma），
+/// 这里把 Oem 键映射回按键字符（Ctrl+,）；修饰键照 Ctrl/Shift/Alt/Win 拼接。
+/// </summary>
+public sealed class KeyGestureDisplayConverter : IValueConverter
+{
+    public static readonly KeyGestureDisplayConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not global::Avalonia.Input.KeyGesture gesture)
+        {
+            return string.Empty;
+        }
+
+        var parts = new System.Collections.Generic.List<string>();
+        if (gesture.KeyModifiers.HasFlag(global::Avalonia.Input.KeyModifiers.Control))
+        {
+            parts.Add("Ctrl");
+        }
+
+        if (gesture.KeyModifiers.HasFlag(global::Avalonia.Input.KeyModifiers.Shift))
+        {
+            parts.Add("Shift");
+        }
+
+        if (gesture.KeyModifiers.HasFlag(global::Avalonia.Input.KeyModifiers.Alt))
+        {
+            parts.Add("Alt");
+        }
+
+        if (gesture.KeyModifiers.HasFlag(global::Avalonia.Input.KeyModifiers.Meta))
+        {
+            parts.Add("Win");
+        }
+
+        parts.Add(KeyChar(gesture.Key));
+        return string.Join("+", parts);
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        AvaloniaProperty.UnsetValue;
+
+    private static string KeyChar(global::Avalonia.Input.Key key) => key switch
+    {
+        global::Avalonia.Input.Key.OemComma => ",",
+        global::Avalonia.Input.Key.OemPeriod => ".",
+        global::Avalonia.Input.Key.OemMinus => "-",
+        global::Avalonia.Input.Key.OemPlus => "+",
+        _ => key.ToString(),
+    };
 }

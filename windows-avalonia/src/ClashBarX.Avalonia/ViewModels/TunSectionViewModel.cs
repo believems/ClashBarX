@@ -38,6 +38,24 @@ public sealed class StackOptionViewModel : System.ComponentModel.INotifyProperty
         }
     }
 
+    /// <summary>TL-30（BOSS 定值）：内核满足 mips 门槛时隐藏 mips 项，不满足才显示（置灰+提示）。</summary>
+    public bool IsVisibleOption
+    {
+        get => _isVisibleOption;
+        set
+        {
+            if (_isVisibleOption == value)
+            {
+                return;
+            }
+
+            _isVisibleOption = value;
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(IsVisibleOption)));
+        }
+    }
+
+    private bool _isVisibleOption = true;
+
     public string MipsMinimumVersion { get; }
 
     /// <summary>显示文案（源：mips 不满足时 "mips (需内核 x.y.z)" 的对应物）。</summary>
@@ -149,7 +167,9 @@ public sealed class TunSectionViewModel : INotifyPropertyChanged
         {
             if (option.Stack == "mips")
             {
+                // TL-47（纠正 TL-30/45）：mips 恒显示；满足门槛=可选无提示，不满足=置灰+「需内核」提示
                 option.IsAvailable = supported;
+                option.IsVisibleOption = true;
             }
         }
     }

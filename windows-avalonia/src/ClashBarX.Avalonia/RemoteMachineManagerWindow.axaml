@@ -3,7 +3,7 @@
         xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
         xmlns:local="clr-namespace:ClashBarX.Avalonia"
         x:Class="ClashBarX.Avalonia.RemoteMachineManagerWindow"
-        Width="470" Height="520" CanResize="False"
+        Width="470" SizeToContent="Height" CanResize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         SystemDecorations="BorderOnly"
         Background="{DynamicResource WindowBackgroundBrush}"
@@ -18,17 +18,18 @@
                         AutomationProperties.Name="{DynamicResource MachineManagerTitle}"
                         ToolTip.Tip="{DynamicResource MachineManagerTitle}"
                         IsVisible="{Binding !IsEditorVisible}">
-                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                    <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                 </Button>
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Devices}" />
+                    <Path Classes="ico" Data="{x:Static local:Geo.Devices}" />
                     <TextBlock Text="{DynamicResource MachineManagerTitle}" FontWeight="SemiBold" />
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- 列表视图 -->
-        <Grid IsVisible="{Binding !IsEditorVisible}" Margin="16">
+        <!-- TL-49：DockPanel 仅最后子级填充，列表 Grid 非最后致按 desired 宽排左留右空；Dock=Top 撑满宽 -->
+        <Grid DockPanel.Dock="Top" IsVisible="{Binding !IsEditorVisible}" Margin="16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -51,19 +52,20 @@
                 <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:RemoteMachineRowViewModel">
-                            <Border Classes="svc-row" Margin="0,0,0,8">
+                            <!-- TL-27（BOSS：丑）：机器行改卡片形态与本机行一致，去裸行观感 -->
+                            <Border Classes="card pad" Margin="0,0,0,8">
                                 <StackPanel Spacing="6">
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
                                             <Button Classes="icon-btn" Click="OnRowEditClick"
                                                     ToolTip.Tip="{DynamicResource MachineEdit}"
                                                     AutomationProperties.Name="{DynamicResource MachineEdit}">
-                                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Edit}" />
+                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Edit}" />
                                             </Button>
                                             <Button Classes="icon-btn" Click="OnRowDeleteClick"
                                                     ToolTip.Tip="{DynamicResource MachineDelete}"
                                                     AutomationProperties.Name="{DynamicResource MachineDelete}">
-                                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Delete}" />
+                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Trash}" />
                                             </Button>
                                             <Button Classes="sm" Click="OnRowSwitchClick"
                                                     IsEnabled="{Binding CanSwitch}"
@@ -103,7 +105,7 @@
                     <Button Classes="icon-btn" Click="OnBackClick"
                             AutomationProperties.Name="{DynamicResource MachineEditorBack}"
                             ToolTip.Tip="{DynamicResource MachineEditorBack}">
-                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronRight}" />
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.ChevRight}" />
                     </Button>
                     <TextBlock Text="{Binding EditorTitle}" FontWeight="SemiBold"
                                VerticalAlignment="Center" />

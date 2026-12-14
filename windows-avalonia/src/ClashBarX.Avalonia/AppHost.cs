@@ -230,7 +230,32 @@ internal sealed class AppHost : IDisposable
         SetupLogsPage();
         SetupSettingsPage();
         SetupConfigMonitoring();
+
+        // 取证模式：主窗显示、内核就绪、首轮数据到齐后离屏取证（VISUAL_ALIGN_PLAN §4.1）
+        if (ForensicMode.IsVisualDump)
+        {
+            new VisualDumpRunner(this, _mainWindow).Start();
+        }
     }
+
+    // ---- 取证入口内部可见性（VisualDumpRunner 读装配根状态；正常路径不使用） ----
+
+    /// <summary>取证采集期冻结 UI 数据刷新（VisualDumpRunner 采集前置位）：连接/代理/规则/日志
+    /// 的轮询与流式重建会回收行容器、顶关已打开的行菜单并破坏数据态稳定；正常路径恒 false。</summary>
+    internal bool DumpFreezeUiRefresh { get; set; }
+
+    internal bool DumpCoreReady => _processManager?.IsRunning == true && _poller?.Status == ApiHealth.Healthy;
+    internal FlyoutWindow? DumpFlyoutWindow => _flyoutWindow;
+    internal FlyoutViewModel? DumpFlyout => _flyout;
+    internal TrayMenuController? DumpTrayMenu => _trayMenu;
+    internal ProxyPageViewModel? DumpProxyPage => _proxyPage;
+    internal RulesPageViewModel? DumpRulesPage => _rulesPage;
+    internal ConnectionsPageViewModel? DumpConnectionsPage => _connectionsPage;
+    internal LogsPageViewModel? DumpLogsPage => _logsPage;
+    internal Task DumpSyncFlyoutQuickNodesAsync() => SyncFlyoutQuickNodesAsync();
+    internal SubscriptionMergeViewModel? DumpMergeEditor => _mergeEditor;
+    internal string? DumpCoreVersion => _poller?.Version;
+    internal string? DumpSelectedConfigName => _subscriptions?.GetSelectedFileName();
 
     private void WireMainWindowEvents()
     {
@@ -364,7 +389,14 @@ internal sealed class AppHost : IDisposable
             _trayMenu = menu;
 
             _tray.LeftClick += () => Dispatcher.UIThread.Post(() => _flyoutWindow?.ToggleFromTray());
-            _tray.ShowRequested += _mainWindow.ShowAndActivate;
+            // TL-64：静默启动开时，二次启动唤窗不弹主窗（BOSS：静默开着双击仍出主窗）；托盘双击不受影响
+            _tray.ShowRequested += () =>
+            {
+                if (!_settingsStore.Load().SilentStartupEnabled)
+                {
+                    _mainWindow.ShowAndActivate();
+                }
+            };
             _tray.RightClick += (x, y) => menu.ShowAt(x, y);
         }
         catch (Exception ex)
@@ -481,7 +513,7 @@ internal sealed class AppHost : IDisposable
                 {
                     flyout.NodeName = group.Now ?? "—";
                     var currentRow = rows.FirstOrDefault(r => r.Item1 == group.Now);
-                    flyout.NodeLatencyText = currentRow.Item5 ?? "—";
+                    flyout.NodeLatencyText = currentRow.Item5 ?? string.Empty;   // B3：无延迟留空
                     flyout.NodeIsOk = currentRow.Item6;
                 }
             });
@@ -720,6 +752,12 @@ internal sealed class AppHost : IDisposable
 
     private static string L(string key, params object?[] args) => CoreL10n.T(key, args);
 
+    /// <summary>Avalonia Strings 文案解析（缺失回退键名；TL-11 瞬态反馈用）。</summary>
+    private static string Tr(string key) =>
+        global::Avalonia.Application.Current is { } app
+        && global::Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, key, null, out object? value)
+        && value is string s ? s : key;
+
     /// <summary>托盘 tooltip 状态化（FR-T13：内核状态行+实时速率；traffic 回调高频直刷）。</summary>
     private void UpdateTrayToolTip()
     {
@@ -727,8 +765,9 @@ internal sealed class AppHost : IDisposable
         string status = coreRunning
             ? Res("TrayMenuHeadRunning") ?? "运行中"
             : Res("TrayMenuHeadStopped") ?? "已停止";
+        // TL-72：原 "\\n" 为字面反斜杠 n 致托盘提示显 \n；改真实换行（状态行+速率行）
         string text = _trayTraffic.Length > 0
-            ? "ClashBarX · " + status + "\\n" + _trayTraffic
+            ? "ClashBarX · " + status + "\n" + _trayTraffic
             : "ClashBarX · " + status;
         if (DateTime.UtcNow < _trayFlashUntilUtc)
         {
@@ -755,11 +794,12 @@ internal sealed class AppHost : IDisposable
 
     // ---- API 轮询与启动链 ----
 
-    /// <summary>当前控制器地址与密钥（远程目标用机器值；本机用默认 127.0.0.1:9090 + 生效配置的 secret）。</summary>
+    /// <summary>当前控制器地址与密钥（远程目标用机器值；本机用默认 127.0.0.1:9090 + 生效配置的 secret）。
+    /// 取证端口组整体 +10000 时经 CLASHBARX_CONTROLLER 覆盖（仅数据根重定向时生效，正常路径逐字不变）。</summary>
     private (string Controller, string? Secret) ResolveActiveController() =>
         _remoteStore?.ActiveMachine is { } machine
             ? (machine.ControllerAddress, machine.Secret)
-            : (DefaultController, LocalConfigSecret());
+            : (ForensicMode.ControllerOverride ?? DefaultController, LocalConfigSecret());
 
     /// <summary>本机控制器密钥：读生效配置顶层 secret（无 secret 返回 null）。</summary>
     private string? LocalConfigSecret()
@@ -807,7 +847,7 @@ internal sealed class AppHost : IDisposable
         {
             string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
-            CoreLifecycleStatus status = await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
+            CoreLifecycleStatus status = await _processManager!.StartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
             _ = status;
             _configReloadGate.UpdateBaseline(configPath);
         }
@@ -892,6 +932,11 @@ internal sealed class AppHost : IDisposable
                 _settingsPage?.CoreSettings.ApplySnapshot(
                     snapshot.AllowLan, snapshot.Ipv6, snapshot.TcpConcurrent, snapshot.LogLevel,
                     snapshot.MixedPort, snapshot.Port, snapshot.SocksPort, snapshot.RedirPort, snapshot.TproxyPort);
+                if (_settingsPage is { } settingsPage)
+                {
+                    settingsPage.CoreSettings.ExternalControllerText = ResolveActiveController().Controller;   // A5 外部控制只读
+                }
+
                 _proxyPage?.ApplyMode(snapshot.Mode ?? "rule");
                 _trayMenu?.SetModeChecked(snapshot.Mode ?? "rule");
                 _tunSection?.ApplySnapshot(snapshot.TunEnabled ?? false, snapshot.Tun?.Stack);   // 运行态显示同步（源：AppViewModel+Polling 的 tunStack 同步）
@@ -1000,7 +1045,7 @@ internal sealed class AppHost : IDisposable
                             _trayTraffic = _proxyPage?.TrafficSummary ?? string.Empty;
                             UpdateTrayToolTip();
                             UpdateFlyoutRates(snapshot.Down, snapshot.Up);
-                            _mainWindow.SetStatusRate(_proxyPage?.StatusRateText ?? "—");
+                            _mainWindow.SetStatusRate(_proxyPage?.StatusDownText ?? "↓ —", _proxyPage?.StatusUpText ?? "↑ —");
                         });
                     }
                 }
@@ -1053,6 +1098,11 @@ internal sealed class AppHost : IDisposable
 
     private async Task RefreshProxyBoardAsync()
     {
+        if (DumpFreezeUiRefresh)
+        {
+            return;
+        }
+
         bool flyoutVisible = _flyoutWindow?.IsVisible == true;
         if ((!flyoutVisible && _mainWindow is not { IsVisible: true, IsProxyTabSelected: true })
             || _processManager?.IsRunning != true)
@@ -1068,8 +1118,12 @@ internal sealed class AppHost : IDisposable
         try
         {
             ProxyBoard board = await _proxyBoard!.RefreshAsync();
-            _proxyPage?.ApplyBoard(board);
-            _proxyProviders?.ApplyProviders(board.Providers);
+            // TL-14：刷新重建分组会触发选中项 BringIntoView 冒泡致页自动滚到当前节点组；保偏移抑制
+            _mainWindow.UpdateProxyPreservingScroll(() =>
+            {
+                _proxyPage?.ApplyBoard(board);
+                _proxyProviders?.ApplyProviders(board.Providers);
+            });
             _lastProxyRefreshError = null;   // 成功即清除指纹，下次失败可再记录
         }
         catch (Exception error)
@@ -1791,15 +1845,7 @@ internal sealed class AppHost : IDisposable
             AppearanceManager.ApplyTheme(mode);
             SaveCurrentSettings();
         };
-        // 标题栏主题钮：按实际变体取反 → 经设置 VM 落显式档（AppearanceChanged 链自动应用+持久化，
-        // 「跟随系统」档点击后转为显式 Light/Dark——与 WPF 设置页行为一致）
-        _mainWindow.ThemeToggleRequested += () =>
-        {
-            var current = Application.Current?.ActualThemeVariant;
-            _settingsPage.AppearanceMode = current == global::Avalonia.Styling.ThemeVariant.Dark
-                ? AppAppearanceMode.Light
-                : AppAppearanceMode.Dark;
-        };
+        // TL-34（BOSS 定值）：标题栏主题下拉砍掉；主题仅经设置页外观三选切换（AppearanceChanged 链应用+持久化）
         _settingsPage.SilentStartupChanged += _ => SaveCurrentSettings();
         _settingsPage.AutoEnableSystemProxyChanged += _ => SaveCurrentSettings();
         _settingsPage.LanguageChanged += languageChanged =>
@@ -1834,9 +1880,19 @@ internal sealed class AppHost : IDisposable
                 await _mihomoReleaseService.FetchLatestReleaseAsync(kernelVersion), kernelVersion);
         };
         _settingsPage.OpenReleasePageRequested += OpenReleasePageUrl;
-        _ = CheckUpdateAtStartupAsync();
-        _settingsPage.TrafficOverviewChanged += _ => SaveCurrentSettings();
+        // 取证模式跳过启动更新检查（依赖网络、结果不定、改状态栏呈现；VISUAL_ALIGN_PLAN §4.1-3）
+        if (!ForensicMode.IsVisualDump)
+        {
+            _ = CheckUpdateAtStartupAsync();
+        }
+        // TL-52：流量概览开关联动主窗状态栏速率段 + 飞窗速率/曲线（原只持久化无 UI 效果）
+        _settingsPage.TrafficOverviewChanged += _ =>
+        {
+            SaveCurrentSettings();
+            ApplyTrafficOverviewVisibility();
+        };
         _settingsPage.Restore(appearance, language, saved.LaunchAtLogin, saved.ShowTrafficOverview, saved.SilentStartupEnabled, saved.AutoEnableSystemProxyOnLaunch);
+        ApplyTrafficOverviewVisibility();
         _settingsPage.IsRemoteTarget = _remoteStore?.IsRemoteTarget == true;
         AppearanceManager.ApplyTheme(appearance);
         AppearanceManager.ApplyLanguage(language);
@@ -1951,8 +2007,44 @@ internal sealed class AppHost : IDisposable
             }
         }
 
-        _mainWindow.SetConfigFiles(files, selected, personalized);
+        // B10：订阅行副行「节点数 · 更新时间」（节点数=配置 proxies 条目计数；更新时间=订阅 LastSuccessAt）
+        var subLines = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        string configsDir = Path.Combine(ClashBarXPaths.AppDataRoot(), "configs");
+        string nodesUnit = global::Avalonia.Application.Current is { } app
+            && global::Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, "NetworkSubscriptionNodesUnit", null, out object? unit)
+            && unit is string u ? u : "节点";
+        foreach (SubscriptionInfo info in _subscriptions.List())
+        {
+            int nodeCount = CountConfigProxies(Path.Combine(configsDir, info.FileName));
+            string updated = info.LastSuccessAt?.ToLocalTime().ToString("MM-dd HH:mm") ?? "—";
+            subLines[info.FileName] = $"{nodeCount} {nodesUnit} · {updated}";
+        }
+
+        _mainWindow.SetConfigFiles(files, selected, personalized, subLines);
+        _mainWindow.SetConfigOptions(files, selected);   // TL-19：标题栏配置下拉选项
         _mainWindow.SetConfigName(selected);
+    }
+
+    /// <summary>B10：配置 proxies 条目计数（顶层「  - name:」行；供订阅副行节点数）。</summary>
+    private static int CountConfigProxies(string path)
+    {
+        try
+        {
+            int n = 0;
+            foreach (string line in File.ReadLines(path))
+            {
+                if (line.StartsWith("  - name:", StringComparison.Ordinal))
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
     }
 
     private async void OnSubscriptionImportRequested(string urlText)
@@ -2050,6 +2142,9 @@ internal sealed class AppHost : IDisposable
         }
     }
 
+    private bool _configActivateInFlight;
+    private string? _pendingConfigActivate;
+
     private async void OnConfigActivateRequested(string fileName)
     {
         if (_remoteStore?.IsRemoteTarget == true)
@@ -2057,19 +2152,45 @@ internal sealed class AppHost : IDisposable
             return;
         }
 
+        // TL-60：快速连点/切回时排队最后一次请求，避免在途重载吞掉后续切换致「下面没变」
+        _pendingConfigActivate = fileName;
+        if (_configActivateInFlight)
+        {
+            return;
+        }
+
+        _configActivateInFlight = true;
         try
         {
-            _subscriptions!.Select(fileName);
-            AppendLog(L("log.config.switched", fileName));
-            RefreshConfigList();
-            await ApplySelectedConfigAsync();
-            // 热重载用旧凭据完成；新配置的 secret 可能不同，重载后刷新本机凭据
-            (string controller, string? secret) = ResolveActiveController();
-            _apiClient?.UpdateCredentials(controller, secret);
+            while (_pendingConfigActivate is { } target)
+            {
+                _pendingConfigActivate = null;
+                _mainWindow.ShowInfoToast(Tr("ConfigSwitching"));
+                try
+                {
+                    _subscriptions!.Select(target);
+                    AppendLog(L("log.config.switched", target));
+                    RefreshConfigList();
+                    await ApplySelectedConfigAsync();
+                    // 热重载用旧凭据完成；新配置的 secret 可能不同，重载后刷新本机凭据
+                    (string controller, string? secret) = ResolveActiveController();
+                    _apiClient?.UpdateCredentials(controller, secret);
+                    // TL-61：PUT 接受≠内核重载完成；等 settle 再刷面板+提示，避免「已切换」早于实际生效/面板读旧态
+                    await Task.Delay(1200);
+                    _ = RefreshProxyBoardAsync();
+                    _ = RefreshRulesAsync(useProvidersRefresh: false);
+                    _mainWindow.ShowInfoToast(Tr("ConfigSwitched"), InfoBarSeverity.Success);
+                }
+                catch (Exception error)
+                {
+                    AppendLog(L("log.config.switch_failed", error.Message));
+                    _mainWindow.ShowInfoToast(Tr("ConfigSwitchFailed"), InfoBarSeverity.Error);
+                }
+            }
         }
-        catch (Exception error)
+        finally
         {
-            AppendLog(L("log.config.switch_failed", error.Message));
+            _configActivateInFlight = false;
         }
     }
 
@@ -2149,10 +2270,11 @@ internal sealed class AppHost : IDisposable
     private static async Task ShowMessageAsync(string title, string message)
     {
         _ = title;
+        // TL-20（BOSS 定值）：信息类反馈改原型 toast（右下角 4s 自动隐藏），不再模态「确定」框
         if (Application.Current?.ApplicationLifetime
-            is IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+            is IClassicDesktopStyleApplicationLifetime { MainWindow: MainWindow owner })
         {
-            await Dispatcher.UIThread.InvokeAsync(() => MessageDialog.ShowAsync(owner, message, MessageDialogButtons.Ok));
+            await Dispatcher.UIThread.InvokeAsync(() => owner.ShowInfoToast(message));
         }
     }
 
@@ -2353,7 +2475,7 @@ internal sealed class AppHost : IDisposable
                 return;
             }
 
-            await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
+            await _processManager!.StartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
             _configReloadGate.UpdateBaseline(configPath);
         }
         catch (MihomoBinaryResolutionException)
@@ -2404,7 +2526,7 @@ internal sealed class AppHost : IDisposable
         try
         {
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
-            await _processManager!.StartAsync(launchPath, workingDirectory, DefaultController);
+            await _processManager!.StartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
             AppendLog(L("log.core.started"));
             _mainWindow.ShowInfoToast(L("log.core.started"), InfoBarSeverity.Success);
             _configReloadGate.UpdateBaseline(configPath);
@@ -2468,7 +2590,7 @@ internal sealed class AppHost : IDisposable
         try
         {
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
-            await _processManager!.RestartAsync(launchPath, workingDirectory, DefaultController);
+            await _processManager!.RestartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
             AppendLog(L("log.core.restarted"));
             _mainWindow.ShowInfoToast(L("log.core.restarted"), InfoBarSeverity.Success);
             _configReloadGate.UpdateBaseline(configPath);
@@ -2491,7 +2613,12 @@ internal sealed class AppHost : IDisposable
 
     private void RefreshMachineSelector()
     {
-        string localLabel = L("machine.local_label", DefaultController);
+        // A19：机器钮窄标签「本机」（地址收 tooltip/状态点；Core machine.local_label 含地址不改，走 App 层短串）
+        string localLabel = global::Avalonia.Application.Current is { } app
+            && global::Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, "MachineLocalShort", null, out object? shortLabel)
+            && shortLabel is string shortText
+            ? shortText
+            : L("machine.local_label", ForensicMode.ControllerOverride ?? DefaultController);
         _mainWindow.SetMachineTargets(
             localLabel,
             _remoteStore!.Machines.Select(machine => (machine.Id, machine.Name)).ToList(),
@@ -2736,9 +2863,21 @@ internal sealed class AppHost : IDisposable
             _poller?.Version);
 
     /// <summary>mips stack 门槛随内核版本刷新（源：isMipsStackSupported；版本未知时不支持）。</summary>
+    /// <summary>TL-52：流量概览开关 → 主窗状态栏速率段 + 飞窗速率/曲线可见性。</summary>
+    private void ApplyTrafficOverviewVisibility()
+    {
+        bool on = _settingsPage?.ShowTrafficOverview ?? true;
+        _mainWindow.ShowTrafficOverview = on;
+        if (_flyout is { } flyout)
+        {
+            flyout.ShowTrafficOverview = on;
+        }
+    }
+
     private void RefreshTunMipsSupport()
     {
-        _tunSection?.SetMipsSupport(TunControlService.IsMipsStackSupported(_poller?.Version));
+        // TL-47：版本取 poller 现值，未就绪时用最近已知版本兜底
+        _tunSection?.SetMipsSupport(TunControlService.IsMipsStackSupported(_poller?.Version ?? _lastKnownCoreVersion));
         SyncTrayTunState();
     }
 
@@ -3093,6 +3232,9 @@ internal sealed class AppHost : IDisposable
             _lastKnownCoreVersion = version;
         }
 
+        // TL-47：每次呈现刷新（含轮询快照）同步 mips 门槛，避免版本就绪前判不支持后不再刷新
+        RefreshTunMipsSupport();
+
         // 代理页空态：未运行时显示「启动内核后…」并清掉陈旧面板（源：stopCore 的 clearProxyPresentation）
         _proxyPage?.ApplyCoreRunning(coreRunning);
         if (!coreRunning)
@@ -3108,8 +3250,10 @@ internal sealed class AppHost : IDisposable
             : TrayIconKind.Sleeping);
 
         _trayMenu?.SetCoreMenuState(coreRunning, _remoteStore?.IsRemoteTarget == true);
+        // TL-26：无当前节点时 head 仅「运行中」，不挂「· —」占位（BOSS：「运行中后面是什么」）
+        string headNode = _flyout?.NodeName is { Length: > 0 } n && n != "—" ? n : string.Empty;
         _trayMenu?.SetTrayHead(
-            coreRunning, _flyout?.NodeName ?? "—",
+            coreRunning, headNode,
             Res("TrayMenuHeadRunning") ?? "运行中", Res("TrayMenuHeadStopped") ?? "已停止");
         UpdateTrayToolTip();
 
@@ -3142,7 +3286,7 @@ internal sealed class AppHost : IDisposable
                 ? L("tray.core_status.stopped_with_version", stoppedVersion)
                 : L("tray.core_status.stopped");
             _mainWindow.SetCoreStatus(_trayCoreStatus);
-            _mainWindow.SetStatusRate("—");
+            _mainWindow.SetStatusRate("↓ —", "↑ —");
             _mainWindow.SetStatusMisc(CoreL10n.T("proxy.traffic.connections", 0));
         }
         else if (apiHealth == ApiHealth.Healthy)
@@ -3192,14 +3336,31 @@ internal sealed class AppHost : IDisposable
 
     private async Task RefreshRulesAsync(bool useProvidersRefresh)
     {
+        if (DumpFreezeUiRefresh)
+        {
+            return;
+        }
+
         if (!_mainWindow.IsVisible || !_mainWindow.IsRulesTabSelected || _processManager?.IsRunning != true)
         {
+            // TL-48：用户主动刷新但条件不满足也要给反馈（不再静默）
+            if (useProvidersRefresh)
+            {
+                _mainWindow.ShowInfoToast(Tr("RulesRefreshUnavailable"), InfoBarSeverity.Warning);
+            }
+
             return;
         }
 
         // 防重入：tab 激活即刷/20s 定时器三源叠加时只保留一次在途请求
         if (Interlocked.CompareExchange(ref _rulesRefreshInFlight, 1, 0) != 0)
         {
+            // TL-48：在途被跳过时给用户「刷新中」反馈（原静默 return 致「连个提醒都没有」）
+            if (useProvidersRefresh)
+            {
+                _mainWindow.ShowInfoToast(Tr("RulesRefreshing"));
+            }
+
             return;
         }
 
@@ -3210,6 +3371,11 @@ internal sealed class AppHost : IDisposable
                 : await _rulesBoard!.RefreshAsync();
             _rulesPage?.ApplyBoard(board);
             _lastRulesRefreshError = null;
+            // TL-11：用户主动刷新给瞬态反馈（轮询不弹，避免刷屏）
+            if (useProvidersRefresh)
+            {
+                _mainWindow.ShowInfoToast(Tr("RulesRefreshed"));
+            }
         }
         catch (Exception error)
         {
@@ -3218,6 +3384,11 @@ internal sealed class AppHost : IDisposable
             {
                 _lastRulesRefreshError = fingerprint;
                 AppendLog(L("log.rules.board_refresh_failed", error.Message));
+            }
+
+            if (useProvidersRefresh)
+            {
+                _mainWindow.ShowInfoToast(Tr("RulesRefreshFailed"), InfoBarSeverity.Error);
             }
         }
         finally
@@ -3386,6 +3557,11 @@ internal sealed class AppHost : IDisposable
                         statisticsDimension: statisticsVisible ? _connectionsStatisticsDimension : null);
                     Dispatcher.UIThread.Post(() =>
                     {
+                        if (DumpFreezeUiRefresh)
+                        {
+                            return;
+                        }
+
                         _connectionsPage?.IngestSnapshot(update);
                         _proxyPage?.UpdateConnectionsCount(update.TotalCount);
                         _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty);
@@ -3426,7 +3602,13 @@ internal sealed class AppHost : IDisposable
         {
             Interval = LogsPageViewModel.MihomoLogFlushInterval,
         };
-        _mihomoLogFlushTimer.Tick += (_, _) => _logsPage.FlushPendingMihomoLogs();
+        _mihomoLogFlushTimer.Tick += (_, _) =>
+        {
+            if (!DumpFreezeUiRefresh)
+            {
+                _logsPage.FlushPendingMihomoLogs();
+            }
+        };
         _mihomoLogFlushTimer.Start();
 
         // 面板可见性：隐藏或最小化时收紧内存上限到 20（FR-L12）

@@ -189,13 +189,14 @@ public sealed class WlanSsidMonitor : IDisposable
         }
     }
 
-    /// <summary>P/Invoke 返回码诊断（验收排障；写入 AppData\ClashBarX\wlan-diag.log）。</summary>
+    /// <summary>P/Invoke 返回码诊断（验收排障；写入数据根\wlan-diag.log——随重定向走，未重定向逐字不变）。</summary>
     private static void Diag(string message) => System.IO.File.AppendAllText(
-        System.IO.Path.Combine(
-            System.IO.Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClashBarX"),
-            "wlan-diag.log"),
+        DiagLogPath,
         $"[{DateTime.Now:HH:mm:ss.fff}] {message}" + Environment.NewLine);
+
+    /// <summary>诊断日志路径（单测口径：未设=原值；设了=重定向）。</summary>
+    internal static string DiagLogPath => System.IO.Path.Combine(
+        Persistence.ClashBarXPaths.AppDataRoot(), "wlan-diag.log");
 
     private void OnWlanNotification(ref WlanNotificationData data, IntPtr context)
     {

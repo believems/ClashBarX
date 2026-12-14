@@ -38,6 +38,8 @@ public sealed class RulesPageViewModel : INotifyPropertyChanged
 
     public RulesPageViewModel(Func<Task> refresh, Func<bool> canRefresh)
     {
+        // B4：构造即选中「全部策略」（PolicyOptions 属性初始值已含 all 项），不等规则加载回填
+        _policySelection = PolicyOptions.FirstOrDefault();
         RefreshCommand = new RelayCommand(_ =>
         {
             if (!canRefresh() || _isRefreshing)
@@ -63,7 +65,7 @@ public sealed class RulesPageViewModel : INotifyPropertyChanged
     /// <summary>类型过滤下拉选项（源：ui.rules.filter.type.*）。</summary>
     public IReadOnlyList<EnumOption<RulesTypeFilter>> TypeFilterOptions { get; } = new[]
     {
-        new EnumOption<RulesTypeFilter>(ClashBarX.Core.L10n.CoreL10n.T("rules.filter.all"), RulesTypeFilter.All),
+        new EnumOption<RulesTypeFilter>(Res("RulesTypeAll", "全部类型"), RulesTypeFilter.All),
         new EnumOption<RulesTypeFilter>(ClashBarX.Core.L10n.CoreL10n.T("rules.filter.domain"), RulesTypeFilter.Domain),
         new EnumOption<RulesTypeFilter>(ClashBarX.Core.L10n.CoreL10n.T("rules.filter.ip"), RulesTypeFilter.Ip),
         new EnumOption<RulesTypeFilter>(ClashBarX.Core.L10n.CoreL10n.T("rules.filter.ruleset"), RulesTypeFilter.RuleSet),
@@ -347,21 +349,34 @@ public sealed class RulesPageViewModel : INotifyPropertyChanged
 
     private RuleRowViewModel CreateRow(RuleItem rule, bool hidePolicy)
     {
-        // 统计列：payload 匹配 provider 时显示规则条数 + 更新时间（源：ruleStats，非逐条命中数）
-        string statsText = "0";
+        // A9 来源列：provider 命中→「规则集名 · N 条」（N=该规则集条数）；自定义→「自定义 · N 条」（N=自定义规则总数）
+        string sourceText;
         if (rule.Payload is { Length: > 0 } payload
             && _providerLookup.TryGetValue(payload, out ProviderDetail? provider)
             && provider.RuleCount is { } count)
         {
-            statsText = count.ToString();
+            string name = provider.Name is { Length: > 0 } n ? n : payload;
+            sourceText = $"{name} · {count} {Res("RulesSourceUnit", "条")}";
+        }
+        else
+        {
+            sourceText = $"{Res("RulesSourceCustom", "自定义")} · {Math.Max(0, RulesCount - RuleSetCount)} {Res("RulesSourceUnit", "条")}";
         }
 
         return new RuleRowViewModel(
             string.IsNullOrWhiteSpace(rule.Payload) ? "—" : rule.Payload!,
-            rule.Type ?? string.Empty,
+            DisplayName.RuleType(rule.Type),
             hidePolicy ? null : rule.Proxy,
-            statsText);
+            sourceText);
     }
+
+    /// <summary>Avalonia 语言资源取串（VM 侧；Core 不可改，故走 App 层 Strings 字典）。</summary>
+    private static string Res(string key, string fallback) =>
+        global::Avalonia.Application.Current is { } app
+        && global::Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, key, null, out object? value)
+        && value is string s
+            ? s
+            : fallback;
 
     private void Raise(string? propertyName) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
@@ -389,6 +404,13 @@ public sealed record RuleRowViewModel(
     string StatsText)
 {
     public string PolicyText => Policy ?? string.Empty;
+
+    /// <summary>§13.3 策略标签三色：DIRECT 绿 / REJECT 红 / 策略组·节点蓝。</summary>
+    public bool IsDirect => Policy == "DIRECT";
+
+    public bool IsReject => Policy == "REJECT";
+
+    public bool IsPolicy => !IsDirect && !IsReject && !string.IsNullOrEmpty(Policy);
 }
 
 /// <summary>分组头：策略名 + 规则数徽章 + 展开态（源：组头行）。</summary>

@@ -22,9 +22,16 @@
         <Setter Property="FontSize" Value="11.5" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
     </Style>
+    <!-- TL-86：到期临近（<15 天）警示色加粗（照 WPF 基线 DataTrigger） -->
+    <Style Selector="TextBlock.expsoon">
+        <Setter Property="Foreground" Value="{DynamicResource CautionBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
     <Style Selector="TextBlock.page-title">
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <!-- TL-17：页标题与同行 seg/控件同一垂直中线（原顶对齐致「都没有对齐」） -->
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.card-title">
         <Setter Property="FontSize" Value="13" />
@@ -52,13 +59,55 @@
         <Setter Property="StrokeThickness" Value="1.4" />
         <Setter Property="StrokeLineCap" Value="Round" />
         <Setter Property="StrokeJoin" Value="Round" />
+        <!-- R5：基线固定 16 视口整体缩放。Stretch=None 时几何按原生 16 坐标渲染、Width/Height
+             不再缩放几何；非 16 盒用 RenderTransform 把几何与描边一起按 box/16 缩放，原点左上。
+             （旧 Uniform 按各图标自身外接框缩放，放大几何却不加粗描边，且零高度几何退化为点。） -->
         <Setter Property="Stretch" Value="None" />
+        <Setter Property="RenderTransformOrigin" Value="0,0" />
         <Setter Property="Width" Value="16" />
         <Setter Property="Height" Value="16" />
     </Style>
     <Style Selector="Path.ico.sm">
         <Setter Property="Width" Value="14" />
         <Setter Property="Height" Value="14" />
+        <Setter Property="RenderTransform">
+            <ScaleTransform ScaleX="0.875" ScaleY="0.875" />
+        </Setter>
+    </Style>
+    <Style Selector="Path.ico.s10">
+        <Setter Property="Width" Value="10" />
+        <Setter Property="Height" Value="10" />
+        <Setter Property="RenderTransform">
+            <ScaleTransform ScaleX="0.625" ScaleY="0.625" />
+        </Setter>
+    </Style>
+    <Style Selector="Path.ico.s11">
+        <Setter Property="Width" Value="11" />
+        <Setter Property="Height" Value="11" />
+        <Setter Property="RenderTransform">
+            <ScaleTransform ScaleX="0.6875" ScaleY="0.6875" />
+        </Setter>
+    </Style>
+    <Style Selector="Path.ico.s12">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Height" Value="12" />
+        <Setter Property="RenderTransform">
+            <ScaleTransform ScaleX="0.75" ScaleY="0.75" />
+        </Setter>
+    </Style>
+    <Style Selector="Path.ico.s13">
+        <Setter Property="Width" Value="13" />
+        <Setter Property="Height" Value="13" />
+        <Setter Property="RenderTransform">
+            <ScaleTransform ScaleX="0.8125" ScaleY="0.8125" />
+        </Setter>
+    </Style>
+    <Style Selector="Path.ico.s15">
+        <Setter Property="Width" Value="15" />
+        <Setter Property="Height" Value="15" />
+        <Setter Property="RenderTransform">
+            <ScaleTransform ScaleX="0.9375" ScaleY="0.9375" />
+        </Setter>
     </Style>
     <Style Selector="Path.ico.acc">
         <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
@@ -67,6 +116,11 @@
     <!-- ==== ② Button：基样式＝原型 .btn（30h 卡底描边圆角6）；变体单类叠加 ====
          （accent/danger/sm/link/danger-text/icon-btn/win-btn/machine-btn/zone-caret） -->
     <Style Selector="Button">
+        <!-- G2/§6：显式覆盖 Fluent 默认（字号字重最小尺寸），防主题泄漏 -->
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
@@ -208,6 +262,18 @@
         <Setter Property="Padding" Value="9,0" />
         <Setter Property="FontSize" Value="11.5" />
     </Style>
+    <!-- TL-44（BOSS 定值）：配置下拉对齐本机钮样式（白底/描边/圆角6/26h/11.5），弃蓝胶囊 -->
+    <Style Selector="ComboBox.config-combo">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="9,0" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
 
     <!-- app-logo：左上角应用徽标钮（20×20 accent 底；挂应用菜单） -->
     <Style Selector="Button.app-logo">
@@ -264,6 +330,11 @@
 
     <!-- ==== ③ ToggleButton 基样式（与 Button 同面；switch/seg-item 各自覆模板） ==== -->
     <Style Selector="ToggleButton">
+        <!-- G2/§6：显式覆盖 Fluent 默认；switch mini/big 变体各自覆盖尺寸字号 -->
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
@@ -419,6 +490,10 @@
          置于 Seg 之前：分段项派生自 RadioButton，样式生效按文件序后者覆盖，
          模板 Template 同名 setter 必须让 seg-item 在后才能胜出（README 坑索引补条） ==== -->
     <Style Selector="RadioButton">
+        <!-- G2/§6：MinHeight/MinWidth/Padding 0（seg-item 变体覆盖尺寸字号） -->
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
@@ -520,6 +595,10 @@
 
     <!-- ==== ⑥ CheckBox（自绘勾，token 化；辅助窗复用） ==== -->
     <Style Selector="CheckBox">
+        <!-- G2/§6：MinHeight/MinWidth/Padding 0 -->
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
@@ -556,6 +635,9 @@
     <!-- ==== ⑧ TextBox（field：30h 圆角6 输入底；焦点＝描边 accent + 外圈 1px 亮环
          Border#FocusRing 负边距不占布局）；PART_TextPresenter 坑继承 ==== -->
     <Style Selector="TextBox">
+        <!-- G2/§6：基础字号 12.5、MinWidth 0（.sm/.code 变体各自覆盖） -->
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="MinWidth" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="Background" Value="{DynamicResource FieldBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
@@ -581,7 +663,8 @@
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}">
-                        <Panel>
+                        <!-- TL-43：Panel 不认垂直对齐（拉满宿主高致文字顶格），改 Grid 使 Center 生效 -->
+                        <Grid>
                             <TextBlock Name="PART_Watermark"
                                        Text="{TemplateBinding Watermark}"
                                        Foreground="{DynamicResource TertiaryTextBrush}"
@@ -589,9 +672,11 @@
                                        IsHitTestVisible="False"
                                        VerticalAlignment="Center"
                                        IsVisible="{TemplateBinding Text, Converter={x:Static local:StringEmptyToTrueConverter.Instance}}" />
+                            <!-- TL-29/43：文本宿主垂直居中（Grid 认对齐） -->
                             <ScrollViewer Name="PART_ContentHost"
                                           HorizontalScrollBarVisibility="Hidden"
                                           VerticalScrollBarVisibility="Hidden"
+                                          VerticalAlignment="Center"
                                           IsTabStop="False">
                                 <TextPresenter Name="PART_TextPresenter"
                                                Text="{TemplateBinding Text, Mode=TwoWay}"
@@ -599,7 +684,7 @@
                                                CaretBrush="{TemplateBinding CaretBrush}"
                                                SelectionBrush="{TemplateBinding SelectionBrush}" />
                             </ScrollViewer>
-                        </Panel>
+                        </Grid>
                     </Border>
                 </Panel>
             </ControlTemplate>
@@ -632,8 +717,29 @@
         <Setter Property="Width" Value="220" />
     </Style>
 
+    <!-- A8：绕过条目单框（高30 圆角6 内边距左10右4，✕22×22 框内右端）；内部输入无边框 -->
+    <Style Selector="Border.bypass-box">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="Background" Value="{DynamicResource FieldBackgroundBrush}" />
+        <Setter Property="Padding" Value="10,0,4,0" />
+    </Style>
+    <Style Selector="TextBox.bypass-input">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <!-- ==== ⑨ ComboBox（select.field 同面：30h；下拉弹层＝菜单面）；PlacementTarget=Bd 坑继承 ==== -->
     <Style Selector="ComboBox">
+        <!-- G2/§6：基础字号 12.5、MinWidth 0 -->
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="MinWidth" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="Background" Value="{DynamicResource FieldBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
@@ -715,6 +821,9 @@
         <Setter Property="FontSize" Value="11.5" />
     </Style>
     <Style Selector="ComboBoxItem">
+        <!-- G2/§6：字号 12.5、MinHeight 0（行高 28 按基线下拉项） -->
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="MinHeight" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="Height" Value="28" />
         <Setter Property="Padding" Value="10,0" />
@@ -743,7 +852,7 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <DockPanel>
-                    <Border DockPanel.Dock="Top"
+                    <Border DockPanel.Dock="Top" Height="40"
                             Background="{DynamicResource WindowBackgroundBrush}"
                             BorderBrush="{DynamicResource CardStrokeBrush}"
                             BorderThickness="0,0,0,1"
@@ -756,8 +865,7 @@
                             </ItemsPresenter.ItemsPanel>
                         </ItemsPresenter>
                     </Border>
-                    <ScrollViewer Padding="20,20,20,20"
-                                  HorizontalScrollBarVisibility="Disabled"
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                   VerticalScrollBarVisibility="Auto">
                         <ContentPresenter Name="PART_SelectedContentHost"
                                           Content="{TemplateBinding SelectedContent}"
@@ -767,8 +875,23 @@
             </ControlTemplate>
         </Setter>
     </Style>
+    <!-- 内容区统一 20 边距（原模板本地值移入样式，供 guard 让位覆盖）；G8/A18：守护条显示时顶部留 68 -->
+    <!-- TL-18/36/69：底部滚动余量 20→40→80→112，垫高末元素使其最大滚动时完全露出状态栏之上（BOSS 多次「被盖住」） -->
+    <Style Selector="TabControl /template/ ScrollViewer">
+        <Setter Property="Padding" Value="20,20,20,112" />
+    </Style>
+    <Style Selector="TabControl.guard /template/ ScrollViewer">
+        <Setter Property="Padding" Value="20,68,20,112" />
+    </Style>
     <Style Selector="TabItem">
-        <Setter Property="Height" Value="40" />
+        <!-- G1：Fluent 默认 TabItemHeaderFontSize=24/SemiLight/MinHeight=48 必须显式覆盖（R3）；
+             原型：12.5px，选中 600+主题色、未选中 400+次色；签高 39 撑满 40 栏（含 1px 下边线） -->
+        <Setter Property="Height" Value="39" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="0" />
@@ -815,6 +938,8 @@
     <!-- ==== ⑪ ListBox / ListBoxItem（.row：40h 悬停微面、选中 accent 软面 + 左缘 3px 条；
          虚拟化长列表（代理节点数百行）） ==== -->
     <Style Selector="ListBox">
+        <!-- G2/§6：基础字号 12.5 -->
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="Padding" Value="4" />
@@ -835,6 +960,9 @@
         </Setter>
     </Style>
     <Style Selector="ListBoxItem">
+        <!-- G2/§6：字号 12.5、MinHeight 0（行高 40 按基线 .row） -->
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="MinHeight" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="Height" Value="40" />
         <Setter Property="Padding" Value="12,0" />
@@ -917,6 +1045,33 @@
     <Style Selector="Border.group-head:pointerover">
         <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
     </Style>
+    <!-- TL-77 方案 C（BOSS 定稿）：生效组「当前」小徽标＝accent 实底白字圆角 4；组名前圆点见 axaml -->
+    <Style Selector="Border.cur-tag">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.cur-tag TextBlock">
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <!-- TL-76：节点行高亮随 VM 当前节点（不随 ListBox 单击选中）；Transparent 保整行 hit-test -->
+    <Style Selector="Border.node-row">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- TL-82：行根 Border 会盖住 ListBoxItem pointerover 底色→行级补 hover -->
+    <Style Selector="Border.node-row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+    </Style>
+    <!-- TL-83：右键开菜单 popup 捕获指针致 :pointerover 失效→菜单开启期按 VM 态补 hover；
+         置于 .current 之前保证当前行软底优先 -->
+    <Style Selector="Border.node-row.menuopen">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+    </Style>
+    <Style Selector="Border.node-row.current">
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
     <!-- prov-row / svc-row / conn-row2 / stat-row / subm-row / hist-item：行级 Border 类 -->
     <Style Selector="Border.prov-row">
         <Setter Property="Height" Value="64" />
@@ -937,6 +1092,32 @@
     </Style>
     <Style Selector="Border.svc-row.off">
         <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <!-- TL-53（BOSS）：维护卡右钮右对齐（定宽 Grid 内居中溢出致右缘参差） -->
+    <Style Selector="Border#MaintenanceCard Button">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <!-- B7：日志行独立行级类（31 高，不借 svc-row 的 40 高）；B9：消息按等级三色 -->
+    <Style Selector="Border.log-row">
+        <Setter Property="Height" Value="31" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.log-row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+    </Style>
+    <Style Selector="Border.log-row TextBlock.log-msg">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="Border.log-row.warning TextBlock.log-msg">
+        <Setter Property="Foreground" Value="{DynamicResource CautionBrush}" />
+    </Style>
+    <Style Selector="Border.log-row.error TextBlock.log-msg">
+        <Setter Property="Foreground" Value="{DynamicResource CriticalBrush}" />
+    </Style>
+    <!-- A1：选中节点名字重 600 -->
+    <Style Selector="TextBlock.node-name.selected">
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="Border.conn-row2">
         <Setter Property="MinHeight" Value="64" />
@@ -999,7 +1180,8 @@
     <!-- ==== ⑬c 模态窗骨架（原型 .modal：head 带底分隔/body 16 内衬/foot 带顶分隔；
          W01/W02/W03/W05 四窗共用版式） ==== -->
     <Style Selector="Border.modal-head">
-        <Setter Property="Padding" Value="16,14" />
+        <!-- TL-20/21（BOSS）：弹层标题行原 16,14 太高，降为 16,8 -->
+        <Setter Property="Padding" Value="16,8" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Background" Value="{DynamicResource TitleBarBackgroundBrush}" />
@@ -1038,26 +1220,30 @@
     <!-- ==== ⑭b 统计双 chip（规则页：原型 .chip-stat——竖排居中、大数字 15/600 +
          辅文 10.5、1px 描边卡面 6 圆角） ==== -->
     <Style Selector="Border.chip-stat">
+        <!-- A10：基线 .chip-stat 单行高26 内边距0,10 圆角6 -->
         <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Padding" Value="12,3" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="10,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.chip-num">
-        <Setter Property="FontSize" Value="15" />
+        <!-- A10：基线 .chip-stat b 12.5/600 -->
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.chip-label">
-        <Setter Property="FontSize" Value="10.5" />
+        <!-- A10：基线 .chip-stat span 11.5 次色 -->
+        <Setter Property="FontSize" Value="11.5" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!-- ==== ⑮ Pill 胶囊族（ContentControl.pill：18h 圆角9；变体 .ok/.warn/.danger/.accent/.muted；
-         .type-badge 52×16 字10；.fb-badge accent 变宽） ==== -->
+         .type-badge 52×16 字10；.fb-badge accent 抱内容 width:auto） ==== -->
     <Style Selector="ContentControl.pill">
         <Setter Property="Height" Value="18" />
         <Setter Property="Padding" Value="8,0" />
@@ -1110,8 +1296,12 @@
         <Setter Property="Padding" Value="6,0" />
         <Setter Property="FontSize" Value="10" />
         <Setter Property="CornerRadius" Value="8" />
+        <!-- 原型 .row gap:10：徽章与名称留缝，防名称左缘贴胶囊裁字 -->
+        <Setter Property="Margin" Value="0,0,10,0" />
     </Style>
     <Style Selector="ContentControl.pill.fb-badge">
+        <!-- 原型 .type-badge.fb-badge width:auto：抱内容（盾+类型文本），不继承 type-badge 定宽 52 -->
+        <Setter Property="Width" Value="NaN" />
         <Setter Property="Padding" Value="7,0" />
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
         <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
@@ -1203,6 +1393,8 @@
 
     <!-- ==== ⑱ ProgressBar（usage：4h 轨道圆角2；Foreground＝指示色，.danger 换 Critical） ==== -->
     <Style Selector="ProgressBar">
+        <!-- G2/§6：用量条基线 h4/r2；MinWidth 0 防 Fluent 默认最小宽约束 -->
+        <Setter Property="MinWidth" Value="0" />
         <Setter Property="Height" Value="4" />
         <Setter Property="MinHeight" Value="4" />
         <Setter Property="CornerRadius" Value="2" />
@@ -1239,8 +1431,9 @@
         <Setter Property="Height" Value="8" />
     </Style>
     <Style Selector="ScrollBar /template/ Thumb">
-        <Setter Property="Background" Value="{DynamicResource ScrollBarThumbBrush}" />
-        <Setter Property="CornerRadius" Value="2" />
+        <!-- G2/§6：基线 .content::-webkit-scrollbar-thumb 滑块=分隔线色、圆角 4、hover 加深 -->
+        <Setter Property="Background" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Margin" Value="2" />
     </Style>
     <Style Selector="ScrollBar /template/ Thumb:pointerover">
@@ -1255,6 +1448,8 @@
 
     <!-- ==== ⑳ ToolTip（原型 tooltip：卡片面圆角6 字11.5） ==== -->
     <Style Selector="ToolTip">
+        <!-- G2/§6：基线 [data-tip] 字重 400（圆角 6/内边距 5,9/字号 11.5 已设） -->
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
@@ -1351,6 +1546,10 @@
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="CornerRadius" Value="6" />
     </Style>
+    <!-- TL-89：飞out 快切列表徽标字号照原型 11（主窗节点行 10 不变） -->
+    <Style Selector="ListBox.fly-list ContentControl.pill.type-badge">
+        <Setter Property="FontSize" Value="11" />
+    </Style>
     <Style Selector="ContentControl.pill.lat">
         <Setter Property="Width" Value="60" />
         <Setter Property="FontSize" Value="11" />
@@ -1374,7 +1573,9 @@
     </Style>
     <!-- 底部通栏：打开主窗 -->
     <Style Selector="Button.fly-open-btn">
+        <!-- B4：基线 .fly-open-btn width:100% 通栏 -->
         <Setter Property="Height" Value="34" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="CornerRadius" Value="7" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="FontWeight" Value="SemiBold" />

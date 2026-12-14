@@ -1,15 +1,15 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
         xmlns:local="clr-namespace:ClashBarX.Avalonia"
         x:Class="ClashBarX.Avalonia.MainWindow"
-        Width="880" Height="600" MinWidth="720" MinHeight="480" CanResize="True"
+        Width="880" Height="600" CanResize="False"
         SystemDecorations="None"
         ShowInTaskbar="True"
         Background="{DynamicResource WindowBackgroundBrush}"
         Foreground="{DynamicResource PrimaryTextBrush}"
         Title="ClashBarX">
-    <!-- 主窗（批3 §0.2 形态：880×600 可缩放+最大化+双击标题栏切换，最小 720×480）。
+    <!-- 主窗（G3/规格 §0.2：固定 880×600 不可缩放，仅最小化/关闭，无最大化钮与双击最大化）。
          原型标题栏 44h 全件（logo 菜单/配置 pill/内核钮组/机器钮/WebUI/主题/窗控）+ 40h 六页签
          （图标+等宽 UniformGrid+下划线）+ 32h 状态栏（状态/速率/连接内存+右下版本项）。
          页内为批3a 网络设置两页接线保全（token 已改语义层，页内布局按原型重排归子批 B），
@@ -22,7 +22,7 @@
         <Panel>
         <DockPanel>
             <!-- 自绘标题栏 44h（原型 titlebar 全件）：logo 菜钮 + 应用名 + 配置 pill | 内核点 + 内核钮组 +
-                 机器钮 + WebUI + 主题 + 窗控（最小化=收托盘 / 最大化 / 关闭=收托盘）；拖动移窗、双击切最大化 -->
+                 机器钮 + WebUI + 主题 + 窗控（最小化=收托盘 / 关闭=收托盘）；拖动移窗 -->
             <Border x:Name="TitleBarRoot"
                     DockPanel.Dock="Top"
                     Height="44"
@@ -32,88 +32,91 @@
                     Padding="14,0,8,0"
                     PointerPressed="OnTitleBarPointerPressed">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="0">
-                    <Button Classes="win-btn" ToolTip.Tip="{DynamicResource TitleBarMinimize}"
+                    <StackPanel x:Name="WinControlsRoot" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="0">
+                    <Button x:Name="WinMinButton" Classes="win-btn" ToolTip.Tip="{DynamicResource TitleBarMinimize}"
                             AutomationProperties.Name="{DynamicResource TitleBarMinimize}"
                             Click="OnMinimizeClick">
-                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeMinimize}" />
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.Min}" />
                     </Button>
-                    <Button x:Name="WinMaxButton" Classes="win-btn"
-                            ToolTip.Tip="{DynamicResource TitleBarMaximize}"
-                            AutomationProperties.Name="{DynamicResource TitleBarMaximize}"
-                            Click="OnMaximizeClick">
-                        <TextBlock x:Name="WinMaxIcon" Classes="ico sm" Text="{x:Static local:Icons.ChromeMaximize}" />
-                    </Button>
-                    <Button Classes="win-btn close" ToolTip.Tip="{DynamicResource TitleBarClose}"
+                    <Button x:Name="WinCloseButton" Classes="win-btn close" ToolTip.Tip="{DynamicResource TitleBarClose}"
                             AutomationProperties.Name="{DynamicResource TitleBarClose}"
                             Click="OnCloseClick">
-                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                     </Button>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <DockPanel VerticalAlignment="Center">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                     <Button x:Name="AppMenuButton"
                             Click="OnAppMenuClick"
                             AutomationProperties.Name="{DynamicResource AppMenuTooltip}"
                             ToolTip.Tip="{DynamicResource AppMenuTooltip}"
                             Classes="app-logo"
                             VerticalAlignment="Center">
-                        <Path Data="{x:Static local:Geo.Logo}" Stroke="{DynamicResource OnAccentBrush}"
-                              StrokeThickness="1.7" Width="13" Height="13"
-                              StrokeLineCap="Round" StrokeJoin="Round" />
+                        <!-- TL-32（BOSS 定值）：标题栏徽标改旧版产品图标 app.png（白猫垫 accent 蓝底） -->
+                        <Image Source="avares://ClashBarX.Avalonia/Assets/app.png"
+                               Width="16" Height="16"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                         <Button.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="{DynamicResource AppMenuAbout}" Click="OnAppAboutClick">
                                     <MenuItem.Icon>
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Info}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Info}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Header="{DynamicResource AppMenuCheckUpdate}" Click="OnAppCheckUpdateClick">
                                     <MenuItem.Icon>
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Download}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Download}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <Separator />
                                 <MenuItem Header="{DynamicResource AppMenuHideWindow}" Click="OnAppHideWindowClick">
                                     <MenuItem.Icon>
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Hide}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.EyeOff}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
-                    <TextBlock Text="ClashBarX" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock x:Name="AppNameText" Text="ClashBarX" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <!-- 配置 pill：当前配置名（AppHost 推送；原为纯展示，切换入口在网络页订阅列表） -->
-                    <ContentControl Classes="pill accent" VerticalAlignment="Center"
-                                    AutomationProperties.Name="ConfigPill">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <TextBlock Classes="ico" FontSize="11" Text="{x:Static local:Icons.Globe}" />
-                            <TextBlock x:Name="ConfigName" Text="—" />
-                        </StackPanel>
-                    </ContentControl>
-                    <Panel />
+                    <!-- TL-19（BOSS 定值）：配置胶囊改下拉——列出全部已配置配置文件，点击即切换 -->
+                    <ComboBox x:Name="ConfigCombo" Classes="config-combo" VerticalAlignment="Center"
+                              MinWidth="120" MaxWidth="220"
+                              SelectionChanged="OnConfigComboSelectionChanged"
+                              AutomationProperties.Name="ConfigPill">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    </StackPanel>
+                    <!-- TL-65（BOSS 拍板）：TL-34 砍主题钮后 WebUI 钮占原主题钮位（面内 x=750、右缘 776），
+                         右簇整体距窗控 10 缝，不空一截 -->
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" Margin="0,0,10,0">
                     <Ellipse x:Name="CoreStatusDot" Classes="dot muted" Width="9" Height="9"
                              VerticalAlignment="Center" ToolTip.Tip="{DynamicResource CoreStatusDefault}" />
-                    <Border Classes="core-btns" VerticalAlignment="Center">
+                    <Border x:Name="CoreBtnsRoot" Classes="core-btns" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <Button x:Name="StartCoreButton" Classes="icon-btn"
                                     ToolTip.Tip="{DynamicResource CoreStart}"
                                     AutomationProperties.Name="{DynamicResource CoreStart}"
                                     Click="OnCoreStartClick">
-                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Play}" />
+                                <Path Classes="ico sm solid" Data="{x:Static local:Geo.PlayFilled}" />
                             </Button>
                             <Button x:Name="StopCoreButton" Classes="icon-btn"
                                     ToolTip.Tip="{DynamicResource CoreStop}"
                                     AutomationProperties.Name="{DynamicResource CoreStop}"
                                     IsVisible="False"
                                     Click="OnCoreStopClick">
-                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Stop}" />
+                                <Path Classes="ico sm solid" Data="{x:Static local:Geo.StopFilled}" />
                             </Button>
                             <Button x:Name="RestartCoreButton" Classes="icon-btn"
                                     ToolTip.Tip="{DynamicResource CoreRestart}"
                                     AutomationProperties.Name="{DynamicResource CoreRestart}"
                                     IsVisible="False"
                                     Click="OnCoreRestartClick">
-                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
+                                <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
                             </Button>
                         </StackPanel>
                     </Border>
@@ -121,47 +124,50 @@
                             AutomationProperties.Name="{DynamicResource MachineTooltipUnknown}"
                             ToolTip.Tip="{DynamicResource MachineTooltipUnknown}"
                             VerticalAlignment="Center">
+                        <!-- B1 收口：基线 .machine-btn gap:5px（原 7 撑宽 62 对基线 60） -->
                         <StackPanel Orientation="Horizontal" Spacing="5">
-                            <Ellipse x:Name="MachineStatusDot" Classes="dot muted" Width="6" Height="6" />
                             <TextBlock x:Name="MachineBtnLabel" Text="—" />
-                            <TextBlock Classes="ico" FontSize="12" Text="{x:Static local:Icons.ChevronDown}" />
+                            <Path Classes="ico s12" Data="{x:Static local:Geo.ChevDown}" />
                         </StackPanel>
                         <Button.ContextMenu>
                             <!-- 机器目标菜单由 SetMachineTargets 程序化重建（本机 + 机器项 + 管理入口） -->
                             <ContextMenu />
                         </Button.ContextMenu>
                     </Button>
+                    <!-- B1/FR-S12：远程机器状态点位于机器下拉与 WebUI 钮之间的 10 缝里（6×6 垂直居中）；
+                         负外边距抵消两侧 Spacing=10，使该 10 宽槽恰为钮后缝，机器钮回 60 宽 -->
+                    <Panel Width="10" Margin="-10,0,-10,0" VerticalAlignment="Center">
+                        <Ellipse x:Name="MachineStatusDot" Classes="dot muted" Width="6" Height="6"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Panel>
                     <Button x:Name="WebUiButton" Classes="icon-btn" Click="OnOpenWebUIClick"
                             ToolTip.Tip="{DynamicResource WebUIOpen}"
                             AutomationProperties.Name="{DynamicResource WebUIOpen}">
-                        <TextBlock Classes="ico" FontSize="15" Text="{x:Static local:Icons.Globe}" />
+                        <Path Classes="ico s15" Data="{x:Static local:Geo.Globe}" />
                     </Button>
-                    <Button x:Name="ThemeButton" Classes="icon-btn" Click="OnThemeClick"
-                            ToolTip.Tip="{DynamicResource TitleBarThemeDark}"
-                            AutomationProperties.Name="{DynamicResource TitleBarThemeDark}">
-                        <Panel>
-                            <Path x:Name="ThemeSunIcon" Classes="ico" Data="{x:Static local:Geo.Sun}" IsVisible="False" />
-                            <Path x:Name="ThemeMoonIcon" Classes="ico" Data="{x:Static local:Geo.Moon}" />
-                        </Panel>
-                    </Button>
-                </StackPanel>
+                    <!-- TL-34（BOSS 定值）：标题栏主题切换控件砍掉（做得烂宁愿没有）；主题经设置页外观三选切换 -->
+                    </StackPanel>
+                    <Panel />
+                </DockPanel>
                 </DockPanel>
             </Border>
             <!-- 底部状态栏 32h（原型 statusbar：状态点+粗体状态 | 速率 | 连接+内存+版本项）。
                  须先于 TabControl 声明（dock Bottom）——TabControl 作为最后子元素 Fill 剩余空间 -->
-            <Border Classes="statusbar" DockPanel.Dock="Bottom" Height="32" Padding="14,0">
+            <Border x:Name="StatusBarRoot" Classes="statusbar" DockPanel.Dock="Bottom" Height="32" Padding="14,0">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                        <TextBlock x:Name="StatusStripMisc" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <TextBlock x:Name="StatusStripMisc" FontSize="11.5" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" />
                         <!-- 右下角版本项（源：footerVersionInfo/原型 ver-item）：无更新=纯文本，
                              有更新=accent 半粗 + 下载图标可点（悬停 accent 软面），点击打开发布页 -->
-                        <Grid>
+                        <Grid VerticalAlignment="Center">
                             <TextBlock x:Name="StatusStripVersion" FontSize="11.5" Text="—"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                                       VerticalAlignment="Center"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
                             <Button x:Name="StatusStripVersionUpdate" Classes="ver-item"
                                     IsVisible="False" Click="OnStatusStripVersionUpdateClick">
                                 <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Classes="ico" FontSize="13" Text="{x:Static local:Icons.Download}" />
+                                    <Path Classes="ico s13" Data="{x:Static local:Geo.Download}" />
                                     <TextBlock x:Name="StatusStripVersionUpdateText" Text="—" FontSize="11.5" />
                                 </StackPanel>
                             </Button>
@@ -170,9 +176,15 @@
                     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <Ellipse x:Name="StatusStripDot" Classes="dot muted" />
                         <TextBlock x:Name="StatusStripText" Text="{DynamicResource CoreStatusDefault}"
-                                   FontWeight="SemiBold" />
-                        <TextBlock x:Name="StatusStripRate" FontSize="11.5" Margin="0,0,0,0"
-                                   Foreground="{DynamicResource SecondaryTextBrush}" Text="—" />
+                                   FontSize="11.5" FontWeight="SemiBold" />
+                        <!-- §13.3 速率两段：↓绿在前、↑蓝在后，11.5/600（原单段灰 400） -->
+                        <!-- TL-52：状态栏速率段受流量概览开关门控 -->
+                        <TextBlock x:Name="StatusStripDown" FontSize="11.5" FontWeight="SemiBold"
+                                   IsVisible="{Binding ShowTrafficOverview, RelativeSource={RelativeSource AncestorType=local:MainWindow}}"
+                                   Foreground="{DynamicResource SuccessBrush}" Text="↓ —" />
+                        <TextBlock x:Name="StatusStripUp" FontSize="11.5" FontWeight="SemiBold"
+                                   IsVisible="{Binding ShowTrafficOverview, RelativeSource={RelativeSource AncestorType=local:MainWindow}}"
+                                   Foreground="{DynamicResource AccentBrush}" Text="↑ —" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -180,14 +192,14 @@
             <TabControl x:Name="MainTabs">
                     <!-- ==== 代理页（子批 B 真身：FR-P01-26——工具栏/订阅源区/分组区/空态引导；
                          原型 markup index.html:710-896，枚举与文案 FR 逐字） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabProxy}">
+                    <TabItem x:Name="TabProxyItem" AutomationProperties.Name="{DynamicResource TabProxy}">
                         <TabItem.Header>
                             <!-- 批 A 0a：原型 tab 全六签线稿 svg（15×15 stroke1.4）；图标随签态换色
                                  （currentColor 语义=TabItem.Foreground：选中 accent/hover 主色/常态次色） -->
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Globe}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Globe}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabProxy}" />
+                                <TextBlock x:Name="TabProxyText" Text="{DynamicResource TabProxy}" />
                             </StackPanel>
                         </TabItem.Header>
                         <StackPanel x:Name="ProxyPageRoot" Spacing="16">
@@ -197,14 +209,26 @@
                                     <Button x:Name="CopyCommandButton" Classes="sm" Click="OnCopyCommandClick"
                                             AutomationProperties.Name="{DynamicResource ProxyCopyCommand}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Copy}" />
+                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Copy}" />
                                             <TextBlock Text="{DynamicResource ProxyCopyCommand}" />
                                         </StackPanel>
                                         <Button.ContextMenu>
                                             <ContextMenu>
-                                                <MenuItem x:Name="CopyCmdPrompt" Click="OnCopyCommandVariantClick" />
-                                                <MenuItem x:Name="CopyCmdPowershell" Click="OnCopyCommandVariantClick" />
-                                                <MenuItem x:Name="CopyCmdBash" Click="OnCopyCommandVariantClick" />
+                                                <MenuItem x:Name="CopyCmdPrompt" Click="OnCopyCommandVariantClick">
+                                                    <MenuItem.Icon>
+                                                        <Path Classes="ico" Data="{x:Static local:Geo.TermCmd}" />
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
+                                                <MenuItem x:Name="CopyCmdPowershell" Click="OnCopyCommandVariantClick">
+                                                    <MenuItem.Icon>
+                                                        <Path Classes="ico" Data="{x:Static local:Geo.TermPs}" />
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
+                                                <MenuItem x:Name="CopyCmdBash" Click="OnCopyCommandVariantClick">
+                                                    <MenuItem.Icon>
+                                                        <Path Classes="ico" Data="{x:Static local:Geo.TermBash}" />
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
                                             </ContextMenu>
                                         </Button.ContextMenu>
                                     </Button>
@@ -215,15 +239,23 @@
                                                       IsChecked="{Binding IsTunEnabled}"
                                                       IsEnabled="{Binding IsTunToggleEnabled}"
                                                       AutomationProperties.Name="{DynamicResource ProxyTunMode}" />
-                                        <TextBlock Text="TUN" FontSize="11.5" FontWeight="SemiBold" />
-                                        <ComboBox Classes="sm" Width="92"
+                                        <TextBlock Text="TUN" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <!-- TL-55：弃定宽 92（撑宽弹层致右空白），改 MinWidth 自适应贴合内容 -->
+                                        <ComboBox Classes="sm" MinWidth="72"
                                                   ItemsSource="{Binding StackOptions}"
                                                   SelectedItem="{Binding SelectedStackOption}"
                                                   AutomationProperties.Name="{DynamicResource ProxyTunMode}">
+                                            <ComboBox.Styles>
+                                                <!-- TL-45：隐藏整个 ComboBoxItem 容器（只 hide 内容会留空行占位） -->
+                                                <Style Selector="ComboBoxItem" x:DataType="vm:StackOptionViewModel">
+                                                    <Setter Property="IsVisible" Value="{Binding IsVisibleOption}" />
+                                                </Style>
+                                            </ComboBox.Styles>
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:StackOptionViewModel">
                                                     <TextBlock Text="{Binding DisplayText}"
-                                                               IsEnabled="{Binding IsAvailable}" />
+                                                               IsEnabled="{Binding IsAvailable}"
+                                                               IsVisible="{Binding IsVisibleOption}" />
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
@@ -253,23 +285,27 @@
 
                             <!-- 订阅源区（FR-P07-14：折叠/更新全部/行状态/到期/配额/用量条） -->
                             <StackPanel x:Name="ProxyProvidersRoot" Spacing="8" x:DataType="vm:ProxyProvidersSectionViewModel">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                     <Button Classes="zone-caret" Click="OnProvZoneCaretClick"
                                             Classes.folded="{Binding IsCollapsed}"
                                             AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronUp}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.ChevUp}" />
                                     </Button>
                                     <TextBlock Classes="card-title" Text="{DynamicResource ProvidersTitle}" VerticalAlignment="Center" />
-                                    <Panel />
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                                     <Button Classes="sm" Command="{Binding UpdateAllCommand}"
                                             IsEnabled="{Binding !IsRefreshingAll}"
                                             AutomationProperties.Name="{DynamicResource ProvidersUpdateAll}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
+                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
                                             <TextBlock Text="{DynamicResource ProvidersUpdateAll}" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                    </StackPanel>
+                                    <Panel />
+                                </DockPanel>
                                 <StackPanel Spacing="8" IsVisible="{Binding !IsCollapsed}">
                                     <Border Classes="card" ClipToBounds="True">
                                         <ItemsControl ItemsSource="{Binding Rows}">
@@ -285,7 +321,7 @@
                                                                         IsEnabled="{Binding !IsUpdating}"
                                                                         ToolTip.Tip="{DynamicResource ProvidersRefresh}"
                                                                         AutomationProperties.Name="{DynamicResource ProvidersRefresh}">
-                                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
+                                                                    <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
                                                                 </Button>
                                                                 <Button DockPanel.Dock="Right" Classes="icon-btn"
                                                                         Command="{Binding $parent[ItemsControl].((vm:ProxyProvidersSectionViewModel)DataContext).HealthcheckProviderCommand}"
@@ -293,27 +329,30 @@
                                                                         IsEnabled="{Binding !IsUpdating}"
                                                                         ToolTip.Tip="{DynamicResource ProvidersHealthcheck}"
                                                                         AutomationProperties.Name="{DynamicResource ProvidersHealthcheck}">
-                                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Bolt}" />
+                                                                    <Path Classes="ico sm" Data="{x:Static local:Geo.Bolt}" />
                                                                 </Button>
-                                                                <StackPanel DockPanel.Dock="Right" Spacing="4" Width="170"
-                                                                            VerticalAlignment="Center"
-                                                                            IsVisible="{Binding HasQuota}">
-                                                                    <ProgressBar Classes="usage" Minimum="0" Maximum="1"
-                                                                                 Classes.danger="{Binding QuotaIsDanger}"
-                                                                                 Classes.warn="{Binding QuotaIsWarn}"
-                                                                                 Value="{Binding UsedRatio}" />
-                                                                    <TextBlock Classes="sub" HorizontalAlignment="Right"
-                                                                               Text="{Binding QuotaText}" />
-                                                                </StackPanel>
-                                                                <StackPanel Spacing="3" VerticalAlignment="Center">
+                                                                <StackPanel Spacing="4" VerticalAlignment="Center">
                                                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                                                        <TextBlock Classes="sub" Text="{Binding NodeCountText}" />
-                                                                        <ContentControl Classes="pill warn" IsVisible="{Binding ExpiresSoon}">
-                                                                            <TextBlock Text="{Binding ExpireText}" />
-                                                                        </ContentControl>
+                                                                        <TextBlock Classes="sub" FontWeight="SemiBold" Text="{Binding NodeCountText}" />
+                                                                        <TextBlock Classes="sub" Text="{Binding UpdatedText}" />
                                                                     </StackPanel>
-                                                                    <TextBlock Classes="sub" Text="{Binding UpdatedText}" />
+                                                                    <!-- TL-86：到期常显（照 WPF 基线二行左；<15 天警示色加粗），配额行右挂用量文本+全宽条 -->
+                                                                    <StackPanel Spacing="4" IsVisible="{Binding HasQuota}">
+                                                                        <DockPanel>
+                                                                            <TextBlock DockPanel.Dock="Right" Classes="sub"
+                                                                                       VerticalAlignment="Center"
+                                                                                       Text="{Binding QuotaText}" />
+                                                                            <TextBlock Text="{Binding ExpireText}" FontSize="11"
+                                                                                       VerticalAlignment="Center"
+                                                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                                                       Classes.expsoon="{Binding ExpiresSoon}" />
+                                                                        </DockPanel>
+                                                                        <ProgressBar Classes="usage" Minimum="0" Maximum="1"
+                                                                                     Classes.danger="{Binding QuotaIsDanger}"
+                                                                                     Classes.warn="{Binding QuotaIsWarn}"
+                                                                                     Value="{Binding UsedRatio}" />
+                                                                    </StackPanel>
                                                                 </StackPanel>
                                                             </DockPanel>
                                                         </Border>
@@ -328,14 +367,26 @@
 
                             <!-- 分组区（FR-P15-24：区级折叠+四开关+测全部；分组卡展开折叠+组头+节点行） -->
                             <StackPanel x:Name="ProxyGroupsRoot" Spacing="8" x:DataType="vm:ProxyPageViewModel">
-                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                     <Button Classes="zone-caret" Click="OnGroupZoneCaretClick"
                                             Classes.folded="{Binding IsGroupsCollapsed}"
                                             AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronUp}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.ChevUp}" />
                                     </Button>
                                     <TextBlock Classes="card-title" Text="{DynamicResource GroupsTitle}" VerticalAlignment="Center" />
-                                    <Panel />
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <!-- TL-80（BOSS 必补）：节点搜索（按名称过滤，搜索态自动展开有匹配组） -->
+                                    <Panel Width="220" VerticalAlignment="Center">
+                                        <TextBox Text="{Binding NodeSearchText}"
+                                                 Watermark="{DynamicResource GroupsSearchNodes}"
+                                                 AutomationProperties.Name="{DynamicResource GroupsSearchNodes}"
+                                                 Padding="30,0,8,0" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Search}"
+                                              IsHitTestVisible="False" HorizontalAlignment="Left"
+                                              VerticalAlignment="Center" Margin="9,0,0,0" />
+                                    </Panel>
                                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <ToggleButton Classes="switch mini" IsChecked="{Binding SortNodesByLatency}"
                                                       AutomationProperties.Name="{DynamicResource GroupsSortByLatency}" />
@@ -361,52 +412,95 @@
                                             ToolTip.Tip="{DynamicResource GroupsTestAllTooltip}"
                                             AutomationProperties.Name="{DynamicResource GroupsTestAll}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <TextBlock Classes="ico sm" Text="{x:Static local:Geo.Gauge}" Foreground="{DynamicResource SecondaryTextBrush}" />
+                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Gauge}" />
                                             <TextBlock Text="{DynamicResource GroupsTestAll}" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                    </StackPanel>
+                                    <Panel />
+                                </DockPanel>
                                 <StackPanel Spacing="8" IsVisible="{Binding !IsGroupsCollapsed}">
                                     <ItemsControl ItemsSource="{Binding Groups}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:ProxyGroupViewModel">
                                                 <Border Classes="card" ClipToBounds="True">
                                                     <StackPanel>
-                                                        <Border Classes="group-head">
-                                                            <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Border Classes="group-head"
+                                                                PointerPressed="OnGroupHeadPointerPressed">
+                                                            <DockPanel>
+                                                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                                                                 <Button Classes="zone-caret" Click="OnGroupCaretClick"
                                                                         Classes.folded="{Binding !IsExpanded}"
                                                                         AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
-                                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronUp}" />
+                                                                    <Path Classes="ico sm" Data="{x:Static local:Geo.ChevUp}" />
                                                                 </Button>
-                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                                                <ContentControl Classes="pill accent">
+                                                                <!-- TL-81（BOSS 必补）：订阅分组图标（icon URL 异步加载＋缓存；无图标不占位） -->
+                                                                <Image Width="16" Height="16" VerticalAlignment="Center"
+                                                                       Source="{Binding IconBitmap}" IsVisible="{Binding HasIcon}" />
+                                                                <!-- TL-77 方案 C（BOSS 定稿）：仅生效组标 accent 圆点＋「当前」徽标，背景素色、单标记。
+                                                                     TL-79：头内各元素垂直居中（原 Stretch 致文字顶对齐看着不居中） -->
+                                                                <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}"
+                                                                         VerticalAlignment="Center" IsVisible="{Binding IsActive}" />
+                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                                <Border Classes="cur-tag" VerticalAlignment="Center" IsVisible="{Binding IsActive}">
+                                                                    <TextBlock Text="{DynamicResource GroupCurrentTag}" />
+                                                                </Border>
+                                                                <ContentControl Classes="pill accent" VerticalAlignment="Center">
                                                                     <TextBlock Text="{Binding CurrentNode}" />
                                                                 </ContentControl>
-                                                                <TextBlock Classes="sub" Text="{Binding DelayText}" />
-                                                                <Panel />
+                                                                <TextBlock Classes="sub" Text="{Binding DelayText}" VerticalAlignment="Center" />
+                                                                </StackPanel>
+                                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                                                                 <Button Classes="sm" Command="{Binding $parent[ItemsControl].((vm:ProxyPageViewModel)DataContext).TestGroupCommand}"
                                                                         CommandParameter="{Binding}"
                                                                         IsEnabled="{Binding !IsTesting}"
                                                                         AutomationProperties.Name="{DynamicResource GroupTestThis}">
                                                                     <TextBlock Text="{DynamicResource GroupTestThis}" />
                                                                 </Button>
-                                                            </StackPanel>
+                                                                </StackPanel>
+                                                                <Panel />
+                                                            </DockPanel>
                                                         </Border>
                                                         <StackPanel Spacing="0" IsVisible="{Binding IsExpanded}">
                                                             <!-- 节点行 = ListBox（选中态由 ListBoxItem.row 承载：accent 软面+左条；
                                                                  选中双向绑定 node.IsSelected，切节点经 code-behind 执行 SwitchNodeCommand） -->
                                                             <ListBox ItemsSource="{Binding Nodes}"
-                                                                     SelectionChanged="OnNodeListSelectionChanged"
-                                                                     Padding="4">
+                                                                     AutoScrollToSelectedItem="False"
+                                                                     Padding="0">
                                                                 <ListBox.Styles>
+                                                                    <!-- TL-76：禁用 ListBox 选中视觉（高亮改由行 node-row.current 随 VM 当前节点）；
+                                                                         单击/展开不再切换节点防误触，切换走双击/右键菜单 -->
+                                                                    <!-- TL-79：去 ListBoxItem 内边距，node-row 软底/左条铺满整行（内容内缩由行 Padding 承担） -->
+                                                                    <Style Selector="ListBoxItem">
+                                                                        <Setter Property="Padding" Value="0" />
+                                                                    </Style>
+                                                                    <Style Selector="ListBoxItem:selected">
+                                                                        <Setter Property="Background" Value="Transparent" />
+                                                                    </Style>
+                                                                    <!-- TL-84：容器 hover 灰底（Bd 圆角面）垫在行高亮外成一圈灰→节点列表全禁容器底，
+                                                                         行级 node-row 统一承载（行 Border 自钉 40h 铺满，模板 ContentPresenter 居中不缩面） -->
+                                                                    <Style Selector="ListBoxItem:pointerover">
+                                                                        <Setter Property="Background" Value="Transparent" />
+                                                                    </Style>
+                                                                    <Style Selector="ListBoxItem:selected /template/ Border#SelBar">
+                                                                        <Setter Property="IsVisible" Value="False" />
+                                                                    </Style>
                                                                     <Style Selector="ListBoxItem" x:DataType="vm:ProxyNodeViewModel">
-                                                                        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
                                                                         <!-- 节点行右键（原型 ctxItems nodeItems：测速/复制节点名；「排除此节点」
                                                                              禁用占位按规格 §0.1-4 不实现）。菜单须挂 ListBoxItem 容器：容器捕获指针后
                                                                              ContextRequested 自容器发起，模板根 DockPanel 的 ContextMenu 收不到事件 -->
                                                                         <Setter Property="ContextMenu">
-                                                                            <ContextMenu>
+                                                                            <!-- TL-83：Closing 清菜单开启态（行 hover 保持随菜单生命周期） -->
+                                                                            <ContextMenu Closing="OnNodeMenuClosing">
+                                                                                <!-- TL-76：明确切换 affordance（右键「切换到此节点」），单击不切换防误触；
+                                                                                     TL-85：当前生效行右键不再示切换项 -->
+                                                                                <MenuItem Header="{DynamicResource NodeSwitchTo}"
+                                                                                          IsVisible="{Binding !IsSelected}"
+                                                                                          Click="OnSwitchNodeFromMenuClick">
+                                                                                    <MenuItem.Icon>
+                                                                                        <Path Classes="ico" Data="{x:Static local:Geo.PlayFilled}" />
+                                                                                    </MenuItem.Icon>
+                                                                                </MenuItem>
                                                                                 <MenuItem Header="{DynamicResource NodeTestTooltip}"
                                                                                           Command="{Binding TestCommand}"
                                                                                           CommandParameter="{Binding}">
@@ -418,7 +512,7 @@
                                                                                           InputGesture="Ctrl+C"
                                                                                           Click="OnCopyNodeNameClick">
                                                                                     <MenuItem.Icon>
-                                                                                        <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+                                                                                        <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
                                                                                     </MenuItem.Icon>
                                                                                 </MenuItem>
                                                                             </ContextMenu>
@@ -428,14 +522,22 @@
                                                                 <ListBox.ItemTemplate>
                                                                     <DataTemplate x:DataType="vm:ProxyNodeViewModel">
                                                                         <!-- Transparent 背景=整行可命中：无背景 TextBlock/DockPanel 不参与
-                                                                             hit-test，名称区右键会穿行漏开容器菜单 -->
-                                                                        <DockPanel Background="Transparent">
+                                                                             hit-test，名称区右键会穿行漏开容器菜单。
+                                                                             TL-76：高亮随 VM 当前节点（node-row.current），双击切换 -->
+                                                                        <Border Classes="node-row" Classes.current="{Binding IsSelected}"
+                                                                                Classes.menuopen="{Binding IsMenuOpen}"
+                                                                                Height="40" Padding="10,0" DoubleTapped="OnNodeRowDoubleTapped">
+                                                                        <DockPanel LastChildFill="True">
+                                                                            <!-- TL-79：当前生效节点左 accent 竖条（铺满整行软底＋左条，镜像原型 row.cur） -->
+                                                                            <Rectangle DockPanel.Dock="Left" Width="3" Margin="-10,4,0,4"
+                                                                                       Fill="{DynamicResource AccentBrush}"
+                                                                                       IsVisible="{Binding IsSelected}" />
                                                                             <Button DockPanel.Dock="Right" Classes="icon-btn"
                                                                                     Command="{Binding $parent[ListBox].((vm:ProxyGroupViewModel)DataContext).TestNodeCommand}"
                                                                                     CommandParameter="{Binding}"
                                                                                     ToolTip.Tip="{DynamicResource NodeTestTooltip}"
                                                                                     AutomationProperties.Name="{DynamicResource NodeTestTooltip}">
-                                                                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Bolt}" />
+                                                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Bolt}" />
                                                                             </Button>
                                                                             <StackPanel DockPanel.Dock="Right" Width="26" VerticalAlignment="Center"
                                                                                         IsVisible="{Binding !HasSignalBars}" />
@@ -470,19 +572,26 @@
                                                                                             VerticalAlignment="Center"
                                                                                             IsVisible="{Binding IsSubGroup}">
                                                                                 <StackPanel Orientation="Horizontal" Spacing="3">
-                                                                                    <Path Classes="ico" Width="10" Height="10"
+                                                                                    <Path Classes="ico s10"
                                                                                           Data="{x:Static local:Geo.Shield}" />
                                                                                     <TextBlock Text="{Binding NodeType}" />
                                                                                 </StackPanel>
                                                                             </ContentControl>
-                                                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
-                                                                                       VerticalAlignment="Center" />
-                                                                            <!-- 子组副文本：→ 子组当前节点（四件套之二；主名称右同行省略） -->
+                                                                            <!-- 子组副文本：→ 子组当前节点（四件套之二）。照原型 .row：sg-cur flex:none
+                                                                                 属右簇（Dock=Right 紧邻延迟列），名称 flex:1 填充剩余区 -->
                                                                             <TextBlock Classes="sg-cur" Text="{Binding SubGroupCurrent}"
+                                                                                       DockPanel.Dock="Right" Margin="10,0,10,0"
                                                                                        IsVisible="{Binding IsSubGroup}"
                                                                                        TextTrimming="CharacterEllipsis"
                                                                                        VerticalAlignment="Center" />
+                                                                            <!-- 名称=末子 fill（原型 .name flex:1）：左缘=徽标右缘+10 缝，右缘省略号收在右簇前 -->
+                                                                            <TextBlock Classes="node-name"
+                                                                                       Classes.selected="{Binding IsSelected}"
+                                                                                       Classes.subgroup="{Binding IsSubGroup}"
+                                                                                       Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                                                       VerticalAlignment="Center" />
                                                                         </DockPanel>
+                                                                        </Border>
                                                                     </DataTemplate>
                                                                 </ListBox.ItemTemplate>
                                                             </ListBox>
@@ -494,50 +603,58 @@
                                     </ItemsControl>
                                     <!-- 空态引导（FR-P25：内核未运行→引导启动；运行中无分组→暂无代理分组） -->
                                     <Border Classes="card" Padding="12,16" IsVisible="{Binding HasEmptyStateHint}">
-                                        <StackPanel Orientation="Horizontal" Spacing="12">
-                                            <TextBlock Classes="ico" Text="{x:Static local:Icons.Info}" />
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12">
+                                            <Path Classes="ico" Data="{x:Static local:Geo.Info}" />
                                             <TextBlock Text="{Binding EmptyStateHint}" VerticalAlignment="Center" />
-                                            <Panel />
+                                            </StackPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12">
                                             <Button x:Name="CoreGuideStartButton" Classes="accent sm" Click="OnCoreGuideStartClick"
                                                     AutomationProperties.Name="{DynamicResource CoreStart}">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Play}" />
+                                                    <Path Classes="ico sm solid" Data="{x:Static local:Geo.PlayFilled}" />
                                                     <TextBlock Text="{DynamicResource CoreStart}" />
                                                 </StackPanel>
                                             </Button>
-                                        </StackPanel>
+                                            </StackPanel>
+                                            <Panel />
+                                        </DockPanel>
                                     </Border>
                                 </StackPanel>
                             </StackPanel>
+                        <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
+                        <Border Height="80" />
                         </StackPanel>
                     </TabItem>
 
                     <!-- ==== 规则页（子批 B-2 真身：FR-R01-18；原型 markup index.html:898-958） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabRules}">
+                    <TabItem x:Name="TabRulesItem" AutomationProperties.Name="{DynamicResource TabRules}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Rules}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Rules}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabRules}" />
+                                <TextBlock x:Name="TabRulesText" Text="{DynamicResource TabRules}" />
                             </StackPanel>
                         </TabItem.Header>
                         <StackPanel x:Name="RulesPageRoot" Spacing="16" x:DataType="vm:RulesPageViewModel">
                             <!-- 统计行（FR-R01）+ 按策略分组开关（FR-R02）+ 刷新（FR-R03） -->
-                            <StackPanel Orientation="Horizontal" Spacing="10">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                 <TextBlock Classes="page-title" Text="{DynamicResource TabRules}" />
                                 <Border Classes="chip-stat">
-                                    <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
                                         <TextBlock Classes="chip-num" Text="{Binding RulesCount}" />
                                         <TextBlock Classes="chip-label" Text="{DynamicResource RulesStatChipCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="chip-stat">
-                                    <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
                                         <TextBlock Classes="chip-num" Text="{Binding RuleSetCount}" />
                                         <TextBlock Classes="chip-label" Text="{DynamicResource RulesStatChipSet}" />
                                     </StackPanel>
                                 </Border>
-                                <Panel />
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                     <ToggleButton Classes="switch mini" IsChecked="{Binding GroupByPolicy}"
                                                   AutomationProperties.Name="{DynamicResource RulesGroupByPolicy}" />
@@ -546,22 +663,35 @@
                                 <Button Classes="icon-btn" Command="{Binding RefreshCommand}"
                                         IsEnabled="{Binding !IsRefreshing}"
                                         AutomationProperties.Name="{DynamicResource RulesRefreshProviders}">
-                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Refresh}" />
+                                    <Path Classes="ico" Data="{x:Static local:Geo.Refresh}" />
                                 </Button>
-                            </StackPanel>
+                                </StackPanel>
+                                <Panel />
+                            </DockPanel>
 
                             <!-- 过滤行（FR-R04 类型/FR-R05 策略/FR-R06 搜索/FR-R07 计数） -->
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <ComboBox Width="120" ItemsSource="{Binding TypeFilterOptions}"
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
+                                <ComboBox Width="110" ItemsSource="{Binding TypeFilterOptions}"
                                           SelectedItem="{Binding SelectedTypeFilterOption}" />
-                                <ComboBox Width="130" ItemsSource="{Binding PolicyOptions}"
-                                          SelectedItem="{Binding PolicyFilter}" />
-                                <TextBox Classes="search" Text="{Binding FilterText}" />
-                                <Panel />
+                                <ComboBox Width="120" ItemsSource="{Binding PolicyOptions}"
+                                          SelectedItem="{Binding PolicySelection}" />
+                                <!-- B5：照日志页写法补占位与放大镜 -->
+                                <Panel Width="220">
+                                    <TextBox Classes="search" Text="{Binding FilterText}"
+                                             Watermark="{DynamicResource RulesSearchPlaceholder}" />
+                                    <Path Classes="ico sm" Data="{x:Static local:Geo.Search}"
+                                          HorizontalAlignment="Left" VerticalAlignment="Center"
+                                          Margin="9,0,0,0" IsHitTestVisible="False" />
+                                </Panel>
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                 <ContentControl Classes="pill">
                                     <TextBlock Text="{Binding CountText}" />
                                 </ContentControl>
-                            </StackPanel>
+                                </StackPanel>
+                                <Panel />
+                            </DockPanel>
 
                             <!-- 规则列表（FR-R08 三列行；FR-R02 分组头行） -->
                             <Border Classes="card" ClipToBounds="True">
@@ -570,19 +700,31 @@
                                         <DataTemplate x:DataType="vm:RuleRowViewModel">
                                             <Border Classes="svc-row">
                                                 <DockPanel>
-                                                    <ContentControl DockPanel.Dock="Right" Classes="pill" Width="92">
-                                                        <TextBlock Text="{Binding PolicyText}" />
-                                                    </ContentControl>
-                                                    <TextBlock DockPanel.Dock="Right" Classes="sub" Width="168"
+                                                    <TextBlock DockPanel.Dock="Right" Classes="sub" Width="168" FontSize="11"
+                                                               Margin="10,0,0,0" VerticalAlignment="Center"
                                                                TextTrimming="CharacterEllipsis"
                                                                Text="{Binding StatsText}" />
-                                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                        <ContentControl Classes="pill type-badge">
+                                                    <!-- §13.3 策略标签三色：DIRECT 绿 / 策略组·节点蓝 / REJECT 红 -->
+                                                    <ContentControl DockPanel.Dock="Right" Classes="pill" Width="92"
+                                                                    Classes.ok="{Binding IsDirect}" Classes.accent="{Binding IsPolicy}"
+                                                                    Classes.danger="{Binding IsReject}"
+                                                                    Margin="10,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding PolicyText}" />
+                                                    </ContentControl>
+                                                    <!-- TL-46（BOSS 定值）：类型徽章第一列（定宽132）、匹配内容第二列，列对齐不混乱 -->
+                                                    <Grid VerticalAlignment="Center">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="132" />
+                                                            <ColumnDefinition Width="8" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <ContentControl Grid.Column="0" Classes="pill type-badge" Height="18" Padding="8,0"
+                                                                        FontSize="10.5" VerticalAlignment="Center" HorizontalAlignment="Left">
                                                             <TextBlock Text="{Binding TypeText}" />
                                                         </ContentControl>
-                                                        <TextBlock Classes="mono" Text="{Binding Target}"
-                                                                   TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
+                                                        <TextBlock Grid.Column="2" Classes="mono" FontSize="12" Text="{Binding Target}"
+                                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                    </Grid>
                                                 </DockPanel>
                                             </Border>
                                         </DataTemplate>
@@ -594,7 +736,7 @@
                                                     <ContentControl Classes="pill">
                                                         <TextBlock Text="{Binding Count}" />
                                                     </ContentControl>
-                                                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChevronDown}" />
+                                                    <Path Classes="ico sm" Data="{x:Static local:Geo.ChevDown}" />
                                                 </StackPanel>
                                             </Button>
                                         </DataTemplate>
@@ -605,12 +747,16 @@
                             <!-- 规则覆写卡（FR-R10-18） -->
                             <Border x:Name="RuleOverrideRoot" Classes="card pad" x:DataType="vm:RuleOverrideViewModel">
                                 <StackPanel Spacing="12">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                         <TextBlock Classes="card-title" Text="{DynamicResource OverrideTitle}" VerticalAlignment="Center" />
                                         <ToggleButton Classes="switch" IsChecked="{Binding IsEnabled}" />
-                                        <Panel />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <TextBlock Classes="sub" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                     <!-- 关闭态提示行（FR-R11 必补⑩） -->
                                     <TextBlock Classes="sub" IsVisible="{Binding !IsEnabled}"
                                                Text="{Binding DisabledHint}" />
@@ -635,7 +781,8 @@
                                         <!-- 编辑器（FR-R13） -->
                                         <TextBox Classes="code" Text="{Binding CurrentDraft, Mode=TwoWay}"
                                                  AcceptsReturn="True" IsVisible="{Binding HasExpandedFile}" />
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                             <Button Classes="sm" Command="{Binding RevertCommand}"
                                                     IsEnabled="{Binding IsDirty}"
                                                     Content="{DynamicResource OverrideRevert}" />
@@ -645,28 +792,34 @@
                                             <Button Classes="sm" Command="{Binding ApplyNowCommand}"
                                                     IsEnabled="{Binding !IsApplying}"
                                                     Content="{DynamicResource OverrideApplyNow}" />
-                                            <Panel />
+                                            </StackPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                                             <Button Classes="sm" Command="{Binding OpenFolderCommand}"
                                                     Content="{DynamicResource OverrideOpenFolder}" />
-                                        </StackPanel>
+                                            </StackPanel>
+                                            <Panel />
+                                        </DockPanel>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
+                        <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
+                        <Border Height="80" />
                         </StackPanel>
                     </TabItem>
 
                     <!-- ==== 连接页（子批 B-2b 真身：FR-C01-15；原型 markup index.html:960-1050） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabConnections}">
+                    <TabItem x:Name="TabConnItem" AutomationProperties.Name="{DynamicResource TabConnections}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Link}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Link}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabConnections}" />
+                                <TextBlock x:Name="TabConnText" Text="{DynamicResource TabConnections}" />
                             </StackPanel>
                         </TabItem.Header>
                         <StackPanel x:Name="ConnectionsPageRoot" Spacing="16" x:DataType="vm:ConnectionsPageViewModel">
                             <!-- 头行：双视图 seg（FR-C01）+ 摘要（FR-C08）+ 关闭全部（FR-C09） -->
-                            <StackPanel Orientation="Horizontal" Spacing="12">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12">
                                 <TextBlock Classes="page-title" Text="{DynamicResource TabConnections}" />
                                 <Border Classes="seg">
                                     <StackPanel Orientation="Horizontal" Spacing="2">
@@ -679,26 +832,34 @@
                                     </StackPanel>
                                 </Border>
                                 <TextBlock Classes="sub" Text="{Binding SummaryText}" VerticalAlignment="Center" />
-                                <Panel />
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                                 <Button Classes="danger sm" Command="{Binding CloseAllConnectionsCommand}"
                                         AutomationProperties.Name="{DynamicResource ConnectionsCloseAll}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                                         <TextBlock Text="{DynamicResource ConnectionsCloseAll}" />
                                     </StackPanel>
                                 </Button>
-                            </StackPanel>
+                                </StackPanel>
+                                <Panel />
+                            </DockPanel>
 
                             <!-- 列表视图：过滤行（FR-C04/C05/C06/C07）+ 连接行（FR-C10/C11/C12） -->
                             <StackPanel Spacing="12" IsVisible="{Binding ShowsList}">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <ComboBox Width="110" ItemsSource="{Binding TransportFilterOptions}"
+                                    <Panel Width="220">
+                                        <TextBox Classes="search" Text="{Binding FilterText}"
+                                                 Watermark="{DynamicResource ConnectionsSearchPlaceholder}"
+                                                 AutomationProperties.Name="{DynamicResource ConnectionsSearch}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Search}"
+                                              HorizontalAlignment="Left" VerticalAlignment="Center"
+                                              Margin="9,0,0,0" IsHitTestVisible="False" />
+                                    </Panel>
+                                    <ComboBox Width="100" ItemsSource="{Binding TransportFilterOptions}"
                                               SelectedItem="{Binding SelectedTransportOption}"
                                               AutomationProperties.Name="{DynamicResource ConnectionsTransportFilter}" />
-                                    <TextBox Classes="search" Text="{Binding FilterText}"
-                                             AutomationProperties.Name="{DynamicResource ConnectionsSearch}" />
-                                    <Panel />
-                                    <ComboBox Width="130" ItemsSource="{Binding SortKeyOptions}"
+                                    <ComboBox Width="120" ItemsSource="{Binding SortKeyOptions}"
                                               SelectedItem="{Binding SelectedSortKeyOption}"
                                               AutomationProperties.Name="{DynamicResource ConnectionsSortKey}" />
                                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -719,19 +880,19 @@
             <MenuItem Header="{DynamicResource ConnectionsCloseOne}"
             Command="{Binding CloseConnectionCommand}">
             <MenuItem.Icon>
-            <TextBlock Classes="ico" Text="{x:Static local:Icons.ChromeClose}" />
+            <Path Classes="ico" Data="{x:Static local:Geo.Close}" />
             </MenuItem.Icon>
             </MenuItem>
             <MenuItem Header="{DynamicResource ConnectionsCopyHost}"
             Click="OnCopyConnHostClick">
             <MenuItem.Icon>
-            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
             </MenuItem.Icon>
             </MenuItem>
             <MenuItem Header="{DynamicResource ConnectionsCopyId}"
             Click="OnCopyConnIdClick">
             <MenuItem.Icon>
-            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
             </MenuItem.Icon>
             </MenuItem>
             </ContextMenu>
@@ -749,14 +910,17 @@
                                                     <DockPanel>
                                                         <Button DockPanel.Dock="Right" Classes="icon-btn" Margin="8,0,0,0"
                                                                 Command="{Binding CloseConnectionCommand}">
-                                                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                                                         </Button>
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                                 <TextBlock Text="{Binding Host}" FontSize="12.5"
                                                                            FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                                <ContentControl Classes="pill">
-                                                                    <TextBlock Text="{Binding Rule}" />
+                                                                <ContentControl Classes="pill"
+                                                                                Classes.ok="{Binding IsDirect}"
+                                                                                Classes.danger="{Binding IsReject}"
+                                                                                Classes.accent="{Binding IsPolicy}">
+                                                                    <TextBlock Text="{Binding Policy}" />
                                                                 </ContentControl>
                                                             </StackPanel>
                                                             <TextBlock Classes="sub" TextTrimming="CharacterEllipsis"
@@ -829,59 +993,88 @@
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
+                        <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
+                        <Border Height="80" />
                         </StackPanel>
                     </TabItem>
 
                     <!-- ==== 日志页（子批 B-2c 真身：FR-L01-13；原型 log-table 段） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabLogs}">
+                    <TabItem x:Name="TabLogsItem" AutomationProperties.Name="{DynamicResource TabLogs}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Log}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Log}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabLogs}" />
+                                <TextBlock x:Name="TabLogsText" Text="{DynamicResource TabLogs}" />
                             </StackPanel>
                         </TabItem.Header>
                         <StackPanel x:Name="LogsPageRoot" Spacing="16" x:DataType="vm:LogsPageViewModel">
                             <!-- 工具栏：来源双 toggle（FR-L01）+ 等级三 toggle（FR-L02）+ 等级快捷下拉
                                  （FR-L05 含 silent 第五档·必补③）+ 搜索（FR-L03）+ 计数（FR-L04）+
                                  复制全部（FR-L06）/ 清空（FR-L07） -->
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Classes="page-title" Text="{DynamicResource TabLogs}" />
-                                <Border Classes="seg">
-                                    <StackPanel Orientation="Horizontal" Spacing="2">
-                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsMihomoSourceSelected}"
-                                                      Content="Mihomo" />
-                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsClashBarSourceSelected}"
-                                                      Content="ClashBarX" />
+                            <StackPanel Spacing="8">
+                                <!-- A11 头行：标题+来源分段+等级分段+搜索220（放大镜+占位）+计数 -->
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Classes="page-title" Text="{DynamicResource TabLogs}" />
+                                    <Border Classes="seg">
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsMihomoSourceSelected}"
+                                                          Content="Mihomo" />
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsClashBarSourceSelected}"
+                                                          Content="ClashBarX" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="seg">
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <!-- B8/G7：INFO / WARNING / ERROR 序 -->
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsInfoSelected}"
+                                                          Content="{DynamicResource LogsLevelInfo}" />
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsWarningSelected}"
+                                                          Content="{DynamicResource LogsLevelWarning}" />
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsErrorSelected}"
+                                                          Content="{DynamicResource LogsLevelError}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Panel Width="220">
+                                        <TextBox Classes="search" Height="30" Text="{Binding SearchText}"
+                                                 Watermark="{DynamicResource LogsSearchPlaceholder}" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Search}"
+                                              HorizontalAlignment="Left" VerticalAlignment="Center"
+                                              Margin="9,0,0,0" IsHitTestVisible="False" />
+                                    </Panel>
                                     </StackPanel>
-                                </Border>
-                                <Border Classes="seg">
-                                    <StackPanel Orientation="Horizontal" Spacing="2">
-                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsErrorSelected}"
-                                                      Content="{DynamicResource LogsLevelError}" />
-                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsWarningSelected}"
-                                                      Content="{DynamicResource LogsLevelWarning}" />
-                                        <ToggleButton Classes="seg-item" IsChecked="{Binding IsInfoSelected}"
-                                                      Content="{DynamicResource LogsLevelInfo}" />
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <ContentControl Classes="pill">
+                                        <TextBlock Text="{Binding MatchedCountText}" />
+                                    </ContentControl>
                                     </StackPanel>
-                                </Border>
-                                <ComboBox Width="110" ItemsSource="{Binding LogLevelOptions}"
-                                          SelectedItem="{Binding SelectedLogLevelOption}" />
-                                <TextBox Classes="search" Text="{Binding SearchText}" />
-                                <Panel />
-                                <ContentControl Classes="pill">
-                                    <TextBlock Text="{Binding MatchedCountText}" />
-                                </ContentControl>
-                                <Button Classes="icon-btn" Click="OnCopyAllLogsClick"
-                                        ToolTip.Tip="{DynamicResource LogsCopyAll}"
-                                        AutomationProperties.Name="{DynamicResource LogsCopyAll}">
-                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
-                                </Button>
-                                <Button Classes="icon-btn" Command="{Binding ClearAllCommand}"
-                                        ToolTip.Tip="{DynamicResource LogsClear}"
-                                        AutomationProperties.Name="{DynamicResource LogsClear}">
-                                    <TextBlock Classes="ico" Text="{x:Static local:Icons.Delete}" />
-                                </Button>
+                                    <Panel />
+                                </DockPanel>
+                                <!-- A11 次行：内核等级11.5+下拉100+复制全部/清空（带图标文本钮 h26） -->
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Classes="sub" Text="{DynamicResource LogsKernelLevel}" VerticalAlignment="Center" />
+                                    <ComboBox Width="100" ItemsSource="{Binding LogLevelOptions}"
+                                              SelectedItem="{Binding SelectedLogLevelOption}" />
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <Button Classes="sm" Click="OnCopyAllLogsClick"
+                                            AutomationProperties.Name="{DynamicResource LogsCopyAll}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Copy}" />
+                                            <TextBlock Text="{DynamicResource LogsCopyAll}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="sm" Command="{Binding ClearAllCommand}"
+                                            AutomationProperties.Name="{DynamicResource LogsClear}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Trash}" />
+                                            <TextBlock Text="{DynamicResource LogsClear}" />
+                                        </StackPanel>
+                                    </Button>
+                                    </StackPanel>
+                                    <Panel />
+                                </DockPanel>
                             </StackPanel>
 
                             <!-- 日志表格卡（FR-L08 四列吸顶表头 + FR-L09 行 + FR-L10 斑马纹/悬停/虚拟化） -->
@@ -892,27 +1085,29 @@
                                         <RowDefinition Height="*" MinHeight="240" />
                                     </Grid.RowDefinitions>
                                     <!-- 表头（吸顶=首行固定；列宽与行体对齐） -->
-                                    <Border Grid.Row="0" Background="{DynamicResource SubtleFillSecondaryBrush}"
-                                            Padding="12,8" BorderBrush="{DynamicResource RowDividerBrush}"
+                                    <Border Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}"
+                                            Padding="12,8" BorderBrush="{DynamicResource CardStrokeBrush}"
                                             BorderThickness="0,0,0,1">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="72" />
-                                                <ColumnDefinition Width="92" />
-                                                <ColumnDefinition Width="72" />
+                                                <ColumnDefinition Width="96" />
+                                                <ColumnDefinition Width="88" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Classes="sub" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="0" Classes="sub" FontSize="11" FontWeight="SemiBold"
                                                        Text="{DynamicResource LogsColTime}" />
-                                            <TextBlock Grid.Column="1" Classes="sub" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="1" Classes="sub" FontSize="11" FontWeight="SemiBold"
                                                        Text="{DynamicResource LogsColSource}" />
-                                            <TextBlock Grid.Column="2" Classes="sub" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="2" Classes="sub" FontSize="11" FontWeight="SemiBold"
                                                        Text="{DynamicResource LogsColLevel}" />
-                                            <TextBlock Grid.Column="3" Classes="sub" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="3" Classes="sub" FontSize="11" FontWeight="SemiBold"
                                                        Text="{DynamicResource LogsColMessage}" />
                                         </Grid>
                                     </Border>
-                                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                    <!-- B6：Avalonia 内层 ScrollViewer 即使 Horizontal=Disabled 仍按内容 desired 撑宽，
+                                         星号列在无界宽下退化成内容宽致表超页宽；在此放开约束层动态夹到页根宽-边框余量（不写死） -->
+                                    <ScrollViewer x:Name="LogTableScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                         <ItemsControl ItemsSource="{Binding VisibleLogs}">
                                         <ItemsControl.Styles>
                                             <!-- 行右键挂容器（E2.1 实证：模板根 Border 收不到 ContextRequested） -->
@@ -922,13 +1117,13 @@
             <MenuItem Header="{DynamicResource LogsCopyMessage}"
             Click="OnCopyLogMessageClick">
             <MenuItem.Icon>
-            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
             </MenuItem.Icon>
             </MenuItem>
             <MenuItem Header="{DynamicResource LogsCopyLine}"
             Click="OnCopyLogLineClick">
             <MenuItem.Icon>
-            <TextBlock Classes="ico" Text="{x:Static local:Icons.Copy}" />
+            <Path Classes="ico" Data="{x:Static local:Geo.Copy}" />
             </MenuItem.Icon>
             </MenuItem>
             </ContextMenu>
@@ -938,39 +1133,45 @@
                                         
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:LogEntryViewModel">
-                                                    <Border Classes="svc-row" MinHeight="28"
-                                                            Padding="12,6" ToolTip.Tip="{Binding Message}">
+                                                    <Border Classes="log-row"
+                                                            Classes.warning="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=warning}"
+                                                            Classes.error="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=error}"
+                                                            ToolTip.Tip="{Binding Message}">
 
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="72" />
-                                                                <ColumnDefinition Width="92" />
-                                                                <ColumnDefinition Width="72" />
+                                                                <ColumnDefinition Width="96" />
+                                                                <ColumnDefinition Width="88" />
                                                                 <ColumnDefinition Width="*" />
                                                             </Grid.ColumnDefinitions>
                                                             <TextBlock Grid.Column="0" Classes="mono sub"
                                                                        Text="{Binding Timestamp}" VerticalAlignment="Center" />
-                                                            <ContentControl Grid.Column="1" Classes="pill"
+                                                            <ContentControl Grid.Column="1" Classes="pill" FontSize="10.5"
                                                                             Classes.accent="{Binding Source, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=Mihomo}"
+                                                                            HorizontalAlignment="Left" Height="18" Padding="8,0"
                                                                             VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding Source}" />
                                                             </ContentControl>
-                                                            <ContentControl Grid.Column="2" Classes="pill danger"
+                                                            <ContentControl Grid.Column="2" Classes="pill danger" FontSize="10.5"
+                                                                            HorizontalAlignment="Left" Height="18" Padding="8,0"
                                                                             VerticalAlignment="Center"
                                                                             IsVisible="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=error}">
-                                                                <TextBlock Text="{Binding Level}" />
+                                                                <TextBlock Text="{Binding LevelText}" />
                                                             </ContentControl>
-                                                            <ContentControl Grid.Column="2" Classes="pill warn"
+                                                            <ContentControl Grid.Column="2" Classes="pill warn" FontSize="10.5"
+                                                                            HorizontalAlignment="Left" Height="18" Padding="8,0"
                                                                             VerticalAlignment="Center"
                                                                             IsVisible="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=warning}">
-                                                                <TextBlock Text="{Binding Level}" />
+                                                                <TextBlock Text="{Binding LevelText}" />
                                                             </ContentControl>
-                                                            <ContentControl Grid.Column="2" Classes="pill"
+                                                            <ContentControl Grid.Column="2" Classes="pill" FontSize="10.5"
+                                                                            HorizontalAlignment="Left" Height="18" Padding="8,0"
                                                                             VerticalAlignment="Center"
                                                                             IsVisible="{Binding Level, Converter={x:Static local:StringNotEqualsAnyConverter.Instance}, ConverterParameter='error,warning'}">
-                                                                <TextBlock Text="{Binding Level}" />
+                                                                <TextBlock Text="{Binding LevelText}" />
                                                             </ContentControl>
-                                                            <TextBlock Grid.Column="3" Classes="mono"
+                                                            <TextBlock Grid.Column="3" Classes="mono log-msg"
                                                                        Text="{Binding Message}"
                                                                        TextTrimming="CharacterEllipsis"
                                                                        VerticalAlignment="Center" />
@@ -982,88 +1183,94 @@
                                     </ScrollViewer>
                                 </Grid>
                             </Border>
+                        <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
+                        <Border Height="80" />
                         </StackPanel>
                     </TabItem>
 
                     <!-- ==== 网络页（批3a 真身：系统代理+绕过列表 / 代理端口+守护 / 订阅 / 服务连通性） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabNetwork}">
+                    <TabItem x:Name="TabNetItem" AutomationProperties.Name="{DynamicResource TabNetwork}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Network}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Network}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabNetwork}" />
+                                <TextBlock x:Name="TabNetText" Text="{DynamicResource TabNetwork}" />
                             </StackPanel>
                         </TabItem.Header>
                         <!-- 批3 B-3 重排：原型五卡纵列（net-card 形态 index.html:1084-1185）；
                              3a 接线名全保（SystemProxySectionRoot/ProxyPortsRoot/GuardSettingsRoot/
                              SubscriptionSectionRoot/ConfigFilesBox/ServiceChecksSectionRoot 等） -->
-                        <ScrollViewer>
-                        <StackPanel Spacing="16" Margin="2,0,6,16">
+                        <StackPanel x:Name="NetworkPageRoot" Spacing="16" Margin="2,0,6,16">
                             <TextBlock Classes="page-title" Text="{DynamicResource TabNetwork}" />
                             <!-- ① 代理端口卡：五端口 4 列（原型 port-grid；必补① TProxy/Redirect 齐按 FR 基线）+ 允许局域网 -->
                             <Border x:Name="ProxyPortsRoot" Classes="card pad" x:DataType="vm:CoreSettingsViewModel">
                                 <StackPanel Spacing="12">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Network}" />
-                                        <TextBlock Classes="card-title" Text="{DynamicResource SettingsProxyPorts}" />
-                                        <ContentControl Classes="infohint" Margin="5,0,0,0"
-                                                        ToolTip.Tip="{DynamicResource SettingsProxyPortsHint}" />
+                                        <TextBlock Classes="card-title" Text="{DynamicResource SettingsProxyPorts}"
+                                                   ToolTip.Tip="{DynamicResource SettingsProxyPortsHint}" />
                                     </StackPanel>
+                                    <!-- TL-42（BOSS 定值）：删外部控制（只读改不了不列）；剩 5 端口一行等宽列距 12 -->
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="5" Margin="0,0,8,10">
+                                        <StackPanel Grid.Column="0" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsHttpPort}" />
-                                            <TextBox Width="80" MaxLength="5" Text="{Binding PortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding PortText}" VerticalContentAlignment="Center" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="5" Margin="0,0,8,10">
+                                        <StackPanel Grid.Column="2" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsSocksPort}" />
-                                            <TextBox Width="80" MaxLength="5" Text="{Binding SocksPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding SocksPortText}" VerticalContentAlignment="Center" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="2" Spacing="5" Margin="0,0,8,10">
+                                        <StackPanel Grid.Column="4" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsMixedPort}" />
-                                            <TextBox Width="80" MaxLength="5" Text="{Binding MixedPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding MixedPortText}" VerticalContentAlignment="Center" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="5" Margin="0,0,8,0">
+                                        <StackPanel Grid.Column="6" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsTproxyPort}" />
-                                            <TextBox Width="80" MaxLength="5" Text="{Binding TproxyPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding TproxyPortText}" VerticalContentAlignment="Center" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="5" Margin="0,0,8,0">
+                                        <StackPanel Grid.Column="8" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsRedirPort}" />
-                                            <TextBox Width="80" MaxLength="5" Text="{Binding RedirPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding RedirPortText}" VerticalContentAlignment="Center" />
                                         </StackPanel>
                                     </Grid>
-                                    <StackPanel Orientation="Horizontal" Spacing="12">
-                                        <StackPanel Spacing="3" Width="380">
-                                            <TextBlock FontWeight="SemiBold" Text="{DynamicResource SettingsAllowLan}" />
+                                    <DockPanel>
+                                        <ToggleButton DockPanel.Dock="Right" Classes="switch" IsChecked="{Binding AllowLan}"
+                                                      VerticalAlignment="Center"
+                                                      AutomationProperties.Name="{DynamicResource SettingsAllowLan}" />
+                                        <StackPanel Spacing="3" VerticalAlignment="Center">
+                                            <TextBlock FontWeight="Bold" Text="{DynamicResource SettingsAllowLan}" />
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsAllowLanHint}" />
                                         </StackPanel>
-                                        <ToggleButton Classes="switch" IsChecked="{Binding AllowLan}"
-                                                      AutomationProperties.Name="{DynamicResource SettingsAllowLan}" />
-                                    </StackPanel>
+                                    </DockPanel>
                                 </StackPanel>
                             </Border>
 
                             <!-- ② 系统代理卡：开关 + 绕过双列 + 增删改行 -->
                             <Border x:Name="SystemProxySectionRoot" Classes="card pad" x:DataType="vm:SystemProxySectionViewModel">
                                 <StackPanel Spacing="12">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Shield}" />
-                                        <TextBlock Classes="card-title" Text="{DynamicResource NetworkSystemProxyTitle}" />
-                                        <ContentControl Classes="infohint" Margin="5,0,0,0"
-                                                        ToolTip.Tip="{DynamicResource NetworkBypassHint}" />
-                                        <Panel />
+                                        <TextBlock Classes="card-title" Text="{DynamicResource NetworkSystemProxyTitle}"
+                                                   ToolTip.Tip="{DynamicResource NetworkBypassHint}" />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <ToggleButton Classes="switch" IsChecked="{Binding IsEnabled}"
                                                       AutomationProperties.Name="{DynamicResource NetworkSystemProxyEnable}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                     <TextBlock Classes="sub" Text="{DynamicResource NetworkBypassTitle}" />
                                     <ItemsControl ItemsSource="{Binding Exceptions}">
                                         <ItemsControl.ItemsPanel>
@@ -1073,65 +1280,77 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:BypassEntryViewModel">
-                                                <DockPanel Margin="0,0,6,6">
-                                                    <Button DockPanel.Dock="Right" Classes="icon-btn" Width="22" Height="22"
-                                                            Command="{Binding $parent[ItemsControl].((vm:SystemProxySectionViewModel)DataContext).RemoveExceptionCommand}"
-                                                            CommandParameter="{Binding}"
-                                                            ToolTip.Tip="{DynamicResource NetworkBypassRemove}"
-                                                            AutomationProperties.Name="{DynamicResource NetworkBypassRemove}">
-                                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
-                                                    </Button>
-                                                    <TextBox Classes="mono" FontSize="11.5" Text="{Binding Value}" />
-                                                </DockPanel>
+                                                <Border Classes="bypass-box" Margin="0,0,6,6">
+                                                    <DockPanel>
+                                                        <Button DockPanel.Dock="Right" Classes="icon-btn" Width="22" Height="22"
+                                                                Command="{Binding $parent[ItemsControl].((vm:SystemProxySectionViewModel)DataContext).RemoveExceptionCommand}"
+                                                                CommandParameter="{Binding}"
+                                                                ToolTip.Tip="{DynamicResource NetworkBypassRemove}"
+                                                                AutomationProperties.Name="{DynamicResource NetworkBypassRemove}">
+                                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
+                                                        </Button>
+                                                        <TextBox Classes="mono bypass-input" Text="{Binding Value}" />
+                                                    </DockPanel>
+                                                </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                         <TextBox Text="{Binding NewException}" MinWidth="220"
                                                  Watermark="{DynamicResource NetworkBypassPlaceholder}" />
                                         <Button Classes="sm" Command="{Binding AddExceptionCommand}"
                                                 IsEnabled="{Binding CanAddException}"
                                                 AutomationProperties.Name="{DynamicResource NetworkBypassAdd}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Add}" />
+                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Plus}" />
                                                 <TextBlock Text="{DynamicResource NetworkBypassAdd}" />
                                             </StackPanel>
                                         </Button>
-                                        <Panel />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                                         <Button Classes="sm" Command="{Binding ResetExceptionsCommand}"
                                                 Content="{DynamicResource NetworkBypassReset}" />
                                         <Button Classes="accent sm" Command="{Binding SaveExceptionsCommand}"
                                                 IsEnabled="{Binding HasPendingChanges}"
                                                 Content="{DynamicResource NetworkBypassSave}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                 </StackPanel>
                             </Border>
 
                             <!-- ③ 自动代理守护卡：开关 + 状态行（含周期输入·必补⑨）+ 立即检查 + 结果 -->
                             <Border x:Name="GuardSettingsRoot" Classes="card pad" x:DataType="vm:ProxyGuardSettingsViewModel">
                                 <StackPanel Spacing="12">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Shield}" />
                                         <TextBlock Classes="card-title" Text="{DynamicResource NetworkGuardTitle}" />
                                         <ContentControl Classes="infohint" Margin="5,0,0,0"
                                                         ToolTip.Tip="{DynamicResource NetworkGuardHint}" />
-                                        <Panel />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <ToggleButton Classes="switch" IsChecked="{Binding IsGuardEnabled}"
                                                       AutomationProperties.Name="{DynamicResource NetworkGuardTitle}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                     <StackPanel Classes="dim-when-disabled" Spacing="12" IsEnabled="{Binding IsGuardEnabled}">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                             <Ellipse Classes="dot ok" VerticalAlignment="Center" />
                                             <TextBlock Text="{DynamicResource NetworkGuardInterval}" VerticalAlignment="Center" />
                                             <TextBox Text="{Binding IntervalText}" Width="72" />
                                             <TextBlock Classes="sub" Text="s" VerticalAlignment="Center" />
-                                            <Panel />
+                                            </StackPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                             <Grid MinWidth="96">
                                                 <Button Classes="sm" Command="{Binding CheckNowCommand}"
                                                         IsVisible="{Binding !IsProbing}"
                                                         AutomationProperties.Name="{DynamicResource GuardCheckNow}">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Refresh}" />
+                                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
                                                         <TextBlock Text="{DynamicResource GuardCheckNow}" />
                                                     </StackPanel>
                                                 </Button>
@@ -1139,7 +1358,9 @@
                                                         IsVisible="{Binding IsProbing}"
                                                         Content="{DynamicResource CommonChecking}" />
                                             </Grid>
-                                        </StackPanel>
+                                            </StackPanel>
+                                            <Panel />
+                                        </DockPanel>
                                         <!-- 结果反馈（success/warning 双层叠加，3a 口径） -->
                                         <Grid>
                                             <TextBlock Text="{Binding OutcomeText}" Classes="sub"
@@ -1157,32 +1378,49 @@
                             <Border x:Name="SubscriptionSectionRoot" Classes="card pad">
                                 <StackPanel Spacing="12">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Classes="ico" Text="{x:Static local:Icons.Cloud}" />
+                                        <Path Classes="ico" Data="{x:Static local:Geo.Cloud}" />
                                         <TextBlock Classes="card-title" Text="{DynamicResource NetworkSubscriptionTitle}" />
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBox x:Name="SubscriptionUrlBox" MinWidth="260"
+                                    <!-- TL-50（BOSS）：导入行占满卡宽——URL 框弹性撑满、两钮随其后 -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="SubscriptionUrlBox" Grid.Column="0" MinWidth="260"
                                                  Watermark="{DynamicResource NetworkSubscriptionUrlPlaceholder}"
                                                  AutomationProperties.Name="{DynamicResource NetworkSubscriptionUrlPlaceholder}" />
-                                        <Button x:Name="ImportButton" Classes="accent sm" Click="OnImportClick"
+                                        <Button x:Name="ImportButton" Grid.Column="2" Classes="sm" Click="OnImportClick"
                                                 ToolTip.Tip="{DynamicResource NetworkSubscriptionImportHint}"
                                                 Content="{DynamicResource NetworkSubscriptionImport}" />
-                                        <Button x:Name="ImportLocalButton" Classes="sm" Click="OnImportLocalClick"
+                                        <Button x:Name="ImportLocalButton" Grid.Column="4" Classes="sm" Click="OnImportLocalClick"
                                                 ToolTip.Tip="{DynamicResource NetworkSubscriptionImportLocalHint}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Folder}" />
+                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Folder}" />
                                                 <TextBlock Text="{DynamicResource NetworkSubscriptionImportLocal}" />
                                             </StackPanel>
                                         </Button>
-                                    </StackPanel>
+                                    </Grid>
                                     <Grid>
-                                        <ListBox x:Name="ConfigFilesBox" />
+                                        <ListBox x:Name="ConfigFilesBox" AutoScrollToSelectedItem="False">
+                                            <ListBox.Styles>
+                                                <!-- A2：订阅行名称 12.5/600 -->
+                                                <Style Selector="ListBoxItem">
+                                                    <Setter Property="FontSize" Value="12.5" />
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </Style>
+                                            </ListBox.Styles>
+                                        </ListBox>
                                         <TextBlock Text="{DynamicResource NetworkSubscriptionEmptyHint}"
                                                    Classes="sub" TextWrapping="Wrap" TextAlignment="Center"
                                                    Margin="12" IsHitTestVisible="False"
                                                    IsVisible="{Binding #ConfigFilesBox.ItemCount, Converter={x:Static local:ZeroToTrueConverter.Instance}}" />
                                     </Grid>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                         <Button x:Name="UpdateSubscriptionButton" Classes="sm" Click="OnRefreshSubscriptionClick"
                                                 ToolTip.Tip="{DynamicResource SubscriptionUpdateHint}"
                                                 Content="{DynamicResource SubscriptionUpdate}" />
@@ -1192,11 +1430,14 @@
                                         <Button x:Name="EnableConfigButton" Classes="sm" Click="OnEnableClick"
                                                 ToolTip.Tip="{DynamicResource NetworkSubscriptionEnableHint}"
                                                 Content="{DynamicResource NetworkSubscriptionEnable}" />
-                                        <Panel />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                                         <Button x:Name="RemoveConfigButton" Classes="danger sm" Click="OnRemoveClick"
                                                 ToolTip.Tip="{DynamicResource NetworkSubscriptionRemoveHint}"
                                                 Content="{DynamicResource NetworkSubscriptionRemove}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock x:Name="RemoteReadonlyHint" Classes="sub"
                                                    Foreground="{DynamicResource CautionBrush}"
@@ -1233,7 +1474,7 @@
                                                                 Command="{Binding RemoveCommand}"
                                                                 ToolTip.Tip="{Binding RemoveLabel}"
                                                                 AutomationProperties.Name="{Binding RemoveLabel}">
-                                                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                                                         </Button>
                                                         <StackPanel DockPanel.Dock="Right" Width="90">
                                                             <TextBlock Classes="sub" TextAlignment="Right" TextTrimming="CharacterEllipsis"
@@ -1275,40 +1516,45 @@
                                                  Text="{Binding DraftUrl}" Watermark="{Binding UrlPlaceholder}"
                                                  KeyDown="OnServiceCheckBoxKeyDown" />
                                     </Grid>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                         <Button Classes="sm" Command="{Binding BeginAddCommand}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Add}" />
+                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Plus}" />
                                                 <TextBlock Text="{Binding AddLabel}" />
                                             </StackPanel>
                                         </Button>
-                                        <Panel />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                                        <!-- TL-56：取消钮添加态也显示（原只绑 IsEditing 致添加时无取消） -->
                                         <Button Classes="sm" Command="{Binding CancelFormCommand}"
-                                                IsVisible="{Binding IsEditing}"
+                                                IsVisible="{Binding IsFormVisible}"
                                                 Content="{Binding CancelLabel}" />
                                         <Button Classes="accent sm" Command="{Binding ConfirmCommand}"
                                                 IsVisible="{Binding IsFormVisible}"
                                                 Content="{Binding ConfirmTitle}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                 </StackPanel>
                             </Border>
+                            <!-- TL-51：末垫块计入滚动 extent，保证服务连通性卡滚到底完全露出状态栏之上 -->
+                            <Border Height="80" />
                         </StackPanel>
-                        </ScrollViewer>
                     </TabItem>
 
                     <!-- ==== 设置页（批3 B-3 重排：六 settings-group srow 行式，原型 index.html:1187-1350） ==== -->
-                    <TabItem AutomationProperties.Name="{DynamicResource TabSettings}">
+                    <TabItem x:Name="TabSettingsItem" AutomationProperties.Name="{DynamicResource TabSettings}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Settings}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Settings}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                                <TextBlock Text="{DynamicResource TabSettings}" />
+                                <TextBlock x:Name="TabSettingsText" Text="{DynamicResource TabSettings}" />
                             </StackPanel>
                         </TabItem.Header>
                                                 <!-- 批3 B-3 重排：原型六 settings-group（index.html:1187-1350 srow 行式）；
                              3a 接线名全保（SettingsRoot/SsidStrategyRoot/CorpProxySectionRoot/
                              CorpHostBox 四件/MaintenanceCard）；页级滚动（原型 #content 滚动） -->
-                        <ScrollViewer>
                             <StackPanel x:Name="SettingsRoot" Spacing="20" Margin="2,0,6,16"
                                         x:DataType="vm:SettingsPageViewModel">
                                 <TextBlock Classes="page-title" Text="{DynamicResource TabSettings}" />
@@ -1330,7 +1576,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource SettingsLaunchAtLoginTitle}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource SettingsLaunchAtLoginHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1355,7 +1601,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource SettingsSilentStartupTitle}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource SettingsSilentStartupHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1373,7 +1619,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{Binding AutoEnableSystemProxyTitle}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub" FontSize="11.5"
                                                                        Text="{Binding AutoEnableSystemProxyHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1391,7 +1637,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource SettingsTrafficOverviewTitle}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource SettingsTrafficOverviewHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1409,31 +1655,8 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource SettingsLanguageTitle}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource SettingsLanguageHint}" />
-                                                        </StackPanel>
-                                                    </StackPanel>
-                                                </DockPanel>
-                                            </Border>
-                                            <Border Classes="rowdiv" />
-                                            <Border Classes="srow">
-                                                <DockPanel>
-                                                    <Grid DockPanel.Dock="Right" Width="96" VerticalAlignment="Center">
-                                                        <Button Classes="sm" VerticalAlignment="Center"
-                                                                Command="{Binding CheckUpdateCommand}"
-                                                                Content="{DynamicResource AboutCheckUpdate}"
-                                                                IsVisible="{Binding !IsCheckingUpdate}" />
-                                                        <Button Classes="sm" VerticalAlignment="Center" IsEnabled="False"
-                                                                Content="{DynamicResource CommonChecking}"
-                                                                IsVisible="{Binding IsCheckingUpdate}" />
-                                                    </Grid>
-                                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                                        <Path Classes="ico" Data="{x:Static local:Geo.Download}" />
-                                                        <StackPanel Spacing="2" VerticalAlignment="Center">
-                                                            <TextBlock FontWeight="SemiBold" FontSize="12.5"
-                                                                       Text="{DynamicResource AboutCheckUpdate}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
-                                                                       Text="{DynamicResource SettingsCheckUpdateHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
                                                 </DockPanel>
@@ -1471,7 +1694,7 @@
                                                     <StackPanel Spacing="2" VerticalAlignment="Center">
                                                         <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                    Text="{DynamicResource SettingsThemeTitle}" />
-                                                        <TextBlock Classes="sub" FontSize="11"
+                                                        <TextBlock Classes="sub"
                                                                    Text="{DynamicResource SettingsThemeHint}" />
                                                     </StackPanel>
                                                 </StackPanel>
@@ -1498,7 +1721,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource SettingsTcpConcurrent}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource SettingsTcpConcurrentHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1516,7 +1739,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource SettingsIpv6Title}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource SettingsIpv6Hint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1534,7 +1757,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource SettingsCloseConnections}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource SettingsCloseConnectionsHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1552,7 +1775,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource SettingsLogLevel}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource SettingsLogLevelHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1573,7 +1796,9 @@
                                                 <DockPanel>
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10"
                                                                 VerticalAlignment="Center">
+                                                        <!-- TL-58（BOSS）：配置钮随开关显隐（未激活隐藏、激活显示） -->
                                                         <Button Classes="sm" Click="OnCorpProxyConfigToggle"
+                                                                IsVisible="{Binding IsEnabled}"
                                                                 Content="{DynamicResource CorpProxyConfig}" />
                                                         <ToggleButton Classes="switch"
                                                                       AutomationProperties.Name="{DynamicResource CorpProxyTitle}"
@@ -1584,7 +1809,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource CorpProxyTitle}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource CorpProxyHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1628,7 +1853,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource SettingsRemoteMachinesTitle}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource SettingsRemoteMachinesHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1656,7 +1881,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource SsidStrategyTitle}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource SsidStrategyHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1712,7 +1937,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource SsidStrategyBindCurrent}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource SsidStrategyBindHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1728,6 +1953,30 @@
                                                Text="{DynamicResource SettingsMaintenance}" />
                                     <Border Classes="card" x:Name="MaintenanceCard">
                                         <StackPanel x:DataType="vm:SettingsPageViewModel">
+                                            <!-- TL-35：检查更新（应用升级）移入系统维护卡首位（原在常规卡致 BOSS 在维护卡找不到） -->
+                                            <Border Classes="srow">
+                                                <DockPanel>
+                                                    <Grid DockPanel.Dock="Right" Width="96" VerticalAlignment="Center">
+                                                        <Button Classes="sm" VerticalAlignment="Center"
+                                                                Command="{Binding CheckUpdateCommand}"
+                                                                Content="{DynamicResource AboutCheckUpdate}"
+                                                                IsVisible="{Binding !IsCheckingUpdate}" />
+                                                        <Button Classes="sm" VerticalAlignment="Center" IsEnabled="False"
+                                                                Content="{DynamicResource CommonChecking}"
+                                                                IsVisible="{Binding IsCheckingUpdate}" />
+                                                    </Grid>
+                                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                        <Path Classes="ico" Data="{x:Static local:Geo.Download}" />
+                                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock FontWeight="SemiBold" FontSize="12.5"
+                                                                       Text="{DynamicResource AboutCheckUpdate}" />
+                                                            <TextBlock Classes="sub"
+                                                                       Text="{DynamicResource SettingsCheckUpdateHint}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                            <Border Classes="rowdiv" />
                                             <Border Classes="srow">
                                                 <DockPanel>
                                                     <Grid DockPanel.Dock="Right" Width="72" VerticalAlignment="Center">
@@ -1744,7 +1993,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource MaintenanceUpgradeCore}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource MaintenanceUpgradeCoreHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1767,7 +2016,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource MaintenanceUpdateGeo}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource MaintenanceUpdateGeoHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1784,7 +2033,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource MaintenanceOpenDataDir}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource MaintenanceOpenDataDirHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1802,7 +2051,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource MaintenanceFlushFakeIP}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource MaintenanceFlushFakeIPHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1820,7 +2069,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource MaintenanceFlushDNS}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource MaintenanceFlushDNSHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1837,7 +2086,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource MaintenanceOpenCoreDir}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource MaintenanceOpenCoreDirHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1855,7 +2104,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{DynamicResource MaintenanceResetApp}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub"
                                                                        Text="{DynamicResource MaintenanceResetAppHint}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1865,8 +2114,9 @@
                                     </Border>
                                 </StackPanel>
 
+                            <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
+                            <Border Height="80" />
                             </StackPanel>
-                        </ScrollViewer>
                     </TabItem>
                 </TabControl>
             </DockPanel>
@@ -1885,17 +2135,18 @@
                                 Click="OnPersistentInfoBarCloseClick"
                                 AutomationProperties.Name="{DynamicResource InfoBarClose}"
                                 ToolTip.Tip="{DynamicResource InfoBarClose}">
-                            <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
+                            <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                         </Button>
-                        <TextBlock x:Name="PersistentInfoBarIcon" Classes="ico acc" Text="{x:Static local:Icons.Info}"
+                        <Path x:Name="PersistentInfoBarIcon" Classes="ico acc" Data="{x:Static local:Geo.Info}"
                                    VerticalAlignment="Center" />
                         <TextBlock x:Name="PersistentInfoBarText" Margin="10,0,0,0" TextWrapping="Wrap"
                                    VerticalAlignment="Center" />
                     </DockPanel>
                 </Border>
+                <!-- TL-13（BOSS 定值）：瞬态提醒改左下角（状态栏上方），寿命 4s（ShowInfoToast） -->
                 <StackPanel x:Name="ToastStack" Orientation="Vertical" Spacing="8"
-                            VerticalAlignment="Top" HorizontalAlignment="Center"
-                            Margin="0,22,0,0" />
+                            VerticalAlignment="Bottom" HorizontalAlignment="Left"
+                            Margin="20,0,0,52" />
             </Panel>
         </Panel>
     </Border>

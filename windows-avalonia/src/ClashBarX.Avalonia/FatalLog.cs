@@ -11,9 +11,17 @@ namespace ClashBarX.Avalonia;
 internal static class FatalLog
 {
     private static readonly object Gate = new();
-    private static readonly string LogDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClashBarX", "logs");
     private const string LogFileName = "shell-fatal.log";
+
+    /// <summary>日志目录惰性求值（static readonly 一次求值会固化重定向前的值）：
+    /// 数据根被重定向时随数据根走，未重定向时逐字不变（VISUAL_ALIGN_PLAN §4.1-2）。</summary>
+    private static string LogDir => Persistence.ClashBarXPaths.IsDataRootRedirected
+        ? Path.Combine(Persistence.ClashBarXPaths.AppDataRoot(), "logs")
+        : Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClashBarX", "logs");
+
+    /// <summary>日志目录（单测口径：未设=原值；设了=重定向）。</summary>
+    internal static string LogDirectory => LogDir;
 
     private const ushort EventLogErrorType = 0x0001;
     private const ushort EventLogInfoType = 0x0004;

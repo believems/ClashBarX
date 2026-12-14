@@ -11,3 +11,13 @@ publish/
 .idea/
 *.user
 *.suo
+
+# Python
+__pycache__/
+*.pyc
+
+# 中间取证组（g1..g8 等）留开发机不入库；入库仅 before/after/prototype（方案 §4.4）
+visual-align-assets/runs/*/
+!visual-align-assets/runs/before/
+!visual-align-assets/runs/after/
+!visual-align-assets/runs/prototype/

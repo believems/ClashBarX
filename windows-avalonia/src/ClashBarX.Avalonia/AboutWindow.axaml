@@ -7,53 +7,47 @@
         SystemDecorations="BorderOnly"
         Background="{DynamicResource WindowBackgroundBrush}"
         Title="ClashBarX">
-    <!-- 关于窗（FR-W01 / 原型 aboutMask）：应用版本+内核版本(仅运行时)+生效配置+数据目录(只读可复制)+打开发布页+关闭 -->
-    <StackPanel>
-        <Border Classes="modal-head">
-            <DockPanel>
-                <Button Classes="icon-btn" DockPanel.Dock="Right" Click="OnCloseClick"
-                        AutomationProperties.Name="{DynamicResource AboutClose}"
-                        ToolTip.Tip="{DynamicResource AboutClose}">
-                    <TextBlock Classes="ico sm" Text="{x:Static local:Icons.ChromeClose}" />
-                </Button>
-                <Path Data="{x:Static local:Geo.Logo}" Stroke="{DynamicResource OnAccentBrush}"
-                      StrokeThickness="1.7" Width="14" Height="14"
-                      StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
-                <TextBlock Text="{DynamicResource AboutWindowTitle}" FontWeight="SemiBold"
-                           Margin="9,0,0,0" VerticalAlignment="Center" />
-            </DockPanel>
-        </Border>
-        <StackPanel Margin="16" Spacing="10">
-            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
-                <TextBlock Grid.Row="0" Grid.Column="0" Classes="sub" Margin="0,0,24,0"
-                           VerticalAlignment="Center" Text="{DynamicResource AboutAppVersionLabel}" />
-                <TextBlock Grid.Row="0" Grid.Column="1" TextTrimming="CharacterEllipsis"
-                           VerticalAlignment="Center" x:Name="AppVersionText" FontWeight="SemiBold" />
-                <TextBlock Grid.Row="1" Grid.Column="0" Classes="sub" Margin="0,8,24,0"
-                           VerticalAlignment="Center" Text="{DynamicResource AboutKernelVersionLabel}" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
-                           VerticalAlignment="Center" x:Name="KernelVersionText" />
-                <TextBlock Grid.Row="2" Grid.Column="0" Classes="sub" Margin="0,8,24,0"
-                           VerticalAlignment="Center" Text="{DynamicResource AboutActiveConfigLabel}" />
-                <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
-                           VerticalAlignment="Center" x:Name="ActiveConfigText" />
-            </Grid>
-            <StackPanel Spacing="5">
-                <TextBlock Classes="sub" Text="{DynamicResource AboutDataDirLabel}" />
-                <TextBox x:Name="DataDirBox" Classes="field" IsReadOnly="True" />
+    <!-- 关于窗（FR-W01 / 原型 aboutMask，基线 440×244）：头 55（20×20 徽标+标题 13/700）+
+         中段 136（版本标题 15/700 + 副行「内核版本 · 生效配置」11.5 + 数据目录只读框 30）+ 底 51 -->
+    <Border BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel x:Name="RootPanel">
+            <Border Classes="modal-head">
+                <DockPanel>
+                    <Button Classes="icon-btn" DockPanel.Dock="Right" Click="OnCloseClick"
+                            AutomationProperties.Name="{DynamicResource AboutClose}"
+                            ToolTip.Tip="{DynamicResource AboutClose}">
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
+                    </Button>
+                    <!-- TL-22/32（BOSS 定值）：旧版产品图标 app.png（白猫），垫 accent 蓝底圆角方显形 -->
+                    <Border Width="20" Height="20" CornerRadius="5"
+                            Background="{DynamicResource AccentBrush}" VerticalAlignment="Center">
+                        <Image Source="avares://ClashBarX.Avalonia/Assets/app.png"
+                               Width="16" Height="16"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="{DynamicResource AboutWindowTitle}" FontSize="13" FontWeight="Bold"
+                               Margin="9,0,0,0" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+            <StackPanel Margin="16" Spacing="10">
+                <StackPanel Spacing="4">
+                    <TextBlock x:Name="AppVersionText" FontSize="15" FontWeight="Bold" Height="18"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="AboutSubLine" Classes="sub" Height="16"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock Classes="sub" Height="16" Text="{DynamicResource AboutDataDirLabel}" />
+                <TextBox x:Name="DataDirBox" Classes="field" Height="30" IsReadOnly="True"
+                         Padding="12,0" VerticalContentAlignment="Center" />
             </StackPanel>
+            <Border Classes="modal-foot">
+                <DockPanel>
+                    <Button Classes="sm" DockPanel.Dock="Left" Click="OnOpenReleaseClick"
+                            Content="{DynamicResource AboutOpenRelease}" />
+                    <Button Classes="accent sm" HorizontalAlignment="Right" Click="OnCloseClick"
+                            Content="{DynamicResource AboutClose}" />
+                </DockPanel>
+            </Border>
         </StackPanel>
-        <Border Classes="modal-foot">
-            <DockPanel>
-                <Button Classes="sm" DockPanel.Dock="Left" Click="OnOpenReleaseClick">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Classes="ico sm" Text="{x:Static local:Icons.Link}" />
-                        <TextBlock Text="{DynamicResource AboutOpenRelease}" />
-                    </StackPanel>
-                </Button>
-                <Button Classes="accent sm" HorizontalAlignment="Right" Click="OnCloseClick"
-                        Content="{DynamicResource AboutClose}" />
-            </DockPanel>
-        </Border>
-    </StackPanel>
+    </Border>
 </Window>
