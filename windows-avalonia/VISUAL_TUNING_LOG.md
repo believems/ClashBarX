@@ -227,3 +227,13 @@
 
 ## TL-29 关于数据目录文字没居中
 - BOSS 原话：「文字没居中啊」→ DataDirBox Padding=12,0 + VerticalContentAlignment=Center（原 field padding 上下挤致顶对齐）。待复看。
+
+## TL-30 mips 门槛项：内核满足即隐藏，不满足才显示
+- 时间：2026-12-14（BOSS 在场第六批）
+- 面：TUN stack 下拉 + 托盘 TUN 二级
+- BOSS 原话：「我理解我们内核如果满足了，你就别显示了啊。除非现在的内核不满足你再展示出来啊，右键菜单也是。」
+- 判定：BOSS 定值（满足门槛时 mips 项隐藏；不满足时显示置灰+「需内核 x.y.z」提示）
+- 锚点：TunSectionViewModel StackOptionViewModel.IsVisibleOption + SetMipsSupport 置 !supported；MainWindow 下拉 TextBlock IsVisible 绑 IsVisibleOption；TrayMenuController SetTunMenuState _tunMips.IsVisible=!mipsAllowed
+- 修前：mips 恒显示（满足时仍带提示/置灰观感混淆）；修后：满足隐藏、不满足才显示
+- 备注：BOSS 拍板的功能取舍（满足时不提供 mips 入口），登记备查
+- BOSS 是否确认：待复看

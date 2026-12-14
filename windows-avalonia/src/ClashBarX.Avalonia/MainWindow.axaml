@@ -237,7 +237,8 @@
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:StackOptionViewModel">
                                                     <TextBlock Text="{Binding DisplayText}"
-                                                               IsEnabled="{Binding IsAvailable}" />
+                                                               IsEnabled="{Binding IsAvailable}"
+                                                               IsVisible="{Binding IsVisibleOption}" />
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
