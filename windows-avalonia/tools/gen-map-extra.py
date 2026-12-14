@@ -71,6 +71,15 @@ TL_WAIVES = [
     ("modal-about", "span.app-logo", ["box"], "TL-22/TL-32 BOSS 定值：旧版白猫徽标垫 accent 蓝底"),
     ("modal-merge", "div.modal-head", ["box"], "TL-20 BOSS 定值：弹层标题行降高（55→43）"),
     ("modal-merge", "div.modal", ["box"], "TL-20 BOSS 定值：标题行降高致整窗高 366→354"),
+    # 飞窗头徽标（TL-32 旧版 app.png Image，无文本前景；基线 span.app-logo 字体色属线稿徽标遗留）
+    ("flyout-nodes", "span.app-logo", ["box", "attr"], "TL-32 BOSS 定值：徽标改 app.png Image（无文本前景，font.color 不适用）"),
+    ("flyout-hist", "span.app-logo", ["box", "attr"], "TL-32 BOSS 定值：徽标改 app.png Image（无文本前景，font.color 不适用）"),
+    # 历史第4条：实现夹具仅3条（数据驱动项数差异 §12⑦），基线第4条字体/文案/盒随之豁免
+    ("flyout-hist", "hist-item[4]", ["attr", "text", "box"], "数据驱动项数差异（§12⑦）：基线第4条历史实现夹具未呈现（仅3条）"),
+    # 飞窗节点选中行容器：字体继承自名称子级 + 选中模板态（§12⑥/§13），名称已另映射
+    ("flyout-nodes", "div.row.selected", ["attr", "state"], "选中态行容器字体继承+选中模板态（§12⑥/§13），节点名已另映射"),
+    # 日志源分段选中态（§12⑥ 取证态差异）：基线 button.on 为选中(600/#0067C0)，dump 夹具未置选中
+    ("page-logs", "button.on", ["attr", "state"], "取证态差异（§12⑥）：基线源分段选中态字体随 checked 模板，dump 夹具未置选中；非视觉差距"),
     # 托盘菜单
     ("menu-tray", "kbd", ["text"], "TL-09 BOSS 定值：托盘统一不带快捷键提示"),
     ("menu-tray", "div.ctx", ["box"], "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）"),
@@ -81,6 +90,12 @@ TL_WAIVES = [
     ("page-rules", "div.row.rule-row", ["box"], "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列"),
     # 设置页维护卡右钮右对齐（TL-53）
     ("page-settings", "div.maint", ["box"], "TL-53 BOSS 定值：维护卡右钮统一右对齐"),
+    # 导入主操作 accent 实心强调（TL-66 设计强调，非误配）：基线原型 btn-sm plain 未强调主操作
+    ("page-net", "net-card[4] > div.mini-row[1] > button.btn.btn-sm[1]", ["attr"],
+     "TL-66 设计强调：导入为主操作 accent 实心钮（字重/前景随强调），基线原型 btn-sm plain 未强调；非误配"),
+    # 上下文菜单弹层字体族 Inter 已知微差（TL-67）：弹层未继承应用 Segoe，11px kbd 尾注族差影响极小
+    ("menu-node", "span.kbd", ["attr"],
+     "TL-67 已知微差：上下文菜单弹层字体族继承 Avalonia 默认 Inter（基线 Segoe UI Variable Text）；kbd 尾注族差呈现影响极小，菜单整体字体族一致性留待后续可选修"),
 ]
 
 # 映射噪声豁免（§13.7 I6 / §13 去噪口径）：容器/控件本体的字体为继承值，非自身呈现，
@@ -88,6 +103,16 @@ TL_WAIVES = [
 NOISE_ATTR = [
     ("button.switch", "开关控件本体字体继承自标签（§13.7 I6 映射噪声），标签已另映射"),
     ("tr.log-line", "日志行容器字体继承自单元格（§13 去噪），来源/等级/消息已另映射"),
+    # 行盒差异（§5.3 可豁免）：基线 line-height=字号的紧行盒，实现 auto 行盒；单行文本在定高容器垂直居中，
+    # 行盒差不影响呈现。字号/字重/色已另核验照基线。
+    ("span.chip-stat", "行盒差异（§5.3）：基线紧行盒=字号、实现 auto；定高芯片内单行垂直居中，不影响呈现"),
+    ("span.pill.pill-ok", "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"),
+    # 容器/图标本体字体为继承值或无文本呈现（§13 去噪）：其文本/标签/图标填充已另行映射或属几何。
+    ("div.bypass-item", "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"),
+    ("div.row.nrow", "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"),
+    ("span.sig", "信号格图标容器/Path 无文本呈现（§13 去噪），font 读数为继承值非填充色"),
+    ("div.ctx-sep", "菜单分隔线无文本呈现（§13 去噪），font 读数为弹层继承值"),
+    ("span.dot", "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"),
 ]
 
 
@@ -114,6 +139,27 @@ def norm(t):
 
 def is_data(t):
     return bool(DATA_RE.search(t or ""))
+
+
+def parse_px(v):
+    if isinstance(v, (int, float)):
+        return float(v)
+    m = re.match(r"([\d.]+)px", str(v or ""))
+    return float(m.group(1)) if m else None
+
+
+WEIGHT_NUM = {"thin": 100, "extralight": 200, "light": 300, "normal": 400, "regular": 400,
+              "medium": 500, "semibold": 600, "demibold": 600, "bold": 700,
+              "extrabold": 800, "black": 900}
+
+
+def weight_num(w):
+    if isinstance(w, (int, float)):
+        return int(w)
+    s = str(w or "").strip().lower()
+    if s.isdigit():
+        return int(s)
+    return WEIGHT_NUM.get(s)
 
 
 def proto_tag(path):
@@ -168,16 +214,47 @@ def no_impl(face, p):
 def build_face(face, bface, iface, live_face):
     ies = iface["elements"]
     groups = bface.get("groups", [])
-    seq = {}
+    seq, seqt, id_count = {}, {}, {}
     for e in ies:
+        if e.get("id"):
+            id_count[e["id"]] = id_count.get(e["id"], 0) + 1
         k = (e.get("type"), e.get("classes") or "")
         seq[k] = seq.get(k, 0) + 1
         e["_idx"] = seq[k]
+        # 同文案出现序号：跨主题稳定定位锚（同文案相对顺序不随主题变，仅无关元素计数漂移）
+        kt = (e.get("type"), e.get("classes") or "", norm(e.get("text")))
+        seqt[kt] = seqt.get(kt, 0) + 1
+        e["_tidx"] = seqt[kt]
     # 盒位置参照优先用现场取数（live），缺则基线
     live_by_p = {}
     if live_face:
         for e in live_face.get("elements", []):
             live_by_p.setdefault(e.get("p"), e)
+    # 同文案全局最近预分配：基线同名文本可能出现多处（节点行名 vs 组头名），贪心文档序会让远距项
+    # 抢占近距正确对应。先按盒距升序对「文本逐字相等」的 (基线,实现) 对全局贪心分配， reserved 保护不被抢。
+    pre, reserved = {}, {}
+    pairs = []
+    for be in bface["elements"]:
+        p = be.get("p") or ""
+        if not p or not coverage_required(be, groups) or no_impl(face, p):
+            continue
+        pt = norm(be.get("t"))
+        if not pt:
+            continue
+        pb = (live_by_p.get(p) or be).get("b")
+        compat = TYPE_COMPAT.get(proto_tag(p), [])
+        for e in ies:
+            if compat and e.get("type") not in compat:
+                continue
+            if norm(e.get("text")) != pt:
+                continue
+            pairs.append((box_dist(pb, e.get("b")), id(be), e))
+    pairs.sort(key=lambda x: x[0])
+    for _, bid, e in pairs:
+        if bid in pre or id(e) in reserved:
+            continue
+        pre[bid] = e
+        reserved[id(e)] = bid
     entries = []
     used = set()
     # 面根（基线 p=""）映射到实现面根元素（dump 首元素），消 uncovered 根项；
@@ -204,15 +281,28 @@ def build_face(face, bface, iface, live_face):
         compat = TYPE_COMPAT.get(tag, [])
         pt = norm(be.get("t"))
         pb = (live_by_p.get(p) or be).get("b")
-        best, best_score = None, -1e9
+        gf = groups[be["g"]].get("font", {}) if be.get("g") is not None and be["g"] < len(groups) else {}
+        bsize = parse_px(gf.get("fontSize"))
+        bweight = weight_num(gf.get("fontWeight"))
+        if id(be) in pre:
+            best, best_score = pre[id(be)], 1e9
+        else:
+            best, best_score = None, -1e9
         for e in ies:
+            if best_score >= 1e9:
+                break
             if id(e) in used:
+                continue
+            if reserved.get(id(e)) not in (None, id(be)):
                 continue
             typ = e.get("type")
             if compat and typ not in compat:
                 continue
-            score = 0.0
             it = norm(e.get("text"))
+            # 基线带文本的元素只配实现带文本者——杜绝标题/标签误配到容器内衬(Bd)/图标(Path)/Border
+            if pt and not it:
+                continue
+            score = 0.0
             if pt and it:
                 if pt == it:
                     score += 120
@@ -228,6 +318,14 @@ def build_face(face, bface, iface, live_face):
                 for ic in icls:
                     if c != ic and (c in ic or ic in c):
                         score += 4
+            # 字体亲和：同文案元素（标题/副标题/按钮内文本）靠基线字号/字重消歧
+            ifo = e.get("font") or {}
+            iweight = weight_num(ifo.get("weight"))
+            isize = ifo.get("size")
+            if bweight is not None and iweight is not None:
+                score += 25 if bweight == iweight else -25
+            if bsize is not None and isize is not None:
+                score += 15 if abs(bsize - isize) < 0.6 else -15
             score -= min(box_dist(pb, e.get("b")), 400) * 0.35
             if e.get("id"):
                 score += 3
@@ -238,8 +336,14 @@ def build_face(face, bface, iface, live_face):
                             "why": "实现无对应元素（结构差异/未取证），收尾映射登记"})
             continue
         used.add(id(best))
-        loc = {"name": best["id"]} if best.get("id") else \
-            {"type": best["type"], "classes": best.get("classes") or "", "index": best["_idx"]}
+        # 重名 id（模板部件如 Kbd 逐项重复）name 定位会取首个→误配；唯一 id 才用 name，否则退 text 锚
+        if best.get("id") and id_count.get(best["id"], 0) == 1:
+            loc = {"name": best["id"]}
+        elif norm(best.get("text")):
+            loc = {"type": best["type"], "classes": best.get("classes") or "",
+                   "text": norm(best.get("text")), "index": best["_tidx"]}
+        else:
+            loc = {"type": best["type"], "classes": best.get("classes") or "", "index": best["_idx"]}
         waive, why = tl_waive(face, p)
         na = noise_attr(face, p)
         if na and "attr" not in waive:

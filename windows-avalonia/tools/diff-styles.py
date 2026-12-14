@@ -123,6 +123,12 @@ def find_impl(elements, locator):
         want_classes = set((locator.get("classes") or "").split())
         hits = [e for e in elements
                 if e.get("type") == locator["type"] and set((e.get("classes") or "").split()) == want_classes]
+        # text 锚：同文案元素按出现序号定位，跨主题稳定（无关元素计数漂移不影响同文案相对顺序）
+        if "text" in locator:
+            wt = re.sub(r"\s+", " ", (locator["text"] or "").strip())
+            thits = [e for e in hits if re.sub(r"\s+", " ", (e.get("text") or "").strip()) == wt]
+            if thits:
+                hits = thits
         idx = locator.get("index", 1)
         return hits[idx - 1] if len(hits) >= idx else None
     return None

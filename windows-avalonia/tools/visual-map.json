@@ -38,7 +38,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 2
+            "text": "sub-a.yaml",
+            "index": 1
           },
           "waive": [
             "box",
@@ -57,11 +58,16 @@
         },
         {
           "proto": "span.dot.dot-ok",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 6
+          },
           "waive": [
-            "all"
+            "box",
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "TL-34/TL-65 BOSS 定值：砍主题钮后右簇重排，x 平移；状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "span.core-btns",
@@ -288,6 +294,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "page-title",
+            "text": "代理",
             "index": 1
           }
         },
@@ -302,6 +309,7 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
+            "text": "规则",
             "index": 1
           }
         },
@@ -310,7 +318,8 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
-            "index": 2
+            "text": "全局",
+            "index": 1
           }
         },
         {
@@ -318,16 +327,15 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
-            "index": 3
+            "text": "直连",
+            "index": 1
           }
         },
         {
           "proto": "div.proxy-toolbar > button.btn.btn-sm",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "name": "CopyCommandButton"
+          }
         },
         {
           "proto": "div.proxy-toolbar > span.tun-ctl > button.switch.mini",
@@ -346,7 +354,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 2
+            "text": "TUN",
+            "index": 1
           }
         },
         {
@@ -354,6 +363,7 @@
           "impl": {
             "type": "ComboBox",
             "classes": "sm",
+            "text": "mixed",
             "index": 1
           },
           "waive": [
@@ -366,6 +376,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "card-title",
+            "text": "订阅源",
             "index": 1
           }
         },
@@ -374,7 +385,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 2
+            "text": "更新全部",
+            "index": 1
           }
         },
         {
@@ -390,7 +402,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 8
+            "text": "云雾订阅",
+            "index": 1
           }
         },
         {
@@ -398,6 +411,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
+            "text": "66 节点",
             "index": 1
           },
           "waive": [
@@ -415,11 +429,11 @@
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > div.usage",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "type": "StackPanel",
+            "classes": "",
+            "index": 2
+          }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > div.usage > i",
@@ -455,11 +469,16 @@
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub",
-          "impl": null,
+          "impl": {
+            "type": "TextBlock",
+            "classes": "sub",
+            "text": "66 节点",
+            "index": 2
+          },
           "waive": [
-            "all"
+            "text"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "数据值（§12⑦）"
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.pill.pill-warn",
@@ -479,19 +498,19 @@
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "type": "StackPanel",
+            "classes": "",
+            "index": 24
+          }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 20
+          }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > span.quota",
@@ -506,7 +525,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "card-title",
-            "index": 2
+            "text": "分组",
+            "index": 1
           }
         },
         {
@@ -514,7 +534,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 5
+            "text": "延迟排序",
+            "index": 1
           }
         },
         {
@@ -534,7 +555,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 6
+            "text": "信号条",
+            "index": 1
           }
         },
         {
@@ -554,7 +576,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 7
+            "text": "显示隐藏分组",
+            "index": 1
           }
         },
         {
@@ -574,7 +597,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 8
+            "text": "隐藏不可用",
+            "index": 1
           }
         },
         {
@@ -594,7 +618,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 3
+            "text": "测速全部",
+            "index": 1
           }
         },
         {
@@ -618,7 +643,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 11
+            "text": "香港",
+            "index": 1
           }
         },
         {
@@ -626,7 +652,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 12
+            "text": "香港 aw2",
+            "index": 1
           }
         },
         {
@@ -642,30 +669,47 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 4
+            "text": "测本组",
+            "index": 1
           }
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected",
           "impl": {
-            "name": "Bd"
-          }
+            "type": "Border",
+            "classes": "",
+            "index": 29
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.pill.pill-muted.type-badge",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 15
-          }
+            "text": "SS",
+            "index": 1
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name",
           "impl": {
             "type": "TextBlock",
             "classes": "node-name selected",
+            "text": "香港 aw2",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.lat-txt",
@@ -681,7 +725,11 @@
             "type": "Border",
             "classes": "",
             "index": 31
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[2]",
@@ -689,7 +737,11 @@
             "type": "Rectangle",
             "classes": "",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[3]",
@@ -697,16 +749,38 @@
             "type": "Path",
             "classes": "ico sm",
             "index": 11
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[4]",
           "impl": {
-            "name": "Bd"
-          }
+            "type": "Border",
+            "classes": "",
+            "index": 30
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[5]",
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 36
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
+        },
+        {
+          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge",
           "impl": null,
           "waive": [
             "all"
@@ -714,28 +788,30 @@
           "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
-          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill type-badge fb-badge",
-            "index": 1
-          }
-        },
-        {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name",
           "impl": {
             "type": "TextBlock",
             "classes": "node-name",
+            "text": "香港｜故障转移",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.sg-cur",
           "impl": {
             "type": "TextBlock",
             "classes": "sg-cur",
+            "text": "→ 香港 IEPL 03",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.lat.pill-ok",
@@ -750,8 +826,13 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 19
-          }
+            "text": "Vmess",
+            "index": 1
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.name",
@@ -775,7 +856,11 @@
             "type": "Border",
             "classes": "",
             "index": 40
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[2]",
@@ -783,7 +868,11 @@
             "type": "Rectangle",
             "classes": "",
             "index": 3
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[3]",
@@ -791,29 +880,48 @@
             "type": "Path",
             "classes": "ico sm",
             "index": 13
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[4]",
           "impl": {
-            "name": "Bd"
-          }
+            "type": "Border",
+            "classes": "",
+            "index": 39
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i",
-          "impl": null,
+          "impl": {
+            "type": "Rectangle",
+            "classes": "",
+            "index": 2
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.pill.pill-muted.type-badge",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 21
-          }
+            "text": "SS",
+            "index": 2
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.name",
@@ -837,7 +945,11 @@
             "type": "Border",
             "classes": "",
             "index": 44
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[2]",
@@ -845,7 +957,11 @@
             "type": "Rectangle",
             "classes": "",
             "index": 4
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[3]",
@@ -853,21 +969,35 @@
             "type": "Path",
             "classes": "ico sm",
             "index": 14
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[1]",
           "impl": {
-            "name": "Bd"
-          }
+            "type": "Border",
+            "classes": "",
+            "index": 43
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[2]",
-          "impl": null,
+          "impl": {
+            "type": "Path",
+            "classes": "ico sm",
+            "index": 12
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card.collapsed[1]",
@@ -882,7 +1012,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 22
+            "text": "香港｜故障转移",
+            "index": 1
           }
         },
         {
@@ -898,7 +1029,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 23
+            "text": "香港 IEPL 03",
+            "index": 1
           }
         },
         {
@@ -914,7 +1046,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 5
+            "text": "测本组",
+            "index": 2
           }
         },
         {
@@ -930,7 +1063,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 25
+            "text": "日本",
+            "index": 1
           }
         },
         {
@@ -938,7 +1072,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 26
+            "text": "日本东京 IPLC 01",
+            "index": 1
           }
         },
         {
@@ -954,7 +1089,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 6
+            "text": "测本组",
+            "index": 3
           }
         },
         {
@@ -987,6 +1123,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "page-title",
+            "text": "规则",
             "index": 1
           }
         },
@@ -996,7 +1133,11 @@
             "type": "Border",
             "classes": "chip-stat",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒=字号、实现 auto；定高芯片内单行垂直居中，不影响呈现"
         },
         {
           "proto": "div.rule-stats > span.chip-stat[1] > b",
@@ -1011,8 +1152,13 @@
           "impl": {
             "type": "TextBlock",
             "classes": "chip-label",
+            "text": "规则",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒=字号、实现 auto；定高芯片内单行垂直居中，不影响呈现"
         },
         {
           "proto": "div.rule-stats > span.chip-stat[2]",
@@ -1020,29 +1166,44 @@
             "type": "Border",
             "classes": "chip-stat",
             "index": 2
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒=字号、实现 auto；定高芯片内单行垂直居中，不影响呈现"
         },
         {
           "proto": "div.rule-stats > span.chip-stat[2] > b",
           "impl": {
             "type": "TextBlock",
             "classes": "chip-num",
-            "index": 2
-          }
+            "text": "3",
+            "index": 1
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒=字号、实现 auto；定高芯片内单行垂直居中，不影响呈现"
         },
         {
           "proto": "div.rule-stats > span.chip-stat[2] > span",
           "impl": {
             "type": "TextBlock",
             "classes": "chip-label",
-            "index": 2
-          }
+            "text": "规则集",
+            "index": 1
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒=字号、实现 auto；定高芯片内单行垂直居中，不影响呈现"
         },
         {
           "proto": "div.rule-stats > label.mini-ctl",
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
+            "text": "按策略分组",
             "index": 1
           }
         },
@@ -1059,6 +1220,7 @@
           "impl": {
             "type": "ComboBox",
             "classes": "",
+            "text": "全部类型",
             "index": 1
           },
           "waive": [
@@ -1071,7 +1233,8 @@
           "impl": {
             "type": "ComboBox",
             "classes": "",
-            "index": 2
+            "text": "全部策略",
+            "index": 1
           },
           "waive": [
             "state"
@@ -1092,15 +1255,11 @@
         },
         {
           "proto": "div.action-row > span.pill.pill-muted",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill",
-            "index": 1
-          },
+          "impl": null,
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "数据值（§12⑦）"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.card.list",
@@ -1115,6 +1274,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono",
+            "text": "github.com",
             "index": 1
           },
           "waive": [
@@ -1127,7 +1287,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 6
+            "text": "DOMAIN-SUFFIX",
+            "index": 1
           },
           "waive": [
             "box"
@@ -1139,12 +1300,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 5
+            "text": "DIRECT",
+            "index": 1
           },
           "waive": [
-            "box"
+            "box",
+            "attr"
           ],
-          "why": "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列"
+          "why": "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列；行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.card.list > div.row.rule-row[1] > span.rule-setcol",
@@ -1167,7 +1330,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 8
+            "text": "DOMAIN-SUFFIX",
+            "index": 2
           },
           "waive": [
             "box"
@@ -1179,12 +1343,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 7
+            "text": "DIRECT",
+            "index": 2
           },
           "waive": [
-            "box"
+            "box",
+            "attr"
           ],
-          "why": "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列"
+          "why": "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列；行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.card.list > div.row.rule-row[2] > span.rule-setcol",
@@ -1199,7 +1365,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono",
-            "index": 6
+            "text": "google",
+            "index": 1
           },
           "waive": [
             "box"
@@ -1211,7 +1378,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 16
+            "text": "DOMAIN-KEYWORD",
+            "index": 1
           },
           "waive": [
             "box"
@@ -1223,7 +1391,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 11
+            "text": "节点选择",
+            "index": 2
           },
           "waive": [
             "box"
@@ -1243,7 +1412,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono",
-            "index": 5
+            "text": "openai.com",
+            "index": 1
           },
           "waive": [
             "box"
@@ -1255,7 +1425,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 14
+            "text": "DOMAIN-SUFFIX",
+            "index": 4
           },
           "waive": [
             "box"
@@ -1267,7 +1438,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 13
+            "text": "节点选择",
+            "index": 1
           },
           "waive": [
             "box"
@@ -1295,7 +1467,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 222
+            "text": "IP-CIDR",
+            "index": 1
           },
           "waive": [
             "box"
@@ -1307,12 +1480,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 9
+            "text": "DIRECT",
+            "index": 3
           },
           "waive": [
-            "box"
+            "box",
+            "attr"
           ],
-          "why": "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列"
+          "why": "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列；行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.card.list > div.row.rule-row[5] > span.rule-setcol",
@@ -1343,12 +1518,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 19
+            "text": "DIRECT",
+            "index": 5
           },
           "waive": [
-            "box"
+            "box",
+            "attr"
           ],
-          "why": "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列"
+          "why": "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列；行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.card.list > div.row.rule-row[6] > span.rule-setcol",
@@ -1371,7 +1548,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 312
+            "text": "RULE-SET",
+            "index": 1
           },
           "waive": [
             "box"
@@ -1383,12 +1561,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 221
+            "text": "DIRECT",
+            "index": 4
           },
           "waive": [
-            "box"
+            "box",
+            "attr"
           ],
-          "why": "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列"
+          "why": "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列；行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.card.list > div.row.rule-row[7] > span.rule-setcol",
@@ -1411,7 +1591,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 292
+            "text": "PROCESS-NAME",
+            "index": 1
           },
           "waive": [
             "box"
@@ -1423,7 +1604,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 17
+            "text": "节点选择",
+            "index": 4
           },
           "waive": [
             "box"
@@ -1451,7 +1633,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 24
+            "text": "DOMAIN-SUFFIX",
+            "index": 6
           },
           "waive": [
             "box"
@@ -1463,7 +1646,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 21
+            "text": "REJECT",
+            "index": 1
           },
           "waive": [
             "box"
@@ -1491,7 +1675,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 26
+            "text": "DOMAIN-SUFFIX",
+            "index": 7
           },
           "waive": [
             "box"
@@ -1503,7 +1688,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 25
+            "text": "节点选择",
+            "index": 6
           },
           "waive": [
             "box"
@@ -1531,7 +1717,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 318
+            "text": "MATCH",
+            "index": 1
           },
           "waive": [
             "box"
@@ -1543,7 +1730,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 27
+            "text": "节点选择",
+            "index": 5
           },
           "waive": [
             "box"
@@ -1555,7 +1743,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono",
-            "index": 157
+            "text": "—",
+            "index": 1
           },
           "waive": [
             "box"
@@ -1564,17 +1753,18 @@
         },
         {
           "proto": "div.card.card-pad.ov-card",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "type": "ContentPresenter",
+            "classes": "",
+            "index": 41
+          }
         },
         {
           "proto": "div.card.card-pad.ov-card > div.mini-row[1] > span.card-title",
           "impl": {
             "type": "TextBlock",
             "classes": "card-title",
+            "text": "规则覆写",
             "index": 1
           }
         },
@@ -1588,11 +1778,11 @@
         },
         {
           "proto": "div.card.card-pad.ov-card > div.ov-tabs",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "type": "Grid",
+            "classes": "",
+            "index": 20
+          }
         },
         {
           "proto": "div.card.card-pad.ov-card > div.ov-tabs > button.on",
@@ -1663,6 +1853,7 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
+            "text": "还原",
             "index": 1
           }
         },
@@ -1671,6 +1862,7 @@
           "impl": {
             "type": "Button",
             "classes": "accent sm",
+            "text": "保存",
             "index": 1
           }
         },
@@ -1679,7 +1871,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 2
+            "text": "立即应用",
+            "index": 1
           }
         },
         {
@@ -1712,6 +1905,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "page-title",
+            "text": "连接",
             "index": 1
           }
         },
@@ -1728,6 +1922,7 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
+            "text": "连接列表",
             "index": 1
           }
         },
@@ -1736,22 +1931,25 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
-            "index": 2
+            "text": "流量统计",
+            "index": 1
           }
         },
         {
           "proto": "div.action-row[1] > span.sub",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "type": "TextBlock",
+            "classes": "sub",
+            "text": "8/8",
+            "index": 1
+          }
         },
         {
           "proto": "div.action-row[1] > button.btn.btn-danger.btn-sm",
           "impl": {
             "type": "Button",
             "classes": "danger sm",
+            "text": "关闭全部",
             "index": 1
           }
         },
@@ -1772,6 +1970,7 @@
           "impl": {
             "type": "ComboBox",
             "classes": "",
+            "text": "全部类型",
             "index": 1
           },
           "waive": [
@@ -1784,7 +1983,8 @@
           "impl": {
             "type": "ComboBox",
             "classes": "",
-            "index": 2
+            "text": "默认排序",
+            "index": 1
           },
           "waive": [
             "state"
@@ -1796,7 +1996,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 2
+            "text": "降序",
+            "index": 1
           }
         },
         {
@@ -1824,7 +2025,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 9
+            "text": "github.com",
+            "index": 1
           }
         },
         {
@@ -1832,8 +2034,13 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 8
-          }
+            "text": "DIRECT",
+            "index": 1
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l2",
@@ -1856,7 +2063,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 13
+            "text": "api.openai.com",
+            "index": 1
           }
         },
         {
@@ -1896,8 +2104,13 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 12
-          }
+            "text": "DIRECT",
+            "index": 3
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l2",
@@ -2024,8 +2237,13 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 20
-          }
+            "text": "DIRECT",
+            "index": 7
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l2",
@@ -2056,8 +2274,13 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 22
-          }
+            "text": "DIRECT",
+            "index": 8
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l2",
@@ -2120,8 +2343,13 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 18
-          }
+            "text": "DIRECT",
+            "index": 6
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l2",
@@ -2177,6 +2405,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "page-title",
+            "text": "日志",
             "index": 1
           }
         },
@@ -2193,16 +2422,28 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "seg-item",
+            "text": "Mihomo",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr",
+            "state"
+          ],
+          "why": "取证态差异（§12⑥）：基线源分段选中态字体随 checked 模板，dump 夹具未置选中；非视觉差距"
         },
         {
           "proto": "div.action-row[1] > div.seg[1] > button.on[2]",
           "impl": {
             "type": "ToggleButton",
             "classes": "seg-item",
-            "index": 2
-          }
+            "text": "ClashBarX",
+            "index": 1
+          },
+          "waive": [
+            "attr",
+            "state"
+          ],
+          "why": "取证态差异（§12⑥）：基线源分段选中态字体随 checked 模板，dump 夹具未置选中；非视觉差距"
         },
         {
           "proto": "div.action-row[1] > div.seg[2]",
@@ -2217,7 +2458,8 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "seg-item",
-            "index": 3
+            "text": "INFO",
+            "index": 1
           }
         },
         {
@@ -2225,7 +2467,8 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "seg-item",
-            "index": 4
+            "text": "WARNING",
+            "index": 1
           }
         },
         {
@@ -2233,16 +2476,21 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "seg-item",
-            "index": 5
+            "text": "ERROR",
+            "index": 1
           }
         },
         {
           "proto": "div.action-row[1] > span.search-wrap > input.field",
-          "impl": null,
+          "impl": {
+            "type": "TextBox",
+            "classes": "search",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.action-row[1] > span.pill.pill-muted",
@@ -2257,22 +2505,29 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
+            "text": "内核等级",
             "index": 1
           }
         },
         {
           "proto": "div.action-row[2] > select.field",
-          "impl": null,
+          "impl": {
+            "type": "ComboBox",
+            "classes": "",
+            "text": "info",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.action-row[2] > button.btn.btn-sm[1]",
           "impl": {
             "type": "Button",
             "classes": "sm",
+            "text": "复制全部",
             "index": 1
           }
         },
@@ -2281,7 +2536,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 2
+            "text": "清空",
+            "index": 1
           }
         },
         {
@@ -2297,7 +2553,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 2
+            "text": "时间",
+            "index": 1
           }
         },
         {
@@ -2305,7 +2562,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 3
+            "text": "来源",
+            "index": 1
           }
         },
         {
@@ -2313,7 +2571,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 4
+            "text": "等级",
+            "index": 1
           }
         },
         {
@@ -2321,7 +2580,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 5
+            "text": "消息",
+            "index": 1
           }
         },
         {
@@ -2335,7 +2595,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1]",
           "impl": {
-            "name": "Bd"
+            "type": "TextBlock",
+            "classes": "mono sub",
+            "text": "20:18:32",
+            "index": 3
           },
           "waive": [
             "attr"
@@ -2347,7 +2610,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 17
+            "text": "Mihomo",
+            "index": 3
           },
           "waive": [
             "attr"
@@ -2357,7 +2621,9 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 18
           },
           "waive": [
             "attr"
@@ -2369,7 +2635,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 16
+            "text": "INFO",
+            "index": 2
           },
           "waive": [
             "attr"
@@ -2395,7 +2662,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1]",
           "impl": {
-            "name": "Bd"
+            "type": "TextBlock",
+            "classes": "mono sub",
+            "text": "20:18:32",
+            "index": 4
           },
           "waive": [
             "attr"
@@ -2407,7 +2677,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 19
+            "text": "Mihomo",
+            "index": 4
           },
           "waive": [
             "attr"
@@ -2417,7 +2688,9 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 20
           },
           "waive": [
             "attr"
@@ -2429,7 +2702,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 30
+            "text": "INFO",
+            "index": 1
           },
           "waive": [
             "attr"
@@ -2455,7 +2729,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1]",
           "impl": {
-            "name": "Bd"
+            "type": "TextBlock",
+            "classes": "mono sub",
+            "text": "20:18:32",
+            "index": 5
           },
           "waive": [
             "attr"
@@ -2467,7 +2744,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 21
+            "text": "Mihomo",
+            "index": 5
           },
           "waive": [
             "attr"
@@ -2477,7 +2755,9 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 22
           },
           "waive": [
             "attr"
@@ -2489,7 +2769,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 32
+            "text": "INFO",
+            "index": 10
           },
           "waive": [
             "attr"
@@ -2515,7 +2796,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1]",
           "impl": {
-            "name": "Bd"
+            "type": "TextBlock",
+            "classes": "mono sub",
+            "text": "20:18:32",
+            "index": 6
           },
           "waive": [
             "attr"
@@ -2527,7 +2811,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 15
+            "text": "ClashBarX",
+            "index": 2
           },
           "waive": [
             "attr"
@@ -2537,7 +2822,9 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 24
           },
           "waive": [
             "attr"
@@ -2549,7 +2836,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 34
+            "text": "INFO",
+            "index": 9
           },
           "waive": [
             "attr"
@@ -2575,7 +2863,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1]",
           "impl": {
-            "name": "Bd"
+            "type": "TextBlock",
+            "classes": "mono sub",
+            "text": "20:18:31",
+            "index": 1
           },
           "waive": [
             "attr"
@@ -2587,7 +2878,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 2
+            "text": "ClashBarX",
+            "index": 1
           },
           "waive": [
             "attr"
@@ -2597,7 +2889,9 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 26
           },
           "waive": [
             "attr"
@@ -2609,7 +2903,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 36
+            "text": "INFO",
+            "index": 8
           },
           "waive": [
             "attr"
@@ -2635,7 +2930,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1]",
           "impl": {
-            "name": "Bd"
+            "type": "TextBlock",
+            "classes": "mono sub",
+            "text": "20:18:31",
+            "index": 2
           },
           "waive": [
             "attr"
@@ -2644,20 +2942,18 @@
         },
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] > span.pill.pill-muted.src-b",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill accent",
-            "index": 7
-          },
+          "impl": null,
           "waive": [
-            "attr"
+            "all"
           ],
-          "why": "日志行容器字体继承自单元格（§13 去噪），来源/等级/消息已另映射"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 28
           },
           "waive": [
             "attr"
@@ -2669,7 +2965,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 38
+            "text": "INFO",
+            "index": 6
           },
           "waive": [
             "attr"
@@ -2695,7 +2992,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1]",
           "impl": {
-            "name": "Bd"
+            "type": "TextBlock",
+            "classes": "mono sub",
+            "text": "20:18:31",
+            "index": 3
           },
           "waive": [
             "attr"
@@ -2707,7 +3007,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 27
+            "text": "Mihomo",
+            "index": 9
           },
           "waive": [
             "attr"
@@ -2717,7 +3018,9 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 30
           },
           "waive": [
             "attr"
@@ -2729,7 +3032,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 40
+            "text": "INFO",
+            "index": 3
           },
           "waive": [
             "attr"
@@ -2755,7 +3059,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1]",
           "impl": {
-            "name": "Bd"
+            "type": "TextBlock",
+            "classes": "mono sub",
+            "text": "20:18:31",
+            "index": 4
           },
           "waive": [
             "attr"
@@ -2767,7 +3074,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 29
+            "text": "Mihomo",
+            "index": 10
           },
           "waive": [
             "attr"
@@ -2777,7 +3085,9 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 32
           },
           "waive": [
             "attr"
@@ -2789,7 +3099,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 28
+            "text": "WARNING",
+            "index": 9
           },
           "waive": [
             "attr"
@@ -2815,7 +3126,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[9] > td[1]",
           "impl": {
-            "name": "Bd"
+            "type": "TextBlock",
+            "classes": "mono sub",
+            "text": "20:18:31",
+            "index": 5
           },
           "waive": [
             "attr"
@@ -2827,7 +3141,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 31
+            "text": "Mihomo",
+            "index": 11
           },
           "waive": [
             "attr"
@@ -2837,7 +3152,9 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[9] > td[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 34
           },
           "waive": [
             "attr"
@@ -2849,7 +3166,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 42
+            "text": "INFO",
+            "index": 4
           },
           "waive": [
             "attr"
@@ -2875,7 +3193,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[10] > td[1]",
           "impl": {
-            "name": "Bd"
+            "type": "TextBlock",
+            "classes": "mono sub",
+            "text": "20:18:31",
+            "index": 6
           },
           "waive": [
             "attr"
@@ -2884,20 +3205,18 @@
         },
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[10] > td[1] > span.pill.pill-muted.src-b",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill accent",
-            "index": 11
-          },
+          "impl": null,
           "waive": [
-            "attr"
+            "all"
           ],
-          "why": "日志行容器字体继承自单元格（§13 去噪），来源/等级/消息已另映射"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[10] > td[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 36
           },
           "waive": [
             "attr"
@@ -2909,7 +3228,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 44
+            "text": "INFO",
+            "index": 5
           },
           "waive": [
             "attr"
@@ -2935,7 +3255,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[11] > td[1]",
           "impl": {
-            "name": "Bd"
+            "type": "TextBlock",
+            "classes": "mono sub",
+            "text": "20:18:31",
+            "index": 7
           },
           "waive": [
             "attr"
@@ -2947,7 +3270,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 35
+            "text": "Mihomo",
+            "index": 13
           },
           "waive": [
             "attr"
@@ -2957,7 +3281,9 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[11] > td[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 38
           },
           "waive": [
             "attr"
@@ -2967,9 +3293,10 @@
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[11] > td[2] > span.pill.pill-danger.src-b",
           "impl": {
-            "type": "ContentControl",
-            "classes": "pill",
-            "index": 7
+            "type": "TextBlock",
+            "classes": "",
+            "text": "ERROR",
+            "index": 1
           },
           "waive": [
             "attr"
@@ -2994,22 +3321,19 @@
         },
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[12] > td[1] > span.pill.pill-muted.src-b",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill accent",
-            "index": 13
-          },
+          "impl": null,
           "waive": [
-            "attr"
+            "all"
           ],
-          "why": "日志行容器字体继承自单元格（§13 去噪），来源/等级/消息已另映射"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[12] > td[2] > span.pill.pill-muted.src-b",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 46
+            "text": "INFO",
+            "index": 7
           },
           "waive": [
             "attr"
@@ -3046,6 +3370,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "page-title",
+            "text": "网络",
             "index": 1
           }
         },
@@ -3068,6 +3393,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
+            "text": "HTTP 端口",
             "index": 1
           },
           "waive": [
@@ -3080,6 +3406,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
+            "text": "7891",
             "index": 1
           },
           "waive": [
@@ -3093,7 +3420,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 2
+            "text": "SOCKS 端口",
+            "index": 1
           },
           "waive": [
             "box"
@@ -3102,18 +3430,25 @@
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.port-grid > div.port-field[2] > input.field",
-          "impl": null,
+          "impl": {
+            "type": "TextBox",
+            "classes": "",
+            "text": "7892",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "box",
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "TL-42 BOSS 定值：删外部控制列、五端口单行等宽；取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.port-grid > div.port-field[3] > label",
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 3
+            "text": "混合端口",
+            "index": 1
           },
           "waive": [
             "box"
@@ -3122,11 +3457,17 @@
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.port-grid > div.port-field[3] > input.field",
-          "impl": null,
+          "impl": {
+            "type": "TextBox",
+            "classes": "",
+            "text": "7890",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "box",
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "TL-42 BOSS 定值：删外部控制列、五端口单行等宽；取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.port-grid > div.port-field[4] > label",
@@ -3138,17 +3479,24 @@
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.port-grid > div.port-field[4] > input.field",
-          "impl": null,
+          "impl": {
+            "type": "TextBox",
+            "classes": "",
+            "text": "0",
+            "index": 2
+          },
           "waive": [
-            "all"
+            "box",
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "TL-42 BOSS 定值：删外部控制列、五端口单行等宽；取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.mini-row > div.txt > b",
           "impl": {
             "type": "TextBlock",
             "classes": "",
+            "text": "允许局域网连接",
             "index": 1
           }
         },
@@ -3157,7 +3505,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 6
+            "text": "允许同一局域网内的其他设备通过本机代理上网",
+            "index": 1
           }
         },
         {
@@ -3183,7 +3532,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "card-title",
-            "index": 2
+            "text": "系统代理",
+            "index": 1
           }
         },
         {
@@ -3203,16 +3553,21 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 7
+            "text": "绕过列表 · 以下地址不经过代理直连",
+            "index": 1
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[1]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 1
-          }
+            "classes": "",
+            "index": 12
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[1] > span",
@@ -3226,9 +3581,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[2]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 2
-          }
+            "classes": "",
+            "index": 14
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[2] > span",
@@ -3242,9 +3601,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[3]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 3
-          }
+            "classes": "",
+            "index": 16
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[3] > span",
@@ -3258,9 +3621,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 4
-          }
+            "classes": "",
+            "index": 18
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4] > span",
@@ -3274,9 +3641,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[5]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 5
-          }
+            "classes": "",
+            "index": 20
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[5] > span",
@@ -3290,9 +3661,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[6]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 6
-          }
+            "classes": "",
+            "index": 22
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[6] > span",
@@ -3306,9 +3681,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[7]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 7
-          }
+            "classes": "",
+            "index": 24
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[7] > span",
@@ -3322,9 +3701,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[8]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 8
-          }
+            "classes": "",
+            "index": 26
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[8] > span",
@@ -3355,7 +3738,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 2
+            "text": "恢复默认",
+            "index": 1
           }
         },
         {
@@ -3363,6 +3747,7 @@
           "impl": {
             "type": "Button",
             "classes": "accent sm",
+            "text": "保存",
             "index": 1
           }
         },
@@ -3394,11 +3779,16 @@
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status > span.dot.dot-ok",
-          "impl": null,
+          "impl": {
+            "type": "TextBlock",
+            "classes": "",
+            "text": "探测周期（秒）",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status > span",
@@ -3421,7 +3811,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 3
+            "text": "立即检查",
+            "index": 1
           }
         },
         {
@@ -3460,7 +3851,11 @@
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[1] > button.btn.btn-sm[1]",
           "impl": {
             "name": "ImportButton"
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "TL-66 设计强调：导入为主操作 accent 实心钮（字重/前景随强调），基线原型 btn-sm plain 未强调；非误配"
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[1] > button.btn.btn-sm[2]",
@@ -3554,11 +3949,15 @@
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1] > span.dot.dot-ok",
-          "impl": null,
+          "impl": {
+            "type": "StackPanel",
+            "classes": "",
+            "index": 40
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1] > span.name",
@@ -3602,11 +4001,15 @@
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[3] > span.dot.dot-danger",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 49
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[3] > span.name",
@@ -3627,8 +4030,14 @@
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row.off > span.dot.dot-muted",
           "impl": {
-            "name": "Bd"
-          }
+            "type": "StackPanel",
+            "classes": "",
+            "index": 41
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row.off > span.name",
@@ -3651,7 +4060,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 8
+            "text": "添加…",
+            "index": 1
           }
         }
       ]
@@ -3676,6 +4086,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "page-title",
+            "text": "设置",
             "index": 1
           }
         },
@@ -3684,6 +4095,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
+            "text": "常规",
             "index": 1
           }
         },
@@ -3708,7 +4120,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 2
+            "text": "开机自启",
+            "index": 1
           }
         },
         {
@@ -3744,7 +4157,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 3
+            "text": "静默启动",
+            "index": 1
           }
         },
         {
@@ -3780,7 +4194,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 4
+            "text": "启动时自动开启系统代理",
+            "index": 1
           }
         },
         {
@@ -3816,7 +4231,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 5
+            "text": "流量概览",
+            "index": 1
           }
         },
         {
@@ -3824,7 +4240,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 4
+            "text": "在状态栏与托盘面板显示实时速率和流量曲线",
+            "index": 1
           }
         },
         {
@@ -3852,7 +4269,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 7
+            "text": "语言",
+            "index": 1
           }
         },
         {
@@ -3860,7 +4278,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 5
+            "text": "界面显示语言，切换后立即生效",
+            "index": 1
           }
         },
         {
@@ -3868,6 +4287,7 @@
           "impl": {
             "type": "ComboBox",
             "classes": "",
+            "text": "简体中文",
             "index": 1
           },
           "waive": [
@@ -3880,7 +4300,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 29
+            "text": "检查更新",
+            "index": 2
           }
         },
         {
@@ -3888,7 +4309,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 16
+            "text": "检查 ClashBarX 新版本与更新通道",
+            "index": 1
           }
         },
         {
@@ -3904,7 +4326,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 3
+            "text": "检查更新",
+            "index": 1
           }
         },
         {
@@ -3912,7 +4335,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 8
+            "text": "外观",
+            "index": 1
           }
         },
         {
@@ -3928,7 +4352,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 12
+            "text": "主题",
+            "index": 1
           }
         },
         {
@@ -3936,7 +4361,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 6
+            "text": "选择浅色、深色或跟随 Windows 系统设置",
+            "index": 1
           }
         },
         {
@@ -3952,6 +4378,7 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
+            "text": "浅色",
             "index": 1
           }
         },
@@ -3960,7 +4387,8 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
-            "index": 2
+            "text": "深色",
+            "index": 1
           }
         },
         {
@@ -3968,7 +4396,8 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
-            "index": 3
+            "text": "跟随系统",
+            "index": 1
           }
         },
         {
@@ -3976,7 +4405,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 13
+            "text": "内核",
+            "index": 1
           }
         },
         {
@@ -4008,7 +4438,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 7
+            "text": "并发拨号多个地址以降低连接建立延迟",
+            "index": 1
           }
         },
         {
@@ -4044,7 +4475,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 9
+            "text": "切换节点时关闭经由旧节点的全部活跃连接",
+            "index": 1
           }
         },
         {
@@ -4064,7 +4496,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 18
+            "text": "日志等级",
+            "index": 1
           }
         },
         {
@@ -4072,23 +4505,30 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 10
+            "text": "内核输出日志的详细程度",
+            "index": 1
           }
         },
         {
           "proto": "div.settings-group[3] > div.card.scard > div.srow[3] > select.field",
-          "impl": null,
+          "impl": {
+            "type": "ComboBox",
+            "classes": "",
+            "text": "info",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.settings-group[4] > span.group-label",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 19
+            "text": "高级",
+            "index": 1
           }
         },
         {
@@ -4110,7 +4550,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 20
+            "text": "内网前置代理",
+            "index": 1
           }
         },
         {
@@ -4123,11 +4564,15 @@
         },
         {
           "proto": "div.settings-group[4] > div.card.scard > div.srow[1] > span.adv-ctl > button.switch",
-          "impl": null,
+          "impl": {
+            "type": "ToggleButton",
+            "classes": "switch",
+            "index": 8
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "开关控件本体字体继承自标签（§13.7 I6 映射噪声），标签已另映射"
         },
         {
           "proto": "div.settings-group[4] > div.card.scard > div.srow[1] > span.adv-ctl > button.btn.btn-sm",
@@ -4142,7 +4587,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 22
+            "text": "远程机器管理",
+            "index": 1
           }
         },
         {
@@ -4150,7 +4596,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 12
+            "text": "管理局域网内其他 ClashBarX 实例",
+            "index": 1
           }
         },
         {
@@ -4158,6 +4605,7 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
+            "text": "管理",
             "index": 1
           }
         },
@@ -4166,7 +4614,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 23
+            "text": "SSID 策略",
+            "index": 1
           }
         },
         {
@@ -4188,7 +4637,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 24
+            "text": "SSID 策略",
+            "index": 2
           }
         },
         {
@@ -4224,7 +4674,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 25
+            "text": "当前 WiFi",
+            "index": 1
           }
         },
         {
@@ -4304,7 +4755,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 28
+            "text": "系统维护",
+            "index": 1
           }
         },
         {
@@ -4326,7 +4778,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 32
+            "text": "升级内核",
+            "index": 2
           }
         },
         {
@@ -4342,7 +4795,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 4
+            "text": "升级内核",
+            "index": 1
           }
         },
         {
@@ -4382,7 +4836,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 5
+            "text": "更新 GEO 数据",
+            "index": 1
           }
         },
         {
@@ -4398,7 +4853,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 36
+            "text": "打开数据目录",
+            "index": 1
           }
         },
         {
@@ -4406,7 +4862,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 19
+            "text": "配置、订阅与内核运行时数据",
+            "index": 1
           }
         },
         {
@@ -4414,7 +4871,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 6
+            "text": "打开",
+            "index": 1
           }
         },
         {
@@ -4438,7 +4896,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 20
+            "text": "清除 fake-ip 域名映射缓存",
+            "index": 1
           }
         },
         {
@@ -4470,7 +4929,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 21
+            "text": "清除内核 DNS 解析缓存",
+            "index": 1
           }
         },
         {
@@ -4494,7 +4954,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 42
+            "text": "打开内核目录",
+            "index": 1
           }
         },
         {
@@ -4502,7 +4963,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 22
+            "text": "mihomo 二进制与运行时目录",
+            "index": 1
           }
         },
         {
@@ -4510,7 +4972,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 9
+            "text": "打开",
+            "index": 2
           }
         },
         {
@@ -4518,7 +4981,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 44
+            "text": "重置应用",
+            "index": 2
           }
         },
         {
@@ -4526,7 +4990,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 23
+            "text": "清空全部配置与订阅，恢复初始状态",
+            "index": 1
           }
         },
         {
@@ -4534,6 +4999,7 @@
           "impl": {
             "type": "Button",
             "classes": "danger-text",
+            "text": "重置应用",
             "index": 1
           }
         }
@@ -4560,14 +5026,20 @@
             "type": "Border",
             "classes": "fly-logo",
             "index": 1
-          }
+          },
+          "waive": [
+            "box",
+            "attr"
+          ],
+          "why": "TL-32 BOSS 定值：徽标改 app.png Image（无文本前景，font.color 不适用）"
         },
         {
           "proto": "div.fly-head > span.app-name",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 2
+            "text": "ClashBarX",
+            "index": 1
           }
         },
         {
@@ -4576,7 +5048,11 @@
             "type": "ContentControl",
             "classes": "pill ok",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.fly-head > span.pill.pill-ok > span.dot.dot-ok",
@@ -4584,15 +5060,24 @@
             "type": "StackPanel",
             "classes": "",
             "index": 4
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.fly-head > span.pill.pill-ok > span",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 3
-          }
+            "text": "运行中",
+            "index": 1
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.fly-head > button.switch.big",
@@ -4620,14 +5105,19 @@
             "type": "StackPanel",
             "classes": "",
             "index": 7
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.fly-node > div.meta > b",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 4
+            "text": "香港 aw2",
+            "index": 1
           }
         },
         {
@@ -4635,6 +5125,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
+            "text": "当前节点",
             "index": 1
           }
         },
@@ -4651,6 +5142,7 @@
           "impl": {
             "type": "Button",
             "classes": "link",
+            "text": "切换",
             "index": 1
           }
         },
@@ -4659,7 +5151,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 7
+            "text": "↓",
+            "index": 1
           },
           "waive": [
             "text"
@@ -4671,7 +5164,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 8
+            "text": "1.5",
+            "index": 1
           }
         },
         {
@@ -4679,7 +5173,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 9
+            "text": "MB/s",
+            "index": 1
           }
         },
         {
@@ -4687,7 +5182,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 10
+            "text": "↑",
+            "index": 1
           }
         },
         {
@@ -4695,7 +5191,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 11
+            "text": "0",
+            "index": 1
           }
         },
         {
@@ -4703,7 +5200,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 12
+            "text": "B/s",
+            "index": 1
           }
         },
         {
@@ -4735,6 +5233,7 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
+            "text": "节点",
             "index": 1
           }
         },
@@ -4743,7 +5242,8 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
-            "index": 2
+            "text": "历史",
+            "index": 1
           }
         },
         {
@@ -4751,14 +5251,22 @@
           "impl": {
             "type": "Button",
             "classes": "fly-speed",
+            "text": "测速",
             "index": 1
           }
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected",
           "impl": {
-            "name": "Bd"
-          }
+            "type": "Border",
+            "classes": "",
+            "index": 12
+          },
+          "waive": [
+            "attr",
+            "state"
+          ],
+          "why": "选中态行容器字体继承+选中模板态（§12⑥/§13），节点名已另映射"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected > span.dot.dot-ok",
@@ -4766,42 +5274,50 @@
             "type": "StackPanel",
             "classes": "",
             "index": 21
-          }
+          },
+          "waive": [
+            "attr",
+            "state"
+          ],
+          "why": "选中态行容器字体继承+选中模板态（§12⑥/§13），节点名已另映射"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected > span.name",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 17
-          }
+            "text": "香港 aw2",
+            "index": 2
+          },
+          "waive": [
+            "attr",
+            "state"
+          ],
+          "why": "选中态行容器字体继承+选中模板态（§12⑥/§13），节点名已另映射"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected > span.pill.pill-ok.lat",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill warn lat",
-            "index": 1
-          },
+          "impl": null,
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "数据值（§12⑦）"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill type-badge fb-badge",
-            "index": 1
-          }
+          "impl": null,
+          "waive": [
+            "all"
+          ],
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.name",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 20
+            "text": "香港｜故障转移",
+            "index": 1
           }
         },
         {
@@ -4809,20 +5325,17 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sg-cur",
+            "text": "→ 香港 IEPL 03",
             "index": 1
           }
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.pill-ok.lat",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill warn lat",
-            "index": 2
-          },
+          "impl": null,
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "数据值（§12⑦）"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[1] > span.dot.dot-ok",
@@ -4830,7 +5343,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 25
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[1] > span.name",
@@ -4842,15 +5359,11 @@
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[1] > span.pill.pill-ok.lat",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill warn lat",
-            "index": 3
-          },
+          "impl": null,
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "数据值（§12⑦）"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[2] > span.dot.dot-ok",
@@ -4858,7 +5371,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 27
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[2] > span.name",
@@ -4870,15 +5387,11 @@
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[2] > span.pill.pill-ok.lat",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill warn lat",
-            "index": 4
-          },
+          "impl": null,
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "数据值（§12⑦）"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[3] > span.dot.dot-warn",
@@ -4886,7 +5399,11 @@
             "type": "StackPanel",
             "classes": "",
             "index": 29
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[3] > span.name",
@@ -4898,21 +5415,18 @@
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[3] > span.pill.pill-warn.lat",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill warn lat",
-            "index": 5
-          },
+          "impl": null,
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "数据值（§12⑦）"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "button.btn.btn-accent.fly-open-btn",
           "impl": {
             "type": "Button",
             "classes": "accent fly-open-btn",
+            "text": "打开主窗",
             "index": 1
           }
         }
@@ -4939,14 +5453,20 @@
             "type": "Border",
             "classes": "fly-logo",
             "index": 1
-          }
+          },
+          "waive": [
+            "box",
+            "attr"
+          ],
+          "why": "TL-32 BOSS 定值：徽标改 app.png Image（无文本前景，font.color 不适用）"
         },
         {
           "proto": "div.fly-head > span.app-name",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 2
+            "text": "ClashBarX",
+            "index": 1
           }
         },
         {
@@ -4955,7 +5475,11 @@
             "type": "ContentControl",
             "classes": "pill ok",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.fly-head > span.pill.pill-ok > span.dot.dot-ok",
@@ -4963,15 +5487,24 @@
             "type": "StackPanel",
             "classes": "",
             "index": 4
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.fly-head > span.pill.pill-ok > span",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 3
-          }
+            "text": "运行中",
+            "index": 1
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "行盒差异（§5.3）：基线紧行盒、实现 auto；单行胶囊垂直居中，不影响呈现"
         },
         {
           "proto": "div.fly-head > button.switch.big",
@@ -4999,14 +5532,19 @@
             "type": "StackPanel",
             "classes": "",
             "index": 7
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.fly-node > div.meta > b",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 4
+            "text": "香港 aw2",
+            "index": 1
           }
         },
         {
@@ -5014,6 +5552,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
+            "text": "当前节点",
             "index": 1
           }
         },
@@ -5030,6 +5569,7 @@
           "impl": {
             "type": "Button",
             "classes": "link",
+            "text": "切换",
             "index": 1
           }
         },
@@ -5038,7 +5578,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 7
+            "text": "↓",
+            "index": 1
           },
           "waive": [
             "text"
@@ -5050,7 +5591,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 8
+            "text": "1.5",
+            "index": 1
           }
         },
         {
@@ -5058,7 +5600,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 9
+            "text": "MB/s",
+            "index": 1
           }
         },
         {
@@ -5066,7 +5609,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 10
+            "text": "↑",
+            "index": 1
           }
         },
         {
@@ -5074,7 +5618,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 11
+            "text": "0",
+            "index": 1
           }
         },
         {
@@ -5082,7 +5627,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 12
+            "text": "B/s",
+            "index": 1
           }
         },
         {
@@ -5114,6 +5660,7 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
+            "text": "节点",
             "index": 1
           }
         },
@@ -5122,7 +5669,8 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
-            "index": 2
+            "text": "历史",
+            "index": 1
           }
         },
         {
@@ -5130,6 +5678,7 @@
           "impl": {
             "type": "Button",
             "classes": "fly-speed",
+            "text": "测速",
             "index": 1
           }
         },
@@ -5138,7 +5687,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 18
+            "text": "香港 aw2 ← 日本东京 IPLC",
+            "index": 1
           }
         },
         {
@@ -5146,7 +5696,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 9
+            "text": "守护自愈 · 52 秒恢复",
+            "index": 1
           },
           "waive": [
             "text"
@@ -5158,7 +5709,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 10
+            "text": "12:31",
+            "index": 1
           },
           "waive": [
             "text"
@@ -5170,7 +5722,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 19
+            "text": "日本东京 IPLC ← 香港 aw2",
+            "index": 1
           }
         },
         {
@@ -5178,7 +5731,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 3
+            "text": "手动切换",
+            "index": 1
           }
         },
         {
@@ -5202,7 +5756,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 7
+            "text": "手动切换",
+            "index": 2
           }
         },
         {
@@ -5226,8 +5781,15 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 20
-          }
+            "text": "测速优选 · 香港 aw2",
+            "index": 1
+          },
+          "waive": [
+            "attr",
+            "text",
+            "box"
+          ],
+          "why": "数据驱动项数差异（§12⑦）：基线第4条历史实现夹具未呈现（仅3条）"
         },
         {
           "proto": "div.fly-body > div.fly-pane.active > div.hist-item[4] > time",
@@ -5242,6 +5804,7 @@
           "impl": {
             "type": "Button",
             "classes": "accent fly-open-btn",
+            "text": "打开主窗",
             "index": 1
           }
         }
@@ -5280,9 +5843,10 @@
             "index": 2
           },
           "waive": [
-            "box"
+            "box",
+            "attr"
           ],
-          "why": "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）"
+          "why": "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）；状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "button.ctx-item[1] > span",
@@ -5311,12 +5875,15 @@
         {
           "proto": "div.ctx-sep[1]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 7
           },
           "waive": [
-            "box"
+            "box",
+            "attr"
           ],
-          "why": "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）"
+          "why": "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）；菜单分隔线无文本呈现（§13 去噪），font 读数为弹层继承值"
         },
         {
           "proto": "button.ctx-item[4] > span",
@@ -5345,12 +5912,15 @@
         {
           "proto": "div.ctx-sep[2]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 11
           },
           "waive": [
-            "box"
+            "box",
+            "attr"
           ],
-          "why": "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）"
+          "why": "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）；菜单分隔线无文本呈现（§13 去噪），font 读数为弹层继承值"
         },
         {
           "proto": "button.ctx-item[7] > span",
@@ -5371,12 +5941,15 @@
         {
           "proto": "div.ctx-sep[3]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 14
           },
           "waive": [
-            "box"
+            "box",
+            "attr"
           ],
-          "why": "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）"
+          "why": "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）；菜单分隔线无文本呈现（§13 去噪），font 读数为弹层继承值"
         },
         {
           "proto": "button.ctx-item[9] > span",
@@ -5413,12 +5986,15 @@
         {
           "proto": "div.ctx-sep[4]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 18
           },
           "waive": [
-            "box"
+            "box",
+            "attr"
           ],
-          "why": "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）"
+          "why": "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）；菜单分隔线无文本呈现（§13 去噪），font 读数为弹层继承值"
         },
         {
           "proto": "button.ctx-item[12] > span",
@@ -5576,16 +6152,27 @@
         {
           "proto": "button.ctx-item[2] > span.kbd",
           "impl": {
-            "name": "Kbd"
-          }
+            "type": "TextBlock",
+            "classes": "",
+            "text": "Ctrl+C",
+            "index": 1
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "TL-67 已知微差：上下文菜单弹层字体族继承 Avalonia 默认 Inter（基线 Segoe UI Variable Text）；kbd 尾注族差呈现影响极小，菜单整体字体族一致性留待后续可选修"
         },
         {
           "proto": "div.ctx-sep",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 3
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "菜单分隔线无文本呈现（§13 去噪），font 读数为弹层继承值"
         },
         {
           "proto": "button.ctx-item.disabled > span",
@@ -5640,11 +6227,15 @@
         },
         {
           "proto": "div.ctx-sep",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 5
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "菜单分隔线无文本呈现（§13 去噪），font 读数为弹层继承值"
         },
         {
           "proto": "button.ctx-item.danger > span",
@@ -5812,11 +6403,15 @@
         },
         {
           "proto": "div.ctx-sep",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 4
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "菜单分隔线无文本呈现（§13 去噪），font 读数为弹层继承值"
         },
         {
           "proto": "button.ctx-item[3] > span",
@@ -5896,11 +6491,15 @@
         },
         {
           "proto": "div.modal > div.modal-head",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 3
+          },
           "waive": [
-            "all"
+            "box"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "TL-20 BOSS 定值：弹层标题行降高（55→43）"
         },
         {
           "proto": "div.modal > div.modal-head > span.app-logo",
@@ -5915,6 +6514,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
+            "text": "关于 ClashBarX",
             "index": 1
           },
           "waive": [
@@ -5946,7 +6546,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 2
+            "text": "数据目录",
+            "index": 1
           },
           "waive": [
             "box"
@@ -5974,6 +6575,7 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
+            "text": "打开发布页",
             "index": 1
           },
           "waive": [
@@ -5986,6 +6588,7 @@
           "impl": {
             "type": "Button",
             "classes": "accent sm",
+            "text": "关闭",
             "index": 1
           },
           "waive": [
@@ -6012,19 +6615,25 @@
         },
         {
           "proto": "div.modal.wide",
-          "impl": null,
+          "impl": {
+            "name": "RootPanel"
+          },
           "waive": [
-            "all"
+            "box"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "TL-20 BOSS 定值：标题行降高致整窗高 366→354"
         },
         {
           "proto": "div.modal.wide > div.modal-head",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "modal-head",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "box"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "TL-20 BOSS 定值：弹层标题行降高（55→43）"
         },
         {
           "proto": "div.modal.wide > div.modal-head > b",
@@ -6036,11 +6645,16 @@
         },
         {
           "proto": "div.modal.wide > div.modal-body > textarea.code-area",
-          "impl": null,
+          "impl": {
+            "type": "TextBox",
+            "classes": "code-area",
+            "text": "# 订阅个性化覆写：与模板同构的顶层 YAML。 # 总原则「覆写优先，未覆写跟随模板」——这里…",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "box"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "TL-20 BOSS 定值：标题行降高致整窗高 366→354"
         },
         {
           "proto": "div.modal.wide > div.modal-body > span.sub",
@@ -6052,17 +6666,22 @@
         },
         {
           "proto": "div.modal.wide > div.modal-foot",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "modal-foot",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "box"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "TL-20 BOSS 定值：标题行降高致整窗高 366→354"
         },
         {
           "proto": "div.modal.wide > div.modal-foot > button.btn.btn-sm[1]",
           "impl": {
             "type": "Button",
             "classes": "sm",
+            "text": "还原",
             "index": 1
           },
           "waive": [
@@ -6075,6 +6694,7 @@
           "impl": {
             "type": "Button",
             "classes": "accent sm",
+            "text": "保存并重载",
             "index": 1
           },
           "waive": [
@@ -6087,7 +6707,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 2
+            "text": "关闭",
+            "index": 1
           },
           "waive": [
             "box"
@@ -6116,6 +6737,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "page-title",
+            "text": "代理",
             "index": 1
           }
         },
@@ -6130,6 +6752,7 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
+            "text": "规则",
             "index": 1
           }
         },
@@ -6138,7 +6761,8 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
-            "index": 2
+            "text": "全局",
+            "index": 1
           }
         },
         {
@@ -6146,16 +6770,15 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
-            "index": 3
+            "text": "直连",
+            "index": 1
           }
         },
         {
           "proto": "div.proxy-toolbar > button.btn.btn-sm",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "name": "CopyCommandButton"
+          }
         },
         {
           "proto": "div.proxy-toolbar > span.tun-ctl > button.switch.mini",
@@ -6174,7 +6797,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 16
+            "text": "TUN",
+            "index": 1
           }
         },
         {
@@ -6182,6 +6806,7 @@
           "impl": {
             "type": "ComboBox",
             "classes": "sm",
+            "text": "mixed",
             "index": 1
           },
           "waive": [
@@ -6194,6 +6819,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "card-title",
+            "text": "订阅源",
             "index": 1
           }
         },
@@ -6202,7 +6828,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 2
+            "text": "更新全部",
+            "index": 1
           }
         },
         {
@@ -6218,7 +6845,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 22
+            "text": "云雾订阅",
+            "index": 1
           }
         },
         {
@@ -6226,6 +6854,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
+            "text": "66 节点",
             "index": 1
           },
           "waive": [
@@ -6243,11 +6872,11 @@
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > div.usage",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "type": "StackPanel",
+            "classes": "",
+            "index": 15
+          }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > div.usage > i",
@@ -6283,11 +6912,16 @@
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub",
-          "impl": null,
+          "impl": {
+            "type": "TextBlock",
+            "classes": "sub",
+            "text": "66 节点",
+            "index": 2
+          },
           "waive": [
-            "all"
+            "text"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "数据值（§12⑦）"
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.pill.pill-warn",
@@ -6307,19 +6941,19 @@
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "type": "StackPanel",
+            "classes": "",
+            "index": 37
+          }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 37
+          }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > span.quota",
@@ -6334,7 +6968,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "card-title",
-            "index": 2
+            "text": "分组",
+            "index": 1
           }
         },
         {
@@ -6342,7 +6977,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 5
+            "text": "延迟排序",
+            "index": 1
           }
         },
         {
@@ -6362,7 +6998,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 6
+            "text": "信号条",
+            "index": 1
           }
         },
         {
@@ -6382,7 +7019,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 7
+            "text": "显示隐藏分组",
+            "index": 1
           }
         },
         {
@@ -6402,7 +7040,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 8
+            "text": "隐藏不可用",
+            "index": 1
           }
         },
         {
@@ -6422,7 +7061,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 3
+            "text": "测速全部",
+            "index": 1
           }
         },
         {
@@ -6446,7 +7086,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 25
+            "text": "香港",
+            "index": 1
           }
         },
         {
@@ -6454,7 +7095,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 26
+            "text": "香港 aw2",
+            "index": 1
           }
         },
         {
@@ -6470,30 +7112,47 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 4
+            "text": "测本组",
+            "index": 1
           }
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected",
           "impl": {
-            "name": "Bd"
-          }
+            "type": "Border",
+            "classes": "",
+            "index": 46
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.pill.pill-muted.type-badge",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 29
-          }
+            "text": "SS",
+            "index": 1
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name",
           "impl": {
             "type": "TextBlock",
             "classes": "node-name selected",
+            "text": "香港 aw2",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.lat-txt",
@@ -6509,7 +7168,11 @@
             "type": "Border",
             "classes": "",
             "index": 48
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[2]",
@@ -6517,7 +7180,11 @@
             "type": "Rectangle",
             "classes": "",
             "index": 2
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[3]",
@@ -6525,16 +7192,38 @@
             "type": "Path",
             "classes": "ico sm",
             "index": 14
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[4]",
           "impl": {
-            "name": "Bd"
-          }
+            "type": "Border",
+            "classes": "",
+            "index": 47
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[5]",
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 53
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
+        },
+        {
+          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge",
           "impl": null,
           "waive": [
             "all"
@@ -6542,28 +7231,30 @@
           "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
-          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge",
-          "impl": {
-            "type": "ContentControl",
-            "classes": "pill type-badge fb-badge",
-            "index": 1
-          }
-        },
-        {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name",
           "impl": {
             "type": "TextBlock",
             "classes": "node-name",
+            "text": "香港｜故障转移",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.sg-cur",
           "impl": {
             "type": "TextBlock",
             "classes": "sg-cur",
+            "text": "→ 香港 IEPL 03",
             "index": 1
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.lat.pill-ok",
@@ -6578,8 +7269,13 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 33
-          }
+            "text": "Vmess",
+            "index": 1
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.name",
@@ -6603,7 +7299,11 @@
             "type": "Border",
             "classes": "",
             "index": 57
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[2]",
@@ -6611,7 +7311,11 @@
             "type": "Rectangle",
             "classes": "",
             "index": 4
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[3]",
@@ -6619,29 +7323,48 @@
             "type": "Path",
             "classes": "ico sm",
             "index": 16
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[4]",
           "impl": {
-            "name": "Bd"
-          }
+            "type": "Border",
+            "classes": "",
+            "index": 56
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i",
-          "impl": null,
+          "impl": {
+            "type": "Rectangle",
+            "classes": "",
+            "index": 3
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.pill.pill-muted.type-badge",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 35
-          }
+            "text": "SS",
+            "index": 2
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.name",
@@ -6665,7 +7388,11 @@
             "type": "Border",
             "classes": "",
             "index": 61
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[2]",
@@ -6673,7 +7400,11 @@
             "type": "Rectangle",
             "classes": "",
             "index": 5
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[3]",
@@ -6681,21 +7412,35 @@
             "type": "Path",
             "classes": "ico sm",
             "index": 17
-          }
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[1]",
           "impl": {
-            "name": "Bd"
-          }
+            "type": "Border",
+            "classes": "",
+            "index": 60
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[2]",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 65
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "节点行容器字体继承自名称/延迟子级（§13 去噪），名称已另映射"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card.collapsed[1]",
@@ -6710,7 +7455,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 38
+            "text": "香港｜故障转移",
+            "index": 1
           }
         },
         {
@@ -6726,7 +7472,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 39
+            "text": "香港 IEPL 03",
+            "index": 1
           }
         },
         {
@@ -6742,7 +7489,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 5
+            "text": "测本组",
+            "index": 2
           }
         },
         {
@@ -6758,7 +7506,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 41
+            "text": "日本",
+            "index": 1
           }
         },
         {
@@ -6766,7 +7515,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 42
+            "text": "日本东京 IPLC 01",
+            "index": 1
           }
         },
         {
@@ -6782,7 +7532,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 6
+            "text": "测本组",
+            "index": 3
           }
         },
         {
@@ -6815,6 +7566,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "page-title",
+            "text": "网络",
             "index": 1
           }
         },
@@ -6837,6 +7589,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
+            "text": "HTTP 端口",
             "index": 1
           }
         },
@@ -6845,6 +7598,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
+            "text": "7891",
             "index": 1
           },
           "waive": [
@@ -6857,32 +7611,44 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 2
+            "text": "SOCKS 端口",
+            "index": 1
           }
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.port-grid > div.port-field[2] > input.field",
-          "impl": null,
+          "impl": {
+            "type": "TextBox",
+            "classes": "",
+            "text": "7892",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.port-grid > div.port-field[3] > label",
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 3
+            "text": "混合端口",
+            "index": 1
           }
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.port-grid > div.port-field[3] > input.field",
-          "impl": null,
+          "impl": {
+            "type": "TextBox",
+            "classes": "",
+            "text": "7890",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.port-grid > div.port-field[4] > label",
@@ -6894,18 +7660,24 @@
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.port-grid > div.port-field[4] > input.field",
-          "impl": null,
+          "impl": {
+            "type": "TextBox",
+            "classes": "",
+            "text": "0",
+            "index": 2
+          },
           "waive": [
-            "all"
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.mini-row > div.txt > b",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 15
+            "text": "允许局域网连接",
+            "index": 1
           }
         },
         {
@@ -6913,7 +7685,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 6
+            "text": "允许同一局域网内的其他设备通过本机代理上网",
+            "index": 1
           }
         },
         {
@@ -6939,7 +7712,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "card-title",
-            "index": 2
+            "text": "系统代理",
+            "index": 1
           }
         },
         {
@@ -6959,16 +7733,21 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 7
+            "text": "绕过列表 · 以下地址不经过代理直连",
+            "index": 1
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[1]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 1
-          }
+            "classes": "",
+            "index": 29
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[1] > span",
@@ -6982,9 +7761,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[2]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 2
-          }
+            "classes": "",
+            "index": 31
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[2] > span",
@@ -6998,9 +7781,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[3]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 3
-          }
+            "classes": "",
+            "index": 33
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[3] > span",
@@ -7014,9 +7801,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 4
-          }
+            "classes": "",
+            "index": 35
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4] > span",
@@ -7030,9 +7821,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[5]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 5
-          }
+            "classes": "",
+            "index": 37
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[5] > span",
@@ -7046,9 +7841,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[6]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 6
-          }
+            "classes": "",
+            "index": 39
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[6] > span",
@@ -7062,9 +7861,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[7]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 7
-          }
+            "classes": "",
+            "index": 41
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[7] > span",
@@ -7078,9 +7881,13 @@
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[8]",
           "impl": {
             "type": "Border",
-            "classes": "bypass-box",
-            "index": 8
-          }
+            "classes": "",
+            "index": 43
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "绕过项容器字体继承自输入框（§13 去噪），bypass-input 已另映射"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[8] > span",
@@ -7111,7 +7918,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 2
+            "text": "恢复默认",
+            "index": 1
           }
         },
         {
@@ -7119,6 +7927,7 @@
           "impl": {
             "type": "Button",
             "classes": "accent sm",
+            "text": "保存",
             "index": 1
           }
         },
@@ -7150,11 +7959,16 @@
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status > span.dot.dot-ok",
-          "impl": null,
+          "impl": {
+            "type": "TextBlock",
+            "classes": "",
+            "text": "探测周期（秒）",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status > span",
@@ -7177,7 +7991,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 3
+            "text": "立即检查",
+            "index": 1
           }
         },
         {
@@ -7310,11 +8125,15 @@
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1] > span.dot.dot-ok",
-          "impl": null,
+          "impl": {
+            "type": "StackPanel",
+            "classes": "",
+            "index": 54
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1] > span.name",
@@ -7358,11 +8177,15 @@
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[3] > span.dot.dot-danger",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 67
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[3] > span.name",
@@ -7383,8 +8206,14 @@
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row.off > span.dot.dot-muted",
           "impl": {
-            "name": "Bd"
-          }
+            "type": "StackPanel",
+            "classes": "",
+            "index": 55
+          },
+          "waive": [
+            "attr"
+          ],
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row.off > span.name",
@@ -7407,7 +8236,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 8
+            "text": "添加…",
+            "index": 1
           }
         }
       ]
@@ -7432,6 +8262,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "page-title",
+            "text": "设置",
             "index": 1
           }
         },
@@ -7440,7 +8271,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 15
+            "text": "常规",
+            "index": 1
           }
         },
         {
@@ -7464,7 +8296,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 16
+            "text": "开机自启",
+            "index": 1
           }
         },
         {
@@ -7500,7 +8333,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 17
+            "text": "静默启动",
+            "index": 1
           }
         },
         {
@@ -7536,7 +8370,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 18
+            "text": "启动时自动开启系统代理",
+            "index": 1
           }
         },
         {
@@ -7572,7 +8407,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 19
+            "text": "流量概览",
+            "index": 1
           }
         },
         {
@@ -7580,7 +8416,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 4
+            "text": "在状态栏与托盘面板显示实时速率和流量曲线",
+            "index": 1
           }
         },
         {
@@ -7608,7 +8445,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 21
+            "text": "语言",
+            "index": 1
           }
         },
         {
@@ -7616,7 +8454,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 5
+            "text": "界面显示语言，切换后立即生效",
+            "index": 1
           }
         },
         {
@@ -7624,6 +8463,7 @@
           "impl": {
             "type": "ComboBox",
             "classes": "",
+            "text": "简体中文",
             "index": 1
           },
           "waive": [
@@ -7636,7 +8476,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 43
+            "text": "检查更新",
+            "index": 2
           }
         },
         {
@@ -7644,7 +8485,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 16
+            "text": "检查 ClashBarX 新版本与更新通道",
+            "index": 1
           }
         },
         {
@@ -7660,7 +8502,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 3
+            "text": "检查更新",
+            "index": 1
           }
         },
         {
@@ -7668,7 +8511,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 22
+            "text": "外观",
+            "index": 1
           }
         },
         {
@@ -7684,7 +8528,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 26
+            "text": "主题",
+            "index": 1
           }
         },
         {
@@ -7692,7 +8537,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 6
+            "text": "选择浅色、深色或跟随 Windows 系统设置",
+            "index": 1
           }
         },
         {
@@ -7708,6 +8554,7 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
+            "text": "浅色",
             "index": 1
           }
         },
@@ -7716,7 +8563,8 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
-            "index": 2
+            "text": "深色",
+            "index": 1
           }
         },
         {
@@ -7724,7 +8572,8 @@
           "impl": {
             "type": "RadioButton",
             "classes": "seg-item",
-            "index": 3
+            "text": "跟随系统",
+            "index": 1
           }
         },
         {
@@ -7732,7 +8581,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 27
+            "text": "内核",
+            "index": 1
           }
         },
         {
@@ -7764,7 +8614,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 7
+            "text": "并发拨号多个地址以降低连接建立延迟",
+            "index": 1
           }
         },
         {
@@ -7800,7 +8651,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 9
+            "text": "切换节点时关闭经由旧节点的全部活跃连接",
+            "index": 1
           }
         },
         {
@@ -7820,7 +8672,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 32
+            "text": "日志等级",
+            "index": 1
           }
         },
         {
@@ -7828,23 +8681,30 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 10
+            "text": "内核输出日志的详细程度",
+            "index": 1
           }
         },
         {
           "proto": "div.settings-group[3] > div.card.scard > div.srow[3] > select.field",
-          "impl": null,
+          "impl": {
+            "type": "ComboBox",
+            "classes": "",
+            "text": "info",
+            "index": 1
+          },
           "waive": [
-            "all"
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.settings-group[4] > span.group-label",
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 33
+            "text": "高级",
+            "index": 1
           }
         },
         {
@@ -7866,7 +8726,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 34
+            "text": "内网前置代理",
+            "index": 1
           }
         },
         {
@@ -7879,11 +8740,15 @@
         },
         {
           "proto": "div.settings-group[4] > div.card.scard > div.srow[1] > span.adv-ctl > button.switch",
-          "impl": null,
+          "impl": {
+            "type": "ToggleButton",
+            "classes": "switch",
+            "index": 8
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "开关控件本体字体继承自标签（§13.7 I6 映射噪声），标签已另映射"
         },
         {
           "proto": "div.settings-group[4] > div.card.scard > div.srow[1] > span.adv-ctl > button.btn.btn-sm",
@@ -7898,7 +8763,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 36
+            "text": "远程机器管理",
+            "index": 1
           }
         },
         {
@@ -7906,7 +8772,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 12
+            "text": "管理局域网内其他 ClashBarX 实例",
+            "index": 1
           }
         },
         {
@@ -7914,6 +8781,7 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
+            "text": "管理",
             "index": 1
           }
         },
@@ -7922,7 +8790,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 37
+            "text": "SSID 策略",
+            "index": 1
           }
         },
         {
@@ -7944,7 +8813,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 38
+            "text": "SSID 策略",
+            "index": 2
           }
         },
         {
@@ -7980,7 +8850,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 39
+            "text": "当前 WiFi",
+            "index": 1
           }
         },
         {
@@ -8060,7 +8931,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 42
+            "text": "系统维护",
+            "index": 1
           }
         },
         {
@@ -8082,7 +8954,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 46
+            "text": "升级内核",
+            "index": 2
           }
         },
         {
@@ -8098,7 +8971,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 4
+            "text": "升级内核",
+            "index": 1
           }
         },
         {
@@ -8138,7 +9012,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 5
+            "text": "更新 GEO 数据",
+            "index": 1
           }
         },
         {
@@ -8154,7 +9029,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 50
+            "text": "打开数据目录",
+            "index": 1
           }
         },
         {
@@ -8162,7 +9038,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 19
+            "text": "配置、订阅与内核运行时数据",
+            "index": 1
           }
         },
         {
@@ -8170,7 +9047,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 6
+            "text": "打开",
+            "index": 1
           }
         },
         {
@@ -8194,7 +9072,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 20
+            "text": "清除 fake-ip 域名映射缓存",
+            "index": 1
           }
         },
         {
@@ -8226,7 +9105,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 21
+            "text": "清除内核 DNS 解析缓存",
+            "index": 1
           }
         },
         {
@@ -8250,7 +9130,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 56
+            "text": "打开内核目录",
+            "index": 1
           }
         },
         {
@@ -8258,7 +9139,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 22
+            "text": "mihomo 二进制与运行时目录",
+            "index": 1
           }
         },
         {
@@ -8266,7 +9148,8 @@
           "impl": {
             "type": "Button",
             "classes": "sm",
-            "index": 9
+            "text": "打开",
+            "index": 2
           }
         },
         {
@@ -8274,7 +9157,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "",
-            "index": 58
+            "text": "重置应用",
+            "index": 2
           }
         },
         {
@@ -8282,7 +9166,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "sub",
-            "index": 23
+            "text": "清空全部配置与订阅，恢复初始状态",
+            "index": 1
           }
         },
         {
@@ -8290,6 +9175,7 @@
           "impl": {
             "type": "Button",
             "classes": "danger-text",
+            "text": "重置应用",
             "index": 1
           }
         }

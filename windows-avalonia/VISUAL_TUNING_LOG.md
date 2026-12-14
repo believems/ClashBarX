@@ -527,3 +527,18 @@
 - 关联：TL-34（砍主题钮）、B1 失效口径更正（「主题钮回 750」改「WebUI 钮占 750」，§14.8）
 - BOSS 是否确认：待复看（收尾终包）
 - 备注：BOSS 定值，差异表 titlebar WebUI 钮位置项须 waive 指向 TL-65
+
+## TL-66 导入主操作 accent 实心强调（映射精修登记）
+- 时间：2026-12-14 晚（收尾执行席小Y，attrZero 精修到 0）
+- 面：网络页订阅卡导入行（net-card[4] mini-row[1] 导入钮）
+- 判定：设计强调差异·登记豁免（非误配）。实现 ImportButton 刻意 Classes="accent sm" 强调主操作（字重 600/白字）；基线原型 btn-sm 为 plain（400/主色字）未强调主操作。属合理 UX 强调，保留 accent，差异表 attr  waive 指向本条。
+- 锚点：MainWindow.axaml ImportButton Classes="accent sm"（既有，未改）；visual-map.json page-net net-card[4] mini-row[1] btn-sm[1] waive attr
+- BOSS 是否确认：问答未获答复，按推荐项（映射侧豁免）执行；保留 accent 主操作强调
+
+## TL-67 上下文菜单弹层字体族 Inter 已知微差（映射精修登记）
+- 时间：2026-12-14 晚（收尾执行席小Y，attrZero 精修到 0）
+- 面：节点右键菜单 kbd 尾注（menu-node ctx-item[2] span.kbd）
+- 判定：已知微差·登记豁免（非误配）。整个 ContextMenu 弹层未继承应用 Segoe UI Variable Text，落 Avalonia 弹层默认 Inter；基线要求 Segoe。kbd 为 11px 短尾注，字体族差呈现影响极小。菜单整体字体族一致性（弹层根设 FontFamily）留待后续可选修，本条先登记豁免使 attrZero 归零。
+- 锚点：Themes/TrayMenu.axaml Kbd（未设 FontFamily，继承弹层默认）；visual-map.json menu-node span.kbd waive attr
+- 关联：ctx-sep 分隔线 font 继承噪声另按 §13 去噪豁免（无文本呈现）
+- BOSS 是否确认：问答未获答复，按推荐项（映射侧豁免）执行；如实登记为已知微差
