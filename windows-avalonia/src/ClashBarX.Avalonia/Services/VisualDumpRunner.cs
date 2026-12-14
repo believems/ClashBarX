@@ -537,27 +537,25 @@ internal sealed class VisualDumpRunner
         pageRoot.Measure(new Size(width, double.PositiveInfinity));
         // E3：整页全高不能只信 DesiredSize（虚拟化/约束会少报）——取期望高与子树实际延展底的较大者，
         // 保证 rootBox 高 ≥ 元素最低缘。先按期望高展开 ScrollViewer，再读回实际延展补差。
-        double height = Math.Ceiling(pageRoot.DesiredSize.Height) + 60;
+        // E3①：先强制超大视口高让页内容完整 arrange（视口高会限制内容 arrange 致延展少报），
+        // 读真实内容底折算窗口坐标后再定最终高；复核一次防最终高下内容再变化。
+        const double probe = 100000;
         foreach (ScrollViewer sv in expanded)
         {
-            sv.Height = height;
+            sv.Height = probe;
         }
 
         _fullPageExpanded = expanded;
         _fullPageOriginalHeight = _main.Height;
-        _main.Height = 44 + 41 + height + 32 + 2;
+        _main.Height = probe;
         await WaitFramesAsync(4);
-        // E3①：迭代展开到「页内容底折算窗口坐标 + 状态栏」稳定，避免一次测量少报致底部截断。
-        for (int i = 0; i < 4; i++)
+        double height = 0;
+        double needed = 0;
+        for (int i = 0; i < 2; i++)
         {
             double extent = ContentExtent(pageRoot);
             Point bottomInWindow = pageRoot.TranslatePoint(new Point(0, extent), _main.DumpWindowFrame) ?? default;
-            double needed = Math.Ceiling(bottomInWindow.Y) + 32 + 2;
-            if (needed <= _main.Height + 0.5)
-            {
-                break;
-            }
-
+            needed = Math.Ceiling(bottomInWindow.Y) + 32 + 2;
             height = needed - 44 - 41 - 32 - 2;
             foreach (ScrollViewer sv in expanded)
             {
