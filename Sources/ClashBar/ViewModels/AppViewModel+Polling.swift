@@ -196,9 +196,7 @@ extension AppViewModel {
         case .proxy:
             await self.refreshMediumFrequency()
             guard shouldContinueRefresh() else { return }
-            if proxyProvidersDetail.isEmpty || ruleItems.isEmpty {
-                await refreshProvidersAndRules()
-            }
+            await refreshProvidersAndRules()
         case .rules:
             await refreshProvidersAndRules()
         case .connections:
@@ -398,10 +396,9 @@ extension AppViewModel {
         isTestingAllGroupLatencies = false
         proxyLatencyTesting.removeAll(keepingCapacity: false)
 
-        providerRuleCount = 0
-        rulesCount = 0
-        ruleProviders.removeAll(keepingCapacity: false)
-        ruleItems.removeAll(keepingCapacity: false)
+        // 规则数据与 proxyGroups 一样跨面板开关保留：代理页激活标记依赖末条 MATCH/FINAL 规则，
+        // 若关面板即清空，重开时会在补拉完成前丢失标记。新鲜度由代理页激活时的无条件补拉保证。
+        // 常驻内存上限为 /rules 全集（约 20000 条、2-4MB），是有意的取舍而非泄漏。
     }
 
     func updateTrafficTotals(from snapshot: TrafficSnapshot) {

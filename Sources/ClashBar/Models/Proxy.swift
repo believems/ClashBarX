@@ -125,3 +125,35 @@ struct ConfigSnapshot: Codable, Equatable {
         case externalUIName = "external-ui-name"
     }
 }
+
+/// 生效出口节点的分组链：从入口组沿各组 `now` 下钻，返回途经的分组名（入口在前、终点组在后）。
+/// `now` 落到叶节点（不再是分组）时其父组为终点；`now` 为空（LoadBalance 等无单选的组）时
+/// 当前组即终点。入口由调用方决定（规则模式末条 MATCH/FINAL 目标、全局模式 GLOBAL）。
+/// 链上组可能被隐藏，标记落点由视图取最深可见组。
+enum ProxyActiveGroupResolver {
+    static func activeGroupEntry(mode: CoreMode, ruleItems: [RuleItem]) -> String? {
+        if mode == .global { return "GLOBAL" }
+        return ruleItems.last { item in
+            let normalized = item.type.trimmedOrEmpty.uppercased()
+            return normalized == "MATCH" || normalized == "FINAL"
+        }?.proxy
+    }
+
+    static func activeGroupChain(entry: String?, groups: [ProxyGroup]) -> [String] {
+        guard let entry = entry.trimmedNonEmpty else { return [] }
+        var chain: [String] = []
+        var current = entry
+        var seen = Set<String>()
+        // 组引用成环（mihomo 加载配置即拒绝，此处纯防御）时宁可整链作废不画错标，
+        // 与 proxySelectionChain 遇环 break 返回已收集链的口径不同属有意取舍。
+        while seen.insert(current).inserted,
+              let group = groups.first(where: { $0.name == current })
+        {
+            chain.append(current)
+            guard let next = group.now.trimmedNonEmpty,
+                  groups.contains(where: { $0.name == next }) else { return chain }
+            current = next
+        }
+        return []
+    }
+}

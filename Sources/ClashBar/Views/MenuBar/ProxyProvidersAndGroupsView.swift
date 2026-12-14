@@ -186,6 +186,10 @@ extension ProxyTabView {
 
     var proxyGroupsSection: some View {
         let groups = rootViewModel.filteredProxyGroups
+        let visibleNames = Set(groups.map(\.name))
+        // 规则模式下生效链若只剩 GLOBAL（MATCH,GLOBAL 且 GLOBAL 直选节点），因 GLOBAL 行不随
+        // 规则模式显示、生效路径也不经过任何可见分组，无标记是正确语义而非缺陷。
+        let activeGroupName = appViewModel.activeProxyGroupChain.last(where: { visibleNames.contains($0) })
 
         return VStack(alignment: .leading, spacing: T.space2) {
             self.nodesSectionHeader(
@@ -236,7 +240,7 @@ extension ProxyTabView {
             } else {
                 VStack(spacing: 0) {
                     ForEach(groups, id: \.name) { group in
-                        self.proxyGroupInlineRow(group)
+                        self.proxyGroupInlineRow(group, activeGroupName: activeGroupName)
                     }
                 }
                 .groupedSection()
@@ -244,7 +248,7 @@ extension ProxyTabView {
         }
     }
 
-    func proxyGroupInlineRow(_ group: ProxyGroup) -> some View {
+    func proxyGroupInlineRow(_ group: ProxyGroup, activeGroupName: String?) -> some View {
         let currentNode = group.now ?? tr("ui.common.na")
         let delaySamples = appViewModel.delaySamples(
             group: group.name,
@@ -260,6 +264,8 @@ extension ProxyTabView {
         let rowHorizontalPadding = T.space6
         let rowVerticalPadding: CGFloat = 2
         let isLatencyLoading = proxyStore.groupLatencyLoading.contains(group.name)
+        let isActiveGroup = group.name == activeGroupName
+        let activeHelpText: String? = if isActiveGroup { tr("ui.proxy.active_group_help") } else { nil }
 
         return AttachedPopoverMenu(
             width: self.nodePopoverContentWidth(group),
@@ -277,7 +283,9 @@ extension ProxyTabView {
 
                     Text(group.name)
                         .font(.app(size: T.FontSize.body, weight: .medium))
-                        .foregroundStyle(nativePrimaryLabel)
+                        .foregroundStyle(isActiveGroup ? nativePositive : nativePrimaryLabel)
+                        .help(activeHelpText ?? "")
+                        .accessibilityHint(isActiveGroup ? tr("ui.proxy.active_group_help") : "")
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .minimumScaleFactor(T.minimumScale)
