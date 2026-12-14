@@ -47,10 +47,12 @@ public partial class FlyoutWindow : Window
 
         PixelRect work = screen.WorkingArea;
         double scale = screen.Scaling;
-        // TL-15（BOSS 定值）：原底距 70 逻辑像素离任务栏太远（「高了那么多」），改贴工作区底 8；右距 8
+        // TL-15/37（BOSS 定值）：贴工作区右下（底距/右距 8 逻辑像素）。
+        // 根因修正：Window.Position 为物理像素，WorkingArea 亦物理；Width/Height 为逻辑须 ×scale。
+        // 原误再 ÷scale 把逻辑值当物理赋位致飞窗偏左上（「打死都不改」真根因）。
         Position = new PixelPoint(
-            (int)((work.Right - 8 * scale - Width * scale) / scale),
-            (int)((work.Bottom - 8 * scale - Height * scale) / scale));
+            (int)(work.Right - (Width + 8) * scale),
+            (int)(work.Bottom - (Height + 8) * scale));
     }
 
     /// <summary>托盘左键 toggle 入口（含重开防抖：刚关闭后的立即点开视为误触，忽略）。</summary>

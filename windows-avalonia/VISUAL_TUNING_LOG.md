@@ -282,3 +282,12 @@
 - 锚点：Controls.axaml TabControl /template/ ScrollViewer Padding 底 40→80（guard 同）
 - 修前：底余量 40 仍盖；修后：80 垫高保证末元素完全露出状态栏之上
 - BOSS 是否确认：待复看（攒批出包）
+
+## TL-37 飞窗左键位置真根因：Position 物理像素误除 scale
+- 时间：2026-12-14（BOSS 在场第十三批）
+- 面：快速面板（左键托盘）
+- BOSS 原话：「这个左键出来的窗口位置，你打死都不改是吧？」
+- 判定：差距·真根因修（Window.Position 与 Screens.WorkingArea 均为物理像素；Width/Height 逻辑须 ×scale；原公式再 ÷scale 把逻辑值当物理赋位致偏左上，TL-15/28 改 gap 未触及此根因故「一直不改」）
+- 锚点：FlyoutWindow.axaml.cs AnchorToWorkArea Position = work.Right-(Width+8)*scale, work.Bottom-(Height+8)*scale（去掉 ÷scale）
+- 修前：飞窗偏左上/离任务栏远；修后：贴工作区右下（距任务栏/右缘 8 逻辑像素）
+- BOSS 是否确认：待复看（本条单独出包 new9）
