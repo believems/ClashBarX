@@ -1731,7 +1731,9 @@
                                                 <DockPanel>
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10"
                                                                 VerticalAlignment="Center">
+                                                        <!-- TL-58（BOSS）：配置钮随开关显隐（未激活隐藏、激活显示） -->
                                                         <Button Classes="sm" Click="OnCorpProxyConfigToggle"
+                                                                IsVisible="{Binding IsEnabled}"
                                                                 Content="{DynamicResource CorpProxyConfig}" />
                                                         <ToggleButton Classes="switch"
                                                                       AutomationProperties.Name="{DynamicResource CorpProxyTitle}"

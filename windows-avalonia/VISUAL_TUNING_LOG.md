@@ -450,3 +450,11 @@
 - 判定：差距·修（extent 少报同 TL-51；TL-51 只加网络页，本次给代理/规则/连接/日志/设置五页根统一加末垫块 Border80 计入 extent）
 - 锚点：MainWindow.axaml 五页根末插 <Border Height="80"/>
 - BOSS 是否确认：待复看（攒批）
+
+## TL-58 前置代理配置钮随开关显隐
+- 时间：2026-12-14（BOSS 逐条模式）
+- 面：设置页高级·内网前置代理行
+- BOSS 原话：「这里不要有配置按钮了，要么未激活隐藏，要么激活了显示」
+- 判定：BOSS 定值（配置钮 IsVisible 绑 IsEnabled：开关关=隐藏、开=显示）
+- 锚点：MainWindow.axaml 前置代理配置钮加 IsVisible={Binding IsEnabled}
+- BOSS 是否确认：待复看（攒批）
