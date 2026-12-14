@@ -257,16 +257,17 @@
         <Setter Property="Padding" Value="9,0" />
         <Setter Property="FontSize" Value="11.5" />
     </Style>
-    <!-- TL-19：配置下拉胶囊形态（accent 软面/圆角/11.5，承原 ConfigPill 观感） -->
+    <!-- TL-44（BOSS 定值）：配置下拉对齐本机钮样式（白底/描边/圆角6/26h/11.5），弃蓝胶囊 -->
     <Style Selector="ComboBox.config-combo">
         <Setter Property="Height" Value="26" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Padding" Value="9,0" />
         <Setter Property="FontSize" Value="11.5" />
-        <Setter Property="CornerRadius" Value="13" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
     </Style>
 
     <!-- app-logo：左上角应用徽标钮（20×20 accent 底；挂应用菜单） -->

@@ -338,3 +338,11 @@
 - 锚点：Themes/Controls.axaml TextBox 模板内层 Panel→Grid（PART_Watermark + PART_ContentHost）
 - 修前：所有输入框文字顶格；修后：全局上下居中
 - BOSS 是否确认：待复看（攒批出包）
+
+## TL-44 配置下拉样式对齐本机钮
+- 时间：2026-12-14（BOSS 逐条模式，出包前攒批）
+- 面：标题栏配置下拉（标记1）vs 本机下拉（标记2）
+- BOSS 原话：「咱们切换配置文件1的地方样式，能跟标记2的本机弄成一样的样式吗？至少你下拉弄成那样吧，你现在的太丑了」
+- 判定：BOSS 定值（config-combo 改本机钮形态：白底 CardBackground/描边 CardStroke/圆角6/26h/11.5/主色字，弃 accent 蓝胶囊）
+- 锚点：Themes/Controls.axaml ComboBox.config-combo 样式重写
+- BOSS 是否确认：待复看（攒批，BOSS 说出口才出包）
