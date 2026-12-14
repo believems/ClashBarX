@@ -240,7 +240,7 @@
                                                   AutomationProperties.Name="{DynamicResource ProxyTunMode}">
                                             <ComboBox.Styles>
                                                 <!-- TL-45：隐藏整个 ComboBoxItem 容器（只 hide 内容会留空行占位） -->
-                                                <Style Selector="ComboBoxItem">
+                                                <Style Selector="ComboBoxItem" x:DataType="vm:StackOptionViewModel">
                                                     <Setter Property="IsVisible" Value="{Binding IsVisibleOption}" />
                                                 </Style>
                                             </ComboBox.Styles>
