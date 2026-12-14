@@ -299,23 +299,17 @@ jobs:
         run: choco install innosetup --no-progress -y
 
       # 测试与构建同 job；失败即阻塞 release——测试是发版门槛（对齐 macOS 侧语义）
+      # v1.3.0 起 Windows 资产切 Avalonia + NativeAOT 轨（WPF 保底轨留仓库不发资产）
       - name: Run all tests
         shell: pwsh
-        run: dotnet test windows/ClashBarX.sln --configuration Release
+        run: dotnet test windows-avalonia/ClashBarX.Avalonia.sln --configuration Release
 
       - name: Build portable zip
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          powershell -NoProfile -ExecutionPolicy Bypass -File windows/installer/build-portable.ps1 `
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows-avalonia/installer/build-portable.ps1 `
             -Version "${{ needs.prepare-version.outputs.version }}"
-
-      - name: Build lite portable zip
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          powershell -NoProfile -ExecutionPolicy Bypass -File windows/installer/build-portable.ps1 `
-            -Version "${{ needs.prepare-version.outputs.version }}" -Lite
 
       - name: Build setup installer
         shell: pwsh
@@ -323,22 +317,13 @@ jobs:
           $ErrorActionPreference = "Stop"
           $iscc = (Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "${env:ProgramFiles}\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
           if (-not $iscc) { throw "ISCC.exe not found" }
-          powershell -NoProfile -ExecutionPolicy Bypass -File windows/installer/build-installer.ps1 `
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows-avalonia/installer/build-installer.ps1 `
             -Version "${{ needs.prepare-version.outputs.version }}" -IsccPath "$iscc"
-
-      - name: Build lite setup installer
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          $iscc = (Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "${env:ProgramFiles}\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
-          if (-not $iscc) { throw "ISCC.exe not found" }
-          powershell -NoProfile -ExecutionPolicy Bypass -File windows/installer/build-installer.ps1 `
-            -Version "${{ needs.prepare-version.outputs.version }}" -IsccPath "$iscc" -Lite
 
       - name: Generate sha256
         shell: pwsh
         run: |
-          $dist = "windows/dist"
+          $dist = "windows-avalonia/dist"
           Get-ChildItem "$dist\*.exe", "$dist\*.zip" | ForEach-Object {
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
             "$hash  $($_.Name)" | Set-Content -Path "$($_.FullName).sha256" -NoNewline
@@ -350,9 +335,9 @@ jobs:
         with:
           name: win-release
           path: |
-            windows/dist/*.exe
-            windows/dist/*.zip
-            windows/dist/*.sha256
+            windows-avalonia/dist/*.exe
+            windows-avalonia/dist/*.zip
+            windows-avalonia/dist/*.sha256
           if-no-files-found: error
 
   release:
@@ -395,22 +380,17 @@ jobs:
 
           ## Windows
 
-          **怎么选？** 四个包功能完全一致，只差安装方式与是否自带 .NET：
+          **怎么选？** 两个包功能完全一致，只差安装方式（v1.3.0 起 Windows 为 Avalonia + NativeAOT 单文件，**零运行时依赖、无需 .NET**；lite 档已取消）：
 
           | 你的情况 | 推荐 |
           | --- | --- |
-          | 第一次用 / 不确定机器环境 | **安装版** \`(setup.exe)\` |
+          | 第一次用 / 想要开始菜单快捷方式与卸载入口 | **安装版** \`(setup.exe)\` |
           | 想解压即用、不留安装痕迹 | **绿色便携版** \`(portable-win-x64.zip)\` |
-          | 机器已装 .NET 8 桌面运行时、在意下载体积 | 对应的「**轻量**」版 \`(setup-lite.exe / portable-win-x64-lite.zip)\` |
 
-          - **安装版**：\`ClashBarX-${{ needs.prepare-version.outputs.version }}-setup.exe\` —— Inno Setup，用户级安装（%LOCALAPPDATA%\Programs），无需管理员；含开始菜单快捷方式与卸载。
-          - **绿色便携版**：\`ClashBarX-${{ needs.prepare-version.outputs.version }}-portable-win-x64.zip\` —— 自包含 .NET 8，解压到任意目录即可运行，免安装免管理员。
-          - **轻量安装版**：\`ClashBarX-${{ needs.prepare-version.outputs.version }}-setup-lite.exe\` —— 安装体验与安装版相同，不随包自带 .NET 运行时（体积约为完整版的数十分之一）。
-          - **轻量便携版**：\`ClashBarX-${{ needs.prepare-version.outputs.version }}-portable-win-x64-lite.zip\` —— 解压即用、免安装免管理员，不随包自带 .NET 运行时（约 2MB vs 完整版约 68MB）。
+          - **安装版**：\`ClashBarX-${{ needs.prepare-version.outputs.version }}-setup.exe\` —— Inno Setup，用户级安装（%LOCALAPPDATA%\Programs），无需管理员；含开始菜单快捷方式与卸载；NativeAOT 单文件、零运行时依赖、无需 .NET。
+          - **绿色便携版**：\`ClashBarX-${{ needs.prepare-version.outputs.version }}-portable-win-x64.zip\` —— NativeAOT 单文件、零运行时依赖、无需 .NET，解压到任意目录即可运行，免安装免管理员。
 
-          > **两个「轻量」版都需要已安装 [.NET 8 Desktop Runtime（Windows x64）](https://dotnet.microsoft.com/download/dotnet/8.0)**：到该页面下载「.NET Desktop Runtime 8.0.x」安装后使用；未安装时会提示「需要安装 .NET」。
-
-          > **注意**：轻量版与完整版请各自独立成目录，**不要互相覆盖混合**（两者的 .NET 加载配置不同，混用会无法启动）；便携版升级建议清空旧目录后重新解压。
+          > **注意**：安装版与绿色版请各自独立成目录，**不要互相覆盖混合**；两者共用 %APPDATA%\ClashBarX 数据根，单实例互斥按数据根隔离——同数据根同时只跑一个实例，升级/换形态请先退出运行中的实例再启动另一个。便携版升级建议清空旧目录后重新解压。
 
           - 数据目录 \`%APPDATA%\ClashBarX\`（配置/订阅/内核），与安装方式无关，卸载与升级均保留。
           - 首次使用请导入订阅，并将 \`mihomo.exe\` 放入 \`%APPDATA%\ClashBarX\core\\\`。
