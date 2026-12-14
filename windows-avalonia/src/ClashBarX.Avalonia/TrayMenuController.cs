@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using ClashBarX.Core.L10n;
 
@@ -97,7 +98,7 @@ internal sealed class TrayMenuController
 
         // TUN 二级（FR-T04/T05：关闭 + system/gvisor/mixed/mips 四单选；
         // mips 门槛 ≥ v1.19.31 置灰——SetTunMenuState 按内核版本放行）
-        _tunOff = TunItem("tray.menu.tun_off", isMips: false, Geo.Power, () => TunRequested?.Invoke(true, null));
+        _tunOff = TunItem(L("tray.menu.tun_off"), isMips: false, Geo.Power, () => TunRequested?.Invoke(true, null));
         _tunSystem = TunItem("system", false, Geo.Chip, () => TunRequested?.Invoke(false, "system"));
         _tunGvisor = TunItem("gvisor", false, Geo.Shield, () => TunRequested?.Invoke(false, "gvisor"));
         _tunMixed = TunItem("mixed", false, Geo.Layers, () => TunRequested?.Invoke(false, "mixed"));
@@ -138,7 +139,12 @@ internal sealed class TrayMenuController
 
         var show = new MenuItem { Header = L("tray.menu.show_window"), Icon = MenuIcon.Create(Geo.Max) };
         show.Click += (_, _) => showMainWindow();
-        var settings = new MenuItem { Header = settingsLabel ?? "设置…", Icon = MenuIcon.Create(Geo.Settings) };
+        var settings = new MenuItem
+        {
+            Header = settingsLabel ?? "设置…",
+            Icon = MenuIcon.Create(Geo.Settings),
+            InputGesture = new KeyGesture(Key.OemComma, KeyModifiers.Control),
+        };
         settings.Click += (_, _) => OpenSettingsRequested?.Invoke();
         var checkUpdate = new MenuItem { Header = checkUpdateLabel ?? "检查更新…", Icon = MenuIcon.Create(Geo.Download) };
         checkUpdate.Click += (_, _) => CheckUpdateRequested?.Invoke();
@@ -170,7 +176,19 @@ internal sealed class TrayMenuController
     /// <summary>取证入口：托盘菜单本体（真实打开状态下取弹出层根，VISUAL_ALIGN_PLAN §4.1）。</summary>
     internal ContextMenu DumpMenu => _menu;
 
-    private static string L(string key) => CoreL10n.T(key);
+    /// <summary>R3：优先查 Avalonia Strings（托盘菜单文案键，无 WPF 访问键残留），缺失回退 CoreL10n。
+    /// 仅 5 个目标键 + tun_off 在 Avalonia 字典；其余 6 键（模式三 / 内核三）照旧走回退。</summary>
+    private static string L(string key)
+    {
+        if (global::Avalonia.Application.Current is { } app
+            && global::Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, key, null, out object? value)
+            && value is string s)
+        {
+            return s;
+        }
+
+        return CoreL10n.T(key);
+    }
 
     private static MenuItem ModeItem(string key, string tag, string geo, Action onClick)
     {

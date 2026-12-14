@@ -279,13 +279,45 @@ def compare_entry(pe, ie, base_e, live_e, waive, proto_root_box):
     return rows
 
 
+def static_xaml_check(src_dir):
+    """§13.6① 静态检查：横向 StackPanel 直接子级含无 Width 的裸 Panel（R1 占位失效）即报错；
+    TextBlock 把 Geo 路径串当文字渲染（R4）即报错。返回违规列表（空=通过）。"""
+    import xml.etree.ElementTree as ET
+    violations = []
+    for root_dir, _, files in os.walk(src_dir):
+        for fn in files:
+            if not fn.endswith(".axaml"):
+                continue
+            path = os.path.join(root_dir, fn)
+            try:
+                tree = ET.parse(path)
+            except ET.ParseError:
+                continue
+            for el in tree.iter():
+                if "}" in el.tag:
+                    el.tag = el.tag.split("}", 1)[1]
+            for el in tree.iter():
+                if el.tag == "StackPanel" and el.get("Orientation") == "Horizontal":
+                    for child in el:
+                        if child.tag == "Panel" and child.get("Width") is None and len(child) == 0:
+                            violations.append(f"{fn}: 横向 StackPanel 含裸 <Panel/> 占位（R1）")
+                if el.tag == "TextBlock":
+                    t = el.get("Text", "") or ""
+                    if "x:Static" in t and "Geo." in t:
+                        violations.append(f"{fn}: TextBlock 把 Geo 路径串当文字（R4）")
+    return violations
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--baseline-dir", required=True)
     ap.add_argument("--proto-dir", required=True)
     ap.add_argument("--run-dir", required=True)
     ap.add_argument("--map", required=True)
+    ap.add_argument("--src-dir", default=None)
     args = ap.parse_args()
+
+    static_violations = static_xaml_check(args.src_dir) if args.src_dir else []
 
     vmap = load_json(args.map)
     report = {"surfaces": {}, "selfCheck": {}, "stats": {}}
@@ -470,6 +502,11 @@ def main():
     report["stats"] = {"overTolerance": total_over, "uncovered": total_uncovered,
                        "orphanProto": total_orphan_proto, "orphanImpl": total_orphan_impl,
                        "systematicGroups": systematic}
+    report["staticCheck"] = {"violations": static_violations}
+    md.append("## 静态检查（§13.6①：横向 StackPanel 裸 Panel / Geo 路径当文字）")
+    md.append("")
+    md.append("\n".join(f"- {v}" for v in static_violations) if static_violations else "通过（0 违规）")
+    md.append("")
     md.append("## 系统性偏差组（面×类型×类集合，≥3 实例且 ≥80% 同向偏离 ≥1）")
     md.append("")
     if systematic:
@@ -490,6 +527,12 @@ def main():
     for theme, sc in report["selfCheck"].items():
         if sc["attributeMismatches"]:
             print(f"SELF-CHECK FAIL {theme}: {sc['attributeMismatches']} attribute mismatches (取数环境问题)")
+    if static_violations:
+        print(f"STATIC-CHECK FAIL: {len(static_violations)} violations (R1/R4)")
+        for v in static_violations:
+            print(f"  {v}")
+    elif args.src_dir:
+        print("static-check: PASS (0 violations)")
 
 
 if __name__ == "__main__":

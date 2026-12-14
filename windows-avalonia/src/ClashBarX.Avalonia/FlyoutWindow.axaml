@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:ClashBarX.Avalonia.ViewModels"
         xmlns:local="using:ClashBarX.Avalonia"
@@ -26,7 +26,8 @@
             <StackPanel DockPanel.Dock="Top" Spacing="12">
 
             <!-- 头部：logo+应用名+运行状态胶囊+grow+系统代理开关+图钉 -->
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                 <Border Classes="fly-logo">
                     <Path Width="13" Height="13" StrokeThickness="1.7"
                           Stroke="{DynamicResource OnAccentBrush}"
@@ -45,7 +46,8 @@
                         <TextBlock Text="{Binding StateText}" />
                     </StackPanel>
                 </ContentControl>
-                <Panel />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <ToggleButton Classes="switch big" IsChecked="{Binding IsSystemProxyOn}"
                               Command="{Binding ToggleSystemProxyCommand}"
                               AutomationProperties.Name="{DynamicResource FlyoutSystemProxy}" />
@@ -54,14 +56,17 @@
                         ToolTip.Tip="{DynamicResource FlyoutPin}">
                     <Path Classes="ico" Data="{x:Static local:Geo.Pin}" />
                 </Button>
-            </StackPanel>
+                </StackPanel>
+                <Panel />
+            </DockPanel>
 
             <!-- 当前节点卡：inset accent 左条+状态点+名/当前节点副题+延迟胶囊+切换链接 -->
             <Border Classes="fly-node" ClipToBounds="True">
                 <Grid>
                 <Border Width="3" CornerRadius="8" Background="{DynamicResource AccentBrush}"
                         HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="-10,-12,-2,-12" />
-                <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,0,0,0">
+                <DockPanel Margin="6,0,0,0">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse Classes="dot ok" IsVisible="{Binding NodeIsOk}" />
                         <Ellipse Classes="dot danger" IsVisible="{Binding !NodeIsOk}" />
@@ -77,15 +82,18 @@
                     <ContentControl Classes="pill warn" VerticalAlignment="Center" IsVisible="{Binding !NodeIsOk}">
                         <TextBlock Text="{Binding NodeLatencyText}" />
                     </ContentControl>
-                    <Panel />
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                     <Button Classes="link" VerticalAlignment="Center" Click="OnSwitchListClick"
                             AutomationProperties.Name="{DynamicResource FlyoutSwitch}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
-                            <Path Classes="ico sm" Width="13" Height="13" Data="{x:Static local:Geo.Swap}" />
+                            <Path Classes="ico s13" Data="{x:Static local:Geo.Swap}" />
                             <TextBlock Text="{DynamicResource FlyoutSwitch}" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
+                    </StackPanel>
+                    <Panel />
+                </DockPanel>
                 </Grid>
             </Border>
 
@@ -114,7 +122,8 @@
             </Panel>
 
             <!-- tab 行分区：左=节点/历史两 tab；右=独立测速动作钮（accent 描边浅底——不进分段） -->
-            <StackPanel Orientation="Horizontal" Spacing="6">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6">
                 <Border Classes="fly-tabs">
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <RadioButton Classes="seg-item" GroupName="flyPane" Content="{DynamicResource FlyoutNodes}"
@@ -123,7 +132,8 @@
                                      IsChecked="{Binding IsHistoryPane}" />
                     </StackPanel>
                 </Border>
-                <Panel />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <Button Classes="fly-speed" Command="{Binding TestQuickNodesCommand}"
                         IsEnabled="{Binding !IsTesting}"
                         AutomationProperties.Name="{DynamicResource FlyoutSpeedTest}"
@@ -133,7 +143,9 @@
                         <TextBlock Text="{DynamicResource FlyoutSpeedTest}" />
                     </StackPanel>
                 </Button>
-            </StackPanel>
+                </StackPanel>
+                <Panel />
+            </DockPanel>
 
             </StackPanel>
             <!-- 列表：节点 pane=快切列表；历史 pane=事件行（Fill 剩余高度，内部滚动） -->
@@ -162,7 +174,7 @@
                                     <ContentControl DockPanel.Dock="Left" Classes="pill type-badge fb-badge"
                                                     VerticalAlignment="Center" IsVisible="{Binding IsSubGroup}">
                                         <StackPanel Orientation="Horizontal" Spacing="3">
-                                            <Path Classes="ico" Width="10" Height="10"
+                                            <Path Classes="ico s10"
                                                   Data="{x:Static local:Geo.Shield}" />
                                             <TextBlock Text="{Binding NodeType}" />
                                         </StackPanel>
@@ -191,7 +203,7 @@
                                     <DockPanel>
                                         <TextBlock DockPanel.Dock="Right" Classes="sub" FontSize="11"
                                                    Text="{Binding TimeText}" VerticalAlignment="Top" />
-                                        <Path DockPanel.Dock="Left" Classes="ico sm" Width="14" Height="14"
+                                        <Path DockPanel.Dock="Left" Classes="ico sm"
                                               Data="{Binding IconPath}" VerticalAlignment="Top" />
                                         <StackPanel Spacing="2" Margin="4,0,8,0">
                                             <TextBlock Text="{Binding Title}" FontSize="12"

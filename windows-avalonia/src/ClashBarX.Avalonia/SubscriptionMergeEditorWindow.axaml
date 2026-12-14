@@ -23,7 +23,8 @@
             </DockPanel>
         </Border>
         <StackPanel Spacing="8" Margin="0,0,0,12">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                 <Path Classes="ico acc" Data="{x:Static local:Geo.Diamond}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding EditorConfigName}" FontWeight="SemiBold" />
                 <TextBlock Text="{DynamicResource MergeEditorUnsaved}"
@@ -32,10 +33,13 @@
                 <TextBlock Classes="sub" Text="{DynamicResource MachineRemoteReadonly}"
                            Foreground="{DynamicResource CautionBrush}"
                            IsVisible="{Binding IsRemote}" VerticalAlignment="Center" />
-                <Panel />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <TextBlock Classes="sub" IsVisible="{Binding IsSaving}"
                            Text="{DynamicResource CommonProcessing}" />
-            </StackPanel>
+                </StackPanel>
+                <Panel />
+            </DockPanel>
             <TextBox Classes="code-area" Text="{Binding EditorDraft, Mode=TwoWay}"
                      AutomationProperties.Name="{DynamicResource MergeEditorTitle}" />
             <Panel>

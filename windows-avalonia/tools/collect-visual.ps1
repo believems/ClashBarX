@@ -214,6 +214,6 @@ if (-not $SkipPrototype) {
 # --- 4. 比对 ---
 $envAfter = Get-EnvSnapshot
 $envAfter | ConvertTo-Json | Set-Content (Join-Path $runDir 'environment-after.json') -Encoding UTF8
-& python -I (Join-Path $toolsDir 'diff-styles.py') --baseline-dir (Join-Path $repoRoot 'design-mockup\baseline') --proto-dir $protoDir --run-dir $runDir --map (Join-Path $toolsDir 'visual-map.json')
+& python -I (Join-Path $toolsDir 'diff-styles.py') --baseline-dir (Join-Path $repoRoot 'design-mockup\baseline') --proto-dir $protoDir --run-dir $runDir --map (Join-Path $toolsDir 'visual-map.json') --src-dir (Join-Path $repoRoot 'windows-avalonia\src\ClashBarX.Avalonia')
 Write-Host "=== collect-visual done run=$RunName ==="
 Stop-Transcript | Out-Null

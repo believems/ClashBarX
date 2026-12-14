@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
         xmlns:local="clr-namespace:ClashBarX.Avalonia"
@@ -44,7 +44,8 @@
                         <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                     </Button>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <DockPanel VerticalAlignment="Center">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                     <Button x:Name="AppMenuButton"
                             Click="OnAppMenuClick"
                             AutomationProperties.Name="{DynamicResource AppMenuTooltip}"
@@ -80,11 +81,12 @@
                     <ContentControl x:Name="ConfigPill" Classes="pill accent" VerticalAlignment="Center"
                                     AutomationProperties.Name="ConfigPill">
                         <StackPanel Orientation="Horizontal" Spacing="5">
-                            <Path Classes="ico" Width="11" Height="11" Data="{x:Static local:Geo.Globe}" />
+                            <Path Classes="ico s11" Data="{x:Static local:Geo.Globe}" />
                             <TextBlock x:Name="ConfigName" Text="—" />
                         </StackPanel>
                     </ContentControl>
-                    <Panel />
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
                     <Ellipse x:Name="CoreStatusDot" Classes="dot muted" Width="9" Height="9"
                              VerticalAlignment="Center" ToolTip.Tip="{DynamicResource CoreStatusDefault}" />
                     <Border x:Name="CoreBtnsRoot" Classes="core-btns" VerticalAlignment="Center">
@@ -118,7 +120,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <Ellipse x:Name="MachineStatusDot" Classes="dot muted" Width="6" Height="6" />
                             <TextBlock x:Name="MachineBtnLabel" Text="—" />
-                            <Path Classes="ico" Width="12" Height="12" Data="{x:Static local:Geo.ChevDown}" />
+                            <Path Classes="ico s12" Data="{x:Static local:Geo.ChevDown}" />
                         </StackPanel>
                         <Button.ContextMenu>
                             <!-- 机器目标菜单由 SetMachineTargets 程序化重建（本机 + 机器项 + 管理入口） -->
@@ -128,7 +130,7 @@
                     <Button x:Name="WebUiButton" Classes="icon-btn" Click="OnOpenWebUIClick"
                             ToolTip.Tip="{DynamicResource WebUIOpen}"
                             AutomationProperties.Name="{DynamicResource WebUIOpen}">
-                        <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Globe}" />
+                        <Path Classes="ico s15" Data="{x:Static local:Geo.Globe}" />
                     </Button>
                     <Button x:Name="ThemeButton" Classes="icon-btn" Click="OnThemeClick"
                             ToolTip.Tip="{DynamicResource TitleBarThemeDark}"
@@ -138,7 +140,9 @@
                             <Path x:Name="ThemeMoonIcon" Classes="ico" Data="{x:Static local:Geo.Moon}" />
                         </Panel>
                     </Button>
-                </StackPanel>
+                    </StackPanel>
+                    <Panel />
+                </DockPanel>
                 </DockPanel>
             </Border>
             <!-- 底部状态栏 32h（原型 statusbar：状态点+粗体状态 | 速率 | 连接+内存+版本项）。
@@ -155,7 +159,7 @@
                             <Button x:Name="StatusStripVersionUpdate" Classes="ver-item"
                                     IsVisible="False" Click="OnStatusStripVersionUpdateClick">
                                 <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <Path Classes="ico" Width="13" Height="13" Data="{x:Static local:Geo.Download}" />
+                                    <Path Classes="ico s13" Data="{x:Static local:Geo.Download}" />
                                     <TextBlock x:Name="StatusStripVersionUpdateText" Text="—" FontSize="11.5" />
                                 </StackPanel>
                             </Button>
@@ -179,7 +183,7 @@
                             <!-- 批 A 0a：原型 tab 全六签线稿 svg（15×15 stroke1.4）；图标随签态换色
                                  （currentColor 语义=TabItem.Foreground：选中 accent/hover 主色/常态次色） -->
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Globe}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Globe}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock x:Name="TabProxyText" Text="{DynamicResource TabProxy}" />
                             </StackPanel>
@@ -259,14 +263,16 @@
 
                             <!-- 订阅源区（FR-P07-14：折叠/更新全部/行状态/到期/配额/用量条） -->
                             <StackPanel x:Name="ProxyProvidersRoot" Spacing="8" x:DataType="vm:ProxyProvidersSectionViewModel">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                     <Button Classes="zone-caret" Click="OnProvZoneCaretClick"
                                             Classes.folded="{Binding IsCollapsed}"
                                             AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
                                         <Path Classes="ico sm" Data="{x:Static local:Geo.ChevUp}" />
                                     </Button>
                                     <TextBlock Classes="card-title" Text="{DynamicResource ProvidersTitle}" VerticalAlignment="Center" />
-                                    <Panel />
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                                     <Button Classes="sm" Command="{Binding UpdateAllCommand}"
                                             IsEnabled="{Binding !IsRefreshingAll}"
                                             AutomationProperties.Name="{DynamicResource ProvidersUpdateAll}">
@@ -275,7 +281,9 @@
                                             <TextBlock Text="{DynamicResource ProvidersUpdateAll}" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                    </StackPanel>
+                                    <Panel />
+                                </DockPanel>
                                 <StackPanel Spacing="8" IsVisible="{Binding !IsCollapsed}">
                                     <Border Classes="card" ClipToBounds="True">
                                         <ItemsControl ItemsSource="{Binding Rows}">
@@ -334,14 +342,16 @@
 
                             <!-- 分组区（FR-P15-24：区级折叠+四开关+测全部；分组卡展开折叠+组头+节点行） -->
                             <StackPanel x:Name="ProxyGroupsRoot" Spacing="8" x:DataType="vm:ProxyPageViewModel">
-                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                     <Button Classes="zone-caret" Click="OnGroupZoneCaretClick"
                                             Classes.folded="{Binding IsGroupsCollapsed}"
                                             AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
                                         <Path Classes="ico sm" Data="{x:Static local:Geo.ChevUp}" />
                                     </Button>
                                     <TextBlock Classes="card-title" Text="{DynamicResource GroupsTitle}" VerticalAlignment="Center" />
-                                    <Panel />
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <ToggleButton Classes="switch mini" IsChecked="{Binding SortNodesByLatency}"
                                                       AutomationProperties.Name="{DynamicResource GroupsSortByLatency}" />
@@ -367,11 +377,13 @@
                                             ToolTip.Tip="{DynamicResource GroupsTestAllTooltip}"
                                             AutomationProperties.Name="{DynamicResource GroupsTestAll}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <TextBlock Classes="ico sm" Text="{x:Static local:Geo.Gauge}" Foreground="{DynamicResource SecondaryTextBrush}" />
+                                            <Path Classes="ico sm" Data="{x:Static local:Geo.Gauge}" />
                                             <TextBlock Text="{DynamicResource GroupsTestAll}" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                    </StackPanel>
+                                    <Panel />
+                                </DockPanel>
                                 <StackPanel Spacing="8" IsVisible="{Binding !IsGroupsCollapsed}">
                                     <ItemsControl ItemsSource="{Binding Groups}">
                                         <ItemsControl.ItemTemplate>
@@ -379,7 +391,8 @@
                                                 <Border Classes="card" ClipToBounds="True">
                                                     <StackPanel>
                                                         <Border Classes="group-head">
-                                                            <StackPanel Orientation="Horizontal" Spacing="9">
+                                                            <DockPanel>
+                                                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                                                                 <Button Classes="zone-caret" Click="OnGroupCaretClick"
                                                                         Classes.folded="{Binding !IsExpanded}"
                                                                         AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
@@ -390,14 +403,17 @@
                                                                     <TextBlock Text="{Binding CurrentNode}" />
                                                                 </ContentControl>
                                                                 <TextBlock Classes="sub" Text="{Binding DelayText}" />
-                                                                <Panel />
+                                                                </StackPanel>
+                                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                                                                 <Button Classes="sm" Command="{Binding $parent[ItemsControl].((vm:ProxyPageViewModel)DataContext).TestGroupCommand}"
                                                                         CommandParameter="{Binding}"
                                                                         IsEnabled="{Binding !IsTesting}"
                                                                         AutomationProperties.Name="{DynamicResource GroupTestThis}">
                                                                     <TextBlock Text="{DynamicResource GroupTestThis}" />
                                                                 </Button>
-                                                            </StackPanel>
+                                                                </StackPanel>
+                                                                <Panel />
+                                                            </DockPanel>
                                                         </Border>
                                                         <StackPanel Spacing="0" IsVisible="{Binding IsExpanded}">
                                                             <!-- 节点行 = ListBox（选中态由 ListBoxItem.row 承载：accent 软面+左条；
@@ -476,7 +492,7 @@
                                                                                             VerticalAlignment="Center"
                                                                                             IsVisible="{Binding IsSubGroup}">
                                                                                 <StackPanel Orientation="Horizontal" Spacing="3">
-                                                                                    <Path Classes="ico" Width="10" Height="10"
+                                                                                    <Path Classes="ico s10"
                                                                                           Data="{x:Static local:Geo.Shield}" />
                                                                                     <TextBlock Text="{Binding NodeType}" />
                                                                                 </StackPanel>
@@ -500,10 +516,12 @@
                                     </ItemsControl>
                                     <!-- 空态引导（FR-P25：内核未运行→引导启动；运行中无分组→暂无代理分组） -->
                                     <Border Classes="card" Padding="12,16" IsVisible="{Binding HasEmptyStateHint}">
-                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12">
                                             <Path Classes="ico" Data="{x:Static local:Geo.Info}" />
                                             <TextBlock Text="{Binding EmptyStateHint}" VerticalAlignment="Center" />
-                                            <Panel />
+                                            </StackPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12">
                                             <Button x:Name="CoreGuideStartButton" Classes="accent sm" Click="OnCoreGuideStartClick"
                                                     AutomationProperties.Name="{DynamicResource CoreStart}">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -511,7 +529,9 @@
                                                     <TextBlock Text="{DynamicResource CoreStart}" />
                                                 </StackPanel>
                                             </Button>
-                                        </StackPanel>
+                                            </StackPanel>
+                                            <Panel />
+                                        </DockPanel>
                                     </Border>
                                 </StackPanel>
                             </StackPanel>
@@ -522,14 +542,15 @@
                     <TabItem x:Name="TabRulesItem" AutomationProperties.Name="{DynamicResource TabRules}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Rules}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Rules}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock x:Name="TabRulesText" Text="{DynamicResource TabRules}" />
                             </StackPanel>
                         </TabItem.Header>
                         <StackPanel x:Name="RulesPageRoot" Spacing="16" x:DataType="vm:RulesPageViewModel">
                             <!-- 统计行（FR-R01）+ 按策略分组开关（FR-R02）+ 刷新（FR-R03） -->
-                            <StackPanel Orientation="Horizontal" Spacing="10">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                 <TextBlock Classes="page-title" Text="{DynamicResource TabRules}" />
                                 <Border Classes="chip-stat">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
@@ -543,7 +564,8 @@
                                         <TextBlock Classes="chip-label" Text="{DynamicResource RulesStatChipSet}" />
                                     </StackPanel>
                                 </Border>
-                                <Panel />
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                     <ToggleButton Classes="switch mini" IsChecked="{Binding GroupByPolicy}"
                                                   AutomationProperties.Name="{DynamicResource RulesGroupByPolicy}" />
@@ -554,20 +576,26 @@
                                         AutomationProperties.Name="{DynamicResource RulesRefreshProviders}">
                                     <Path Classes="ico" Data="{x:Static local:Geo.Refresh}" />
                                 </Button>
-                            </StackPanel>
+                                </StackPanel>
+                                <Panel />
+                            </DockPanel>
 
                             <!-- 过滤行（FR-R04 类型/FR-R05 策略/FR-R06 搜索/FR-R07 计数） -->
-                            <StackPanel Orientation="Horizontal" Spacing="10">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                 <ComboBox Width="110" ItemsSource="{Binding TypeFilterOptions}"
                                           SelectedItem="{Binding SelectedTypeFilterOption}" />
                                 <ComboBox Width="120" ItemsSource="{Binding PolicyOptions}"
                                           SelectedItem="{Binding PolicyFilter}" />
                                 <TextBox Classes="search" Text="{Binding FilterText}" />
-                                <Panel />
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                 <ContentControl Classes="pill">
                                     <TextBlock Text="{Binding CountText}" />
                                 </ContentControl>
-                            </StackPanel>
+                                </StackPanel>
+                                <Panel />
+                            </DockPanel>
 
                             <!-- 规则列表（FR-R08 三列行；FR-R02 分组头行） -->
                             <Border Classes="card" ClipToBounds="True">
@@ -612,12 +640,16 @@
                             <!-- 规则覆写卡（FR-R10-18） -->
                             <Border x:Name="RuleOverrideRoot" Classes="card pad" x:DataType="vm:RuleOverrideViewModel">
                                 <StackPanel Spacing="12">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                         <TextBlock Classes="card-title" Text="{DynamicResource OverrideTitle}" VerticalAlignment="Center" />
                                         <ToggleButton Classes="switch" IsChecked="{Binding IsEnabled}" />
-                                        <Panel />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <TextBlock Classes="sub" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                     <!-- 关闭态提示行（FR-R11 必补⑩） -->
                                     <TextBlock Classes="sub" IsVisible="{Binding !IsEnabled}"
                                                Text="{Binding DisabledHint}" />
@@ -642,7 +674,8 @@
                                         <!-- 编辑器（FR-R13） -->
                                         <TextBox Classes="code" Text="{Binding CurrentDraft, Mode=TwoWay}"
                                                  AcceptsReturn="True" IsVisible="{Binding HasExpandedFile}" />
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                             <Button Classes="sm" Command="{Binding RevertCommand}"
                                                     IsEnabled="{Binding IsDirty}"
                                                     Content="{DynamicResource OverrideRevert}" />
@@ -652,10 +685,13 @@
                                             <Button Classes="sm" Command="{Binding ApplyNowCommand}"
                                                     IsEnabled="{Binding !IsApplying}"
                                                     Content="{DynamicResource OverrideApplyNow}" />
-                                            <Panel />
+                                            </StackPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                                             <Button Classes="sm" Command="{Binding OpenFolderCommand}"
                                                     Content="{DynamicResource OverrideOpenFolder}" />
-                                        </StackPanel>
+                                            </StackPanel>
+                                            <Panel />
+                                        </DockPanel>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -666,14 +702,15 @@
                     <TabItem x:Name="TabConnItem" AutomationProperties.Name="{DynamicResource TabConnections}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Link}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Link}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock x:Name="TabConnText" Text="{DynamicResource TabConnections}" />
                             </StackPanel>
                         </TabItem.Header>
                         <StackPanel x:Name="ConnectionsPageRoot" Spacing="16" x:DataType="vm:ConnectionsPageViewModel">
                             <!-- 头行：双视图 seg（FR-C01）+ 摘要（FR-C08）+ 关闭全部（FR-C09） -->
-                            <StackPanel Orientation="Horizontal" Spacing="12">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12">
                                 <TextBlock Classes="page-title" Text="{DynamicResource TabConnections}" />
                                 <Border Classes="seg">
                                     <StackPanel Orientation="Horizontal" Spacing="2">
@@ -686,7 +723,8 @@
                                     </StackPanel>
                                 </Border>
                                 <TextBlock Classes="sub" Text="{Binding SummaryText}" VerticalAlignment="Center" />
-                                <Panel />
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                                 <Button Classes="danger sm" Command="{Binding CloseAllConnectionsCommand}"
                                         AutomationProperties.Name="{DynamicResource ConnectionsCloseAll}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -694,7 +732,9 @@
                                         <TextBlock Text="{DynamicResource ConnectionsCloseAll}" />
                                     </StackPanel>
                                 </Button>
-                            </StackPanel>
+                                </StackPanel>
+                                <Panel />
+                            </DockPanel>
 
                             <!-- 列表视图：过滤行（FR-C04/C05/C06/C07）+ 连接行（FR-C10/C11/C12） -->
                             <StackPanel Spacing="12" IsVisible="{Binding ShowsList}">
@@ -851,7 +891,7 @@
                     <TabItem x:Name="TabLogsItem" AutomationProperties.Name="{DynamicResource TabLogs}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Log}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Log}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock x:Name="TabLogsText" Text="{DynamicResource TabLogs}" />
                             </StackPanel>
@@ -862,7 +902,8 @@
                                  复制全部（FR-L06）/ 清空（FR-L07） -->
                             <StackPanel Spacing="8">
                                 <!-- A11 头行：标题+来源分段+等级分段+搜索220（放大镜+占位）+计数 -->
-                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                     <TextBlock Classes="page-title" Text="{DynamicResource TabLogs}" />
                                     <Border Classes="seg">
                                         <StackPanel Orientation="Horizontal" Spacing="2">
@@ -889,17 +930,22 @@
                                               HorizontalAlignment="Left" VerticalAlignment="Center"
                                               Margin="9,0,0,0" IsHitTestVisible="False" />
                                     </Panel>
-                                    <Panel />
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                     <ContentControl Classes="pill">
                                         <TextBlock Text="{Binding MatchedCountText}" />
                                     </ContentControl>
-                                </StackPanel>
+                                    </StackPanel>
+                                    <Panel />
+                                </DockPanel>
                                 <!-- A11 次行：内核等级11.5+下拉100+复制全部/清空（带图标文本钮 h26） -->
-                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                     <TextBlock Classes="sub" Text="{DynamicResource LogsKernelLevel}" VerticalAlignment="Center" />
                                     <ComboBox Width="100" ItemsSource="{Binding LogLevelOptions}"
                                               SelectedItem="{Binding SelectedLogLevelOption}" />
-                                    <Panel />
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                     <Button Classes="sm" Click="OnCopyAllLogsClick"
                                             AutomationProperties.Name="{DynamicResource LogsCopyAll}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -914,7 +960,9 @@
                                             <TextBlock Text="{DynamicResource LogsClear}" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                    </StackPanel>
+                                    <Panel />
+                                </DockPanel>
                             </StackPanel>
 
                             <!-- 日志表格卡（FR-L08 四列吸顶表头 + FR-L09 行 + FR-L10 斑马纹/悬停/虚拟化） -->
@@ -1022,7 +1070,7 @@
                     <TabItem x:Name="TabNetItem" AutomationProperties.Name="{DynamicResource TabNetwork}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Network}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Network}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock x:Name="TabNetText" Text="{DynamicResource TabNetwork}" />
                             </StackPanel>
@@ -1092,14 +1140,18 @@
                             <!-- ② 系统代理卡：开关 + 绕过双列 + 增删改行 -->
                             <Border x:Name="SystemProxySectionRoot" Classes="card pad" x:DataType="vm:SystemProxySectionViewModel">
                                 <StackPanel Spacing="12">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Shield}" />
                                         <TextBlock Classes="card-title" Text="{DynamicResource NetworkSystemProxyTitle}"
                                                    ToolTip.Tip="{DynamicResource NetworkBypassHint}" />
-                                        <Panel />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <ToggleButton Classes="switch" IsChecked="{Binding IsEnabled}"
                                                       AutomationProperties.Name="{DynamicResource NetworkSystemProxyEnable}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                     <TextBlock Classes="sub" Text="{DynamicResource NetworkBypassTitle}" />
                                     <ItemsControl ItemsSource="{Binding Exceptions}">
                                         <ItemsControl.ItemsPanel>
@@ -1124,7 +1176,8 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                         <TextBox Text="{Binding NewException}" MinWidth="220"
                                                  Watermark="{DynamicResource NetworkBypassPlaceholder}" />
                                         <Button Classes="sm" Command="{Binding AddExceptionCommand}"
@@ -1135,35 +1188,44 @@
                                                 <TextBlock Text="{DynamicResource NetworkBypassAdd}" />
                                             </StackPanel>
                                         </Button>
-                                        <Panel />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                                         <Button Classes="sm" Command="{Binding ResetExceptionsCommand}"
                                                 Content="{DynamicResource NetworkBypassReset}" />
                                         <Button Classes="accent sm" Command="{Binding SaveExceptionsCommand}"
                                                 IsEnabled="{Binding HasPendingChanges}"
                                                 Content="{DynamicResource NetworkBypassSave}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                 </StackPanel>
                             </Border>
 
                             <!-- ③ 自动代理守护卡：开关 + 状态行（含周期输入·必补⑨）+ 立即检查 + 结果 -->
                             <Border x:Name="GuardSettingsRoot" Classes="card pad" x:DataType="vm:ProxyGuardSettingsViewModel">
                                 <StackPanel Spacing="12">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Shield}" />
                                         <TextBlock Classes="card-title" Text="{DynamicResource NetworkGuardTitle}" />
                                         <ContentControl Classes="infohint" Margin="5,0,0,0"
                                                         ToolTip.Tip="{DynamicResource NetworkGuardHint}" />
-                                        <Panel />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <ToggleButton Classes="switch" IsChecked="{Binding IsGuardEnabled}"
                                                       AutomationProperties.Name="{DynamicResource NetworkGuardTitle}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                     <StackPanel Classes="dim-when-disabled" Spacing="12" IsEnabled="{Binding IsGuardEnabled}">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                             <Ellipse Classes="dot ok" VerticalAlignment="Center" />
                                             <TextBlock Text="{DynamicResource NetworkGuardInterval}" VerticalAlignment="Center" />
                                             <TextBox Text="{Binding IntervalText}" Width="72" />
                                             <TextBlock Classes="sub" Text="s" VerticalAlignment="Center" />
-                                            <Panel />
+                                            </StackPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                             <Grid MinWidth="96">
                                                 <Button Classes="sm" Command="{Binding CheckNowCommand}"
                                                         IsVisible="{Binding !IsProbing}"
@@ -1177,7 +1239,9 @@
                                                         IsVisible="{Binding IsProbing}"
                                                         Content="{DynamicResource CommonChecking}" />
                                             </Grid>
-                                        </StackPanel>
+                                            </StackPanel>
+                                            <Panel />
+                                        </DockPanel>
                                         <!-- 结果反馈（success/warning 双层叠加，3a 口径） -->
                                         <Grid>
                                             <TextBlock Text="{Binding OutcomeText}" Classes="sub"
@@ -1220,7 +1284,8 @@
                                                    Margin="12" IsHitTestVisible="False"
                                                    IsVisible="{Binding #ConfigFilesBox.ItemCount, Converter={x:Static local:ZeroToTrueConverter.Instance}}" />
                                     </Grid>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                         <Button x:Name="UpdateSubscriptionButton" Classes="sm" Click="OnRefreshSubscriptionClick"
                                                 ToolTip.Tip="{DynamicResource SubscriptionUpdateHint}"
                                                 Content="{DynamicResource SubscriptionUpdate}" />
@@ -1230,11 +1295,14 @@
                                         <Button x:Name="EnableConfigButton" Classes="sm" Click="OnEnableClick"
                                                 ToolTip.Tip="{DynamicResource NetworkSubscriptionEnableHint}"
                                                 Content="{DynamicResource NetworkSubscriptionEnable}" />
-                                        <Panel />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                                         <Button x:Name="RemoveConfigButton" Classes="danger sm" Click="OnRemoveClick"
                                                 ToolTip.Tip="{DynamicResource NetworkSubscriptionRemoveHint}"
                                                 Content="{DynamicResource NetworkSubscriptionRemove}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock x:Name="RemoteReadonlyHint" Classes="sub"
                                                    Foreground="{DynamicResource CautionBrush}"
@@ -1313,21 +1381,25 @@
                                                  Text="{Binding DraftUrl}" Watermark="{Binding UrlPlaceholder}"
                                                  KeyDown="OnServiceCheckBoxKeyDown" />
                                     </Grid>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
                                         <Button Classes="sm" Command="{Binding BeginAddCommand}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <Path Classes="ico sm" Data="{x:Static local:Geo.Plus}" />
                                                 <TextBlock Text="{Binding AddLabel}" />
                                             </StackPanel>
                                         </Button>
-                                        <Panel />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                                         <Button Classes="sm" Command="{Binding CancelFormCommand}"
                                                 IsVisible="{Binding IsEditing}"
                                                 Content="{Binding CancelLabel}" />
                                         <Button Classes="accent sm" Command="{Binding ConfirmCommand}"
                                                 IsVisible="{Binding IsFormVisible}"
                                                 Content="{Binding ConfirmTitle}" />
-                                    </StackPanel>
+                                        </StackPanel>
+                                        <Panel />
+                                    </DockPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -1338,7 +1410,7 @@
                     <TabItem x:Name="TabSettingsItem" AutomationProperties.Name="{DynamicResource TabSettings}">
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal" Spacing="7" x:DataType="TabItem">
-                                <Path Classes="ico" Width="15" Height="15" Data="{x:Static local:Geo.Settings}"
+                                <Path Classes="ico s15" Data="{x:Static local:Geo.Settings}"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                                 <TextBlock x:Name="TabSettingsText" Text="{DynamicResource TabSettings}" />
                             </StackPanel>

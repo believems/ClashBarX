@@ -67,7 +67,7 @@
     <sys:String x:Key="MachineEdit">编辑</sys:String>
     <sys:String x:Key="MachineDelete">删除</sys:String>
     <sys:String x:Key="MachineSwitch">切换</sys:String>
-    <sys:String x:Key="MachineManage">管理</sys:String>
+    <sys:String x:Key="MachineManage">管理机器…</sys:String>
     <sys:String x:Key="MachineFieldName">名称</sys:String>
     <sys:String x:Key="MachineFieldHost">主机</sys:String>
     <sys:String x:Key="MachineFieldPort">端口</sys:String>
@@ -88,9 +88,9 @@
 
     <!-- 左上角 App 图标应用菜单（源：titlebar appmenu——关于/检查更新/关闭窗口） -->
     <sys:String x:Key="AppMenuTooltip">应用菜单</sys:String>
-    <sys:String x:Key="AppMenuAbout">关于 ClashBarX</sys:String>
-    <sys:String x:Key="AppMenuCheckUpdate">检查更新</sys:String>
-    <sys:String x:Key="AppMenuHideWindow">关闭窗口</sys:String>
+    <sys:String x:Key="AppMenuAbout">About ClashBarX</sys:String>
+    <sys:String x:Key="AppMenuCheckUpdate">检查更新…</sys:String>
+    <sys:String x:Key="AppMenuHideWindow">隐藏窗口</sys:String>
     <sys:String x:Key="TitleBarMinimize">最小化</sys:String>
     <sys:String x:Key="TitleBarMaximize">最大化</sys:String>
     <sys:String x:Key="TitleBarRestore">还原</sys:String>
@@ -146,7 +146,7 @@
     <sys:String x:Key="GroupsTitle">分组</sys:String>
     <sys:String x:Key="GroupsCollapseTooltip">折叠 / 展开分组区</sys:String>
     <sys:String x:Key="GroupsSortByLatency">延迟排序</sys:String>
-    <sys:String x:Key="GroupsLatencyHistory">延迟历史</sys:String>
+    <sys:String x:Key="GroupsLatencyHistory">信号条</sys:String>
     <sys:String x:Key="GroupsShowHidden">显示隐藏分组</sys:String>
 
     <sys:String x:Key="WebUIOpen">WebUI</sys:String>
@@ -159,7 +159,7 @@
     <sys:String x:Key="ModeRule">规则</sys:String>
     <sys:String x:Key="ModeGlobal">全局</sys:String>
     <sys:String x:Key="ModeDirect">直连</sys:String>
-    <sys:String x:Key="GroupsTestAll">⚡ 全部测速</sys:String>
+    <sys:String x:Key="GroupsTestAll">测速全部</sys:String>
     <sys:String x:Key="GroupTest">测速</sys:String>
     <sys:String x:Key="RulesRefreshProviders">刷新规则集</sys:String>
     <sys:String x:Key="RulesGroupByPolicy">按策略分组</sys:String>
@@ -191,9 +191,9 @@
     <sys:String x:Key="MachineLocalShort">本机</sys:String>
     <sys:String x:Key="LogsCopyMessage">复制消息</sys:String>
     <sys:String x:Key="LogsCopyLine">复制整行</sys:String>
-    <sys:String x:Key="LogsLevelError">错误</sys:String>
-    <sys:String x:Key="LogsLevelWarning">警告</sys:String>
-    <sys:String x:Key="LogsLevelInfo">信息</sys:String>
+    <sys:String x:Key="LogsLevelError">ERROR</sys:String>
+    <sys:String x:Key="LogsLevelWarning">WARNING</sys:String>
+    <sys:String x:Key="LogsLevelInfo">INFO</sys:String>
     <sys:String x:Key="LogsColTime">时间</sys:String>
     <sys:String x:Key="LogsColSource">来源</sys:String>
     <sys:String x:Key="LogsColLevel">等级</sys:String>
@@ -211,10 +211,10 @@
     <sys:String x:Key="SettingsProxyPorts">代理端口</sys:String>
     <sys:String x:Key="SettingsProxyPortsHint">修改后自动保存（750ms 防抖；填 0 表示关闭该端口）</sys:String>
     <sys:String x:Key="SettingsMixedPort">混合端口</sys:String>
-    <sys:String x:Key="SettingsHttpPort">HTTP 代理端口</sys:String>
+    <sys:String x:Key="SettingsHttpPort">HTTP 端口</sys:String>
     <sys:String x:Key="SettingsSocksPort">SOCKS 端口</sys:String>
     <sys:String x:Key="SettingsRedirPort">Redirect 端口</sys:String>
-    <sys:String x:Key="SettingsTproxyPort">透明代理端口（TProxy）</sys:String>
+    <sys:String x:Key="SettingsTproxyPort">透明代理端口</sys:String>
     <sys:String x:Key="SettingsExternalController">外部控制</sys:String>
     <sys:String x:Key="RulesSourceCustom">自定义</sys:String>
     <sys:String x:Key="RulesSourceUnit">条</sys:String>
@@ -227,7 +227,7 @@
     <sys:String x:Key="ConnectionsCloseOne">关闭连接</sys:String>
     <sys:String x:Key="ConnectionsCopyHost">复制 host</sys:String>
     <sys:String x:Key="ConnectionsCopyId">复制连接 ID</sys:String>
-    <sys:String x:Key="GroupsHideUnavailable">隐藏不可用节点</sys:String>
+    <sys:String x:Key="GroupsHideUnavailable">隐藏不可用</sys:String>
     <sys:String x:Key="ProvidersNodeCount"> 节点</sys:String>
     <sys:String x:Key="OverrideCountEntries"> 条</sys:String>
     <sys:String x:Key="OverrideCountSets"> 个</sys:String>
@@ -306,6 +306,15 @@
     <sys:String x:Key="TrayMenuCheckUpdate">检查更新…</sys:String>
     <sys:String x:Key="TrayMenuHeadRunning">运行中</sys:String>
     <sys:String x:Key="TrayMenuHeadStopped">已停止</sys:String>
+    <!-- R2/R3：托盘菜单文案键（Avalonia 字典优先，无 WPF 访问键残留；文案照 §8）。
+         键名与 CoreL10n tray.menu.* 同名，TrayMenuController.L() 优先查此、缺失回退 Core。
+         仅以下 6 键覆盖；模式三 / 内核三共 6 键照旧走 CoreL10n 回退。 -->
+    <sys:String x:Key="tray.menu.system_proxy">系统代理</sys:String>
+    <sys:String x:Key="tray.menu.tun">TUN</sys:String>
+    <sys:String x:Key="tray.menu.tun_off">关闭 TUN</sys:String>
+    <sys:String x:Key="tray.menu.copy_proxy_command">复制代理命令</sys:String>
+    <sys:String x:Key="tray.menu.show_window">打开主窗</sys:String>
+    <sys:String x:Key="tray.menu.exit">退出</sys:String>
     <!-- 批3 子批F+G：InfoBar 双载体文案 + 机器编辑返回 -->
     <sys:String x:Key="InfoBarClose">关闭提示</sys:String>
     <sys:String x:Key="MachineEditorBack">返回</sys:String>
