@@ -869,12 +869,12 @@
         </Setter>
     </Style>
     <!-- 内容区统一 20 边距（原模板本地值移入样式，供 guard 让位覆盖）；G8/A18：守护条显示时顶部留 68 -->
-    <!-- TL-18：底部滚动余量 20→40，垫高末元素使其最大滚动时完全露出状态栏之上（原「被盖住」） -->
+    <!-- TL-18/36：底部滚动余量 20→40→80，垫高末元素使其最大滚动时完全露出状态栏之上（BOSS 多次「被盖住」） -->
     <Style Selector="TabControl /template/ ScrollViewer">
-        <Setter Property="Padding" Value="20,20,20,40" />
+        <Setter Property="Padding" Value="20,20,20,80" />
     </Style>
     <Style Selector="TabControl.guard /template/ ScrollViewer">
-        <Setter Property="Padding" Value="20,68,20,40" />
+        <Setter Property="Padding" Value="20,68,20,80" />
     </Style>
     <Style Selector="TabItem">
         <!-- G1：Fluent 默认 TabItemHeaderFontSize=24/SemiLight/MinHeight=48 必须显式覆盖（R3）；
