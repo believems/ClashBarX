@@ -1122,7 +1122,7 @@
                                         <TextBlock Classes="card-title" Text="{DynamicResource SettingsProxyPorts}"
                                                    ToolTip.Tip="{DynamicResource SettingsProxyPortsHint}" />
                                     </StackPanel>
-                                    <!-- B10：四列等宽、列距 12（4 星 + 3 固定缝，末列贴右不偏宽） -->
+                                    <!-- TL-42（BOSS 定值）：删外部控制（只读改不了不列）；剩 5 端口一行等宽列距 12 -->
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -1132,34 +1132,28 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="12" />
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="5" Margin="0,0,0,12">
+                                        <StackPanel Grid.Column="0" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsHttpPort}" />
-                                            <TextBox MaxLength="5" Text="{Binding PortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding PortText}" VerticalContentAlignment="Center" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="2" Spacing="5" Margin="0,0,0,12">
+                                        <StackPanel Grid.Column="2" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsSocksPort}" />
-                                            <TextBox MaxLength="5" Text="{Binding SocksPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding SocksPortText}" VerticalContentAlignment="Center" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="4" Spacing="5" Margin="0,0,0,12">
+                                        <StackPanel Grid.Column="4" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsMixedPort}" />
-                                            <TextBox MaxLength="5" Text="{Binding MixedPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding MixedPortText}" VerticalContentAlignment="Center" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="6" Spacing="5" Margin="0,0,0,12">
-                                            <TextBlock Classes="sub" Text="{DynamicResource SettingsExternalController}" />
-                                            <TextBox IsReadOnly="True" Text="{Binding ExternalControllerText}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="5">
+                                        <StackPanel Grid.Column="6" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsTproxyPort}" />
-                                            <TextBox MaxLength="5" Text="{Binding TproxyPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding TproxyPortText}" VerticalContentAlignment="Center" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="2" Spacing="5">
+                                        <StackPanel Grid.Column="8" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsRedirPort}" />
-                                            <TextBox MaxLength="5" Text="{Binding RedirPortText}" />
+                                            <TextBox MaxLength="5" Text="{Binding RedirPortText}" VerticalContentAlignment="Center" />
                                         </StackPanel>
                                     </Grid>
                                     <DockPanel>
