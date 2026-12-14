@@ -1,8 +1,8 @@
 ﻿{
-    "settingsLastWrite":  "2026-12-12 00:57:53.587",
-    "autostart":  null,
+    "settingsLastWrite":  "2026-12-13 20:34:19.931",
+    "autostart":  "\"C:\\App\\ClashBarX\\ClashBarX.App.exe\" --minimized",
     "proxyEnable":  0,
-    "proxyServer":  "127.0.0.1:7890",
+    "proxyServer":  "127.0.0.1:8890",
     "proxyOverride":  "::1;*.local;\u003clocal\u003e;localhost;127.0.0.1;192.168.0.0/16;10.0.0.0/8;172.16.0.0/12",
-    "takenUtc":  "2026-12-14 06:30:10"
+    "takenUtc":  "2026-12-14 12:21:06"
 }

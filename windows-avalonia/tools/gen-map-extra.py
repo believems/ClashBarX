@@ -63,8 +63,8 @@ TL_WAIVES = [
     ("titlebar", "span.core-btns", ["box"], "TL-34/TL-65 BOSS 定值：右簇重排 x 平移"),
     ("titlebar", "button.machine-btn", ["box"], "TL-34/TL-65 BOSS 定值：右簇重排 x 平移（宽 60 已照基线 gap5）"),
     ("titlebar", "button.icon-btn[1]", ["box"], "TL-65 BOSS 定值：WebUI 钮占原主题钮位 x=750"),
-    ("titlebar", "button.app-logo", ["box"], "TL-32 BOSS 定值：徽标改旧版 app.png（Image 替线稿 Path）"),
-    ("titlebar", "span.pill", ["box", "text"], "TL-19/TL-44 BOSS 定值：配置胶囊改下拉本机钮形态；文案为配置名数据值"),
+    ("titlebar", "button.app-logo", ["box", "attr"], "TL-32 BOSS 定值：徽标改旧版 app.png（Image 替线稿 Path，前景/盒随之）"),
+    ("titlebar", "span.pill", ["box", "attr", "text"], "TL-19/TL-44 BOSS 定值：配置胶囊改下拉本机钮形态（字/色/圆角/边框/内距随样式）；文案为配置名数据值"),
     # 弹层头降高（TL-20 BOSS：标题行太高）→ 头高 55→43、整窗高随之
     ("modal-about", "div.modal-head", ["box"], "TL-20 BOSS 定值：弹层标题行降高（55→43）"),
     ("modal-about", "div.modal", ["box"], "TL-20 BOSS 定值：标题行降高致整窗高 244→232"),
@@ -82,6 +82,21 @@ TL_WAIVES = [
     # 设置页维护卡右钮右对齐（TL-53）
     ("page-settings", "div.maint", ["box"], "TL-53 BOSS 定值：维护卡右钮统一右对齐"),
 ]
+
+# 映射噪声豁免（§13.7 I6 / §13 去噪口径）：容器/控件本体的字体为继承值，非自身呈现，
+# 其文本/标签已另行映射；对这类元素 waive attr，避免容器字体制造成片假零容差差异。
+NOISE_ATTR = [
+    ("button.switch", "开关控件本体字体继承自标签（§13.7 I6 映射噪声），标签已另映射"),
+    ("tr.log-line", "日志行容器字体继承自单元格（§13 去噪），来源/等级/消息已另映射"),
+]
+
+
+def noise_attr(face, p):
+    for sub, why in NOISE_ATTR:
+        if sub in p:
+            return why
+    return None
+
 
 # 基线有、实现无（BOSS 定值删除 / 原型缺漏必补）→ impl=null + waive all + why
 NO_IMPL = [
@@ -165,8 +180,19 @@ def build_face(face, bface, iface, live_face):
             live_by_p.setdefault(e.get("p"), e)
     entries = []
     used = set()
+    # 面根（基线 p=""）映射到实现面根元素（dump 首元素），消 uncovered 根项；
+    # 根为容器，字体继承自子级（§13 去噪）waive attr，盒级仍比。
+    if ies:
+        r0 = ies[0]
+        rloc = {"name": r0["id"]} if r0.get("id") else \
+            {"type": r0["type"], "classes": r0.get("classes") or "", "index": 1}
+        entries.append({"proto": "", "impl": rloc, "waive": ["attr"],
+                        "why": "面根容器字体继承自子级（§13 去噪）"})
+        used.add(id(r0))
     for be in bface["elements"]:
         p = be.get("p") or ""
+        if not p:
+            continue   # 根已映射
         if not coverage_required(be, groups):
             continue
         ni = no_impl(face, p)
@@ -215,6 +241,10 @@ def build_face(face, bface, iface, live_face):
         loc = {"name": best["id"]} if best.get("id") else \
             {"type": best["type"], "classes": best.get("classes") or "", "index": best["_idx"]}
         waive, why = tl_waive(face, p)
+        na = noise_attr(face, p)
+        if na and "attr" not in waive:
+            waive.append("attr")
+            why = (why + "；" if why else "") + na
         if pt and is_data(pt) and "text" not in waive:
             waive.append("text")
             why = (why + "；" if why else "") + "数据值（§12⑦）"

@@ -6,6 +6,7 @@
 输出: <run-dir>/diff.md 与 diff.json。同一提交同一数据态两次运行结果一致（纯函数式比对）。
 """
 import argparse
+import gzip
 import json
 import os
 import re
@@ -80,7 +81,8 @@ def fmt_color(c):
 
 
 def load_json(path):
-    with open(path, encoding="utf-8") as f:
+    op = gzip.open if path.endswith(".gz") else open
+    with op(path, "rt", encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -334,6 +336,8 @@ def main():
         base_path = os.path.join(args.baseline_dir, f"prototype-styles.{theme}.json")
         live_path = os.path.join(args.proto_dir, f"styles.{theme}.json")
         impl_path = os.path.join(args.run_dir, "dump", f"{theme}.json")
+        if not os.path.isfile(impl_path) and os.path.isfile(impl_path + ".gz"):
+            impl_path += ".gz"   # §4.4 gzip 入库后明文已删，回退 .gz（与 fidelity-check 同口径）
         if not os.path.isfile(impl_path):
             md.append(f"## {theme}: 实现侧 dump 缺失（{impl_path}）")
             continue
