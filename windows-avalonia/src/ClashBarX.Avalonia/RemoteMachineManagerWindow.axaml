@@ -28,7 +28,8 @@
         </Border>
 
         <!-- 列表视图 -->
-        <Grid IsVisible="{Binding !IsEditorVisible}" Margin="16">
+        <!-- TL-49：DockPanel 仅最后子级填充，列表 Grid 非最后致按 desired 宽排左留右空；Dock=Top 撑满宽 -->
+        <Grid DockPanel.Dock="Top" IsVisible="{Binding !IsEditorVisible}" Margin="16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />

@@ -378,3 +378,11 @@
 - 判定：差距·修（TL-11 只覆盖了成功/失败；点击时若轮询在途防重入静默 return、或条件不满足静默 return → 无反馈。补：在途跳过→「规则刷新中…」toast；条件不满足→警告 toast；成功/失败原有 toast）
 - 锚点：AppHost RefreshRulesAsync 两处 return 补 ShowInfoToast；Strings 增 RulesRefreshing/RulesRefreshUnavailable 中英
 - BOSS 是否确认：待复看（攒批）
+
+## TL-49 远程机器窗右侧一大片空白（真根因）
+- 时间：2026-12-14（BOSS 逐条模式，出包前攒批）
+- 面：远程机器管理窗
+- BOSS 原话：「右侧为啥还有这么一大片空白？」
+- 判定：差距·真根因修（DockPanel 仅最后子级 Fill；列表 Grid 非最后且无 Dock→按 desired 宽排左，右留空。TL-27 改卡片/自适应高未触及此根因。给列表 Grid DockPanel.Dock=Top 撑满宽）
+- 锚点：RemoteMachineManagerWindow.axaml 列表 Grid 加 DockPanel.Dock=Top
+- BOSS 是否确认：待复看（攒批）
