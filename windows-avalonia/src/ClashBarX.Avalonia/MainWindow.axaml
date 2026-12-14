@@ -430,6 +430,7 @@
                                                                  选中双向绑定 node.IsSelected，切节点经 code-behind 执行 SwitchNodeCommand） -->
                                                             <ListBox ItemsSource="{Binding Nodes}"
                                                                      SelectionChanged="OnNodeListSelectionChanged"
+                                                                     AutoScrollToSelectedItem="False"
                                                                      Padding="4">
                                                                 <ListBox.Styles>
                                                                     <Style Selector="ListBoxItem" x:DataType="vm:ProxyNodeViewModel">
@@ -1315,7 +1316,7 @@
                                         </Button>
                                     </StackPanel>
                                     <Grid>
-                                        <ListBox x:Name="ConfigFilesBox">
+                                        <ListBox x:Name="ConfigFilesBox" AutoScrollToSelectedItem="False">
                                             <ListBox.Styles>
                                                 <!-- A2：订阅行名称 12.5/600 -->
                                                 <Style Selector="ListBoxItem">

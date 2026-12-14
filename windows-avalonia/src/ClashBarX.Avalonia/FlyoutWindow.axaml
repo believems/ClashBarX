@@ -164,6 +164,7 @@
                 <StackPanel IsVisible="{Binding IsNodesPane}">
                     <ListBox ItemsSource="{Binding QuickNodes}" Classes="fly-list"
                              SelectionChanged="OnQuickNodeSelectionChanged"
+                             AutoScrollToSelectedItem="False"
                              AutomationProperties.Name="{DynamicResource FlyoutNodes}">
                         <ListBox.Styles>
                             <Style Selector="ListBoxItem" x:DataType="vm:QuickNodeViewModel">

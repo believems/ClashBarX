@@ -146,3 +146,7 @@
 - 修前：每次 4s 刷新/进页刷新自动滚到海外媒体组
 - 修后：刷新保持用户当前滚动偏移，不自动跳
 - BOSS 是否确认：待复看
+
+### TL-14 补充（根治，BOSS 复看仍跳后）
+- 恢复偏移时机压不住内部 BringIntoView（BOSS：「还在跳，自动跳」）。改根治：Avalonia ListBox `AutoScrollToSelectedItem="False"`（代理节点 ListBox / 快速面板 QuickNodes ListBox / 订阅 ConfigFilesBox 三处），选中不再自动滚、从源头消除冒泡拽页；保留 UpdateProxyPreservingScroll 作兜底。
+- 修后：刷新/选中均不自动跳；待 BOSS 复看确认。
