@@ -511,7 +511,8 @@ extension AppViewModel {
         var delaySamples: [String: [Int]] = [:]
         var nodeTypes: [String: String] = [:]
         for proxy in response.proxies.values {
-            if proxy.all.isEmpty, let type = proxy.type.trimmedNonEmpty {
+            // 类型表全量收录（含组）：弹层子组行同样要显示类型徽标，与 Windows 侧 TL-88 口径一致。
+            if let type = proxy.type.trimmedNonEmpty {
                 nodeTypes[proxy.name] = type
             }
             if !proxy.delayHistory.isEmpty {
