@@ -1043,6 +1043,19 @@ internal sealed class VisualDumpRunner
                 return;
             }
 
+            // E3②：整页长图截图高须 = rootBox 全高×倍率。离屏窗 arrange 偶未随增高生效，
+            // 渲染前按子树内容延展强制 Measure/Arrange 根到全高，使截图与 dump rootBox 一致。
+            if (key.EndsWith("-full", StringComparison.Ordinal))
+            {
+                double extent = ContentExtent(root);
+                if (extent + 20 > h)
+                {
+                    h = Math.Ceiling(extent) + 20;
+                    root.Measure(new Size(w, h));
+                    root.Arrange(new Rect(0, 0, w, h));
+                }
+            }
+
             var pixelSize = new PixelSize(
                 Math.Max(1, (int)Math.Ceiling(w * _scale)),
                 Math.Max(1, (int)Math.Ceiling(h * _scale)));

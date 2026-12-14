@@ -143,19 +143,15 @@
             "name": "StatusStripRate"
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "实现合并上下行为单文本块且未居中（结构差距，B7 取证记录，T2 拆分居中）；速率为数据值"
+          "why": "§13.3 速率拆两段（↓绿↑蓝），原单段 sb-center 容器重构；子元素 rate-down/up 已命名映射"
         },
         {
           "proto": "div.sb-center > span.rate-down",
           "impl": {
-            "name": "StatusStripRate"
+            "name": "StatusStripDown"
           },
-          "waive": [
-            "text",
-            "box"
-          ],
           "why": "实现合并块承载下行速率（同上条结构差距）；速率数据值"
         },
         {
@@ -171,12 +167,8 @@
         {
           "proto": "div.sb-center > span.rate-up",
           "impl": {
-            "name": "StatusStripRate"
+            "name": "StatusStripUp"
           },
-          "waive": [
-            "text",
-            "box"
-          ],
           "why": "实现合并块承载上行速率（结构差距同上）；速率数据值"
         },
         {
@@ -1814,9 +1806,9 @@
             "index": 2
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy",
@@ -1826,10 +1818,9 @@
             "index": 4
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": null
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[1] > span.rule-setcol",
@@ -1908,9 +1899,9 @@
             "index": 3
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy",
@@ -1920,10 +1911,9 @@
             "index": 6
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": null
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[2] > span.rule-setcol",
@@ -2002,9 +1992,9 @@
             "index": 4
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[3] > span.pill.pill-accent.rule-policy",
@@ -2014,10 +2004,9 @@
             "index": 8
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": "策略按位不同（数据序）；盒/态在徽章容器条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[3] > span.rule-setcol",
@@ -2096,9 +2085,9 @@
             "index": 5
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[4] > span.pill.pill-accent.rule-policy",
@@ -2108,10 +2097,9 @@
             "index": 10
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": null
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[4] > span.rule-setcol",
@@ -2190,9 +2178,9 @@
             "index": 6
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[5] > span.pill.pill-ok.rule-policy",
@@ -2202,10 +2190,9 @@
             "index": 12
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": "策略按位不同（数据序）；盒/态在徽章容器条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[5] > span.rule-setcol",
@@ -2284,9 +2271,9 @@
             "index": 7
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[6] > span.pill.pill-ok.rule-policy",
@@ -2296,10 +2283,9 @@
             "index": 14
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": "策略按位不同（数据序）；盒/态在徽章容器条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[6] > span.rule-setcol",
@@ -2378,9 +2364,9 @@
             "index": 8
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[7] > span.pill.pill-ok.rule-policy",
@@ -2390,10 +2376,9 @@
             "index": 16
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": "策略按位不同（数据序）；盒/态在徽章容器条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[7] > span.rule-setcol",
@@ -2472,9 +2457,9 @@
             "index": 9
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[8] > span.pill.pill-accent.rule-policy",
@@ -2484,10 +2469,9 @@
             "index": 18
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": "策略按位不同（数据序）；盒/态在徽章容器条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[8] > span.rule-setcol",
@@ -2566,9 +2550,9 @@
             "index": 10
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[9] > span.pill.pill-danger.rule-policy",
@@ -2578,10 +2562,9 @@
             "index": 20
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": null
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[9] > span.rule-setcol",
@@ -2660,9 +2643,9 @@
             "index": 11
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[10] > span.pill.pill-accent.rule-policy",
@@ -2672,10 +2655,9 @@
             "index": 22
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": "策略按位不同（数据序）；盒/态在徽章容器条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[10] > span.rule-setcol",
@@ -2754,9 +2736,9 @@
             "index": 12
           },
           "waive": [
-            "text"
+            "all"
           ],
-          "why": "文本在子 TextBlock 条比"
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[11] > span.pill.pill-accent.rule-policy",
@@ -2766,10 +2748,9 @@
             "index": 24
           },
           "waive": [
-            "box",
-            "state"
+            "all"
           ],
-          "why": null
+          "why": "§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）"
         },
         {
           "proto": "div.card.list > div.row.rule-row[11] > span.rule-setcol",
