@@ -2125,6 +2125,9 @@ internal sealed class AppHost : IDisposable
         }
     }
 
+    private bool _configActivateInFlight;
+    private string? _pendingConfigActivate;
+
     private async void OnConfigActivateRequested(string fileName)
     {
         if (_remoteStore?.IsRemoteTarget == true)
@@ -2132,19 +2135,44 @@ internal sealed class AppHost : IDisposable
             return;
         }
 
+        // TL-60：快速连点/切回时排队最后一次请求，避免在途重载吞掉后续切换致「下面没变」
+        _pendingConfigActivate = fileName;
+        if (_configActivateInFlight)
+        {
+            return;
+        }
+
+        _configActivateInFlight = true;
         try
         {
-            _subscriptions!.Select(fileName);
-            AppendLog(L("log.config.switched", fileName));
-            RefreshConfigList();
-            await ApplySelectedConfigAsync();
-            // 热重载用旧凭据完成；新配置的 secret 可能不同，重载后刷新本机凭据
-            (string controller, string? secret) = ResolveActiveController();
-            _apiClient?.UpdateCredentials(controller, secret);
+            while (_pendingConfigActivate is { } target)
+            {
+                _pendingConfigActivate = null;
+                _mainWindow.ShowInfoToast(Tr("ConfigSwitching"));
+                try
+                {
+                    _subscriptions!.Select(target);
+                    AppendLog(L("log.config.switched", target));
+                    RefreshConfigList();
+                    await ApplySelectedConfigAsync();
+                    // 热重载用旧凭据完成；新配置的 secret 可能不同，重载后刷新本机凭据
+                    (string controller, string? secret) = ResolveActiveController();
+                    _apiClient?.UpdateCredentials(controller, secret);
+                    // TL-60：重载完成后刷新代理/规则面板，「下面」立即反映新配置
+                    _ = RefreshProxyBoardAsync();
+                    _ = RefreshRulesAsync(useProvidersRefresh: false);
+                    _mainWindow.ShowInfoToast(Tr("ConfigSwitched"), InfoBarSeverity.Success);
+                }
+                catch (Exception error)
+                {
+                    AppendLog(L("log.config.switch_failed", error.Message));
+                    _mainWindow.ShowInfoToast(Tr("ConfigSwitchFailed"), InfoBarSeverity.Error);
+                }
+            }
         }
-        catch (Exception error)
+        finally
         {
-            AppendLog(L("log.config.switch_failed", error.Message));
+            _configActivateInFlight = false;
         }
     }
 

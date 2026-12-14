@@ -466,3 +466,11 @@
 - 判定：差距·修（4s 轮询每次 ApplyBoard 重建集合致重排/重渲染；加数据指纹守卫，组/节点/延迟未变则跳过重建，滚动中列表稳定；测速等真变化才重建）
 - 锚点：ProxyPageViewModel.ApplyBoard 指纹守卫 + BuildBoardFingerprint
 - BOSS 是否确认：待复看（攒批）
+
+## TL-60 配置切换生效慢+切回下面不更新
+- 时间：2026-12-14（BOSS 逐条模式）
+- 面：标题栏配置下拉切换
+- BOSS 原话：「这里我点击切换后，得等一会儿才有效果。再点回来，下面就没变了」
+- 判定：差距·修（热重载异步在途时后续切换被吞致切回不生效；改排队最后一次请求循环执行；重载完成后刷新代理/规则面板使「下面」立即反映；切换中/已切换/失败 toast 即时反馈）
+- 锚点：AppHost OnConfigActivateRequested 排队+完成刷面板+toast；Strings ConfigSwitching/Switched/SwitchFailed 中英
+- BOSS 是否确认：待复看（攒批）
