@@ -547,25 +547,20 @@ internal sealed class VisualDumpRunner
 
         _fullPageExpanded = expanded;
         _fullPageOriginalHeight = _main.Height;
-        _main.Height = probe;
+        // 只放大 ScrollViewer 视口（主窗高保持原值，避免整窗 probe 致坐标换算异常）；
+        // 视口超大让页内容完整 arrange，读真实延展后再定最终主窗高。
         await WaitFramesAsync(4);
-        double height = 0;
-        double needed = 0;
-        for (int i = 0; i < 2; i++)
+        double extent = ContentExtent(pageRoot);
+        Point bottomInWindow = pageRoot.TranslatePoint(new Point(0, extent), _main.DumpWindowFrame) ?? default;
+        double needed = Math.Ceiling(bottomInWindow.Y) + 32 + 2;
+        double height = needed - 44 - 41 - 32 - 2;
+        foreach (ScrollViewer sv in expanded)
         {
-            double extent = ContentExtent(pageRoot);
-            Point bottomInWindow = pageRoot.TranslatePoint(new Point(0, extent), _main.DumpWindowFrame) ?? default;
-            needed = Math.Ceiling(bottomInWindow.Y) + 32 + 2;
-            height = needed - 44 - 41 - 32 - 2;
-            foreach (ScrollViewer sv in expanded)
-            {
-                sv.Height = height;
-            }
-
-            _main.Height = needed;
-            await WaitFramesAsync(4);
+            sv.Height = height;
         }
 
+        _main.Height = needed;
+        await WaitFramesAsync(4);
         return (_main.DumpWindowFrame, _main);
     }
 
