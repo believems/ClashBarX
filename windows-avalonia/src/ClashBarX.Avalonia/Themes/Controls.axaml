@@ -665,9 +665,11 @@
                                        IsHitTestVisible="False"
                                        VerticalAlignment="Center"
                                        IsVisible="{TemplateBinding Text, Converter={x:Static local:StringEmptyToTrueConverter.Instance}}" />
+                            <!-- TL-29：文本宿主垂直居中（原 Stretch 致文字顶格，VerticalContentAlignment 不穿透模板） -->
                             <ScrollViewer Name="PART_ContentHost"
                                           HorizontalScrollBarVisibility="Hidden"
                                           VerticalScrollBarVisibility="Hidden"
+                                          VerticalAlignment="Center"
                                           IsTabStop="False">
                                 <TextPresenter Name="PART_TextPresenter"
                                                Text="{TemplateBinding Text, Mode=TwoWay}"
