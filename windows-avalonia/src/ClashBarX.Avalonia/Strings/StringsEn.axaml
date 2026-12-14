@@ -184,6 +184,8 @@
     <sys:String x:Key="NetworkSubscriptionNodesUnit">nodes</sys:String>
     <sys:String x:Key="RulesRefreshed">Rules refreshed</sys:String>
     <sys:String x:Key="RulesRefreshFailed">Rules refresh failed</sys:String>
+    <sys:String x:Key="RulesRefreshing">Refreshing rules…</sys:String>
+    <sys:String x:Key="RulesRefreshUnavailable">Core not running or not on rules tab; cannot refresh</sys:String>
     <sys:String x:Key="ConnectionsSortKey">Sort</sys:String>
     <sys:String x:Key="ConnectionsSortDesc">Descending</sys:String>
     <sys:String x:Key="ConnectionsTotal">Total</sys:String>

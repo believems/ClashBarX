@@ -3275,12 +3275,24 @@ internal sealed class AppHost : IDisposable
     {
         if (!_mainWindow.IsVisible || !_mainWindow.IsRulesTabSelected || _processManager?.IsRunning != true)
         {
+            // TL-48：用户主动刷新但条件不满足也要给反馈（不再静默）
+            if (useProvidersRefresh)
+            {
+                _mainWindow.ShowInfoToast(Tr("RulesRefreshUnavailable"), InfoBarSeverity.Warning);
+            }
+
             return;
         }
 
         // 防重入：tab 激活即刷/20s 定时器三源叠加时只保留一次在途请求
         if (Interlocked.CompareExchange(ref _rulesRefreshInFlight, 1, 0) != 0)
         {
+            // TL-48：在途被跳过时给用户「刷新中」反馈（原静默 return 致「连个提醒都没有」）
+            if (useProvidersRefresh)
+            {
+                _mainWindow.ShowInfoToast(Tr("RulesRefreshing"));
+            }
+
             return;
         }
 

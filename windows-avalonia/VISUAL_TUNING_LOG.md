@@ -370,3 +370,11 @@
 - 判定：BOSS 正确、小T TL-30 做反。纠正：mips 恒显示；内核满足(≥1.19.31)=可选、无提示；不满足=置灰+「需内核 x.y.z」提示（要隐藏的是提示不是 mips 项）。并修门槛刷新：RefreshPresentationState 每次调用 RefreshTunMipsSupport、版本取 poller 现值否则 _lastKnownCoreVersion 兜底（修 1.19.34 误判不支持）
 - 锚点：TunSectionViewModel.SetMipsSupport IsVisibleOption=true；TrayMenuController _tunMips.IsVisible=true；AppHost RefreshPresentationState+RefreshTunMipsSupport 兜底版本
 - BOSS 是否确认：待复看（攒批）
+
+## TL-48 规则刷新按钮点了没提醒
+- 时间：2026-12-14（BOSS 逐条模式，出包前攒批）
+- 面：规则页刷新钮
+- BOSS 原话：「我点击刷新按钮了，连个提醒都没有啊？」
+- 判定：差距·修（TL-11 只覆盖了成功/失败；点击时若轮询在途防重入静默 return、或条件不满足静默 return → 无反馈。补：在途跳过→「规则刷新中…」toast；条件不满足→警告 toast；成功/失败原有 toast）
+- 锚点：AppHost RefreshRulesAsync 两处 return 补 ShowInfoToast；Strings 增 RulesRefreshing/RulesRefreshUnavailable 中英
+- BOSS 是否确认：待复看（攒批）

@@ -184,6 +184,8 @@
     <sys:String x:Key="NetworkSubscriptionNodesUnit">节点</sys:String>
     <sys:String x:Key="RulesRefreshed">规则已刷新</sys:String>
     <sys:String x:Key="RulesRefreshFailed">规则刷新失败</sys:String>
+    <sys:String x:Key="RulesRefreshing">规则刷新中…</sys:String>
+    <sys:String x:Key="RulesRefreshUnavailable">内核未运行或不在规则页，暂无法刷新</sys:String>
     <sys:String x:Key="ConnectionsSortKey">排序</sys:String>
     <sys:String x:Key="ConnectionsSortDesc">降序</sys:String>
     <sys:String x:Key="ConnectionsTotal">合计</sys:String>
