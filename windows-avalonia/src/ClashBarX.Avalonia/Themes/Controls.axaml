@@ -1040,6 +1040,14 @@
     <Style Selector="Border.group-head:pointerover">
         <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
     </Style>
+    <!-- TL-73：当前展开/选中分组头加 accent 软面选中效果（镜像节点行 selected） -->
+    <Style Selector="Border.group-head.selected">
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
+    <!-- TL-75：含当前生效子节点的分组头高亮（收起态亦亮；展开态高亮另由 .selected 保留） -->
+    <Style Selector="Border.group-head.active">
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
     <!-- prov-row / svc-row / conn-row2 / stat-row / subm-row / hist-item：行级 Border 类 -->
     <Style Selector="Border.prov-row">
         <Setter Property="Height" Value="64" />

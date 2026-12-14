@@ -814,7 +814,7 @@
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-head",
           "impl": {
             "type": "Border",
-            "classes": "group-head",
+            "classes": "group-head active selected",
             "index": 1,
             "box": [
               22,
@@ -2781,7 +2781,7 @@
             "index": 1,
             "box": [
               34,
-              318,
+              384,
               87,
               18
             ]
@@ -2827,7 +2827,7 @@
             "text": "DIRECT",
             "index": 3,
             "box": [
-              116,
+              138,
               385.5,
               36,
               15
@@ -3009,7 +3009,7 @@
             "text": "DIRECT",
             "index": 8,
             "box": [
-              207,
+              227,
               715.5,
               36,
               15
@@ -3449,7 +3449,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:43:20",
+            "text": "22:20:33",
             "index": 3,
             "box": [
               34,
@@ -3540,8 +3540,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:43:19",
-            "index": 1,
+            "text": "22:20:33",
+            "index": 4,
             "box": [
               34,
               375.5,
@@ -3631,8 +3631,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:43:19",
-            "index": 2,
+            "text": "22:20:32",
+            "index": 1,
             "box": [
               34,
               406.5,
@@ -3691,7 +3691,7 @@
             "index": 10,
             "box": [
               211,
-              840.5,
+              778.5,
               24,
               14
             ]
@@ -3722,8 +3722,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:43:19",
-            "index": 3,
+            "text": "22:20:32",
+            "index": 2,
             "box": [
               34,
               437.5,
@@ -3782,7 +3782,7 @@
             "index": 9,
             "box": [
               211,
-              809.5,
+              747.5,
               24,
               14
             ]
@@ -3813,8 +3813,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:43:19",
-            "index": 4,
+            "text": "22:20:32",
+            "index": 3,
             "box": [
               34,
               468.5,
@@ -3873,7 +3873,7 @@
             "index": 8,
             "box": [
               211,
-              778.5,
+              716.5,
               24,
               14
             ]
@@ -3904,8 +3904,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:43:19",
-            "index": 5,
+            "text": "22:20:32",
+            "index": 4,
             "box": [
               34,
               499.5,
@@ -3950,10 +3950,10 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 7,
+            "index": 6,
             "box": [
               211,
-              747.5,
+              654.5,
               24,
               14
             ]
@@ -3984,8 +3984,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:43:19",
-            "index": 6,
+            "text": "22:20:32",
+            "index": 5,
             "box": [
               34,
               530.5,
@@ -4041,10 +4041,10 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 6,
+            "index": 3,
             "box": [
               211,
-              716.5,
+              561.5,
               24,
               14
             ]
@@ -4075,8 +4075,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:43:19",
-            "index": 7,
+            "text": "22:20:32",
+            "index": 6,
             "box": [
               34,
               561.5,
@@ -4117,7 +4117,7 @@
             "box": [
               202,
               559.5,
-              67,
+              42,
               18
             ]
           },
@@ -4132,10 +4132,10 @@
             "type": "TextBlock",
             "classes": "",
             "text": "WARNING",
-            "index": 10,
+            "index": 9,
             "box": [
               211,
-              561.5,
+              530.5,
               49,
               14
             ]
@@ -4166,8 +4166,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:43:19",
-            "index": 8,
+            "text": "22:20:32",
+            "index": 7,
             "box": [
               34,
               592.5,
@@ -4208,7 +4208,7 @@
             "box": [
               202,
               590.5,
-              67,
+              42,
               18
             ]
           },
@@ -4226,7 +4226,7 @@
             "index": 4,
             "box": [
               211,
-              654.5,
+              592.5,
               24,
               14
             ]
@@ -4257,8 +4257,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:43:19",
-            "index": 9,
+            "text": "22:20:32",
+            "index": 8,
             "box": [
               34,
               623.5,
@@ -4303,7 +4303,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 3,
+            "index": 5,
             "box": [
               211,
               623.5,
@@ -4337,8 +4337,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:43:19",
-            "index": 10,
+            "text": "22:20:32",
+            "index": 9,
             "box": [
               34,
               654.5,
@@ -4437,7 +4437,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 5,
+            "index": 7,
             "box": [
               211,
               685.5,
@@ -4528,7 +4528,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "7891",
+            "text": "17891",
             "index": 1,
             "box": [
               40,
@@ -4567,7 +4567,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "7892",
+            "text": "17892",
             "index": 1,
             "box": [
               202,
@@ -4606,7 +4606,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "7890",
+            "text": "17890",
             "index": 1,
             "box": [
               363.5,
@@ -5223,7 +5223,7 @@
             "index": 40,
             "box": [
               40,
-              1260,
+              1245,
               74,
               26
             ]
@@ -5281,7 +5281,7 @@
             "index": 49,
             "box": [
               40,
-              1260,
+              1245,
               74,
               26
             ]
@@ -5315,7 +5315,7 @@
             "index": 41,
             "box": [
               51,
-              1265,
+              1250,
               52,
               16
             ]
@@ -5350,7 +5350,7 @@
             "index": 1,
             "box": [
               40,
-              1260,
+              1245,
               74,
               26
             ]
@@ -9493,7 +9493,7 @@
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-head",
           "impl": {
             "type": "Border",
-            "classes": "group-head",
+            "classes": "group-head active selected",
             "index": 1,
             "box": [
               22,
@@ -10230,7 +10230,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "7891",
+            "text": "17891",
             "index": 1,
             "box": [
               40,
@@ -10264,7 +10264,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "7892",
+            "text": "17892",
             "index": 1,
             "box": [
               202,
@@ -10298,7 +10298,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "7890",
+            "text": "17890",
             "index": 1,
             "box": [
               363.5,

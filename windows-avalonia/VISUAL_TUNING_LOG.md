@@ -566,3 +566,39 @@
 - 锚点：ProxyPageViewModel.cs 重建默认 IsExpanded=expandedByGroup.GetValueOrDefault(name,false)；MainWindow.axaml.cs OnGroupCaretClick 展开前 foreach 收起其余组
 - 修前：默认全展开、可多组同展、页面过长；修后：默认全收起、单组展开（手风琴）
 - BOSS 是否确认：BOSS 明确定值，待真机复看
+
+## TL-71 分组胶囊改显实际选中叶子节点（BOSS 问答定值）
+- 时间：2026-12-14 晚（BOSS「当前被选中的子节点，分组也应该标识出来呀」；问答三选选定「胶囊改显实际选中叶子节点」）
+- 面：代理页分组头胶囊（g-current）＋子组行副文本（sg-cur）
+- 判定：BOSS 定值。组套组链路下分组 Now 可能是子组名（代理连接→最低延迟），胶囊原显子组名看不到实际选中叶子。修=重建时解析组套组链路到叶子（ResolveLeaf 循环 groupNowByName＋防环），CurrentNode 与 SubGroupCurrent 均显叶子。
+- 锚点：ProxyPageViewModel.cs 重建加 ResolveLeaf 局部函数；CurrentNode=ResolveLeaf(group.Now)；SubGroupCurrent="→ {ResolveLeaf(now)}"
+- 修前：代理连接胶囊「最低延迟」（子组名）；修后：显实际选中叶子（如「日本aw4」），TELEGRAM 等引用组亦解析到叶
+- BOSS 是否确认：问答选定，待真机复看（随重出 AOT 覆盖）
+
+## TL-72 托盘提示显字面 \n（BOSS 真机截图抓）
+- 时间：2026-12-14 晚（BOSS「这个托盘提示里面怎么有个\N？」截图 tooltip「运行中\n↑ 0 B/s…」）
+- 面：托盘图标 tooltip（FR-T13 状态行+速率行）
+- 判定：差距·修。AppHost.UpdateTrayToolTip 拼接用 "\n"（字面反斜杠 n 两字符）而非真实换行，致 tooltip 显 \n。改 "\n" 真实换行（状态行+速率行两行）。
+- 锚点：AppHost.cs UpdateTrayToolTip text 拼接 "\n"→"\n"
+- BOSS 是否确认：待真机复看（随重出 AOT 覆盖）
+
+## TL-73 当前选中分组头加选中效果（BOSS 问「当前选中的组有选中效果吗」）
+- 时间：2026-12-14 晚（BOSS 问分组级选中效果；现状无→补）
+- 面：代理页分组头（group-head）
+- 判定：差距·修。原选中高亮仅节点行（accent 软面+左条），分组头无选中标识。修=group-head 加 Classes.selected 绑 IsExpanded（手风琴当前展开/选中组），样式 Border.group-head.selected Background=AccentSoftBrush（镜像节点行 selected 软面）。
+- 锚点：MainWindow.axaml group-head Classes.selected="{Binding IsExpanded}"；Controls.axaml Border.group-head.selected
+- BOSS 是否确认：待真机复看
+
+## TL-74 点分组头整行即展开（不必点小 caret）（BOSS「还非得点那个小图标吗」）
+- 时间：2026-12-14 晚
+- 面：代理页分组头交互
+- 判定：BOSS 定值·修。原仅 caret 小钮可 toggle。修=group-head Border 挂 PointerPressed→OnGroupHeadPointerPressed 整行左键 toggle（共享 ToggleGroupExpanded 手风琴）；点在按钮（caret/测本组）上沿视觉树检出 Button 即返回交按钮自身，避免双触发。
+- 锚点：MainWindow.axaml group-head PointerPressed；MainWindow.axaml.cs OnGroupHeadPointerPressed+ToggleGroupExpanded 重构
+- BOSS 是否确认：待真机复看
+
+## TL-75 含当前生效子节点的分组高亮（收起态亦亮；展开态保留）（BOSS 三轮钉口径）
+- 时间：2026-12-14 晚（BOSS「当前生效的子节点所在分组没有选中/高亮」→「展开态的保留」→「生效口径不是第一个，是当前生效的子节点的那个分组…如代理连接内故障转移则代理连接高亮」）
+- 面：代理页分组头高亮
+- 判定：BOSS 定值。口径=全局当前生效节点（首个可见 Selector 的 Now，对齐托盘/快切当前节点）所在分组：生效节点为子组时高亮其父组（成员包含生效节点者）。收起态亦亮；展开态高亮（TL-73 .selected）保留叠加。
+- 锚点：ProxyPageViewModel 重建算 selGroup/effectiveNode/activeName＋ProxyGroupViewModel.IsActive；MainWindow.axaml group-head Classes.active；Controls.axaml Border.group-head.active=AccentSoftBrush；另修 SwitchNodeCoreAsync 切换回写胶囊显解析叶子（TL-71 补）
+- BOSS 是否确认：待真机复看

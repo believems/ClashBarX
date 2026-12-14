@@ -1230,18 +1230,44 @@ public partial class MainWindow : Window
     {
         if ((sender as Button)?.DataContext is ProxyGroupViewModel group)
         {
-            if (!group.IsExpanded && _proxyPage is { } page)
+            ToggleGroupExpanded(group);
+        }
+    }
+
+    /// <summary>TL-74：点分组头整行即展开/收起（不必点小 caret）；点在按钮（caret/测本组）上交给按钮自身避免双触发。</summary>
+    private void OnGroupHeadPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not Border head || head.DataContext is not ProxyGroupViewModel group)
+        {
+            return;
+        }
+        if (!e.GetCurrentPoint(head).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+        for (Visual? v = e.Source as Visual; v != null && v != head; v = v.GetVisualParent())
+        {
+            if (v is Button)
             {
-                foreach (ProxyGroupViewModel other in page.Groups)
+                return;
+            }
+        }
+        ToggleGroupExpanded(group);
+    }
+
+    private void ToggleGroupExpanded(ProxyGroupViewModel group)
+    {
+        if (!group.IsExpanded && _proxyPage is { } page)
+        {
+            foreach (ProxyGroupViewModel other in page.Groups)
+            {
+                if (!ReferenceEquals(other, group))
                 {
-                    if (!ReferenceEquals(other, group))
-                    {
-                        other.IsExpanded = false;
-                    }
+                    other.IsExpanded = false;
                 }
             }
-            group.IsExpanded = !group.IsExpanded;
         }
+        group.IsExpanded = !group.IsExpanded;
     }
 
     /// <summary>节点行选中→切换节点（FR-P24：选中双向绑定 node.IsSelected，此处对新增选中执行命令；

@@ -412,7 +412,10 @@
                                             <DataTemplate x:DataType="vm:ProxyGroupViewModel">
                                                 <Border Classes="card" ClipToBounds="True">
                                                     <StackPanel>
-                                                        <Border Classes="group-head">
+                                                        <Border Classes="group-head"
+                                                                Classes.selected="{Binding IsExpanded}"
+                                                                Classes.active="{Binding IsActive}"
+                                                                PointerPressed="OnGroupHeadPointerPressed">
                                                             <DockPanel>
                                                                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                                                                 <Button Classes="zone-caret" Click="OnGroupCaretClick"

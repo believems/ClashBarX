@@ -54,6 +54,15 @@ public sealed class ProxyGroupViewModel : INotifyPropertyChanged
 
     private bool _isExpanded;
 
+    /// <summary>TL-75：含当前生效子节点的组（首个可见 Selector，对齐快切/托盘当前节点口径），收起态也高亮。</summary>
+    public bool IsActive
+    {
+        get => _isActive;
+        set => SetProperty(ref _isActive, value);
+    }
+
+    private bool _isActive;
+
     public ObservableCollection<ProxyNodeViewModel> Nodes { get; }
 
     /// <summary>节点切换命令（由页面模型注入，绑定用）。</summary>
@@ -591,6 +600,26 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         var testingGroups = Groups.Where(item => item.IsTesting).Select(item => item.Name).ToHashSet();
         Groups.Clear();
         var groupNowByName = board.Groups.ToDictionary(item => item.Name, item => item.Now ?? "—");
+        // TL-71（BOSS 定值）：组套组链路解析到实际选中叶子节点——分组胶囊/子组副文本显叶子而非子组名
+        string ResolveLeaf(string? now)
+        {
+            string cur = now ?? "—";
+            var seen = new HashSet<string>();
+            while (cur != "—" && seen.Add(cur) && groupNowByName.TryGetValue(cur, out string? next))
+            {
+                cur = next;
+            }
+            return cur;
+        }
+        // TL-75：当前生效节点（首个可见 Selector 的 Now，对齐托盘/快切当前节点口径）所在分组高亮；
+        // 生效节点为子组时高亮其父组（如代理连接内含故障转移子组→代理连接亮），收起态亦亮。
+        ProxyGroup? selGroup = board.Groups.FirstOrDefault(g =>
+            string.Equals(g.Type, "Selector", StringComparison.OrdinalIgnoreCase) && ShouldShowGroup(g))
+            ?? board.Groups.FirstOrDefault(g => string.Equals(g.Type, "Selector", StringComparison.OrdinalIgnoreCase));
+        string? effectiveNode = selGroup?.Now;
+        string? activeName = effectiveNode is null
+            ? null
+            : board.Groups.FirstOrDefault(g => ShouldShowGroup(g) && g.All.Contains(effectiveNode))?.Name ?? selGroup?.Name;
         foreach (ProxyGroup group in board.Groups.Where(ShouldShowGroup))
         {
             var nodes = OrderGroupNodes(group, board.DelaySamples)
@@ -605,7 +634,7 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
                     // 组套组：成员名同时是分组名 → 子组行（四件套：徽章/副文本/点选/链路测速）
                     IsSubGroup = groupNowByName.ContainsKey(nodeName),
                     SubGroupCurrent = groupNowByName.TryGetValue(nodeName, out string? now)
-                        ? $"→ {now}"
+                        ? $"→ {ResolveLeaf(now)}"
                         : string.Empty,
                 });
             var groupViewModel = new ProxyGroupViewModel(
@@ -613,10 +642,11 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
                 SwitchNodeCommand, TestNodeCommand, TestGroupCommand,
                 group.Icon)
             {
-                CurrentNode = group.Now ?? "—",
+                CurrentNode = ResolveLeaf(group.Now),
                 DelayText = FormatDelay(group.DelayHistory.Count > 0 ? group.DelayHistory : null),
                 // TL-70（BOSS 定值）：分组默认收起＋手风琴单展开，避免页面内容过载；4s 刷新保留用户折叠态
                 IsExpanded = expandedByGroup.GetValueOrDefault(group.Name, false),
+                IsActive = group.Name == activeName,
                 IsTesting = testingGroups.Contains(group.Name),
             };
             Groups.Add(groupViewModel);
@@ -733,7 +763,10 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         try
         {
             await _board.SwitchNodeAsync(group.Name, node.Name).ConfigureAwait(true);
-            group.CurrentNode = node.Name;
+            // TL-71：子组行切换后胶囊显解析叶子（SubGroupCurrent="→ 叶"），普通节点显本名
+            group.CurrentNode = node.IsSubGroup && node.SubGroupCurrent.Length > 2
+                ? node.SubGroupCurrent[2..].Trim()
+                : node.Name;
             foreach (ProxyNodeViewModel item in group.Nodes)
             {
                 item.IsSelected = ReferenceEquals(item, node);

@@ -765,8 +765,9 @@ internal sealed class AppHost : IDisposable
         string status = coreRunning
             ? Res("TrayMenuHeadRunning") ?? "运行中"
             : Res("TrayMenuHeadStopped") ?? "已停止";
+        // TL-72：原 "\\n" 为字面反斜杠 n 致托盘提示显 \n；改真实换行（状态行+速率行）
         string text = _trayTraffic.Length > 0
-            ? "ClashBarX · " + status + "\\n" + _trayTraffic
+            ? "ClashBarX · " + status + "\n" + _trayTraffic
             : "ClashBarX · " + status;
         if (DateTime.UtcNow < _trayFlashUntilUtc)
         {
