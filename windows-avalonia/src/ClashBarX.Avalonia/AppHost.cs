@@ -2813,7 +2813,8 @@ internal sealed class AppHost : IDisposable
     /// <summary>mips stack 门槛随内核版本刷新（源：isMipsStackSupported；版本未知时不支持）。</summary>
     private void RefreshTunMipsSupport()
     {
-        _tunSection?.SetMipsSupport(TunControlService.IsMipsStackSupported(_poller?.Version));
+        // TL-47：版本取 poller 现值，未就绪时用最近已知版本兜底
+        _tunSection?.SetMipsSupport(TunControlService.IsMipsStackSupported(_poller?.Version ?? _lastKnownCoreVersion));
         SyncTrayTunState();
     }
 
@@ -3167,6 +3168,9 @@ internal sealed class AppHost : IDisposable
         {
             _lastKnownCoreVersion = version;
         }
+
+        // TL-47：每次呈现刷新（含轮询快照）同步 mips 门槛，避免版本就绪前判不支持后不再刷新
+        RefreshTunMipsSupport();
 
         // 代理页空态：未运行时显示「启动内核后…」并清掉陈旧面板（源：stopCore 的 clearProxyPresentation）
         _proxyPage?.ApplyCoreRunning(coreRunning);

@@ -167,8 +167,9 @@ public sealed class TunSectionViewModel : INotifyPropertyChanged
         {
             if (option.Stack == "mips")
             {
+                // TL-47（纠正 TL-30/45）：mips 恒显示；满足门槛=可选无提示，不满足=置灰+「需内核」提示
                 option.IsAvailable = supported;
-                option.IsVisibleOption = !supported;   // TL-30：满足即隐藏
+                option.IsVisibleOption = true;
             }
         }
     }

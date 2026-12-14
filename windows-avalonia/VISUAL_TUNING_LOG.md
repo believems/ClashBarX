@@ -362,3 +362,11 @@
 - 判定：BOSS 定值（撤销基线「内容→类型」序；改类型徽章定宽132第一列、匹配内容第二列，Grid 列对齐）
 - 锚点：MainWindow.axaml 规则行左半 StackPanel→Grid(132/8/*)，type-badge col0、Target col2
 - BOSS 是否确认：待复看（攒批）
+
+## TL-47 纠正 TL-30/45：mips 满足门槛才可用，恒显示
+- 时间：2026-12-14（BOSS 质疑 TL-30 逻辑）
+- 面：TUN stack 下拉 + 托盘 TUN 二级
+- BOSS 原话：「内核 1.19.34 满足 ≥1.19.31，按 TL-30 规则 mips 隐藏；你确定是这样吗？我怎么记得你说的是满足版本的才有这个功能呢？」
+- 判定：BOSS 正确、小T TL-30 做反。纠正：mips 恒显示；内核满足(≥1.19.31)=可选、无提示；不满足=置灰+「需内核 x.y.z」提示（要隐藏的是提示不是 mips 项）。并修门槛刷新：RefreshPresentationState 每次调用 RefreshTunMipsSupport、版本取 poller 现值否则 _lastKnownCoreVersion 兜底（修 1.19.34 误判不支持）
+- 锚点：TunSectionViewModel.SetMipsSupport IsVisibleOption=true；TrayMenuController _tunMips.IsVisible=true；AppHost RefreshPresentationState+RefreshTunMipsSupport 兜底版本
+- BOSS 是否确认：待复看（攒批）

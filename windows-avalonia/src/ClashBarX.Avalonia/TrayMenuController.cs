@@ -258,7 +258,7 @@ internal sealed class TrayMenuController
             && parsed is not null
             && parsed >= Version.Parse(MipsMinVersion);
         _tunMips.IsEnabled = mipsAllowed;
-        _tunMips.IsVisible = !mipsAllowed;   // TL-30（BOSS 定值）：内核满足门槛时隐藏 mips，不满足才显示
+        _tunMips.IsVisible = true;   // TL-47（纠正 TL-30）：mips 恒显示；满足=可选，不满足=置灰+提示
         _tunOff.IsChecked = !tunOn;
         _tunSystem.IsChecked = tunOn && stack == "system";
         _tunGvisor.IsChecked = tunOn && stack == "gvisor";
