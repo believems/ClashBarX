@@ -418,3 +418,11 @@
 - 判定：BOSS 定值（右钮在定宽 Grid 内默认居中、文本超宽溢出致右缘参差；加样式 Border#MaintenanceCard Button HorizontalAlignment=Right 统一右对齐）
 - 锚点：Themes/Controls.axaml 新增 MaintenanceCard Button 右对齐样式
 - BOSS 是否确认：待复看（攒批）
+
+## TL-54 端口全显 0 质疑（核实类，UI 无错）
+- 时间：2026-12-14（BOSS 逐条模式）
+- 面：网络页代理端口卡
+- BOSS 原话：「你确定我配置文件里都是0？我没设置？」
+- 判定：核实·UI 忠实（只读查证：当前选中 ClashBar.yaml 第49-52行 port/socks/redir/mixed 均 0；另一份 127.0.0.1.yaml 有 mixed-port 7890 但非选中）。UI 读 GET /configs 映射正确（ConfigSnapshot JsonPropertyName 核对无误）
+- 处置：向 BOSS 说明+给两选项（切配置 / 授权回填端口）；待 BOSS 指示；另查保存链路防 0 写入（待办）
+- BOSS 是否确认：待指示
