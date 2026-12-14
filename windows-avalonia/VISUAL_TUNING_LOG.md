@@ -458,3 +458,11 @@
 - 判定：BOSS 定值（配置钮 IsVisible 绑 IsEnabled：开关关=隐藏、开=显示）
 - 锚点：MainWindow.axaml 前置代理配置钮加 IsVisible={Binding IsEnabled}
 - BOSS 是否确认：待复看（攒批）
+
+## TL-59 代理列表滚动中总变
+- 时间：2026-12-14（BOSS 逐条模式）
+- 面：代理页分组/节点列表
+- BOSS 原话：「代理的列表为啥总在变呢？我滚动过程中它就变了，太奇怪了」
+- 判定：差距·修（4s 轮询每次 ApplyBoard 重建集合致重排/重渲染；加数据指纹守卫，组/节点/延迟未变则跳过重建，滚动中列表稳定；测速等真变化才重建）
+- 锚点：ProxyPageViewModel.ApplyBoard 指纹守卫 + BuildBoardFingerprint
+- BOSS 是否确认：待复看（攒批）

@@ -546,8 +546,36 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
     /// </summary>
     public void ApplyBoard(ProxyBoard board)
     {
+        // TL-59：数据未变不重建集合——避免 4s 轮询在用户滚动中重排/重渲染致列表「总在变」
+        string fingerprint = BuildBoardFingerprint(board);
+        if (fingerprint == _lastBoardFingerprint)
+        {
+            return;
+        }
+
+        _lastBoardFingerprint = fingerprint;
         _lastBoard = board;
         ReapplyBoard();
+    }
+
+    private string _lastBoardFingerprint = string.Empty;
+
+    /// <summary>TL-59：面板数据指纹（组名/类型/当前节点/末延迟 + 节点延迟样本），供未变跳过重建。</summary>
+    private static string BuildBoardFingerprint(ProxyBoard board)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (ProxyGroup group in board.Groups)
+        {
+            sb.Append(group.Name).Append('|').Append(group.Type).Append('|').Append(group.Now).Append('|');
+            sb.Append(group.DelayHistory.Count > 0 ? group.DelayHistory[^1] : -1).Append(';');
+        }
+
+        foreach (KeyValuePair<string, int> sample in board.DelaySamples.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+        {
+            sb.Append(sample.Key).Append('=').Append(sample.Value).Append(',');
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>以最近一次面板数据按当前视图开关重排（开关切换即时生效）。</summary>
