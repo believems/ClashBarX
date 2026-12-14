@@ -47,12 +47,24 @@ public partial class FlyoutWindow : Window
 
         PixelRect work = screen.WorkingArea;
         double scale = screen.Scaling;
-        // TL-15/37（BOSS 定值）：贴工作区右下（底距/右距 8 逻辑像素）。
-        // 根因修正：Window.Position 为物理像素，WorkingArea 亦物理；Width/Height 为逻辑须 ×scale。
-        // 原误再 ÷scale 把逻辑值当物理赋位致飞窗偏左上（「打死都不改」真根因）。
-        Position = new PixelPoint(
-            (int)(work.Right - (Width + 8) * scale),
-            (int)(work.Bottom - (Height + 8) * scale));
+        // TL-62（BOSS）：左键时光标即在托盘图标上→以光标锚定（右缘贴图标、底在图标上方 8），
+        // 不再贴屏幕右缘（离图标远）。无光标时回退工作区右下。Position/WorkingArea 物理、Width/Height 逻辑×scale。
+        int x;
+        int y;
+        if (TrayIconNative.TryGetCursorPos() is { } c)
+        {
+            x = (int)(c.X + 8 * scale - Width * scale);
+            y = (int)(c.Y - (Height + 8) * scale);
+        }
+        else
+        {
+            x = (int)(work.Right - (Width + 8) * scale);
+            y = (int)(work.Bottom - (Height + 8) * scale);
+        }
+
+        x = Math.Clamp(x, work.Left, Math.Max(work.Left, work.Right - (int)(Width * scale)));
+        y = Math.Clamp(y, work.Top, Math.Max(work.Top, work.Bottom - (int)(Height * scale)));
+        Position = new PixelPoint(x, y);
     }
 
     /// <summary>托盘左键 toggle 入口（含重开防抖：刚关闭后的立即点开视为误触，忽略）。</summary>

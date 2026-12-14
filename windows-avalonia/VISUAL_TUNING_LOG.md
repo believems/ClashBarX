@@ -482,3 +482,11 @@
 - 判定：差距·修（PUT /configs 被接受≠内核重载完成；原重载后立即刷面板+提示致读旧态/提示 premature。改重载后 await 1200ms settle 再刷代理/规则面板+成功提示；排队逻辑保留保证切回顺序正确）
 - 锚点：AppHost OnConfigActivateRequested 重载后 Task.Delay(1200) 再刷面板+toast
 - BOSS 是否确认：待复看（攒批等出包口令）
+
+## TL-62 飞窗离托盘图标远
+- 时间：2026-12-14（BOSS 逐条模式）
+- 面：快速面板左键弹出位置
+- BOSS 原话：「现在就这一个地方了，它出来的位置离图标有点远啊」
+- 判定：BOSS 定值（原贴屏幕右缘，托盘图标不在屏幕最右致离图标远；改以左键时光标=图标位置锚定：右缘贴图标+8、底在图标上方 8，夹在工作区内；无光标回退工作区右下）
+- 锚点：FlyoutWindow.axaml.cs AnchorToWorkArea 光标锚定+Clamp
+- BOSS 是否确认：待复看（攒批）
