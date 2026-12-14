@@ -48,6 +48,8 @@ $innoArgs = @("/DVersion=$Version", "/DPublishDir=$publishDir", "/O$distDir", $i
 if ($LASTEXITCODE -ne 0) { throw "ISCC 编译失败" }
 
 $setupPath = Join-Path $distDir "ClashBarX-$Version-setup.exe"
+# sha256 分工（T1 P2）：本地构建产 .sha256 供 verify-install.ps1 端到端校验；
+# CI 上 release-both.yml 的 Generate sha256 步独立重算覆盖为准（不信任构建内产物，防脚本异常时假绿）。
 $hash = (Get-FileHash $setupPath -Algorithm SHA256).Hash
 "$hash  $(Split-Path $setupPath -Leaf)" | Set-Content -Path "$setupPath.sha256" -NoNewline
 $size = "{0:N1} MB" -f ((Get-Item $setupPath).Length / 1MB)

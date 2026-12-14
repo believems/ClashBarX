@@ -308,7 +308,8 @@ jobs:
           ref: ${{ inputs.dry_run == true && github.ref || needs.prepare-version.outputs.tag }}
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        # v5（T1 P1）：@v4 走 Node20 运行时已弃用（干跑注解实证），runner 摘除后 CI 断裂；发版前必须升
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 8.0.x
 
@@ -339,6 +340,8 @@ jobs:
             -Version "${{ needs.prepare-version.outputs.version }}" -IsccPath "$iscc"
 
       - name: Generate sha256
+        # sha256 分工（T1 P2）：本步为权威口径——对最终产物独立重算并覆盖 build 脚本产的 .sha256
+        # （本地脚本侧车仅供开发机 verify-install.ps1；此处不信任构建内产物，防脚本异常时假绿）。
         shell: pwsh
         run: |
           $dist = "windows-avalonia/dist"
@@ -413,6 +416,8 @@ jobs:
 
           - 数据目录 \`%APPDATA%\ClashBarX\`（配置/订阅/内核），与安装方式无关，卸载与升级均保留。
           - 首次使用请导入订阅，并将 \`mihomo.exe\` 放入 \`%APPDATA%\ClashBarX\core\\\`。
+
+          > **SmartScreen 提示**：本发布未购买代码签名证书，Windows 首次运行安装版时 SmartScreen 可能弹「Windows 已保护你的电脑」——属正常现象，点「更多信息」→「仍要运行」即可；下载后可用随附 \`.sha256\` 校验完整性（\`certutil -hashfile 文件名 SHA256\`，与 .sha256 文件首列比对）。
           EOF
 
       - name: Publish release assets

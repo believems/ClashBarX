@@ -44,6 +44,8 @@ Write-Host "[portable] 打包 zip（解压到任意目录即可运行；数据�
 Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $zipPath -CompressionLevel Optimal
 Remove-Item $staging -Recurse -Force
 
+# sha256 分工（T1 P2）：本地构建产 .sha256 供 verify-install.ps1 端到端校验；
+# CI 上 release-both.yml 的 Generate sha256 步独立重算覆盖为准（不信任构建内产物，防脚本异常时假绿）。
 $hash = (Get-FileHash $zipPath -Algorithm SHA256).Hash
 "$hash  $(Split-Path $zipPath -Leaf)" | Set-Content -Path "$zipPath.sha256" -NoNewline
 
