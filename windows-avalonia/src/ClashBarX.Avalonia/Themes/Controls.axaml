@@ -25,6 +25,8 @@
     <Style Selector="TextBlock.page-title">
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <!-- TL-17：页标题与同行 seg/控件同一垂直中线（原顶对齐致「都没有对齐」） -->
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.card-title">
         <Setter Property="FontSize" Value="13" />
@@ -254,6 +256,17 @@
         <Setter Property="Height" Value="26" />
         <Setter Property="Padding" Value="9,0" />
         <Setter Property="FontSize" Value="11.5" />
+    </Style>
+    <!-- TL-19：配置下拉胶囊形态（accent 软面/圆角/11.5，承原 ConfigPill 观感） -->
+    <Style Selector="ComboBox.config-combo">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="CornerRadius" Value="13" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
 
     <!-- app-logo：左上角应用徽标钮（20×20 accent 底；挂应用菜单） -->
@@ -854,11 +867,12 @@
         </Setter>
     </Style>
     <!-- 内容区统一 20 边距（原模板本地值移入样式，供 guard 让位覆盖）；G8/A18：守护条显示时顶部留 68 -->
+    <!-- TL-18：底部滚动余量 20→40，垫高末元素使其最大滚动时完全露出状态栏之上（原「被盖住」） -->
     <Style Selector="TabControl /template/ ScrollViewer">
-        <Setter Property="Padding" Value="20,20,20,20" />
+        <Setter Property="Padding" Value="20,20,20,40" />
     </Style>
     <Style Selector="TabControl.guard /template/ ScrollViewer">
-        <Setter Property="Padding" Value="20,68,20,20" />
+        <Setter Property="Padding" Value="20,68,20,40" />
     </Style>
     <Style Selector="TabItem">
         <!-- G1：Fluent 默认 TabItemHeaderFontSize=24/SemiLight/MinHeight=48 必须显式覆盖（R3）；
@@ -1126,7 +1140,8 @@
     <!-- ==== ⑬c 模态窗骨架（原型 .modal：head 带底分隔/body 16 内衬/foot 带顶分隔；
          W01/W02/W03/W05 四窗共用版式） ==== -->
     <Style Selector="Border.modal-head">
-        <Setter Property="Padding" Value="16,14" />
+        <!-- TL-20/21（BOSS）：弹层标题行原 16,14 太高，降为 16,8 -->
+        <Setter Property="Padding" Value="16,8" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Background" Value="{DynamicResource TitleBarBackgroundBrush}" />

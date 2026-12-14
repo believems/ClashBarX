@@ -78,13 +78,11 @@
                     </Button>
                     <TextBlock x:Name="AppNameText" Text="ClashBarX" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <!-- 配置 pill：当前配置名（AppHost 推送；原为纯展示，切换入口在网络页订阅列表） -->
-                    <ContentControl x:Name="ConfigPill" Classes="pill accent" VerticalAlignment="Center"
-                                    AutomationProperties.Name="ConfigPill">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <Path Classes="ico s11" Data="{x:Static local:Geo.Globe}" />
-                            <TextBlock x:Name="ConfigName" Text="—" />
-                        </StackPanel>
-                    </ContentControl>
+                    <!-- TL-19（BOSS 定值）：配置胶囊改下拉——列出全部已配置配置文件，点击即切换 -->
+                    <ComboBox x:Name="ConfigCombo" Classes="config-combo" VerticalAlignment="Center"
+                              MinWidth="120" MaxWidth="220"
+                              SelectionChanged="OnConfigComboSelectionChanged"
+                              AutomationProperties.Name="ConfigPill" />
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
                     <Ellipse x:Name="CoreStatusDot" Classes="dot muted" Width="9" Height="9"
@@ -137,14 +135,10 @@
                             AutomationProperties.Name="{DynamicResource WebUIOpen}">
                         <Path Classes="ico s15" Data="{x:Static local:Geo.Globe}" />
                     </Button>
-                    <Button x:Name="ThemeButton" Classes="icon-btn" Click="OnThemeClick"
-                            ToolTip.Tip="{DynamicResource TitleBarThemeDark}"
-                            AutomationProperties.Name="{DynamicResource TitleBarThemeDark}">
-                        <Panel>
-                            <Path x:Name="ThemeSunIcon" Classes="ico" Data="{x:Static local:Geo.Sun}" IsVisible="False" />
-                            <Path x:Name="ThemeMoonIcon" Classes="ico" Data="{x:Static local:Geo.Moon}" />
-                        </Panel>
-                    </Button>
+                    <!-- TL-16（BOSS 定值）：主题改下拉（浅色/深色/跟随系统），默认显示当前选中；原月形图标钮只切浅/深缺跟随系统 -->
+                    <ComboBox x:Name="ThemeCombo" Width="110" VerticalAlignment="Center"
+                              SelectionChanged="OnThemeComboSelectionChanged"
+                              AutomationProperties.Name="{DynamicResource SettingsAppearanceTitle}" />
                     </StackPanel>
                     <Panel />
                 </DockPanel>

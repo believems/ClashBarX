@@ -150,3 +150,56 @@
 ### TL-14 补充（根治，BOSS 复看仍跳后）
 - 恢复偏移时机压不住内部 BringIntoView（BOSS：「还在跳，自动跳」）。改根治：Avalonia ListBox `AutoScrollToSelectedItem="False"`（代理节点 ListBox / 快速面板 QuickNodes ListBox / 订阅 ConfigFilesBox 三处），选中不再自动滚、从源头消除冒泡拽页；保留 UpdateProxyPreservingScroll 作兜底。
 - 修后：刷新/选中均不自动跳；待 BOSS 复看确认。
+
+## TL-15 左键快速面板窗口位置偏高
+- 时间：2026-12-14（BOSS 在场第四批）
+- 面：快速面板（flyout）
+- BOSS 原话：「左键的窗口位置不对，你看高了那么多」
+- 判定：BOSS 定值（贴任务栏）
+- 锚点：FlyoutWindow.axaml.cs AnchorToWorkArea 底距 70→8、右距 24→8（逻辑像素）
+- 修前：离任务栏 ~70 逻辑像素；修后：贴工作区底 8
+- BOSS 是否确认：待复看
+
+## TL-16 主题缺跟随系统、应下拉显示当前
+- 面：标题栏主题控件
+- BOSS 原话：「深色浅色缺少跟随系统，应该是下拉的，默认显示当前选中的」
+- 判定：BOSS 定值（基线为月形图标钮只切浅/深）
+- 锚点：MainWindow.axaml ThemeButton→ThemeCombo(ComboBox 三档)；MainWindow.axaml.cs PopulateThemeCombo/SetThemeCombo/ThemeModeRequested；AppHost 订阅落 settings VM + 回显
+- 修前：图标钮循环浅/深；修后：下拉 跟随系统/浅色/深色 默认当前
+- BOSS 是否确认：待复看
+
+## TL-17 页头行「都没有对齐」
+- 面：六页页头行
+- BOSS 原话：「都没有对齐」
+- 判定：差距·修（页标题文本顶对齐 vs 同行 seg/控件居中）
+- 锚点：Controls.axaml TextBlock.page-title 加 VerticalAlignment=Center
+- BOSS 是否确认：待复看
+
+## TL-18 内容底部「还有被盖住的」
+- 面：网络/设置等页底
+- BOSS 原话：「还有被盖住的」
+- 判定：差距·修（末元素最大滚动时仍差一截露不全，extent 少报同 E3 根）
+- 锚点：Controls.axaml TabControl /template/ ScrollViewer Padding 底 20→40（guard 同）
+- BOSS 是否确认：待复看
+
+## TL-19 配置胶囊应下拉切换配置
+- 面：标题栏配置胶囊
+- BOSS 原话：「这里既然有这个，那么它应该点击后，下拉显示出所有已经配置好的配置文件，点击就切换配置文件」
+- 判定：BOSS 定值（功能增强）
+- 锚点：MainWindow.axaml ConfigPill→ConfigCombo(ComboBox config-combo 胶囊样式)；SetConfigOptions/OnConfigComboSelectionChanged→ConfigActivateRequested；AppHost RefreshConfigList 喂选项
+- BOSS 是否确认：待复看
+
+## TL-20 关于窗文字居中/图标/标题行高/菜单关于中文/更新结果改 toast
+- 面：关于窗 + 应用菜单 + 更新检查反馈
+- BOSS 原话：「这里的文字没有居中。图标也不对，还有弹出框的标题行也太高了吧？这个菜单里关于还是英文的。弹出框我不是说了吗，用原型中那种信息提示的，在右下角，3~5秒自动隐藏」
+- 判定：混合（居中/标题行高/中文/toast 照办；图标语义待澄清）
+- 锚点：AboutWindow DataDirBox VerticalContentAlignment=Center；Controls modal-head Padding 16,14→16,8；Strings AppMenuAbout zh→关于 ClashBarX；AppHost ShowMessageAsync 改 ShowInfoToast（右下 4s）
+- 残余：关于头图标「不对」具体指代待 BOSS 澄清（现用与标题栏同款应用徽标）
+- BOSS 是否确认：待复看
+
+## TL-21 远程机器窗标题行高+内饰
+- 面：远程机器管理窗
+- BOSS 原话：「这里也一样，不但里面丑，标题栏也太高了」
+- 判定：标题行高照办（modal-head 统一降高）；内饰「丑」语义 vague，列残余待澄清/下轮
+- 锚点：Controls modal-head Padding 降高（共用）
+- BOSS 是否确认：待复看

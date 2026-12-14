@@ -37,7 +37,8 @@
                                TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <TextBlock Classes="sub" Height="16" Text="{DynamicResource AboutDataDirLabel}" />
-                <TextBox x:Name="DataDirBox" Classes="field" Height="30" IsReadOnly="True" />
+                <TextBox x:Name="DataDirBox" Classes="field" Height="30" IsReadOnly="True"
+                         VerticalContentAlignment="Center" />
             </StackPanel>
             <Border Classes="modal-foot">
                 <DockPanel>

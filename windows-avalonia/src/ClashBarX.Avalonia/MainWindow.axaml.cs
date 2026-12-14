@@ -82,7 +82,6 @@ public partial class MainWindow : Window
     public event Action? OpenWebUIRequested;
 
     /// <summary>用户点击标题栏主题钮（App 层经设置 VM 落显式 Light/Dark 并持久化）。</summary>
-    public event Action? ThemeToggleRequested;
 
     /// <summary>状态栏右下角版本项打开发布页（参数为发版页 URL）。</summary>
     public event Action<string>? StatusStripReleaseOpenRequested;
@@ -99,6 +98,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        PopulateThemeCombo();   // TL-16：主题下拉三档填充
 
         // InfoBar 常驻浮条淡入淡出（0.4s；原型 .infobar 过渡；瞬态 toast 的过渡逐条挂在元素上）
         PersistentInfoBar.Transitions = new Transitions
@@ -209,16 +209,64 @@ public partial class MainWindow : Window
 
     // ---- 标题栏主题钮 ----
 
-    private void OnThemeClick(object? sender, RoutedEventArgs e) => ThemeToggleRequested?.Invoke();
+    /// <summary>TL-16：主题下拉选中请求（AppAppearanceMode：system/light/dark）。</summary>
+    public event Action<AppAppearanceMode>? ThemeModeRequested;
 
-    /// <summary>主题钮图标/提示随实际变体：浅色显月（切深色）、深色显日（切浅色）。</summary>
+    private bool _suppressThemeCombo;
+
+    private void OnThemeComboSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressThemeCombo)
+        {
+            return;
+        }
+
+        if (ThemeCombo.SelectedItem is ComboBoxItem { Tag: AppAppearanceMode mode })
+        {
+            ThemeModeRequested?.Invoke(mode);
+        }
+    }
+
+    /// <summary>TL-16：填充主题下拉三档（跟随系统/浅色/深色），文案走资源键随语言热换。</summary>
+    private void PopulateThemeCombo()
+    {
+        _suppressThemeCombo = true;
+        AppAppearanceMode current = ThemeCombo.SelectedItem is ComboBoxItem { Tag: AppAppearanceMode m } ? m : AppAppearanceMode.System;
+        ThemeCombo.Items.Clear();
+        foreach ((AppAppearanceMode mode, string key) in new[]
+                 {
+                     (AppAppearanceMode.System, "SettingsThemeSystem"),
+                     (AppAppearanceMode.Light, "SettingsThemeLight"),
+                     (AppAppearanceMode.Dark, "SettingsThemeDark"),
+                 })
+        {
+            ThemeCombo.Items.Add(new ComboBoxItem { Tag = mode, Content = TryGetString(key) ?? key });
+        }
+
+        SetThemeCombo(current);
+        _suppressThemeCombo = false;
+    }
+
+    /// <summary>TL-16：回显当前选中档（AppHost 外观变化/初始化时调用）。</summary>
+    public void SetThemeCombo(AppAppearanceMode mode)
+    {
+        _suppressThemeCombo = true;
+        foreach (object? item in ThemeCombo.Items)
+        {
+            if (item is ComboBoxItem ci && ci.Tag is AppAppearanceMode m && m == mode)
+            {
+                ThemeCombo.SelectedItem = ci;
+                break;
+            }
+        }
+
+        _suppressThemeCombo = false;
+    }
+
+    /// <summary>主题下拉文案随语言补刷。</summary>
     private void RefreshThemeButton()
     {
-        bool dark = Application.Current?.ActualThemeVariant == global::Avalonia.Styling.ThemeVariant.Dark;
-        ThemeSunIcon.IsVisible = dark;
-        ThemeMoonIcon.IsVisible = !dark;
-        string tipKey = dark ? "TitleBarThemeLight" : "TitleBarThemeDark";
-        ToolTip.SetTip(ThemeButton, TryGetString(tipKey));
+        PopulateThemeCombo();
     }
 
     /// <summary>语言切换后由 AppHost 调用：重取窗控/主题钮提示文案（本地值覆盖动态资源后的补刷）。</summary>
@@ -232,7 +280,49 @@ public partial class MainWindow : Window
         Application.Current?.TryGetResource(key, null, out object? value) == true && value is string text ? text : null;
 
     /// <summary>配置 pill 显示当前配置名（AppHost 在配置启用/切换时推送）。</summary>
-    public void SetConfigName(string? configName) => ConfigName.Text = string.IsNullOrWhiteSpace(configName) ? "—" : configName;
+    private bool _suppressConfigCombo;
+
+    /// <summary>TL-19：配置下拉选项（全部已配置配置文件）+ 回显当前选中。</summary>
+    public void SetConfigOptions(IReadOnlyList<string> files, string? selected)
+    {
+        _suppressConfigCombo = true;
+        ConfigCombo.Items.Clear();
+        foreach (string f in files)
+        {
+            ConfigCombo.Items.Add(new ComboBoxItem { Tag = f, Content = f });
+        }
+
+        SetConfigName(selected);
+        _suppressConfigCombo = false;
+    }
+
+    private void OnConfigComboSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressConfigCombo)
+        {
+            return;
+        }
+
+        if (ConfigCombo.SelectedItem is ComboBoxItem { Tag: string fileName })
+        {
+            ConfigActivateRequested?.Invoke(fileName);
+        }
+    }
+
+    public void SetConfigName(string? configName)
+    {
+        _suppressConfigCombo = true;
+        foreach (object? item in ConfigCombo.Items)
+        {
+            if (item is ComboBoxItem ci && ci.Tag is string f && f == configName)
+            {
+                ConfigCombo.SelectedItem = ci;
+                break;
+            }
+        }
+
+        _suppressConfigCombo = false;
+    }
 
     // ---- 应用菜单（左上角 App 图标） ----
 

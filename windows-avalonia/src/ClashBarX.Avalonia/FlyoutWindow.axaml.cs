@@ -47,9 +47,10 @@ public partial class FlyoutWindow : Window
 
         PixelRect work = screen.WorkingArea;
         double scale = screen.Scaling;
+        // TL-15（BOSS 定值）：原底距 70 逻辑像素离任务栏太远（「高了那么多」），改贴工作区底 8；右距 8
         Position = new PixelPoint(
-            (int)((work.Right - 24 * scale - Width * scale) / scale),
-            (int)((work.Bottom - 70 * scale - Height * scale) / scale));
+            (int)((work.Right - 8 * scale - Width * scale) / scale),
+            (int)((work.Bottom - 8 * scale - Height * scale) / scale));
     }
 
     /// <summary>托盘左键 toggle 入口（含重开防抖：刚关闭后的立即点开视为误触，忽略）。</summary>

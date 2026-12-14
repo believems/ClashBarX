@@ -90,7 +90,7 @@
 
     <!-- 左上角 App 图标应用菜单（源：titlebar appmenu——关于/检查更新/关闭窗口） -->
     <sys:String x:Key="AppMenuTooltip">应用菜单</sys:String>
-    <sys:String x:Key="AppMenuAbout">About ClashBarX</sys:String>
+    <sys:String x:Key="AppMenuAbout">关于 ClashBarX</sys:String>
     <sys:String x:Key="AppMenuCheckUpdate">检查更新…</sys:String>
     <sys:String x:Key="AppMenuHideWindow">隐藏窗口</sys:String>
     <sys:String x:Key="TitleBarMinimize">最小化</sys:String>

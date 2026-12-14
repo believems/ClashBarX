@@ -1827,16 +1827,11 @@ internal sealed class AppHost : IDisposable
         {
             AppearanceManager.ApplyTheme(mode);
             SaveCurrentSettings();
+            _mainWindow.SetThemeCombo(mode);   // TL-16：标题栏下拉回显当前档
         };
-        // 标题栏主题钮：按实际变体取反 → 经设置 VM 落显式档（AppearanceChanged 链自动应用+持久化，
-        // 「跟随系统」档点击后转为显式 Light/Dark——与 WPF 设置页行为一致）
-        _mainWindow.ThemeToggleRequested += () =>
-        {
-            var current = Application.Current?.ActualThemeVariant;
-            _settingsPage.AppearanceMode = current == global::Avalonia.Styling.ThemeVariant.Dark
-                ? AppAppearanceMode.Light
-                : AppAppearanceMode.Dark;
-        };
+        // TL-16：标题栏主题下拉（浅色/深色/跟随系统）→ 经设置 VM 落档（AppearanceChanged 链自动应用+持久化）
+        _mainWindow.ThemeModeRequested += mode => _settingsPage.AppearanceMode = mode;
+        _mainWindow.SetThemeCombo(_settingsPage.AppearanceMode);
         _settingsPage.SilentStartupChanged += _ => SaveCurrentSettings();
         _settingsPage.AutoEnableSystemProxyChanged += _ => SaveCurrentSettings();
         _settingsPage.LanguageChanged += languageChanged =>
@@ -2006,6 +2001,7 @@ internal sealed class AppHost : IDisposable
         }
 
         _mainWindow.SetConfigFiles(files, selected, personalized, subLines);
+        _mainWindow.SetConfigOptions(files, selected);   // TL-19：标题栏配置下拉选项
         _mainWindow.SetConfigName(selected);
     }
 
@@ -2225,10 +2221,11 @@ internal sealed class AppHost : IDisposable
     private static async Task ShowMessageAsync(string title, string message)
     {
         _ = title;
+        // TL-20（BOSS 定值）：信息类反馈改原型 toast（右下角 4s 自动隐藏），不再模态「确定」框
         if (Application.Current?.ApplicationLifetime
-            is IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+            is IClassicDesktopStyleApplicationLifetime { MainWindow: MainWindow owner })
         {
-            await Dispatcher.UIThread.InvokeAsync(() => MessageDialog.ShowAsync(owner, message, MessageDialogButtons.Ok));
+            await Dispatcher.UIThread.InvokeAsync(() => owner.ShowInfoToast(message));
         }
     }
 
