@@ -272,8 +272,12 @@ public partial class MainWindow : Window
 
     // ---- 底部状态栏 ----
 
-    /// <summary>底部状态栏速率段（traffic WS 流，3c 接线）。</summary>
-    public void SetStatusRate(string text) => StatusStripRate.Text = text;
+    /// <summary>底部状态栏速率两段（traffic WS 流，3c 接线；§13.3 ↓绿↑蓝分开）。</summary>
+    public void SetStatusRate(string down, string up)
+    {
+        StatusStripDown.Text = down;
+        StatusStripUp.Text = up;
+    }
 
     /// <summary>底部状态栏连接+内存段（connections/memory WS 流，3c 接线）。</summary>
     public void SetStatusMisc(string text) => StatusStripMisc.Text = text;
@@ -433,7 +437,8 @@ public partial class MainWindow : Window
         InfoBarSeverity.Success => ("succ", Geo.Check),
         InfoBarSeverity.Warning => ("warn", Geo.Alert),
         InfoBarSeverity.Error => ("err", Geo.Ban),
-        _ => ("acc", Geo.Info),
+        // §13.3 守护提示条图标 ⓘ→盾形 i-shield（主题蓝 acc）
+        _ => ("acc", Geo.Shield),
     };
 
     // ---- 取证入口内部可见性（VisualDumpRunner 取面根；正常路径不使用） ----

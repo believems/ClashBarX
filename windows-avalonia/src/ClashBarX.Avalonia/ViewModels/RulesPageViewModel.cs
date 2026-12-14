@@ -63,7 +63,7 @@ public sealed class RulesPageViewModel : INotifyPropertyChanged
     /// <summary>类型过滤下拉选项（源：ui.rules.filter.type.*）。</summary>
     public IReadOnlyList<EnumOption<RulesTypeFilter>> TypeFilterOptions { get; } = new[]
     {
-        new EnumOption<RulesTypeFilter>(ClashBarX.Core.L10n.CoreL10n.T("rules.filter.all"), RulesTypeFilter.All),
+        new EnumOption<RulesTypeFilter>(Res("RulesTypeAll", "全部类型"), RulesTypeFilter.All),
         new EnumOption<RulesTypeFilter>(ClashBarX.Core.L10n.CoreL10n.T("rules.filter.domain"), RulesTypeFilter.Domain),
         new EnumOption<RulesTypeFilter>(ClashBarX.Core.L10n.CoreL10n.T("rules.filter.ip"), RulesTypeFilter.Ip),
         new EnumOption<RulesTypeFilter>(ClashBarX.Core.L10n.CoreL10n.T("rules.filter.ruleset"), RulesTypeFilter.RuleSet),
@@ -402,6 +402,13 @@ public sealed record RuleRowViewModel(
     string StatsText)
 {
     public string PolicyText => Policy ?? string.Empty;
+
+    /// <summary>§13.3 策略标签三色：DIRECT 绿 / REJECT 红 / 策略组·节点蓝。</summary>
+    public bool IsDirect => Policy == "DIRECT";
+
+    public bool IsReject => Policy == "REJECT";
+
+    public bool IsPolicy => !IsDirect && !IsReject && !string.IsNullOrEmpty(Policy);
 }
 
 /// <summary>分组头：策略名 + 规则数徽章 + 展开态（源：组头行）。</summary>

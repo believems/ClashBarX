@@ -366,6 +366,11 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
     /// <summary>底部状态栏速率段（↑/↓ 实时速率；App 层经 traffic WS 回调读取）。</summary>
     public string StatusRateText => $"↑ {FormatRate(_upRate)}  ↓ {FormatRate(_downRate)}";
 
+    /// <summary>§13.3 状态栏速率两段（↓绿在前、↑蓝在后）。</summary>
+    public string StatusDownText => $"↓ {FormatRate(_downRate)}";
+
+    public string StatusUpText => $"↑ {FormatRate(_upRate)}";
+
     /// <summary>底部状态栏连接+内存段（App 层经 connections/memory WS 回调读取）。</summary>
     public string StatusMiscText
     {

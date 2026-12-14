@@ -1027,7 +1027,7 @@ internal sealed class AppHost : IDisposable
                             _trayTraffic = _proxyPage?.TrafficSummary ?? string.Empty;
                             UpdateTrayToolTip();
                             UpdateFlyoutRates(snapshot.Down, snapshot.Up);
-                            _mainWindow.SetStatusRate(_proxyPage?.StatusRateText ?? "—");
+                            _mainWindow.SetStatusRate(_proxyPage?.StatusDownText ?? "↓ —", _proxyPage?.StatusUpText ?? "↑ —");
                         });
                     }
                 }
@@ -3178,7 +3178,7 @@ internal sealed class AppHost : IDisposable
                 ? L("tray.core_status.stopped_with_version", stoppedVersion)
                 : L("tray.core_status.stopped");
             _mainWindow.SetCoreStatus(_trayCoreStatus);
-            _mainWindow.SetStatusRate("—");
+            _mainWindow.SetStatusRate("↓ —", "↑ —");
             _mainWindow.SetStatusMisc(CoreL10n.T("proxy.traffic.connections", 0));
         }
         else if (apiHealth == ApiHealth.Healthy)

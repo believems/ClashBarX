@@ -216,6 +216,7 @@
     <sys:String x:Key="SettingsRedirPort">Redirect port</sys:String>
     <sys:String x:Key="SettingsTproxyPort">Transparent port</sys:String>
     <sys:String x:Key="SettingsExternalController">External control</sys:String>
+    <sys:String x:Key="RulesTypeAll">All types</sys:String>
     <sys:String x:Key="RulesSourceCustom">Custom</sys:String>
     <sys:String x:Key="RulesSourceUnit">rules</sys:String>
     <sys:String x:Key="SettingsMaintenance">System maintenance</sys:String>

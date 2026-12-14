@@ -95,7 +95,7 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
     /// <summary>传输过滤下拉选项（中文标签，源：ui.network.filter.transport.*）。</summary>
     public IReadOnlyList<EnumOption<ConnectionsTransportFilter>> TransportFilterOptions { get; } = new[]
     {
-        new EnumOption<ConnectionsTransportFilter>("全部", ConnectionsTransportFilter.All),
+        new EnumOption<ConnectionsTransportFilter>("全部类型", ConnectionsTransportFilter.All),
         new EnumOption<ConnectionsTransportFilter>("TCP", ConnectionsTransportFilter.Tcp),
         new EnumOption<ConnectionsTransportFilter>("UDP", ConnectionsTransportFilter.Udp),
         new EnumOption<ConnectionsTransportFilter>("其他", ConnectionsTransportFilter.Other),
@@ -104,7 +104,7 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
     /// <summary>排序键下拉选项（源：ui.network.sort.key.*）。</summary>
     public IReadOnlyList<EnumOption<ConnectionsSortKey>> SortKeyOptions { get; } = new[]
     {
-        new EnumOption<ConnectionsSortKey>("默认顺序", ConnectionsSortKey.Default),
+        new EnumOption<ConnectionsSortKey>("默认排序", ConnectionsSortKey.Default),
         new EnumOption<ConnectionsSortKey>("连接时间", ConnectionsSortKey.StartTime),
         new EnumOption<ConnectionsSortKey>("下载速度", ConnectionsSortKey.DownloadSpeed),
         new EnumOption<ConnectionsSortKey>("上传速度", ConnectionsSortKey.UploadSpeed),
