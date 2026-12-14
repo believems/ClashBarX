@@ -807,23 +807,11 @@ internal sealed class VisualDumpRunner
         Point rootPos = root.TranslatePoint(new Point(0, 0), origin) ?? default;
         double h = root.Bounds.Height;
         // E3 自检①：rootBox 高 ≥ 该面元素最低缘（整页按无限高测量后的全高）；不足则补到内容延展。
-        double maxBottom = 0;
-        foreach (JsonNode? e in elements)
+        // 与 TryRender 同口径（ContentExtent + 20 渲染余量），保证截图高 = rootBox 高×倍率（E3②）。
+        double extent = ContentExtent(root);
+        if (extent + 20 > h)
         {
-            if (e is JsonObject jo && jo["b"] is JsonArray b && b.Count == 4)
-            {
-                double bottom = (double)b[1]! + (double)b[3]!;
-                if (bottom > maxBottom)
-                {
-                    maxBottom = bottom;
-                }
-            }
-        }
-
-        double contentH = maxBottom - rootPos.Y;
-        if (contentH > h)
-        {
-            h = Math.Ceiling(contentH);
+            h = Math.Ceiling(extent) + 20;
         }
 
         return new JsonObject
