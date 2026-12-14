@@ -91,7 +91,13 @@ def shot_one(p, base, surface, theme, full, out, scale=1):
         print(f"SKIP {surface}/{theme} (exists)")
         return True
     url = f"{base}/index.html?surface={surface}&theme={theme}" + ("&full=1" if full else "")
-    v = p.navigate(url, "data-shot-ready", timeout=60)
+    # 弹层/菜单面 navigate 偶发超时（openModal 动画就绪竞争）——重试 3 次再判失败。
+    v = None
+    for attempt in range(3):
+        v = p.navigate(url, "data-shot-ready", timeout=60)
+        if v and "x" in str(v):
+            break
+        time.sleep(0.5)
     if not v or "x" not in str(v):
         print(f"FAIL {surface}/{theme}: {v}")
         return False
