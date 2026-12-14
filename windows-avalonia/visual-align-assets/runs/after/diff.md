@@ -52,12 +52,12 @@
 
 ### light / page-proxy
 
-映射 84 条；超差 236；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）12 组 107 个；豁免 19 条
+映射 84 条；超差 241；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）14 组 111 个；豁免 18 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
 |  | box.w | 828 | 838 | 10 | box |
-|  | box.h | 611 | 750 | 139 | box |
+|  | box.h | 611 | 754 | 143 | box |
 |  | state | selected | - |  | state |
 | div.proxy-toolbar > div.seg | box.w | 168 | 174 | 6 | box |
 | div.proxy-toolbar > div.seg > button.on | border.top | 0 | 1 | 1 | attr |
@@ -91,8 +91,9 @@
 | div.zone[1] > div.zone-head > button.btn.btn-sm | box.x | 761 | 771 | 10 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card | box.w | 828 | 838 | 10 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card | box.h | 130 | 132 | 2 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 | box.y | 253 | 261.5 | 8.5 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 | box.w | 536 | 50 | -486 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 > span.sub | box.y | 253.5 | 252 | -1.5 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 > span.sub | box.y | 253.5 | 261.5 | 8.0 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 > span.sub | box.h | 15 | 17 | 2 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > div.usage | radius.tl | 2.0 | 0 | -2.0 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > div.usage | radius.tr | 2.0 | 0 | -2.0 | attr |
@@ -104,6 +105,7 @@
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | border.top | 1.0 | 0 | -1.0 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | border.top.color | #E5E5E5 | - |  | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | box.w | 826 | 836 | 10 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub | box.y | 318 | 326.5 | 8.5 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub | box.w | 37 | 39 | 2 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub | box.h | 15 | 17 | 2 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | radius.tl | 2.0 | 0 | -2.0 | attr |
@@ -112,7 +114,7 @@
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | radius.bl | 2.0 | 0 | -2.0 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | explicit.h | 4.0 | None |  | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | box.x | 586 | 548 | -38 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | box.y | 323 | 390 | 67 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | box.y | 323 | 392 | 69 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | box.w | 170 | 107 | -63 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | radius.tl | 2.0 | 8 | 6.0 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | radius.tr | 2.0 | 8 | 6.0 | attr |
@@ -123,44 +125,45 @@
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | border.bottom | 0 | 1 | 1 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | border.left | 0 | 1 | 1 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | box.x | 586 | 548 | -38 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | box.y | 323 | 390 | 67 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | box.y | 323 | 392 | 69 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | box.w | 154.5 | 32 | -122.5 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | box.h | 4 | 16 | 12 | box |
 | div.zone[2] > div.zone-head > span.zone-title | box.x | 51 | 53 | 2 | box |
-| div.zone[2] > div.zone-head > span.zone-title | box.y | 387.5 | 389 | 1.5 | box |
+| div.zone[2] > div.zone-head > span.zone-title | box.y | 387.5 | 391 | 3.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] | box.x | 370 | 409 | 39 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[1] | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[1] | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] | box.w | 84 | 46 | -38 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] | box.x | 462 | 503 | 41 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] | box.w | 72.5 | 35 | -37.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.x | 462 | 465 | 3 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] | box.x | 542.5 | 586 | 43.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] | box.w | 107 | 69 | -38 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.x | 542.5 | 548 | 5.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | box.x | 657.5 | 703 | 45.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[4] | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[4] | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | box.w | 95.5 | 58 | -37.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.x | 657.5 | 665 | 7.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > button.btn.btn-sm | box.x | 761 | 771 | 10 | box |
-| div.zone[2] > div.zone-head > button.btn.btn-sm | box.y | 383 | 385 | 2 | box |
-| div.zone[2] > div.zone-body > div.card.group-card | box.y | 417 | 419 | 2 | box |
+| div.zone[2] > div.zone-head > button.btn.btn-sm | box.y | 383 | 387 | 4 | box |
+| div.zone[2] > div.zone-body > div.card.group-card | box.y | 417 | 423 | 6 | box |
 | div.zone[2] > div.zone-body > div.card.group-card | box.w | 828 | 838 | 10 | box |
 | div.zone[2] > div.zone-body > div.card.group-card | box.h | 214 | 246 | 32 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head | border.bottom.color | #E5E5E5 | #E5E5E58C |  | attr |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-head | box.y | 418 | 420 | 2 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head | box.y | 418 | 424 | 6 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head | box.w | 826 | 836 | 10 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.x | 65 | 80 | 15 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.y | 431.5 | 437 | 5.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.w | 42 | 25 | -17 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.h | 16 | 22 | 6 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | text | 🇭🇰 香港 | 香港 |  | text |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | radius.tl | 9.0 | 0 | -9.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | radius.tr | 9.0 | 0 | -9.0 | attr |
@@ -177,87 +180,84 @@
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | pad.right | 8.0 | 0 | -8.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | pad.left | 8.0 | 0 | -8.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | explicit.h | 18.0 | None |  | attr |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.x | 116 | 108 | -8 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.y | 430.5 | 434 | 3.5 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.x | 116 | 165 | 49 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.y | 430.5 | 438 | 7.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.w | 62.5 | 45 | -17.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > button.btn.btn-sm.g-test | box.x | 779.5 | 789 | 9.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > button.btn.btn-sm.g-test | box.y | 426.5 | 428.5 | 2.0 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > button.btn.btn-sm.g-test | box.y | 426.5 | 432.5 | 6.0 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected | box.x | 26 | 22 | -4 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected | box.y | 466 | 468 | 2 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected | box.w | 818 | 828 | 10 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected | box.w | 818 | 836 | 18 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.pill.pill-muted.type-badge | box.x | 38 | 58.5 | 20.5 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.pill.pill-muted.type-badge | box.x | 38 | 52.5 | 14.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.pill.pill-muted.type-badge | box.y | 478 | 481 | 3 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name | box.x | 100 | 90 | -10 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name | box.x | 100 | 94 | -6 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name | box.y | 478 | 479.5 | 1.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name | box.w | 598 | 52 | -546 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[1] | box.x | 770 | 813 | 43 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name | box.w | 598 | 673 | 75 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[1] | box.x | 770 | 819 | 49 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[1] | box.y | 488 | 481.5 | -6.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[1] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[2] | box.x | 775 | 813 | 38 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[2] | box.x | 775 | 819 | 44 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[2] | box.y | 486 | 481.5 | -4.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[2] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[3] | box.x | 780 | 822 | 42 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[3] | box.x | 780 | 828 | 48 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[3] | box.y | 484 | 481 | -3 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[3] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[4] | box.x | 785 | 816 | 31 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[4] | box.x | 785 | 822 | 37 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[4] | box.y | 482 | 475 | -7 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[4] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[5] | box.x | 790 | 813 | 23 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[5] | box.x | 790 | 819 | 29 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[5] | box.y | 480 | 521.5 | 41.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[5] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name | box.x | 110 | 90 | -20 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge | box.x | 38 | 53 | 15 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge | box.y | 518 | 521 | 3 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge | box.w | 62 | 36 | -26 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name | box.x | 110 | 107 | -3 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name | box.y | 518 | 519.5 | 1.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name | box.w | 547 | 544 | -3 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.sg-cur | box.x | 667 | 644 | -23 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name | box.w | 547 | 570 | 23 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.sg-cur | box.x | 667 | 687 | 20 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.sg-cur | box.y | 519 | 520.5 | 1.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.pill.pill-muted.type-badge | box.x | 38 | 49.5 | 11.5 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.pill.pill-muted.type-badge | box.x | 38 | 43.5 | 5.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.pill.pill-muted.type-badge | box.y | 558 | 561 | 3 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[1] | box.x | 770 | 813 | 43 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[1] | box.x | 770 | 819 | 49 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[1] | box.y | 568 | 561.5 | -6.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[1] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[2] | box.x | 775 | 813 | 38 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[2] | box.x | 775 | 819 | 44 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[2] | box.y | 566 | 561.5 | -4.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[2] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[3] | box.x | 780 | 822 | 42 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[3] | box.x | 780 | 828 | 48 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[3] | box.y | 564 | 561 | -3 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[3] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[4] | box.x | 785 | 816 | 31 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[4] | box.x | 785 | 822 | 37 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[4] | box.y | 562 | 555 | -7 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[4] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i | box.x | 790 | 813 | 23 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i | box.x | 790 | 819 | 29 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i | box.y | 560 | 521.5 | -38.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.pill.pill-muted.type-badge | box.x | 38 | 58.5 | 20.5 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.pill.pill-muted.type-badge | box.x | 38 | 52.5 | 14.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.pill.pill-muted.type-badge | box.y | 598 | 601 | 3 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[1] | box.x | 770 | 813 | 43 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[1] | box.x | 770 | 819 | 49 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[1] | box.y | 608 | 601.5 | -6.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[1] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[2] | box.x | 775 | 813 | 38 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[2] | box.x | 775 | 819 | 44 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[2] | box.y | 606 | 601.5 | -4.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[2] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[3] | box.x | 780 | 822 | 42 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[3] | box.x | 780 | 828 | 48 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[3] | box.y | 604 | 601 | -3 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[3] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[1] | box.x | 785 | 816 | 31 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[1] | box.x | 785 | 822 | 37 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[1] | box.y | 602 | 595 | -7 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[2] | box.x | 790 | 822 | 32 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[2] | box.x | 790 | 828 | 38 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[2] | box.y | 600 | 521 | -79 | box |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] | box.y | 639 | 665 | 26 | box |
+| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] | box.y | 639 | 669 | 30 | box |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] | box.w | 828 | 838 | 10 | box |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.g-name | box.y | 654 | 676.5 | 22.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.g-name | box.h | 16 | 22 | 6 | box |
+| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.g-name | box.y | 654 | 683 | 29 | box |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | radius.tl | 9.0 | 0 | -9.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | radius.tr | 9.0 | 0 | -9.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | radius.br | 9.0 | 0 | -9.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | radius.bl | 9.0 | 0 | -9.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.top | 1.0 | 0 | -1.0 | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.top.color | #0067C029 | - |  | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.right | 1.0 | 0 | -1.0 | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.right.color | #0067C029 | - |  | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.bottom.color | #0067C029 | - |  | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.left | 1.0 | 0 | -1.0 | attr |
 
-实现有原型无（类型.类 → 数）：Border.-×37, TextBlock.-×30, TextBlock.sub×3, Border.rowdiv×2, ContentControl.pill accent×8, ListBoxItem.-×4, ContentControl.pill type-badge×3, ContentControl.pill type-badge fb-badge×1, TextBlock.node-name×2, Border.group-head×7, Border.card×5, Button.sm×5
+实现有原型无（类型.类 → 数）：Border.-×37, TextBlock.-×32, TextBlock.sub×3, Border.rowdiv×2, TextBox.-×1, Border.cur-tag×1, ContentControl.pill accent×8, ListBoxItem.-×4, ContentControl.pill type-badge×3, ContentControl.pill type-badge fb-badge×1, TextBlock.node-name×2, Border.group-head×7, Border.card×5, Button.sm×5
 
 - 豁免 `div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line2`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > div.usage > i`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -268,7 +268,6 @@
 - 豁免 `div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > span.quota`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.sub.g-lat`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.lat-txt`：实现无对应元素（结构差异/未取证），收尾映射登记
-- 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.lat.pill-ok`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.name`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.lat-txt`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -524,7 +523,7 @@
 
 ### light / page-conn
 
-映射 53 条；超差 65；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）4 组 47 个；豁免 33 条
+映射 53 条；超差 60；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）4 组 48 个；豁免 34 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -569,35 +568,31 @@
 | div.card[1] | box.w | 828 | 838 | 10 | box |
 | div.card[1] | box.h | 650 | 530 | -120 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.y | 261 | 252 | -9 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.y | 261 | 582 | 321 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.w | 89 | 65 | -24 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | text | github.com:443 | github.com |  | text |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 135 | 116 | -19 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 135 | 207 | 72 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 260 | 253.5 | -6.5 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.y | 325 | 384 | 59 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.w | 111 | 87 | -24 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | text | api.openai.com:443 | api.openai.com |  | text |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 157.5 | 138 | -19.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 388 | 385.5 | -2.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 173 | 116 | -57 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 644 | 649.5 | 5.5 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 161.5 | 227 | 65.5 | box |
+| div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 161.5 | 116 | -45.5 | box |
 | div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 708 | 715.5 | 7.5 | box |
 | div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 177 | 207 | 30 | box |
-| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 836 | 583.5 | -252.5 | box |
+| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 177 | 227 | 50 | box |
+| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 836 | 517.5 | -318.5 | box |
 | div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
 
-实现有原型无（类型.类 → 数）：Border.-×16, TextBlock.-×15, ContentControl.pill ok×8, TextBlock.sub×8
+实现有原型无（类型.类 → 数）：Border.-×16, TextBlock.-×16, ContentControl.pill ok×8, TextBlock.sub×8
 
 - 豁免 `div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l2`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l3`：实现无对应元素（结构差异/未取证），收尾映射登记
+- 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l2`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l3`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -632,7 +627,7 @@
 
 ### light / page-logs
 
-映射 92 条；超差 239；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 940 个；豁免 30 条
+映射 92 条；超差 239；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 947 个；豁免 30 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -738,7 +733,7 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | text |  | 22:20:33 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | text |  | 00:53:14 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.y | 350 | 344.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
@@ -746,12 +741,12 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.y | 350 | 313.5 | -36.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.y | 350 | 499.5 | 149.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | text |  | 22:20:33 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | text |  | 00:53:14 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.y | 381 | 375.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
@@ -764,7 +759,7 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | text |  | 22:20:32 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | text |  | 00:53:14 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.y | 412 | 406.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
@@ -772,25 +767,25 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.y | 412 | 778.5 | 366.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.y | 412 | 840.5 | 428.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | text |  | 22:20:32 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | text |  | 00:53:14 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 115 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.y | 443 | 313.5 | -129.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.y | 443 | 499.5 | 56.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 46 | -18 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.y | 443 | 747.5 | 304.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.y | 443 | 840.5 | 397.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | text |  | 22:20:32 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | text |  | 00:53:14 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 157 | 51 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.y | 474 | 162 | -312 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 53 | -11 | box |
@@ -798,22 +793,22 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.y | 474 | 716.5 | 242.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.y | 474 | 840.5 | 366.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | text |  | 22:20:32 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | text |  | 00:53:14 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.x | 190 | 202 | 12 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.w | 88 | 67 | -21 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.w | 88 | 42 | -46 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.y | 505 | 654.5 | 149.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.y | 505 | 840.5 | 335.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | text |  | 22:20:32 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | text |  | 00:53:13 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.y | 536 | 530.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
@@ -821,23 +816,23 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.y | 536 | 561.5 | 25.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.y | 536 | 499.5 | -36.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.x | 94 | 34 | -60 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | text |  | 22:20:32 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | text |  | 00:53:12 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.y | 567 | 561.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] | box.x | 190 | 202 | 12 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] | box.w | 88 | 42 | -46 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] > span.pill.pill-warn.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] > span.pill.pill-warn.src-b | box.y | 567 | 530.5 | -36.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] > span.pill.pill-warn.src-b | box.y | 567 | 561.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] > span.pill.pill-warn.src-b | box.w | 66 | 49 | -17 | box |
 
-实现有原型无（类型.类 → 数）：Border.-×240, TextBlock.-×229, ContentControl.pill×114, Border.card×1, TextBlock.mono sub×109, ContentControl.pill accent×119, ContentControl.pill warn×8, TextBlock.mono log-msg×120
+实现有原型无（类型.类 → 数）：Border.-×240, TextBlock.-×236, ContentControl.pill×105, Border.card×1, TextBlock.mono sub×109, ContentControl.pill accent×119, ContentControl.pill warn×17, TextBlock.mono log-msg×120
 
 - 豁免 `div.infobar > span.grow`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.action-row[1] > span.pill.pill-muted`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -1274,7 +1269,7 @@
 
 ### light / flyout-nodes
 
-映射 43 条；超差 94；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）7 组 41 个；豁免 10 条
+映射 43 条；超差 112；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）7 组 41 个；豁免 9 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -1306,11 +1301,11 @@
 | div.fly-rates > div.line.down > span.arr | box.y | 130 | 133 | 3 | box |
 | div.fly-rates > div.line.down > span.arr | box.h | 20 | 18 | -2 | box |
 | div.fly-rates > div.line.down > span.rate-down-v | box.y | 124 | 129 | 5 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | box.w | 38 | 24 | -14 | box |
+| div.fly-rates > div.line.down > span.rate-down-v | box.w | 38 | 25 | -13 | box |
 | div.fly-rates > div.line.down > span.rate-down-v | box.h | 27 | 23 | -4 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | text | 11.5 | 1.5 |  | text |
+| div.fly-rates > div.line.down > span.rate-down-v | text | 11.5 | 1.6 |  | text |
 | div.fly-rates > div.line.down > span.unit | margin.top | 0.0 | 8 | 8.0 | attr |
-| div.fly-rates > div.line.down > span.unit | box.x | 74 | 61 | -13 | box |
+| div.fly-rates > div.line.down > span.unit | box.x | 74 | 62 | -12 | box |
 | div.fly-rates > div.line.down > span.unit | box.y | 134 | 137 | 3 | box |
 | div.fly-rates > div.line.down > span.unit | box.h | 15 | 13 | -2 | box |
 | div.fly-rates > div.line.up > span.arr | margin.top | 0.0 | 4 | 4.0 | attr |
@@ -1362,9 +1357,27 @@
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected > span.name | box.x | 45 | 38 | -7 | box |
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected > span.name | box.y | 307 | 304.5 | -2.5 | box |
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected > span.name | box.w | 208 | 51 | -157 | box |
-| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.name | box.x | 106.5 | 79 | -27.5 | box |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | radius.tl | 9.0 | 0 | -9.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | radius.tr | 9.0 | 0 | -9.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | radius.br | 9.0 | 0 | -9.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | radius.bl | 9.0 | 0 | -9.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.top | 1.0 | 0 | -1.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.top.color | #0067C040 | - |  | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.right | 1.0 | 0 | -1.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.right.color | #0067C040 | - |  | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.bottom | 1.0 | 0 | -1.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.bottom.color | #0067C040 | - |  | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.left | 1.0 | 0 | -1.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.left.color | #0067C040 | - |  | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | pad.right | 8.0 | 0 | -8.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | pad.left | 8.0 | 0 | -8.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | explicit.h | 18.0 | None |  | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | box.x | 27 | 48 | 21 | box |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | box.y | 344 | 346 | 2 | box |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | box.w | 69.5 | 39 | -30.5 | box |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.name | box.x | 106.5 | 105 | -1.5 | box |
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.name | box.w | 67.5 | 88 | 20.5 | box |
-| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.sg-cur | box.x | 184 | 170 | -14 | box |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.sg-cur | box.x | 184 | 196 | 12 | box |
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[1] > span.dot.dot-ok | box.y | 387 | 384.5 | -2.5 | box |
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[3] > span.dot.dot-warn | box.y | 463 | 464.5 | 1.5 | box |
 | button.btn.btn-accent.fly-open-btn | radius.tl | 6.0 | 7 | 1.0 | attr |
@@ -1377,7 +1390,6 @@
 
 - 豁免 `div.fly-node > span.pill.pill-ok`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected > span.pill.pill-ok.lat`：实现无对应元素（结构差异/未取证），收尾映射登记
-- 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.pill-ok.lat`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[1] > span.name`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[1] > span.pill.pill-ok.lat`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -1388,7 +1400,7 @@
 
 ### light / flyout-hist
 
-映射 38 条；超差 100；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 25 个；豁免 6 条
+映射 38 条；超差 96；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 26 个；豁免 7 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -1419,12 +1431,8 @@
 | div.fly-rates > div.line.down > span.arr | margin.top | 0.0 | 4 | 4.0 | attr |
 | div.fly-rates > div.line.down > span.arr | box.y | 130 | 133 | 3 | box |
 | div.fly-rates > div.line.down > span.arr | box.h | 20 | 18 | -2 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | box.y | 124 | 129 | 5 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | box.w | 38 | 24 | -14 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | box.h | 27 | 23 | -4 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | text | 11.5 | 1.5 |  | text |
 | div.fly-rates > div.line.down > span.unit | margin.top | 0.0 | 8 | 8.0 | attr |
-| div.fly-rates > div.line.down > span.unit | box.x | 74 | 61 | -13 | box |
+| div.fly-rates > div.line.down > span.unit | box.x | 74 | 62 | -12 | box |
 | div.fly-rates > div.line.down > span.unit | box.y | 134 | 137 | 3 | box |
 | div.fly-rates > div.line.down > span.unit | box.h | 15 | 13 | -2 | box |
 | div.fly-rates > div.line.up > span.arr | margin.top | 0.0 | 4 | 4.0 | attr |
@@ -1493,9 +1501,10 @@
 | button.btn.btn-accent.fly-open-btn | radius.bl | 6.0 | 7 | 1.0 | attr |
 | button.btn.btn-accent.fly-open-btn | margin.top | 0.0 | 12 | 12.0 | attr |
 
-实现有原型无（类型.类 → 数）：Border.-×10, TextBlock.-×7, ContentControl.pill warn×1, TextBlock.sub×6, Thumb.-×1
+实现有原型无（类型.类 → 数）：Border.-×10, TextBlock.-×8, ContentControl.pill warn×1, TextBlock.sub×6, Thumb.-×1
 
 - 豁免 `div.fly-node > span.pill.pill-ok`：实现无对应元素（结构差异/未取证），收尾映射登记
+- 豁免 `div.fly-rates > div.line.down > span.rate-down-v`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[2] > time`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[3] > div.txt > b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[3] > time`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -1779,12 +1788,12 @@
 
 ### dark / page-proxy
 
-映射 84 条；超差 236；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）12 组 113 个；豁免 19 条
+映射 84 条；超差 241；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）14 组 117 个；豁免 18 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
 |  | box.w | 828 | 838 | 10 | box |
-|  | box.h | 611 | 750 | 139 | box |
+|  | box.h | 611 | 754 | 143 | box |
 |  | state | selected | - |  | state |
 | div.proxy-toolbar > div.seg | box.w | 168 | 174 | 6 | box |
 | div.proxy-toolbar > div.seg > button.on | border.top | 0 | 1 | 1 | attr |
@@ -1818,8 +1827,9 @@
 | div.zone[1] > div.zone-head > button.btn.btn-sm | box.x | 761 | 771 | 10 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card | box.w | 828 | 838 | 10 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card | box.h | 130 | 132 | 2 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 | box.y | 253 | 261.5 | 8.5 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 | box.w | 536 | 50 | -486 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 > span.sub | box.y | 253.5 | 252 | -1.5 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 > span.sub | box.y | 253.5 | 261.5 | 8.0 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 > span.sub | box.h | 15 | 17 | 2 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > div.usage | radius.tl | 2.0 | 0 | -2.0 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > div.usage | radius.tr | 2.0 | 0 | -2.0 | attr |
@@ -1831,6 +1841,7 @@
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | border.top | 1.0 | 0 | -1.0 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | border.top.color | #383838 | - |  | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | box.w | 826 | 836 | 10 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub | box.y | 318 | 326.5 | 8.5 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub | box.w | 37 | 39 | 2 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub | box.h | 15 | 17 | 2 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | radius.tl | 2.0 | 0 | -2.0 | attr |
@@ -1839,7 +1850,7 @@
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | radius.bl | 2.0 | 0 | -2.0 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | explicit.h | 4.0 | None |  | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | box.x | 586 | 548 | -38 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | box.y | 323 | 390 | 67 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | box.y | 323 | 392 | 69 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger | box.w | 170 | 107 | -63 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | radius.tl | 2.0 | 8 | 6.0 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | radius.tr | 2.0 | 8 | 6.0 | attr |
@@ -1850,44 +1861,45 @@
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | border.bottom | 0 | 1 | 1 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | border.left | 0 | 1 | 1 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | box.x | 586 | 548 | -38 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | box.y | 323 | 390 | 67 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | box.y | 323 | 392 | 69 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | box.w | 154.5 | 32 | -122.5 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i | box.h | 4 | 16 | 12 | box |
 | div.zone[2] > div.zone-head > span.zone-title | box.x | 51 | 53 | 2 | box |
-| div.zone[2] > div.zone-head > span.zone-title | box.y | 387.5 | 389 | 1.5 | box |
+| div.zone[2] > div.zone-head > span.zone-title | box.y | 387.5 | 391 | 3.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] | box.x | 370 | 409 | 39 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[1] | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[1] | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] | box.w | 84 | 46 | -38 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] | box.x | 462 | 503 | 41 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] | box.w | 72.5 | 35 | -37.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.x | 462 | 465 | 3 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] | box.x | 542.5 | 586 | 43.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] | box.w | 107 | 69 | -38 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.x | 542.5 | 548 | 5.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | box.x | 657.5 | 703 | 45.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[4] | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[4] | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | box.w | 95.5 | 58 | -37.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.x | 657.5 | 665 | 7.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.y | 388 | 390 | 2 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.y | 388 | 392 | 4 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > button.btn.btn-sm | box.x | 761 | 771 | 10 | box |
-| div.zone[2] > div.zone-head > button.btn.btn-sm | box.y | 383 | 385 | 2 | box |
-| div.zone[2] > div.zone-body > div.card.group-card | box.y | 417 | 419 | 2 | box |
+| div.zone[2] > div.zone-head > button.btn.btn-sm | box.y | 383 | 387 | 4 | box |
+| div.zone[2] > div.zone-body > div.card.group-card | box.y | 417 | 423 | 6 | box |
 | div.zone[2] > div.zone-body > div.card.group-card | box.w | 828 | 838 | 10 | box |
 | div.zone[2] > div.zone-body > div.card.group-card | box.h | 214 | 246 | 32 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head | border.bottom.color | #383838 | #3838388C |  | attr |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-head | box.y | 418 | 420 | 2 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head | box.y | 418 | 424 | 6 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head | box.w | 826 | 836 | 10 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.x | 65 | 80 | 15 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.y | 431.5 | 437 | 5.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.w | 42 | 25 | -17 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.h | 16 | 22 | 6 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | text | 🇭🇰 香港 | 香港 |  | text |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | radius.tl | 9.0 | 0 | -9.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | radius.tr | 9.0 | 0 | -9.0 | attr |
@@ -1904,87 +1916,84 @@
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | pad.right | 8.0 | 0 | -8.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | pad.left | 8.0 | 0 | -8.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | explicit.h | 18.0 | None |  | attr |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.x | 116 | 108 | -8 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.y | 430.5 | 434 | 3.5 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.x | 116 | 165 | 49 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.y | 430.5 | 438 | 7.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.w | 62.5 | 45 | -17.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head > button.btn.btn-sm.g-test | box.x | 779.5 | 789 | 9.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > button.btn.btn-sm.g-test | box.y | 426.5 | 428.5 | 2.0 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > button.btn.btn-sm.g-test | box.y | 426.5 | 432.5 | 6.0 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected | box.x | 26 | 22 | -4 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected | box.y | 466 | 468 | 2 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected | box.w | 818 | 828 | 10 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected | box.w | 818 | 836 | 18 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.pill.pill-muted.type-badge | box.x | 38 | 58.5 | 20.5 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.pill.pill-muted.type-badge | box.x | 38 | 52.5 | 14.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.pill.pill-muted.type-badge | box.y | 478 | 481 | 3 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name | box.x | 100 | 90 | -10 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name | box.x | 100 | 94 | -6 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name | box.y | 478 | 479.5 | 1.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name | box.w | 598 | 52 | -546 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[1] | box.x | 770 | 813 | 43 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.name | box.w | 598 | 673 | 75 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[1] | box.x | 770 | 819 | 49 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[1] | box.y | 488 | 481.5 | -6.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[1] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[2] | box.x | 775 | 813 | 38 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[2] | box.x | 775 | 819 | 44 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[2] | box.y | 486 | 481.5 | -4.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[2] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[3] | box.x | 780 | 822 | 42 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[3] | box.x | 780 | 828 | 48 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[3] | box.y | 484 | 481 | -3 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[3] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[4] | box.x | 785 | 816 | 31 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[4] | box.x | 785 | 822 | 37 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[4] | box.y | 482 | 475 | -7 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[4] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[5] | box.x | 790 | 813 | 23 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[5] | box.x | 790 | 819 | 29 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[5] | box.y | 480 | 521.5 | 41.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[5] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name | box.x | 110 | 90 | -20 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge | box.x | 38 | 53 | 15 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge | box.y | 518 | 521 | 3 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge | box.w | 62 | 36 | -26 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name | box.x | 110 | 107 | -3 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name | box.y | 518 | 519.5 | 1.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name | box.w | 547 | 544 | -3 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.sg-cur | box.x | 667 | 644 | -23 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name | box.w | 547 | 570 | 23 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.sg-cur | box.x | 667 | 687 | 20 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.sg-cur | box.y | 519 | 520.5 | 1.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.pill.pill-muted.type-badge | box.x | 38 | 49.5 | 11.5 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.pill.pill-muted.type-badge | box.x | 38 | 43.5 | 5.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.pill.pill-muted.type-badge | box.y | 558 | 561 | 3 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[1] | box.x | 770 | 813 | 43 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[1] | box.x | 770 | 819 | 49 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[1] | box.y | 568 | 561.5 | -6.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[1] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[2] | box.x | 775 | 813 | 38 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[2] | box.x | 775 | 819 | 44 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[2] | box.y | 566 | 561.5 | -4.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[2] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[3] | box.x | 780 | 822 | 42 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[3] | box.x | 780 | 828 | 48 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[3] | box.y | 564 | 561 | -3 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[3] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[4] | box.x | 785 | 816 | 31 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[4] | box.x | 785 | 822 | 37 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[4] | box.y | 562 | 555 | -7 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[4] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i | box.x | 790 | 813 | 23 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i | box.x | 790 | 819 | 29 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i | box.y | 560 | 521.5 | -38.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.pill.pill-muted.type-badge | box.x | 38 | 58.5 | 20.5 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.pill.pill-muted.type-badge | box.x | 38 | 52.5 | 14.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.pill.pill-muted.type-badge | box.y | 598 | 601 | 3 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[1] | box.x | 770 | 813 | 43 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[1] | box.x | 770 | 819 | 49 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[1] | box.y | 608 | 601.5 | -6.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[1] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[2] | box.x | 775 | 813 | 38 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[2] | box.x | 775 | 819 | 44 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[2] | box.y | 606 | 601.5 | -4.5 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[2] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[3] | box.x | 780 | 822 | 42 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[3] | box.x | 780 | 828 | 48 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[3] | box.y | 604 | 601 | -3 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i.on[3] | state | selected | - |  | state |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[1] | box.x | 785 | 816 | 31 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[1] | box.x | 785 | 822 | 37 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[1] | box.y | 602 | 595 | -7 | box |
-| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[2] | box.x | 790 | 822 | 32 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[2] | box.x | 790 | 828 | 38 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[2] > span.sig.warn > i[2] | box.y | 600 | 521 | -79 | box |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] | box.y | 639 | 665 | 26 | box |
+| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] | box.y | 639 | 669 | 30 | box |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] | box.w | 828 | 838 | 10 | box |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.g-name | box.y | 654 | 676.5 | 22.5 | box |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.g-name | box.h | 16 | 22 | 6 | box |
+| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.g-name | box.y | 654 | 683 | 29 | box |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | radius.tl | 9.0 | 0 | -9.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | radius.tr | 9.0 | 0 | -9.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | radius.br | 9.0 | 0 | -9.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | radius.bl | 9.0 | 0 | -9.0 | attr |
 | div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.top | 1.0 | 0 | -1.0 | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.top.color | #4CC2FF29 | - |  | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.right | 1.0 | 0 | -1.0 | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.right.color | #4CC2FF29 | - |  | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.bottom.color | #4CC2FF29 | - |  | attr |
-| div.zone[2] > div.zone-body > div.card.group-card.collapsed[1] > div.group-head > span.pill.pill-accent.g-current | border.left | 1.0 | 0 | -1.0 | attr |
 
-实现有原型无（类型.类 → 数）：Border.-×38, TextBlock.-×32, TextBlock.sub×3, Border.rowdiv×2, ContentControl.pill accent×8, ListBoxItem.-×5, ContentControl.pill type-badge×4, ContentControl.pill type-badge fb-badge×1, TextBlock.node-name×3, Border.group-head×7, Border.card×5, Button.sm×5
+实现有原型无（类型.类 → 数）：Border.-×38, TextBlock.-×34, TextBlock.sub×3, Border.rowdiv×2, TextBox.-×1, Border.cur-tag×1, ContentControl.pill accent×8, ListBoxItem.-×5, ContentControl.pill type-badge×4, ContentControl.pill type-badge fb-badge×1, TextBlock.node-name×3, Border.group-head×7, Border.card×5, Button.sm×5
 
 - 豁免 `div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line2`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > div.usage > i`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -1995,7 +2004,6 @@
 - 豁免 `div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > span.quota`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.sub.g-lat`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.lat-txt`：实现无对应元素（结构差异/未取证），收尾映射登记
-- 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.lat.pill-ok`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.name`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.lat-txt`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -2251,7 +2259,7 @@
 
 ### dark / page-conn
 
-映射 53 条；超差 65；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）4 组 47 个；豁免 33 条
+映射 53 条；超差 60；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）4 组 48 个；豁免 34 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -2296,35 +2304,31 @@
 | div.card[1] | box.w | 828 | 838 | 10 | box |
 | div.card[1] | box.h | 650 | 530 | -120 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.y | 261 | 252 | -9 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.y | 261 | 582 | 321 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.w | 89 | 65 | -24 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | text | github.com:443 | github.com |  | text |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 135 | 116 | -19 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 135 | 207 | 72 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 260 | 253.5 | -6.5 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.y | 325 | 384 | 59 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.w | 111 | 87 | -24 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | text | api.openai.com:443 | api.openai.com |  | text |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 157.5 | 138 | -19.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 388 | 385.5 | -2.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 173 | 116 | -57 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 644 | 649.5 | 5.5 | box |
 | div.card[1] > div.list > div.conn-row2[7] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 161.5 | 227 | 65.5 | box |
+| div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 161.5 | 116 | -45.5 | box |
 | div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 708 | 715.5 | 7.5 | box |
 | div.card[1] > div.list > div.conn-row2[8] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
-| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 177 | 207 | 30 | box |
-| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 836 | 583.5 | -252.5 | box |
+| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 177 | 227 | 50 | box |
+| div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 836 | 517.5 | -318.5 | box |
 | div.card[1] > div.list > div.conn-row2[10] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.w | 53.5 | 36 | -17.5 | box |
 
-实现有原型无（类型.类 → 数）：Border.-×16, TextBlock.-×15, ContentControl.pill ok×8, TextBlock.sub×8
+实现有原型无（类型.类 → 数）：Border.-×16, TextBlock.-×16, ContentControl.pill ok×8, TextBlock.sub×8
 
 - 豁免 `div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l2`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l3`：实现无对应元素（结构差异/未取证），收尾映射登记
+- 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l2`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l3`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -2359,7 +2363,7 @@
 
 ### dark / page-logs
 
-映射 92 条；超差 250；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 958 个；豁免 30 条
+映射 92 条；超差 239；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 947 个；豁免 30 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -2463,24 +2467,22 @@
 | div.card.log-table-wrap > table.log-table > thead > tr > th[4] | box.w | 570 | 556 | -14 | box |
 | div.card.log-table-wrap > table.log-table > thead > tr > th[4] | box.h | 31.5 | 15 | -16.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.x | 94 | 34 | -60 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.y | 343.5 | 1522.5 | 1179.0 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | text |  | 22:20:33 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] | text |  | 00:53:14 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.y | 350 | 344.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | box.h | 31 | 18 | -13 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 258 | 56 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.y | 350 | 162 | -188 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 28 | -13.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.y | 350 | 499.5 | 149.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.x | 94 | 34 | -60 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.y | 374.5 | 1522.5 | 1148.0 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | text |  | 22:20:33 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] | text |  | 00:53:14 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.y | 381 | 375.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
@@ -2491,10 +2493,9 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.y | 381 | 162 | -219 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[2] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 28 | -13.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.x | 94 | 34 | -60 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.y | 405.5 | 1646.5 | 1241.0 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | text |  | 22:20:32 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] | text |  | 00:53:14 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.y | 412 | 406.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
@@ -2502,27 +2503,25 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.y | 412 | 1119.5 | 707.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.y | 412 | 840.5 | 428.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[3] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.x | 94 | 34 | -60 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.y | 436.5 | 1646.5 | 1210.0 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | text |  | 22:20:32 |  | text |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 157 | 51 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.y | 443 | 162 | -281 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 53 | -11 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] | text |  | 00:53:14 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 115 | 9 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.y | 443 | 499.5 | 56.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 46 | -18 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.y | 443 | 1119.5 | 676.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.y | 443 | 840.5 | 397.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[4] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.x | 94 | 34 | -60 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.y | 467.5 | 1646.5 | 1179.0 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | text |  | 22:20:32 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] | text |  | 00:53:14 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.x | 106 | 157 | 51 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.y | 474 | 162 | -312 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b | box.w | 64 | 53 | -11 | box |
@@ -2530,41 +2529,46 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.y | 474 | 1119.5 | 645.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.y | 474 | 840.5 | 366.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.x | 94 | 34 | -60 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.y | 498.5 | 1646.5 | 1148.0 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | text |  | 22:20:32 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[1] | text |  | 00:53:14 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.x | 190 | 202 | 12 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.w | 88 | 67 | -21 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.w | 88 | 42 | -46 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] | box.h | 31 | 18 | -13 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.y | 505 | 1119.5 | 614.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.y | 505 | 840.5 | 335.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[6] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.x | 94 | 34 | -60 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.y | 529.5 | 1646.5 | 1117.0 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | text |  | 22:20:32 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] | text |  | 00:53:13 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.y | 536 | 530.5 | -5.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.x | 190 | 202 | 12 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.w | 88 | 67 | -21 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] | box.h | 31 | 18 | -13 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 258 | 56 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.y | 536 | 162 | -374 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 28 | -13.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 211 | 9 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.y | 536 | 499.5 | -36.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[7] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 24 | -17.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.x | 94 | 34 | -60 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.y | 560.5 | 1646.5 | 1086.0 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.w | 96 | 72 | -24 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | box.h | 31 | 14 | -17 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | text |  | 22:20:32 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] | text |  | 00:53:12 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 115 | 9 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.y | 567 | 561.5 | -5.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 40 | -17.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] | box.x | 190 | 202 | 12 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] | box.w | 88 | 67 | -21 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] | box.h | 31 | 18 | -13 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] > span.pill.pill-warn.src-b | box.x | 202 | 211 | 9 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] > span.pill.pill-warn.src-b | box.y | 567 | 561.5 | -5.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[8] > td[2] > span.pill.pill-warn.src-b | box.w | 66 | 49 | -17 | box |
 
-实现有原型无（类型.类 → 数）：Border.-×240, TextBlock.-×238, ContentControl.pill×75, Border.card×1, TextBlock.mono sub×118, ContentControl.pill accent×119, ContentControl.pill warn×47, TextBlock.mono log-msg×120
+实现有原型无（类型.类 → 数）：Border.-×240, TextBlock.-×236, ContentControl.pill×105, Border.card×1, TextBlock.mono sub×109, ContentControl.pill accent×119, ContentControl.pill warn×17, TextBlock.mono log-msg×120
 
 - 豁免 `div.infobar > span.grow`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.action-row[1] > span.pill.pill-muted`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -3001,7 +3005,7 @@
 
 ### dark / flyout-nodes
 
-映射 43 条；超差 94；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）7 组 41 个；豁免 10 条
+映射 43 条；超差 112；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）7 组 41 个；豁免 9 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -3033,11 +3037,11 @@
 | div.fly-rates > div.line.down > span.arr | box.y | 130 | 133 | 3 | box |
 | div.fly-rates > div.line.down > span.arr | box.h | 20 | 18 | -2 | box |
 | div.fly-rates > div.line.down > span.rate-down-v | box.y | 124 | 129 | 5 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | box.w | 38 | 24 | -14 | box |
+| div.fly-rates > div.line.down > span.rate-down-v | box.w | 38 | 25 | -13 | box |
 | div.fly-rates > div.line.down > span.rate-down-v | box.h | 27 | 23 | -4 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | text | 12.8 | 1.5 |  | text |
+| div.fly-rates > div.line.down > span.rate-down-v | text | 12.8 | 1.6 |  | text |
 | div.fly-rates > div.line.down > span.unit | margin.top | 0.0 | 8 | 8.0 | attr |
-| div.fly-rates > div.line.down > span.unit | box.x | 74 | 61 | -13 | box |
+| div.fly-rates > div.line.down > span.unit | box.x | 74 | 62 | -12 | box |
 | div.fly-rates > div.line.down > span.unit | box.y | 134 | 137 | 3 | box |
 | div.fly-rates > div.line.down > span.unit | box.h | 15 | 13 | -2 | box |
 | div.fly-rates > div.line.up > span.arr | margin.top | 0.0 | 4 | 4.0 | attr |
@@ -3057,7 +3061,7 @@
 | svg > path[2] | box.x | 20 | 17 | -3 | box |
 | svg > path[2] | box.y | 200 | 189 | -11 | box |
 | svg > path[2] | box.w | 320 | 326 | 6 | box |
-| svg > path[2] | box.h | 8 | 46 | 38 | box |
+| svg > path[2] | box.h | 10.5 | 46 | 35.5 | box |
 | div.fly-tabrow > div.fly-tabs | box.y | 250 | 247 | -3 | box |
 | div.fly-tabrow > div.fly-tabs | box.w | 256 | 118 | -138 | box |
 | div.fly-tabrow > div.fly-tabs > button.on | border.top | 0 | 1 | 1 | attr |
@@ -3089,9 +3093,27 @@
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected > span.name | box.x | 45 | 38 | -7 | box |
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected > span.name | box.y | 307 | 304.5 | -2.5 | box |
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected > span.name | box.w | 208 | 51 | -157 | box |
-| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.name | box.x | 106.5 | 79 | -27.5 | box |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | radius.tl | 9.0 | 0 | -9.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | radius.tr | 9.0 | 0 | -9.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | radius.br | 9.0 | 0 | -9.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | radius.bl | 9.0 | 0 | -9.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.top | 1.0 | 0 | -1.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.top.color | #4CC2FF40 | - |  | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.right | 1.0 | 0 | -1.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.right.color | #4CC2FF40 | - |  | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.bottom | 1.0 | 0 | -1.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.bottom.color | #4CC2FF40 | - |  | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.left | 1.0 | 0 | -1.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | border.left.color | #4CC2FF40 | - |  | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | pad.right | 8.0 | 0 | -8.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | pad.left | 8.0 | 0 | -8.0 | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | explicit.h | 18.0 | None |  | attr |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | box.x | 27 | 48 | 21 | box |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | box.y | 344 | 346 | 2 | box |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge | box.w | 69.5 | 39 | -30.5 | box |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.name | box.x | 106.5 | 105 | -1.5 | box |
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.name | box.w | 67.5 | 88 | 20.5 | box |
-| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.sg-cur | box.x | 184 | 170 | -14 | box |
+| div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.sg-cur | box.x | 184 | 196 | 12 | box |
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[1] > span.dot.dot-ok | box.y | 387 | 384.5 | -2.5 | box |
 | div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[3] > span.dot.dot-warn | box.y | 463 | 464.5 | 1.5 | box |
 | button.btn.btn-accent.fly-open-btn | radius.tl | 6.0 | 7 | 1.0 | attr |
@@ -3104,7 +3126,6 @@
 
 - 豁免 `div.fly-node > span.pill.pill-ok`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.selected > span.pill.pill-ok.lat`：实现无对应元素（结构差异/未取证），收尾映射登记
-- 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.type-badge.fb-badge`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.pill-ok.lat`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[1] > span.name`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row[1] > span.pill.pill-ok.lat`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -3115,7 +3136,7 @@
 
 ### dark / flyout-hist
 
-映射 38 条；超差 100；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 25 个；豁免 6 条
+映射 38 条；超差 96；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 26 个；豁免 7 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -3146,10 +3167,6 @@
 | div.fly-rates > div.line.down > span.arr | margin.top | 0.0 | 4 | 4.0 | attr |
 | div.fly-rates > div.line.down > span.arr | box.y | 130 | 133 | 3 | box |
 | div.fly-rates > div.line.down > span.arr | box.h | 20 | 18 | -2 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | box.y | 124 | 129 | 5 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | box.w | 38 | 24 | -14 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | box.h | 27 | 23 | -4 | box |
-| div.fly-rates > div.line.down > span.rate-down-v | text | 12.8 | 1.5 |  | text |
 | div.fly-rates > div.line.down > span.unit | margin.top | 0.0 | 8 | 8.0 | attr |
 | div.fly-rates > div.line.down > span.unit | box.x | 74 | 61 | -13 | box |
 | div.fly-rates > div.line.down > span.unit | box.y | 134 | 137 | 3 | box |
@@ -3171,7 +3188,7 @@
 | svg > path[2] | box.x | 20 | 17 | -3 | box |
 | svg > path[2] | box.y | 200 | 189 | -11 | box |
 | svg > path[2] | box.w | 320 | 326 | 6 | box |
-| svg > path[2] | box.h | 8 | 46 | 38 | box |
+| svg > path[2] | box.h | 10.5 | 46 | 35.5 | box |
 | div.fly-tabrow > div.fly-tabs | box.y | 250 | 247 | -3 | box |
 | div.fly-tabrow > div.fly-tabs | box.w | 256 | 118 | -138 | box |
 | div.fly-tabrow > div.fly-tabs > button | border.top | 0 | 1 | 1 | attr |
@@ -3220,9 +3237,10 @@
 | button.btn.btn-accent.fly-open-btn | radius.bl | 6.0 | 7 | 1.0 | attr |
 | button.btn.btn-accent.fly-open-btn | margin.top | 0.0 | 12 | 12.0 | attr |
 
-实现有原型无（类型.类 → 数）：Border.-×10, TextBlock.-×7, ContentControl.pill warn×1, TextBlock.sub×6, Thumb.-×1
+实现有原型无（类型.类 → 数）：Border.-×10, TextBlock.-×8, ContentControl.pill warn×1, TextBlock.sub×6, Thumb.-×1
 
 - 豁免 `div.fly-node > span.pill.pill-ok`：实现无对应元素（结构差异/未取证），收尾映射登记
+- 豁免 `div.fly-rates > div.line.down > span.rate-down-v`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[2] > time`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[3] > div.txt > b`：实现无对应元素（结构差异/未取证），收尾映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[3] > time`：实现无对应元素（结构差异/未取证），收尾映射登记
@@ -3462,4 +3480,4 @@
 
 无
 
-## 总计：超差 3065；未覆盖 0；原型孤儿 0；实现孤儿 5523
+## 总计：超差 3082；未覆盖 0；原型孤儿 0；实现孤儿 5531
