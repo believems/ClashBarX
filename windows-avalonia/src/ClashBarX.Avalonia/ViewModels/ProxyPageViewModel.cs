@@ -570,9 +570,9 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
             sb.Append(group.DelayHistory.Count > 0 ? group.DelayHistory[^1] : -1).Append(';');
         }
 
-        foreach (KeyValuePair<string, int> sample in board.DelaySamples.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+        foreach (KeyValuePair<string, IReadOnlyList<int>> sample in board.DelaySamples.OrderBy(kv => kv.Key, StringComparer.Ordinal))
         {
-            sb.Append(sample.Key).Append('=').Append(sample.Value).Append(',');
+            sb.Append(sample.Key).Append('=').Append(sample.Value.Count > 0 ? sample.Value[^1] : -1).Append(',');
         }
 
         return sb.ToString();
