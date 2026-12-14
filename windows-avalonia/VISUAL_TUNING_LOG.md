@@ -354,3 +354,11 @@
 - 判定：差距·修（TL-30 只 hide 内容 TextBlock，ComboBoxItem 容器仍占行高留空白；改 ComboBox.Styles 绑容器 IsVisible=IsVisibleOption 整行隐藏）。答 BOSS：内核 1.19.34 满足 ≥1.19.31，mips 按规则隐藏，空白为隐藏不彻底 bug
 - 锚点：MainWindow.axaml TUN ComboBox.Styles ComboBoxItem IsVisible 绑 IsVisibleOption
 - BOSS 是否确认：待复看（攒批）
+
+## TL-46 规则行列序：类型第一列、内容第二列
+- 时间：2026-12-14（BOSS 逐条模式，出包前攒批）
+- 面：规则页规则行
+- BOSS 原话：「这个规则，你把IP-CIDR这种放到第一列，第二列就是描述，现在我虽然知道它标记类型，但是太乱了」
+- 判定：BOSS 定值（撤销基线「内容→类型」序；改类型徽章定宽132第一列、匹配内容第二列，Grid 列对齐）
+- 锚点：MainWindow.axaml 规则行左半 StackPanel→Grid(132/8/*)，type-badge col0、Target col2
+- BOSS 是否确认：待复看（攒批）
