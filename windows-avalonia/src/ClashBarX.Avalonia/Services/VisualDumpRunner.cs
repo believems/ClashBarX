@@ -547,16 +547,24 @@ internal sealed class VisualDumpRunner
         _fullPageOriginalHeight = _main.Height;
         _main.Height = 44 + 41 + height + 32 + 2;
         await WaitFramesAsync(4);
-        double extent = ContentExtent(pageRoot);
-        if (extent + 60 > height)
+        // E3①：迭代展开到「页内容底折算窗口坐标 + 状态栏」稳定，避免一次测量少报致底部截断。
+        for (int i = 0; i < 4; i++)
         {
-            height = Math.Ceiling(extent) + 60;
+            double extent = ContentExtent(pageRoot);
+            Point bottomInWindow = pageRoot.TranslatePoint(new Point(0, extent), _main.DumpWindowFrame) ?? default;
+            double needed = Math.Ceiling(bottomInWindow.Y) + 32 + 2;
+            if (needed <= _main.Height + 0.5)
+            {
+                break;
+            }
+
+            height = needed - 44 - 41 - 32 - 2;
             foreach (ScrollViewer sv in expanded)
             {
                 sv.Height = height;
             }
 
-            _main.Height = 44 + 41 + height + 32 + 2;
+            _main.Height = needed;
             await WaitFramesAsync(4);
         }
 
@@ -1048,53 +1056,14 @@ internal sealed class VisualDumpRunner
                 Math.Max(1, (int)Math.Ceiling(w * _scale)),
                 Math.Max(1, (int)Math.Ceiling(h * _scale)));
             using var rtb = new RenderTargetBitmap(pixelSize, new Vector(96 * _scale, 96 * _scale));
-            // E1：文字在透明底上渲染会成黑块。渲染前给「底仍透明」的根垫主题窗口色（不透明），
-            // 渲染后恢复；已有不透明底的根（标题栏/状态栏/弹层外壳）不动，保持各自底色。
-            IBrush? savedBg = null;
-            bool bgPadded = false;
-            IBrush pad = WindowBrush(theme);
-            if (root is Panel panel && IsTransparent(panel.Background))
+            // E1：先整幅垫主题窗口色（不透明），覆盖 ceil 取整余边与任何透明底，
+            // 再渲染根——避免透明像素存 PNG 成黑块/黑底（含最右/最下 1px 余边）。
+            using (var ctx = rtb.CreateDrawingContext())
             {
-                savedBg = panel.Background;
-                panel.Background = pad;
-                bgPadded = true;
-            }
-            else if (root is Border border && IsTransparent(border.Background))
-            {
-                savedBg = border.Background;
-                border.Background = pad;
-                bgPadded = true;
-            }
-            else if (root is Window window && IsTransparent(window.Background))
-            {
-                savedBg = window.Background;
-                window.Background = pad;
-                bgPadded = true;
+                ctx.DrawRectangle(WindowBrush(theme), null, new Rect(0, 0, pixelSize.Width, pixelSize.Height));
             }
 
-            try
-            {
-                rtb.Render(root);
-            }
-            finally
-            {
-                if (bgPadded)
-                {
-                    if (root is Panel p2)
-                    {
-                        p2.Background = savedBg;
-                    }
-                    else if (root is Border b2)
-                    {
-                        b2.Background = savedBg;
-                    }
-                    else if (root is Window w2)
-                    {
-                        w2.Background = savedBg;
-                    }
-                }
-            }
-
+            rtb.Render(root);
             string path = Path.Combine(_outDir, "shots", theme, $"{key}.png");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             rtb.Save(path);
@@ -1116,9 +1085,6 @@ internal sealed class VisualDumpRunner
 
         return new SolidColorBrush(theme == "dark" ? Color.Parse("#202020") : Colors.White);
     }
-
-    private static bool IsTransparent(IBrush? brush) =>
-        brush is null || (brush is ISolidColorBrush solid && solid.Color.A == 0);
 
     private void WriteManifest()
     {

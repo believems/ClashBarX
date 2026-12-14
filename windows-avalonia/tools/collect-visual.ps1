@@ -14,6 +14,14 @@ param(
     [switch]$SkipPrototype
 )
 $ErrorActionPreference = 'Continue'
+# 解释器解析：stitch/fidelity 依赖 PIL；默认 python 若缺 PIL 回退到带 PIL 的本地 Python（如 Python312）。
+$PyExe = 'python'
+& $PyExe -I -c "import PIL" 2>$null | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    $cand = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\python.exe'
+    if (Test-Path $cand) { $PyExe = $cand }
+    else { Write-Host 'FATAL: no python with PIL available'; exit 1 }
+}
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $toolsDir = Join-Path $repoRoot 'windows-avalonia\tools'
 $assetsDir = Join-Path $repoRoot 'windows-avalonia\visual-align-assets'
@@ -87,10 +95,10 @@ $slowServer = $null
 $app = $null
 $curls = @()
 try {
-    & python -I (Join-Path $toolsDir 'fixture\materialize.py') --data-root $dataRoot --port-offset $offset --slow-port $slowPort --fixture-name $fixtureName
+    & $PyExe -I (Join-Path $toolsDir 'fixture\materialize.py') --data-root $dataRoot --port-offset $offset --slow-port $slowPort --fixture-name $fixtureName
     if ($LASTEXITCODE -ne 0) { throw "materialize failed exit=$LASTEXITCODE" }
 
-    $slowServer = Start-Process python -ArgumentList '-I', (Join-Path $toolsDir 'fixture\slow-server.py'), '--port', "$slowPort" -WindowStyle Hidden -PassThru
+    $slowServer = Start-Process $PyExe -ArgumentList '-I', (Join-Path $toolsDir 'fixture\slow-server.py'), '--port', "$slowPort" -WindowStyle Hidden -PassThru
     $deadline = [DateTime]::UtcNow.AddSeconds(15)
     while (-not (Test-Port $slowPort) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 200 }
     if (-not (Test-Port $slowPort)) { throw 'slow-server did not listen' }
@@ -200,7 +208,7 @@ if (-not $SkipPrototype) {
         }
         if (-not $cdpOk) { throw "CDP Edge not ready on $cdpPort" }
         $baseUrl = "http://127.0.0.1:$savePort"
-        & python -I (Join-Path $toolsDir 'proto-cdp.py') extract --base $baseUrl --save "$baseUrl/save" --port $cdpPort
+        & $PyExe -I (Join-Path $toolsDir 'proto-cdp.py') extract --base $baseUrl --save "$baseUrl/save" --port $cdpPort
         foreach ($t in @('light', 'dark')) {
             $src = Join-Path $protoDir "prototype-styles.$t.json"
             if (Test-Path $src) { Move-Item $src (Join-Path $protoDir "styles.$t.json") -Force }
@@ -219,10 +227,10 @@ if (-not $SkipPrototype) {
 # --- 4. 比对 ---
 $envAfter = Get-EnvSnapshot
 $envAfter | ConvertTo-Json | Set-Content (Join-Path $runDir 'environment-after.json') -Encoding UTF8
-& python -I (Join-Path $toolsDir 'diff-styles.py') --baseline-dir (Join-Path $repoRoot 'design-mockup\baseline') --proto-dir $protoDir --run-dir $runDir --map (Join-Path $toolsDir 'visual-map.json') --src-dir (Join-Path $repoRoot 'windows-avalonia\src\ClashBarX.Avalonia')
+& $PyExe -I (Join-Path $toolsDir 'diff-styles.py') --baseline-dir (Join-Path $repoRoot 'design-mockup\baseline') --proto-dir $protoDir --run-dir $runDir --map (Join-Path $toolsDir 'visual-map.json') --src-dir (Join-Path $repoRoot 'windows-avalonia\src\ClashBarX.Avalonia')
 
 # --- 4b. 取证保真自检（§13.4 E3/E4）---
-& python -I (Join-Path $toolsDir 'fidelity-check.py') --run-dir $runDir --impl-shots (Join-Path $implDir 'shots') --proto-dir $protoDir --scale $Scale
+& $PyExe -I (Join-Path $toolsDir 'fidelity-check.py') --run-dir $runDir --impl-shots (Join-Path $implDir 'shots') --proto-dir $protoDir --scale $Scale
 Write-Host "fidelity exit=$LASTEXITCODE"
 
 # --- 4c. §4.4 自第二轮起 dump/ 与 diff.json gzip 入库（diff.md/manifest/compare 明文）---
@@ -230,7 +238,7 @@ foreach ($f in @('dump/light.json', 'dump/dark.json', 'diff.json')) {
     $p = Join-Path $runDir $f
     if (Test-Path $p) {
         $before = (Get-Item $p).Length
-        & python -I -c "import gzip,shutil,sys; shutil.copyfileobj(open(sys.argv[1],'rb'), gzip.open(sys.argv[2],'wb',compresslevel=9))" $p "$p.gz"
+        & $PyExe -I -c "import gzip,shutil,sys; shutil.copyfileobj(open(sys.argv[1],'rb'), gzip.open(sys.argv[2],'wb',compresslevel=9))" $p "$p.gz"
         $after = (Get-Item "$p.gz").Length
         Remove-Item $p
         Write-Host ("gzip {0}: {1} -> {2} bytes" -f $f, $before, $after)

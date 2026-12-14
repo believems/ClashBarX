@@ -14,6 +14,14 @@ param(
     [double]$Scale = 1
 )
 $ErrorActionPreference = 'Continue'
+# 解释器解析：stitch 依赖 PIL；默认 python 缺 PIL 时回退带 PIL 的本地 Python（如 Python312）。
+$PyExe = 'python'
+& python -I -c "import PIL" 2>$null | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    $cand = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\python.exe'
+    if (Test-Path $cand) { $PyExe = $cand }
+    else { Write-Host 'FATAL: no python with PIL available'; exit 1 }
+}
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 
 function Test-Cdp([int]$Port) {
@@ -30,7 +38,7 @@ if (-not (Test-Cdp $CdpPort)) {
     if (-not (Test-Cdp $CdpPort)) { throw "CDP Edge not ready on $CdpPort" }
 }
 
-& python -I (Join-Path $PSScriptRoot 'proto-cdp.py') shot-all --base $BaseUrl --out-dir $ProtoDir --port $CdpPort --scale $Scale
+& $PyExe -I (Join-Path $PSScriptRoot 'proto-cdp.py') shot-all --base $BaseUrl --out-dir $ProtoDir --port $CdpPort --scale $Scale
 if ($LASTEXITCODE -ne 0) { Write-Host 'WARN: shot-all reported failures (see output above)' }
 
 $surfaces = @(
@@ -53,7 +61,7 @@ foreach ($theme in @('light', 'dark')) {
         if (-not (Test-Path $implShot)) { $missing += "$theme/$s(impl)" }
         $out = Join-Path $OutDir "$theme-$s.png"
         $rightBg = if ($theme -eq 'light') { '#F3F3F3' } else { '#202020' }
-        & python -I (Join-Path $PSScriptRoot 'stitch.py') --left $protoShot --right $implShot --out $out --right-bg $rightBg
+        & $PyExe -I (Join-Path $PSScriptRoot 'stitch.py') --left $protoShot --right $implShot --out $out --right-bg $rightBg
     }
 }
 Write-Host ("compare done: {0} images; missing: {1}" -f (Get-ChildItem $OutDir -Filter *.png).Count, ($missing -join ', '))

@@ -1019,7 +1019,10 @@
                                                        Text="{DynamicResource LogsColMessage}" />
                                         </Grid>
                                     </Border>
-                                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <!-- B6：Avalonia 内层 ScrollViewer 即使 Horizontal=Disabled 仍按内容 desired 撑宽，
+                                         星号列在无界宽下退化成内容宽致表超页宽；在此放开约束层动态夹到页根宽-边框余量（不写死） -->
+                                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                                  MaxWidth="{Binding ActualWidth, ElementName=LogsPageRoot, Converter={x:Static local:SubtractConverter.Instance}, ConverterParameter=2}">
                                         <ItemsControl ItemsSource="{Binding VisibleLogs}">
                                         <ItemsControl.Styles>
                                             <!-- 行右键挂容器（E2.1 实证：模板根 Border 收不到 ContextRequested） -->
