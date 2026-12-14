@@ -25,12 +25,14 @@ BUILD_ARGS=(-c release)
 if [ "$RELEASE_OPTIMIZE_FOR_SIZE" = "1" ]; then
   BUILD_ARGS+=(-Xswiftc -Osize)
 fi
-if [ -n "$TARGET_ARCH" ]; then
+if [ "$TARGET_ARCH" = "universal" ]; then
+  BUILD_ARGS+=(--arch arm64 --arch x86_64)
+elif [ -n "$TARGET_ARCH" ]; then
   BUILD_ARGS+=(--arch "$TARGET_ARCH")
 fi
 swift build "${BUILD_ARGS[@]}"
 
-if [ -n "$TARGET_ARCH" ]; then
+if [ -n "$TARGET_ARCH" ] && [ "$TARGET_ARCH" != "universal" ]; then
   BIN_CANDIDATE="$ROOT/.build/${TARGET_ARCH}-apple-macosx/release/ClashBar"
   RESOURCE_BUNDLE_CANDIDATE="$ROOT/.build/${TARGET_ARCH}-apple-macosx/release/ClashBar_ClashBar.bundle"
   HELPER_BIN_CANDIDATE="$ROOT/.build/${TARGET_ARCH}-apple-macosx/release/ClashBarProxyHelper"
@@ -202,7 +204,20 @@ if [ ! -f "$HELPER_BIN" ]; then
   echo "Helper build output not found: $HELPER_BIN" >&2
   exit 1
 fi
-if [ -n "$TARGET_ARCH" ]; then
+if [ "$TARGET_ARCH" = "universal" ]; then
+  for built_binary in "$BIN" "$HELPER_BIN"; do
+    local_archs="$(lipo -archs "$built_binary")"
+    for wanted_arch in arm64 x86_64; do
+      case " $local_archs " in
+        *" $wanted_arch "*) ;;
+        *)
+          echo "Universal binary missing $wanted_arch: $built_binary ($local_archs)" >&2
+          exit 1
+          ;;
+      esac
+    done
+  done
+elif [ -n "$TARGET_ARCH" ]; then
   for built_binary in "$BIN" "$HELPER_BIN"; do
     if [ "$(lipo -archs "$built_binary")" != "$TARGET_ARCH" ]; then
       echo "Expected $TARGET_ARCH binary, got $(lipo -archs "$built_binary"): $built_binary" >&2
@@ -292,6 +307,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>${APP_VERSION}</string>
 <key>CFBundleVersion</key><string>${BUILD_NUMBER}</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
 $ICON_PLIST_ENTRY
 <key>ClashBarBundlesMihomoCore</key>${BUNDLES_MIHOMO_CORE_PLIST_VALUE}
 <key>NSLocationWhenInUseUsageDescription</key><string>ClashBarX uses your current Wi-Fi name to switch proxy config profiles automatically.</string>

@@ -10,7 +10,7 @@ fi
 DMG_PATH="$1"
 EXPECTED_VERSION="$2"
 CORE_MODE="$3"
-EXPECTED_ARCH="arm64"
+EXPECTED_ARCH="${EXPECTED_ARCH:-universal}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if [[ ! -f "$DMG_PATH" ]]; then
@@ -54,9 +54,9 @@ trap cleanup EXIT
 hdiutil attach "$DMG_PATH" -readonly -nobrowse -mountpoint "$mountpoint" >/dev/null
 mounted=1
 
-app_path="$mountpoint/ClashBar.app"
+app_path="$mountpoint/${APP_NAME:-ClashBarX}.app"
 if [[ ! -d "$app_path" ]]; then
-  echo "ClashBar.app not found in $DMG_PATH" >&2
+  echo "${APP_NAME:-ClashBarX}.app not found in $DMG_PATH" >&2
   exit 1
 fi
 
@@ -75,19 +75,24 @@ if [[ -z "$actual_build_number" ]]; then
   exit 1
 fi
 
-assert_arm64() {
+assert_arch() {
   local label="$1"
   local path="$2"
   local archs
   archs="$(lipo -archs "$path" | tr -d '\r\n')"
-  if [[ "$archs" != "$EXPECTED_ARCH" ]]; then
+  if [[ "$EXPECTED_ARCH" == "universal" ]]; then
+    if [[ " $archs " != *" arm64 "* || " $archs " != *" x86_64 "* ]]; then
+      echo "$label must contain both arm64 and x86_64, found: $archs" >&2
+      exit 1
+    fi
+  elif [[ "$archs" != "$EXPECTED_ARCH" ]]; then
     echo "$label must contain only $EXPECTED_ARCH, found: $archs" >&2
     exit 1
   fi
 }
 
-assert_arm64 "ClashBar executable" "$app_path/Contents/MacOS/ClashBar"
-assert_arm64 "Proxy Helper executable" "$app_path/Contents/Library/HelperTools/com.clashbar.helper"
+assert_arch "ClashBar executable" "$app_path/Contents/MacOS/ClashBar"
+assert_arch "Proxy Helper executable" "$app_path/Contents/Library/HelperTools/com.clashbar.helper"
 
 if ! codesign --verify --deep --strict "$app_path"; then
   echo "Code signature verification failed: $app_path" >&2

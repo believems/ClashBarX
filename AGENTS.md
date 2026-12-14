@@ -8,7 +8,7 @@ ClashBar 是原生 macOS 菜单栏代理客户端（SwiftUI + AppKit），网络
 
 - 语言与工具链：Swift 6.2（`// swift-tools-version: 6.2`）、SwiftPM、macOS 13+
 - 依赖：无第三方 Swift 包，全部基于系统框架（AppKit、SwiftUI、Network、ServiceManagement）
-- 体积目标：无 Core 的 `.app` 约 3 MB，避免引入重量级依赖
+- 体积目标：无 Core 的单架构 `.app` 约 3 MB（发布为 universal 双架构约 8 MB），避免引入重量级依赖
 
 ## 常用命令
 
@@ -86,7 +86,7 @@ docs/               文档站
 
 - 提交信息沿用仓库风格：`<emoji> <type>: <中文摘要>`，例如 `✨ feat: 更新 v0.3.6，修复系统代理 Helper 安装问题`。
 - 只有在用户明确要求时才提交 git；不要主动 commit、push 或打 tag。
-- 版本发布由 GitHub Actions 驱动：`.github/workflows/release-dmg.yml`（tag 触发，构建 arm64 / x86_64 各含 Core 与不含 Core 的 DMG，并更新 Homebrew cask）与 `release-dmg-beta.yml`（从 `alpha` 分支手动触发，发布 prerelease）。
+- 版本发布由 GitHub Actions 驱动：`.github/workflows/release-dmg.yml`（tag 触发，构建 universal 单包自备内核 DMG）与 `release-dmg-beta.yml`（从 `alpha` 分支手动触发，发布 prerelease）；Mac 侧另有 `release-both.yml` 统一发双平台（Windows 走 `windows-avalonia` 产 setup/portable）。不发布 Homebrew Cask。
 - 每个版本需要在 `CHANGELOG.md` 顶部补一节：版本标题、徽章行、一段 `>` 摘要，再按「✨ 新增功能 / 🚀 优化改进 / 🐞 修复问题」分类，每条前置对应徽章图片。文档站的更新日志页直接解析该文件，格式不一致会导致解析失败。
 - 发版时需要同步更新 `CHANGELOG.md` 与文档站相关内容；`docs/content/docs/changelog.mdx` 为自动生成，不手工维护内容。
 

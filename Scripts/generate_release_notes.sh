@@ -51,11 +51,10 @@ ${changelog_section}
 
 ### 📥 下载地址 (Downloads)
 
-请根据您的 Mac 处理器芯片选择对应的版本下载（普通用户建议下载带有 **[内置内核]** 的版本）：
+macOS 为 universal 单包（Apple Silicon 与 Intel 通吃，macOS 13+）：
 
-| 🖥 平台架构 (Architecture) | 📦 下载（均为自备内核版） |
+| 🖥 平台架构 (Architecture) | 📦 下载（自备内核版） |
 | :--- | :--- |
-| ![Apple Silicon](https://img.shields.io/badge/Apple_Silicon-M系列芯片-0071E3?style=flat-square&logo=apple&logoColor=white) | [ClashBarX-${version}-apple-silicon.dmg](${download_base}/ClashBarX-${version}-apple-silicon.dmg) |
-| ![Intel](https://img.shields.io/badge/Intel-x86__64-0071C5?style=flat-square&logo=intel&logoColor=white) | [ClashBarX-${version}-intel.dmg](${download_base}/ClashBarX-${version}-intel.dmg) |
+| ![macOS](https://img.shields.io/badge/macOS-13%2B_Universal-0071E3?style=flat-square&logo=apple&logoColor=white) | [ClashBarX-${version}-universal.dmg](${download_base}/ClashBarX-${version}-universal.dmg) |
 
 EOF

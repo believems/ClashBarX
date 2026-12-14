@@ -102,7 +102,7 @@ ClashBarX 是 [Sitoi/ClashBar](https://github.com/Sitoi/ClashBar) 的整合发�
 
 | 客户端                     |     体积 |
 | -------------------------- | -------: |
-| ClashBarX.app (No Core) |     3 MB |
+| ClashBarX.app (No Core, universal) | 8 MB |
 | ClashMac.app               |  75.2 MB |
 | Clash Verge.app            | 128.4 MB |
 | Clash Party.app            | 496.7 MB |
@@ -123,12 +123,11 @@ Windows：
 2. 安装版双击安装（用户级、无需管理员）；便携版解压到任意目录直接运行。两者均为 NativeAOT 单文件，零运行时依赖、无需另装 .NET。
 3. 首次使用将 `mihomo.exe` 放入 `%APPDATA%\ClashBarX\core\`，或在「设置 → 核心」中选择本机已有内核。
 
-发布策略：**只提供 GitHub Releases 下载，不发布 Homebrew Cask；安装包不内置 mihomo 内核（体积更小、内核由用户自备并自行升级）；macOS 提供 Apple Silicon 与 Intel 双架构，Windows 提供安装/便携两形态（v1.3.0 起为 Avalonia + NativeAOT 单文件，零运行时依赖、无需 .NET；轻量 lite 档已取消）**。每个版本提供 4 个产物：
+发布策略：**只提供 GitHub Releases 下载，不发布 Homebrew Cask；安装包不内置 mihomo 内核（体积更小、内核由用户自备并自行升级）；macOS 为 universal 单包（Apple Silicon 与 Intel 通吃，macOS 13+），Windows 提供安装/便携两形态（v1.3.0 起为 Avalonia + NativeAOT 单文件，零运行时依赖、无需 .NET；轻量 lite 档已取消）**。每个版本提供 3 个产物：
 
 | 文件名                                      | 适用                                          |
 | ------------------------------------------- | --------------------------------------------- |
-| `ClashBarX-<版本>-apple-silicon.dmg`         | macOS Apple Silicon，自备内核                 |
-| `ClashBarX-<版本>-intel.dmg`                 | macOS Intel，自备内核                         |
+| `ClashBarX-<版本>-universal.dmg`            | macOS universal（Apple Silicon 与 Intel 通吃），自备内核 |
 | `ClashBarX-<版本>-setup.exe`                 | Windows 安装版（用户级安装免管理员，含开始菜单快捷方式与卸载；NativeAOT 单文件、零运行时依赖、无需 .NET） |
 | `ClashBarX-<版本>-portable-win-x64.zip`      | Windows 绿色便携版（解压即用、免安装免管理员；NativeAOT 单文件、零运行时依赖、无需 .NET） |
 
@@ -162,7 +161,7 @@ Windows：
 - 本仓库从 `v1.0.0` 起使用独立版本序列，tag 为纯 `x.y.z`（可带 `v` 前缀）。
 - 应用内的更新检查只读取本仓库的 Releases，「Latest」指本仓库的最新正式版。
 - 升级前建议看 [CHANGELOG.md](./CHANGELOG.md) 对应小节；每个版本都注明安装包架构与签名情况。
-- 目前正式发布的是 Apple Silicon 含 mihomo 内核的构建，其他变体可用本地脚本产出。
+- 正式发布为 universal 单包（双架构）自备内核构建，其他变体可用本地脚本产出。
 
 ## 🚀 快速上手
 
