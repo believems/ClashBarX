@@ -237,3 +237,12 @@
 - 修前：mips 恒显示（满足时仍带提示/置灰观感混淆）；修后：满足隐藏、不满足才显示
 - 备注：BOSS 拍板的功能取舍（满足时不提供 mips 入口），登记备查
 - BOSS 是否确认：待复看
+
+## TL-31 「已是最新版本」仍模态确定框（TL-20 未覆盖路径）
+- 时间：2026-12-14（BOSS 在场第七批）
+- 面：设置维护/检查更新反馈
+- BOSS 原话：「这个提示，你怎么没按照我说的，采用原型中那种通知样式，在主界面右下角展示呢？默认3~5秒自动消失」
+- 判定：差距·修（TL-20 只改了 ShowMessageAsync，更新/维护反馈走 MainWindow.SetSettingsPage 的 MaintenanceFeedback/UpdateCheckCompleted 另一条模态路径）
+- 锚点：MainWindow.axaml.cs SetSettingsPage：MaintenanceFeedback→ShowInfoToast(Error/Success)；UpdateCheckCompleted 无更新分支→ShowInfoToast（右下 4s）；有更新分支保留 YesNo（需用户选择是否打开发布页）
+- 修前：已是最新/维护反馈弹模态确定框；修后：右下 toast 4s 自动隐藏
+- BOSS 是否确认：待复看

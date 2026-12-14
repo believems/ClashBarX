@@ -976,9 +976,10 @@ public partial class MainWindow : Window
         _settingsPage = viewModel;
         SettingsRoot.DataContext = viewModel;
 
-        viewModel.MaintenanceFeedback += (message, isError) => Dispatcher.UIThread.Post(async () =>
+        // TL-31（BOSS 定值）：维护/更新反馈改原型 toast（右下角 4s 自动隐藏），不再模态「确定」
+        viewModel.MaintenanceFeedback += (message, isError) => Dispatcher.UIThread.Post(() =>
         {
-            await MessageDialog.ShowAsync(this, message, MessageDialogButtons.Ok);
+            ShowInfoToast(message, isError ? InfoBarSeverity.Error : InfoBarSeverity.Success);
         });
         viewModel.UpdateCheckCompleted += (message, hasUpdate) => Dispatcher.UIThread.Post(async () =>
         {
@@ -995,7 +996,8 @@ public partial class MainWindow : Window
             }
             else
             {
-                await MessageDialog.ShowAsync(this, message, MessageDialogButtons.Ok);
+                // TL-31：已是最新 → 右下 toast 4s 自动隐藏（BOSS 指定原型通知样式）
+                ShowInfoToast(message);
             }
         });
     }
