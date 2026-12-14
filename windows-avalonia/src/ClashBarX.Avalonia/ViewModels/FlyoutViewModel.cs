@@ -238,6 +238,15 @@ public sealed class FlyoutViewModel : INotifyPropertyChanged
 
     public bool IsHistoryPane => !_isNodesPane;
 
+    /// <summary>TL-52：流量概览开关（设置页联动）——关则隐藏速率双行与 spark 曲线。</summary>
+    public bool ShowTrafficOverview
+    {
+        get => _showTrafficOverview;
+        set => SetProperty(ref _showTrafficOverview, value);
+    }
+
+    private bool _showTrafficOverview = true;
+
     public bool HasNoHistory => HistoryItems.Count == 0;
 
     public bool HasNoSpark => string.IsNullOrEmpty(SparkLineGeometry);

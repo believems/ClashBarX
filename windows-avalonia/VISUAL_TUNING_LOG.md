@@ -402,3 +402,11 @@
 - 判定：差距·真根因修（ScrollViewer Padding 在视口外不补滚动 extent，末卡高度少报致滚到底仍露不全；改在页内容末尾加垫块 Border Height=80 计入 extent，末卡滚到底完全露出）
 - 锚点：MainWindow.axaml NetworkPageRoot 末加 <Border Height="80"/>
 - BOSS 是否确认：待复看（攒批）
+
+## TL-52 流量概览开关切换没效果
+- 时间：2026-12-14（BOSS 逐条模式，出包前攒批）
+- 面：设置页流量概览开关 → 状态栏速率段 + 飞窗速率/曲线
+- BOSS 原话：「这个开关有啥用？我切换了没效果啊」
+- 判定：差距·修（开关原只持久化未接 UI 可见性。接线：MainWindow.ShowTrafficOverview StyledProperty 绑状态栏↓/↑ IsVisible；FlyoutViewModel.ShowTrafficOverview 绑飞窗速率双行+spark IsVisible；AppHost TrafficOverviewChanged/初始化 ApplyTrafficOverviewVisibility 联动）
+- 锚点：MainWindow.axaml.cs StyledProperty；MainWindow.axaml 状态栏↓/↑ IsVisible；FlyoutViewModel 属性；FlyoutWindow.axaml 速率/曲线 IsVisible；AppHost ApplyTrafficOverviewVisibility
+- BOSS 是否确认：待复看（攒批）

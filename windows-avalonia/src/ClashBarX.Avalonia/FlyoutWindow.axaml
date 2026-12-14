@@ -97,8 +97,8 @@
                 </Grid>
             </Border>
 
-            <!-- 速率双行 + spark 曲线（60 点固定窗） -->
-            <StackPanel Orientation="Horizontal" Spacing="16">
+            <!-- 速率双行 + spark 曲线（60 点固定窗）；TL-52 受流量概览开关门控 -->
+            <StackPanel Orientation="Horizontal" Spacing="16" IsVisible="{Binding ShowTrafficOverview}">
                 <!-- B11：行高 23、两行顶边差 25（23+2）；箭头盒 18 顶边 +4、数值盒 23 顶边 +0、
                      单位盒 13 顶边 +8（贴数值基线），不再让三块 Stretch 撑满整行 -->
                 <StackPanel Spacing="2">
@@ -126,7 +126,7 @@
             </StackPanel>
             <!-- 批 A G13：全零窗不预留 46px 空腔（零流量平线沉底会把速率→spark 视觉间距撑到 ≈66）；
                  有非零采样才展开 spark 视口，节奏归原型 12 -->
-            <Panel Height="46" IsVisible="{Binding !HasNoSpark}">
+            <Panel Height="46" IsVisible="{Binding ShowTrafficOverview}">
                 <Path Fill="{DynamicResource SparkFillBrush}" Data="{Binding SparkAreaGeometry}" />
                 <Path Classes="spark-line" Data="{Binding SparkLineGeometry}" />
             </Panel>

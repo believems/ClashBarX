@@ -96,6 +96,16 @@ public partial class MainWindow : Window
     /// <summary>请求检查应用更新（应用菜单；App 层触发设置页检查命令并滚到维护卡）。</summary>
     public event Action? AppCheckUpdateRequested;
 
+    /// <summary>TL-52：流量概览开关（设置页联动）——关则隐藏状态栏速率段。</summary>
+    public static readonly StyledProperty<bool> ShowTrafficOverviewProperty =
+        AvaloniaProperty.Register<MainWindow, bool>(nameof(ShowTrafficOverview), true);
+
+    public bool ShowTrafficOverview
+    {
+        get => GetValue(ShowTrafficOverviewProperty);
+        set => SetValue(ShowTrafficOverviewProperty, value);
+    }
+
     public MainWindow()
     {
         InitializeComponent();

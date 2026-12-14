@@ -1868,8 +1868,14 @@ internal sealed class AppHost : IDisposable
         {
             _ = CheckUpdateAtStartupAsync();
         }
-        _settingsPage.TrafficOverviewChanged += _ => SaveCurrentSettings();
+        // TL-52：流量概览开关联动主窗状态栏速率段 + 飞窗速率/曲线（原只持久化无 UI 效果）
+        _settingsPage.TrafficOverviewChanged += _ =>
+        {
+            SaveCurrentSettings();
+            ApplyTrafficOverviewVisibility();
+        };
         _settingsPage.Restore(appearance, language, saved.LaunchAtLogin, saved.ShowTrafficOverview, saved.SilentStartupEnabled, saved.AutoEnableSystemProxyOnLaunch);
+        ApplyTrafficOverviewVisibility();
         _settingsPage.IsRemoteTarget = _remoteStore?.IsRemoteTarget == true;
         AppearanceManager.ApplyTheme(appearance);
         AppearanceManager.ApplyLanguage(language);
@@ -2811,6 +2817,17 @@ internal sealed class AppHost : IDisposable
             _poller?.Version);
 
     /// <summary>mips stack 门槛随内核版本刷新（源：isMipsStackSupported；版本未知时不支持）。</summary>
+    /// <summary>TL-52：流量概览开关 → 主窗状态栏速率段 + 飞窗速率/曲线可见性。</summary>
+    private void ApplyTrafficOverviewVisibility()
+    {
+        bool on = _settingsPage?.ShowTrafficOverview ?? true;
+        _mainWindow.ShowTrafficOverview = on;
+        if (_flyout is { } flyout)
+        {
+            flyout.ShowTrafficOverview = on;
+        }
+    }
+
     private void RefreshTunMipsSupport()
     {
         // TL-47：版本取 poller 现值，未就绪时用最近已知版本兜底

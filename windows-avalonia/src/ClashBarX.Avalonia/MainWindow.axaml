@@ -175,9 +175,12 @@
                         <TextBlock x:Name="StatusStripText" Text="{DynamicResource CoreStatusDefault}"
                                    FontSize="11.5" FontWeight="SemiBold" />
                         <!-- §13.3 速率两段：↓绿在前、↑蓝在后，11.5/600（原单段灰 400） -->
+                        <!-- TL-52：状态栏速率段受流量概览开关门控 -->
                         <TextBlock x:Name="StatusStripDown" FontSize="11.5" FontWeight="SemiBold"
+                                   IsVisible="{Binding ShowTrafficOverview, RelativeSource={RelativeSource AncestorType=local:MainWindow}}"
                                    Foreground="{DynamicResource SuccessBrush}" Text="↓ —" />
                         <TextBlock x:Name="StatusStripUp" FontSize="11.5" FontWeight="SemiBold"
+                                   IsVisible="{Binding ShowTrafficOverview, RelativeSource={RelativeSource AncestorType=local:MainWindow}}"
                                    Foreground="{DynamicResource AccentBrush}" Text="↑ —" />
                     </StackPanel>
                 </DockPanel>
