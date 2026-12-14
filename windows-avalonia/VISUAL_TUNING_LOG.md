@@ -442,3 +442,11 @@
 - 判定：差距·修（取消钮 IsVisible 只绑 IsEditing，添加态不显；改绑 IsFormVisible 与表单同显隐）
 - 锚点：MainWindow.axaml 取消钮 IsVisible IsEditing→IsFormVisible
 - BOSS 是否确认：待复看（攒批）
+
+## TL-57 设置页底仍被盖（同 TL-51 根因，扩到全六页）
+- 时间：2026-12-14（BOSS 逐条模式）
+- 面：设置页底（打开内核目录行）及其余页
+- BOSS 原话：「这里还被盖着」
+- 判定：差距·修（extent 少报同 TL-51；TL-51 只加网络页，本次给代理/规则/连接/日志/设置五页根统一加末垫块 Border80 计入 extent）
+- 锚点：MainWindow.axaml 五页根末插 <Border Height="80"/>
+- BOSS 是否确认：待复看（攒批）

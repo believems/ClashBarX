@@ -557,6 +557,8 @@
                                     </Border>
                                 </StackPanel>
                             </StackPanel>
+                        <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
+                        <Border Height="80" />
                         </StackPanel>
                     </TabItem>
 
@@ -735,6 +737,8 @@
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
+                        <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
+                        <Border Height="80" />
                         </StackPanel>
                     </TabItem>
 
@@ -924,6 +928,8 @@
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
+                        <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
+                        <Border Height="80" />
                         </StackPanel>
                     </TabItem>
 
@@ -1112,6 +1118,8 @@
                                     </ScrollViewer>
                                 </Grid>
                             </Border>
+                        <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
+                        <Border Height="80" />
                         </StackPanel>
                     </TabItem>
 
@@ -2039,6 +2047,8 @@
                                     </Border>
                                 </StackPanel>
 
+                            <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
+                            <Border Height="80" />
                             </StackPanel>
                     </TabItem>
                 </TabControl>
