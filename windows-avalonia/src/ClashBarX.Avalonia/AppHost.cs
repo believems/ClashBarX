@@ -1101,8 +1101,12 @@ internal sealed class AppHost : IDisposable
         try
         {
             ProxyBoard board = await _proxyBoard!.RefreshAsync();
-            _proxyPage?.ApplyBoard(board);
-            _proxyProviders?.ApplyProviders(board.Providers);
+            // TL-14：刷新重建分组会触发选中项 BringIntoView 冒泡致页自动滚到当前节点组；保偏移抑制
+            _mainWindow.UpdateProxyPreservingScroll(() =>
+            {
+                _proxyPage?.ApplyBoard(board);
+                _proxyProviders?.ApplyProviders(board.Providers);
+            });
             _lastProxyRefreshError = null;   // 成功即清除指纹，下次失败可再记录
         }
         catch (Exception error)

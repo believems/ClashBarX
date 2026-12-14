@@ -136,3 +136,13 @@
 - 修后：toast 左下角（状态栏上方）、4s 淡出
 - BOSS 是否确认：待复看
 - 备注：BOSS 定值（位置），差异表 toast 位置项 waive 指向 TL-13
+
+## TL-14 代理页列表永远自动跳到「海外媒体」
+- 时间：2026-12-14（BOSS 复看新包后）
+- 面：代理页（proxy）
+- BOSS 原话：「我看了最新的了，代理TAB的列表永远自动跳到海外媒体。」
+- 判定：差距·修（刷新重建分组时选中节点容器内部 BringIntoView 冒泡到页 ScrollViewer，把页面滚到当前节点所在组=海外媒体）
+- 改动锚点：`MainWindow.axaml.cs UpdateProxyPreservingScroll`（刷新前后保存/恢复页偏移，Background 优先级晚于内部 BringIntoView）；`AppHost.cs RefreshProxyBoardAsync` 用其包装 ApplyBoard/ApplyProviders
+- 修前：每次 4s 刷新/进页刷新自动滚到海外媒体组
+- 修后：刷新保持用户当前滚动偏移，不自动跳
+- BOSS 是否确认：待复看

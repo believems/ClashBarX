@@ -485,6 +485,25 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// TL-14：代理刷新重建分组时，选中节点容器内部 BringIntoView 会冒泡到页 ScrollViewer，
+    /// 把页面自动滚到当前节点所在组（BOSS 实测「永远自动跳到海外媒体」）。刷新前后保存/恢复页偏移抑制之。
+    /// </summary>
+    public void UpdateProxyPreservingScroll(Action update)
+    {
+        ScrollViewer? sv = MainTabs.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        Vector saved = sv?.Offset ?? default;
+        update();
+        // Background 优先级晚于布局/Loaded 的内部 BringIntoView，恢复用户原偏移
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (sv is not null)
+            {
+                sv.Offset = saved;
+            }
+        }, DispatcherPriority.Background);
+    }
+
     public void SelectNetworkTab() => MainTabs.SelectedIndex = 4;
 
     /// <summary>切到设置页并滚动到维护卡（应用菜单「检查更新」的落点——「检查中…」即时可见）。</summary>
