@@ -52,7 +52,8 @@ foreach ($theme in @('light', 'dark')) {
         if (-not (Test-Path $protoShot)) { $missing += "$theme/$s(proto)"; continue }
         if (-not (Test-Path $implShot)) { $missing += "$theme/$s(impl)" }
         $out = Join-Path $OutDir "$theme-$s.png"
-        & python -I (Join-Path $PSScriptRoot 'stitch.py') --left $protoShot --right $implShot --out $out
+        $rightBg = if ($theme -eq 'light') { '#F3F3F3' } else { '#202020' }
+        & python -I (Join-Path $PSScriptRoot 'stitch.py') --left $protoShot --right $implShot --out $out --right-bg $rightBg
     }
 }
 Write-Host ("compare done: {0} images; missing: {1}" -f (Get-ChildItem $OutDir -Filter *.png).Count, ($missing -join ', '))

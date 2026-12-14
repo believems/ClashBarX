@@ -96,6 +96,12 @@ def shot_one(p, base, surface, theme, full, out, scale=1):
         print(f"FAIL {surface}/{theme}: {v}")
         return False
     w, h = (int(x) for x in str(v).split("x"))
+    # E4（§13.4）：弹层原型侧曾被挤成 168/120 宽——按基线显式宽重截（about 440 / merge 560），
+    # 视口同步放宽使弹层按显式宽渲染，自检宽度=基线显式宽。
+    if surface == "modal-about":
+        w = 440
+    elif surface == "modal-merge":
+        w = 560
     p.send("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=scale, mobile=False)
     time.sleep(0.4)
     r = p.send("Page.captureScreenshot", format="png", captureBeyondViewport=True,

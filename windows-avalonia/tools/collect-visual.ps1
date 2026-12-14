@@ -135,11 +135,16 @@ try {
             $curls += Start-Process curl.exe -ArgumentList '-s', '-x', "http://127.0.0.1:$mixed", '-o', 'NUL', '--max-time', '420', $url -WindowStyle Hidden -PassThru
         }
         $shortDomains = @('api.openai.com', 'github.com', 'ads.example.com', 'raw.githubusercontent.com')
-        for ($i = 0; $i -lt 160; $i++) {
+        # E6（§4.3 目标 ≥200 日志）：短请求 160→230；另发闭合端口请求凑 WARNING/ERROR 样本（§13.6 fixture 补充）
+        for ($i = 0; $i -lt 230; $i++) {
             $d = $shortDomains[$i % 4]
             & curl.exe -s -x "http://127.0.0.1:$mixed" -o NUL --max-time 5 "http://${d}:$slowPort/short" 2>$null
         }
-        Write-Host 'traffic generated (8 slow downloads + 160 short requests)'
+        for ($i = 0; $i -lt 16; $i++) {
+            $d = $shortDomains[$i % 4]
+            & curl.exe -s -x "http://127.0.0.1:$mixed" -o NUL --max-time 3 "http://${d}:1/refused" 2>$null
+        }
+        Write-Host 'traffic generated (8 slow downloads + 230 short requests + 16 refused)'
 
         # 等连接数达标（取证就绪判据之一）
         $deadline = [DateTime]::UtcNow.AddSeconds(30)
@@ -215,5 +220,21 @@ if (-not $SkipPrototype) {
 $envAfter = Get-EnvSnapshot
 $envAfter | ConvertTo-Json | Set-Content (Join-Path $runDir 'environment-after.json') -Encoding UTF8
 & python -I (Join-Path $toolsDir 'diff-styles.py') --baseline-dir (Join-Path $repoRoot 'design-mockup\baseline') --proto-dir $protoDir --run-dir $runDir --map (Join-Path $toolsDir 'visual-map.json') --src-dir (Join-Path $repoRoot 'windows-avalonia\src\ClashBarX.Avalonia')
+
+# --- 4b. 取证保真自检（§13.4 E3/E4）---
+& python -I (Join-Path $toolsDir 'fidelity-check.py') --run-dir $runDir --impl-shots (Join-Path $implDir 'shots') --proto-dir $protoDir --scale $Scale
+Write-Host "fidelity exit=$LASTEXITCODE"
+
+# --- 4c. §4.4 自第二轮起 dump/ 与 diff.json gzip 入库（diff.md/manifest/compare 明文）---
+foreach ($f in @('dump/light.json', 'dump/dark.json', 'diff.json')) {
+    $p = Join-Path $runDir $f
+    if (Test-Path $p) {
+        $before = (Get-Item $p).Length
+        & python -I -c "import gzip,shutil,sys; shutil.copyfileobj(open(sys.argv[1],'rb'), gzip.open(sys.argv[2],'wb',compresslevel=9))" $p "$p.gz"
+        $after = (Get-Item "$p.gz").Length
+        Remove-Item $p
+        Write-Host ("gzip {0}: {1} -> {2} bytes" -f $f, $before, $after)
+    }
+}
 Write-Host "=== collect-visual done run=$RunName ==="
 Stop-Transcript | Out-Null

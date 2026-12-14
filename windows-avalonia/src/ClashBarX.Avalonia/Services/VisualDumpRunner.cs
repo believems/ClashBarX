@@ -430,6 +430,7 @@ internal sealed class VisualDumpRunner
                 return await PrepareRowMenuAsync(3);
             case "menu-copycmd":
                 await ShowPageAsync(0);   // 按钮须在当前页可视化树内，ContextMenu.Open 才认附着控件
+                _main.PrepareCopyCommandMenuForDump();   // E5：执行与点击同款的三项 Header 赋值
                 return await OpenButtonMenuAsync(_main.DumpCopyCommandButton);
             case "menu-machine":
                 await ShowPageAsync(0);
@@ -534,6 +535,8 @@ internal sealed class VisualDumpRunner
         await WaitFramesAsync(2);
         double width = pageRoot.Bounds.Width > 0 ? pageRoot.Bounds.Width : 838;
         pageRoot.Measure(new Size(width, double.PositiveInfinity));
+        // E3：整页全高不能只信 DesiredSize（虚拟化/约束会少报）——取期望高与子树实际延展底的较大者，
+        // 保证 rootBox 高 ≥ 元素最低缘。先按期望高展开 ScrollViewer，再读回实际延展补差。
         double height = Math.Ceiling(pageRoot.DesiredSize.Height) + 60;
         foreach (ScrollViewer sv in expanded)
         {
@@ -543,7 +546,20 @@ internal sealed class VisualDumpRunner
         _fullPageExpanded = expanded;
         _fullPageOriginalHeight = _main.Height;
         _main.Height = 44 + 41 + height + 32 + 2;
-        await WaitFramesAsync(3);
+        await WaitFramesAsync(4);
+        double extent = ContentExtent(pageRoot);
+        if (extent + 60 > height)
+        {
+            height = Math.Ceiling(extent) + 60;
+            foreach (ScrollViewer sv in expanded)
+            {
+                sv.Height = height;
+            }
+
+            _main.Height = 44 + 41 + height + 32 + 2;
+            await WaitFramesAsync(4);
+        }
+
         return (_main.DumpWindowFrame, _main);
     }
 
@@ -789,12 +805,54 @@ internal sealed class VisualDumpRunner
         var elements = new JsonArray();
         Collect(root, origin, elements);
         Point rootPos = root.TranslatePoint(new Point(0, 0), origin) ?? default;
+        double h = root.Bounds.Height;
+        // E3 自检①：rootBox 高 ≥ 该面元素最低缘（整页按无限高测量后的全高）；不足则补到内容延展。
+        double maxBottom = 0;
+        foreach (JsonNode? e in elements)
+        {
+            if (e is JsonObject jo && jo["b"] is JsonArray b && b.Count == 4)
+            {
+                double bottom = (double)b[1]! + (double)b[3]!;
+                if (bottom > maxBottom)
+                {
+                    maxBottom = bottom;
+                }
+            }
+        }
+
+        double contentH = maxBottom - rootPos.Y;
+        if (contentH > h)
+        {
+            h = Math.Ceiling(contentH);
+        }
+
         return new JsonObject
         {
             ["origin"] = origin is MainWindow ? "MainWindow" : origin.GetType().Name,
-            ["rootBox"] = new JsonArray(R05(rootPos.X), R05(rootPos.Y), R05(root.Bounds.Width), R05(root.Bounds.Height)),
+            ["rootBox"] = new JsonArray(R05(rootPos.X), R05(rootPos.Y), R05(root.Bounds.Width), R05(h)),
             ["elements"] = elements,
         };
+    }
+
+    /// <summary>E3：子树实际内容延展底（相对 root），取可见控件最低缘的最大值。</summary>
+    private static double ContentExtent(Control root)
+    {
+        double max = 0;
+        foreach (Control d in root.GetVisualDescendants().OfType<Control>())
+        {
+            if (!d.IsVisible || d.Bounds.Height <= 0)
+            {
+                continue;
+            }
+
+            Point p = d.TranslatePoint(new Point(0, d.Bounds.Height), root) ?? default;
+            if (p.Y > max)
+            {
+                max = p.Y;
+            }
+        }
+
+        return max;
     }
 
     private static void Collect(Visual visual, Visual origin, JsonArray elements)

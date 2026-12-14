@@ -1092,6 +1092,15 @@ public partial class MainWindow : Window
     private void OnCopyCommandVariantClick(object? sender, RoutedEventArgs e) =>
         CopyProxyCommandRequested?.Invoke(sender == CopyCmdPowershell ? "powershell" : sender == CopyCmdBash ? "bash" : "cmd");
 
+    /// <summary>E5（§13.4）：取证复制命令菜单须执行与点击同款的三项 Header 赋值（点击时才赋值，
+    /// 离屏直接 Open 会三项无文字）。供 VisualDumpRunner 在 Open 前调用。</summary>
+    internal void PrepareCopyCommandMenuForDump()
+    {
+        CopyCmdPrompt.Header = TryGetString("ProxyCopyCmdPrompt");
+        CopyCmdPowershell.Header = TryGetString("ProxyCopyCmdPowershell");
+        CopyCmdBash.Header = TryGetString("ProxyCopyCmdBash");
+    }
+
     private void OnProvZoneCaretClick(object? sender, RoutedEventArgs e)
     {
         if (_providersSection is { } providers)
