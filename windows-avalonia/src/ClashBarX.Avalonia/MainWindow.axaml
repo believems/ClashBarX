@@ -52,9 +52,10 @@
                             ToolTip.Tip="{DynamicResource AppMenuTooltip}"
                             Classes="app-logo"
                             VerticalAlignment="Center">
-                        <Path Data="{x:Static local:Geo.Logo}" Stroke="{DynamicResource OnAccentBrush}"
-                              StrokeThickness="1.7" Width="13" Height="13"
-                              StrokeLineCap="Round" StrokeJoin="Round" />
+                        <!-- TL-32（BOSS 定值）：标题栏徽标改旧版产品图标 app.png（白猫垫 accent 蓝底） -->
+                        <Image Source="avares://ClashBarX.Avalonia/Assets/app.png"
+                               Width="16" Height="16"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                         <Button.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="{DynamicResource AppMenuAbout}" Click="OnAppAboutClick">

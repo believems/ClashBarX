@@ -18,9 +18,13 @@
                             ToolTip.Tip="{DynamicResource AboutClose}">
                         <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                     </Button>
-                    <!-- TL-22（BOSS 定值）：用旧版本产品图标 app.png，不用 swap 线稿徽标 -->
-                    <Image Source="avares://ClashBarX.Avalonia/Assets/app.png"
-                           Width="20" Height="20" VerticalAlignment="Center" />
+                    <!-- TL-22/32（BOSS 定值）：旧版产品图标 app.png（白猫），垫 accent 蓝底圆角方显形 -->
+                    <Border Width="20" Height="20" CornerRadius="5"
+                            Background="{DynamicResource AccentBrush}" VerticalAlignment="Center">
+                        <Image Source="avares://ClashBarX.Avalonia/Assets/app.png"
+                               Width="16" Height="16"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
                     <TextBlock Text="{DynamicResource AboutWindowTitle}" FontSize="13" FontWeight="Bold"
                                Margin="9,0,0,0" VerticalAlignment="Center" />
                 </DockPanel>
