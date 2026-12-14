@@ -319,7 +319,7 @@
     <sys:String x:Key="tray.menu.system_proxy">系统代理</sys:String>
     <sys:String x:Key="tray.menu.tun">TUN</sys:String>
     <sys:String x:Key="tray.menu.tun_off">关闭 TUN</sys:String>
-    <sys:String x:Key="tray.menu.copy_proxy_command">复制代理命令</sys:String>
+    <sys:String x:Key="tray.menu.copy_proxy_command">代理命令</sys:String>
     <sys:String x:Key="tray.menu.show_window">打开主窗</sys:String>
     <sys:String x:Key="tray.menu.exit">退出</sys:String>
     <!-- 批3 子批F+G：InfoBar 双载体文案 + 机器编辑返回 -->

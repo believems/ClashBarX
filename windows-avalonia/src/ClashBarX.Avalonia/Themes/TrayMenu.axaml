@@ -12,7 +12,8 @@
         <Setter Property="Background" Value="{DynamicResource MenuBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MenuStrokeBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-        <Setter Property="MinWidth" Value="216" />
+        <!-- TL-38（BOSS 定值）：原 MinWidth 216 撑出右侧大留白，收窄到贴合内容 -->
+        <Setter Property="MinWidth" Value="160" />
         <Setter Property="Padding" Value="4" />
         <Setter Property="Template">
             <ControlTemplate>

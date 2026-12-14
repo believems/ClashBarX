@@ -291,3 +291,17 @@
 - 锚点：FlyoutWindow.axaml.cs AnchorToWorkArea Position = work.Right-(Width+8)*scale, work.Bottom-(Height+8)*scale（去掉 ÷scale）
 - 修前：飞窗偏左上/离任务栏远；修后：贴工作区右下（距任务栏/右缘 8 逻辑像素）
 - BOSS 是否确认：待复看（本条单独出包 new9）
+
+## TL-38 托盘菜单右侧一大片留白
+- 时间：2026-12-14（BOSS 在场第十四批，逐条模式）
+- 面：托盘菜单
+- BOSS 原话：「右键菜单一大片留白干啥？」
+- 判定：BOSS 定值（基线 MinWidth 216 撑宽致星号列右侧留白；收窄贴合内容）
+- 锚点：Themes/TrayMenu.axaml ContextMenu MinWidth 216→160
+- BOSS 是否确认：待复看（攒批出包）
+
+## TL-39 「复制代理命令」改名「代理命令」
+- 面：托盘菜单项
+- BOSS 原话：「复制代理命令改名为：代理命令」
+- 判定：BOSS 定值；Strings tray.menu.copy_proxy_command zh→代理命令 / en→Proxy Command
+- BOSS 是否确认：待复看（攒批出包）

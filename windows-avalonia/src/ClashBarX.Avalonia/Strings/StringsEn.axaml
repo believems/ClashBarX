@@ -316,7 +316,7 @@
     <sys:String x:Key="tray.menu.system_proxy">System Proxy</sys:String>
     <sys:String x:Key="tray.menu.tun">TUN</sys:String>
     <sys:String x:Key="tray.menu.tun_off">Turn Off TUN</sys:String>
-    <sys:String x:Key="tray.menu.copy_proxy_command">Copy Proxy Command</sys:String>
+    <sys:String x:Key="tray.menu.copy_proxy_command">Proxy Command</sys:String>
     <sys:String x:Key="tray.menu.show_window">Open Main Window</sys:String>
     <sys:String x:Key="tray.menu.exit">Exit</sys:String>
     <!-- batch3 sub-batch F+G: InfoBar dual-carrier texts + machine editor back -->
