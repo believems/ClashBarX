@@ -916,7 +916,7 @@
 
 ### light / page-logs
 
-映射 116 条；超差 1730；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）14 组 997 个；豁免 0 条
+映射 116 条；超差 1681；未覆盖基线元素 0；孤儿（原型有实现无）4；孤儿（实现有原型无，按类型组）13 组 997 个；豁免 0 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -1042,26 +1042,10 @@
 | div.action-row[1] > div.seg[1] > button.on[2] | box.y | 219 | 157 | -62 | box |
 | div.action-row[1] > div.seg[1] > button.on[2] | box.w | 82.5 | 76 | -6.5 | box |
 | div.action-row[1] > div.seg[1] > button.on[2] | text | ClashBarX |  |  | text |
-| div.action-row[1] > div.seg[2] | radius.tl | 7.0 | 0 | -7.0 | attr |
-| div.action-row[1] > div.seg[2] | radius.tr | 7.0 | 0 | -7.0 | attr |
-| div.action-row[1] > div.seg[2] | radius.br | 7.0 | 0 | -7.0 | attr |
-| div.action-row[1] > div.seg[2] | radius.bl | 7.0 | 0 | -7.0 | attr |
-| div.action-row[1] > div.seg[2] | border.top | 1.0 | 0 | -1.0 | attr |
-| div.action-row[1] > div.seg[2] | border.top.color | #E5E5E5 | - |  | attr |
-| div.action-row[1] > div.seg[2] | border.right | 1.0 | 0 | -1.0 | attr |
-| div.action-row[1] > div.seg[2] | border.right.color | #E5E5E5 | - |  | attr |
-| div.action-row[1] > div.seg[2] | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.action-row[1] > div.seg[2] | border.bottom.color | #E5E5E5 | - |  | attr |
-| div.action-row[1] > div.seg[2] | border.left | 1.0 | 0 | -1.0 | attr |
-| div.action-row[1] > div.seg[2] | border.left.color | #E5E5E5 | - |  | attr |
-| div.action-row[1] > div.seg[2] | pad.top | 3.0 | 6 | 3.0 | attr |
-| div.action-row[1] > div.seg[2] | pad.right | 3.0 | 12 | 9.0 | attr |
-| div.action-row[1] > div.seg[2] | pad.bottom | 3.0 | 6 | 3.0 | attr |
-| div.action-row[1] > div.seg[2] | pad.left | 3.0 | 12 | 9.0 | attr |
-| div.action-row[1] > div.seg[2] | box.x | 237.5 | 21.5 | -216.0 | box |
-| div.action-row[1] > div.seg[2] | box.y | 215 | 305.5 | 90.5 | box |
-| div.action-row[1] > div.seg[2] | box.w | 214.5 | 837 | 622.5 | box |
-| div.action-row[1] > div.seg[2] | box.h | 34 | 31 | -3 | box |
+| 有 | existence | 有 | 无 |  | map |
+| 有 | existence | 有 | 无 |  | map |
+| 有 | existence | 有 | 无 |  | map |
+| 有 | existence | 有 | 无 |  | map |
 | div.action-row[1] > div.seg[2] > button[1] | border.top | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[1] | border.right | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[1] | border.bottom | 0 | 1 | 1 | attr |
@@ -1080,21 +1064,6 @@
 | div.action-row[1] > div.seg[2] > button[2] | box.y | 219 | 157 | -62 | box |
 | div.action-row[1] > div.seg[2] > button[2] | box.w | 83 | 76 | -7 | box |
 | div.action-row[1] > div.seg[2] > button[2] | text | WARNING |  |  | text |
-| div.action-row[1] > div.seg[2] > button[3] | font.size | 12.0 | 12.5 | 0.5 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | font.color | #616161 | #1B1B1B |  | attr |
-| div.action-row[1] > div.seg[2] > button[3] | radius.tl | 5.0 | 0 | -5.0 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | radius.tr | 5.0 | 0 | -5.0 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | radius.br | 5.0 | 0 | -5.0 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | radius.bl | 5.0 | 0 | -5.0 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | pad.top | 0.0 | 6 | 6.0 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | pad.right | 14.0 | 12 | -2.0 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | pad.bottom | 0.0 | 6 | 6.0 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | pad.left | 14.0 | 12 | -2.0 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | explicit.h | 26.0 | 31 | 5.0 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | box.x | 383.5 | 21.5 | -362.0 | box |
-| div.action-row[1] > div.seg[2] > button[3] | box.y | 219 | 368 | 149 | box |
-| div.action-row[1] > div.seg[2] > button[3] | box.w | 64.5 | 837 | 772.5 | box |
-| div.action-row[1] > div.seg[2] > button[3] | text | ERROR |  |  | text |
 | div.action-row[1] > span.search-wrap | font.size | 12.5 | 12 | -0.5 | attr |
 | div.action-row[1] > span.search-wrap | font.color | #1B1B1B | #616161 |  | attr |
 | div.action-row[1] > span.search-wrap | radius.tl | 0.0 | 5 | 5.0 | attr |
@@ -1120,8 +1089,41 @@
 | div.action-row[1] > span.search-wrap > input.field | border.top.color | #E5E5E5 | #FFFFFF00 |  | attr |
 | div.action-row[1] > span.search-wrap > input.field | border.right.color | #E5E5E5 | #FFFFFF00 |  | attr |
 | div.action-row[1] > span.search-wrap > input.field | border.bottom.color | #E5E5E5 | #FFFFFF00 |  | attr |
+| div.action-row[1] > span.search-wrap > input.field | border.left.color | #E5E5E5 | #FFFFFF00 |  | attr |
+| div.action-row[1] > span.search-wrap > input.field | pad.right | 10.0 | 14 | 4.0 | attr |
+| div.action-row[1] > span.search-wrap > input.field | pad.left | 30.0 | 14 | -16.0 | attr |
+| div.action-row[1] > span.search-wrap > input.field | explicit.w | 220.0 | None |  | attr |
+| div.action-row[1] > span.search-wrap > input.field | explicit.h | 30.0 | None |  | attr |
+| div.action-row[1] > span.search-wrap > input.field | box.x | 462.5 | 65 | -397.5 | box |
+| div.action-row[1] > span.search-wrap > input.field | box.y | 217 | 157 | -60 | box |
+| div.action-row[1] > span.pill.pill-muted | font.size | 11.0 | 12 | 1.0 | attr |
+| div.action-row[1] > span.pill.pill-muted | radius.tl | 9.0 | 5 | -4.0 | attr |
+| div.action-row[1] > span.pill.pill-muted | radius.tr | 9.0 | 5 | -4.0 | attr |
+| div.action-row[1] > span.pill.pill-muted | radius.br | 9.0 | 5 | -4.0 | attr |
+| div.action-row[1] > span.pill.pill-muted | radius.bl | 9.0 | 5 | -4.0 | attr |
+| div.action-row[1] > span.pill.pill-muted | border.top.color | #61616129 | #FFFFFF00 |  | attr |
+| div.action-row[1] > span.pill.pill-muted | border.right.color | #61616129 | #FFFFFF00 |  | attr |
+| div.action-row[1] > span.pill.pill-muted | border.bottom.color | #61616129 | #FFFFFF00 |  | attr |
+| div.action-row[1] > span.pill.pill-muted | border.left.color | #61616129 | #FFFFFF00 |  | attr |
+| div.action-row[1] > span.pill.pill-muted | pad.right | 8.0 | 14 | 6.0 | attr |
+| div.action-row[1] > span.pill.pill-muted | pad.left | 8.0 | 14 | 6.0 | attr |
+| div.action-row[1] > span.pill.pill-muted | explicit.h | 18.0 | None |  | attr |
+| div.action-row[1] > span.pill.pill-muted | box.x | 785 | 65 | -720 | box |
+| div.action-row[1] > span.pill.pill-muted | box.y | 223 | 157 | -66 | box |
+| div.action-row[1] > span.pill.pill-muted | box.w | 64 | 76 | 12 | box |
+| div.action-row[1] > span.pill.pill-muted | text | 128/5000 |  |  | text |
+| div.action-row[2] | font.size | 12.5 | 12 | -0.5 | attr |
+| div.action-row[2] | font.color | #1B1B1B | #616161 |  | attr |
+| div.action-row[2] | radius.tl | 0.0 | 5 | 5.0 | attr |
+| div.action-row[2] | radius.tr | 0.0 | 5 | 5.0 | attr |
+| div.action-row[2] | radius.br | 0.0 | 5 | 5.0 | attr |
+| div.action-row[2] | radius.bl | 0.0 | 5 | 5.0 | attr |
+| div.action-row[2] | border.top | 0 | 1 | 1 | attr |
+| div.action-row[2] | border.right | 0 | 1 | 1 | attr |
 
-实现有原型无（类型.类 → 数）：TextBlock.page-title×1, ToggleButton.seg-item×5, TextBlock.-×250, Border.-×250, Border.seg×1, TextBox.search×1, ContentControl.pill×114, TextBlock.sub×5, ComboBox.-×1, Button.sm×2, TextBlock.mono sub×120, ContentControl.pill accent×119, ContentControl.pill warn×8, TextBlock.mono log-msg×120
+原型有实现无：div.action-row[1] > div.seg[2], div.action-row[1] > div.seg[2] > button[3], div.action-row[1] > span.grow, div.action-row[2] > span.sub
+
+实现有原型无（类型.类 → 数）：TextBlock.page-title×1, ToggleButton.seg-item×5, TextBlock.-×250, Border.-×250, Border.seg×1, TextBox.search×1, ContentControl.pill×122, TextBlock.sub×5, ComboBox.-×1, Button.sm×2, TextBlock.mono sub×120, ContentControl.pill accent×119, TextBlock.mono log-msg×120
 
 ### light / page-net
 
@@ -1622,7 +1624,7 @@
 
 ### light / flyout-nodes
 
-映射 58 条；超差 471；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）15 组 58 个；豁免 14 条
+映射 58 条；超差 471；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）15 组 61 个；豁免 14 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -1829,7 +1831,7 @@
 
 未覆盖基线元素：
 
-实现有原型无（类型.类 → 数）：TextBlock.-×22, ContentControl.pill ok×1, Border.-×14, Border.fly-node×1, TextBlock.sub×1, ContentControl.pill warn×1, Button.link×1, Border.fly-tabs×1, RadioButton.seg-item×2, Button.fly-speed×1, ListBoxItem.-×5, ContentControl.pill warn lat×5, ContentControl.pill type-badge fb-badge×1, TextBlock.sg-cur×1, Thumb.-×1
+实现有原型无（类型.类 → 数）：TextBlock.-×25, ContentControl.pill ok×1, Border.-×14, Border.fly-node×1, TextBlock.sub×1, ContentControl.pill warn×1, Button.link×1, Border.fly-tabs×1, RadioButton.seg-item×2, Button.fly-speed×1, ListBoxItem.-×5, ContentControl.pill warn lat×5, ContentControl.pill type-badge fb-badge×1, TextBlock.sg-cur×1, Thumb.-×1
 
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.sg-cur`：实现无对应元素（结构差异/未取证），C 组自动映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.pill-ok.lat`：实现无对应元素（结构差异/未取证），C 组自动映射登记
@@ -1848,7 +1850,7 @@
 
 ### light / flyout-hist
 
-映射 56 条；超差 364；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）11 组 45 个；豁免 20 条
+映射 56 条；超差 364；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）11 组 49 个；豁免 20 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -2055,7 +2057,7 @@
 
 未覆盖基线元素：
 
-实现有原型无（类型.类 → 数）：TextBlock.-×19, ContentControl.pill ok×1, Border.-×6, Border.fly-node×1, TextBlock.sub×11, ContentControl.pill warn×1, Button.link×1, Border.fly-tabs×1, RadioButton.seg-item×2, Button.fly-speed×1, Thumb.-×1
+实现有原型无（类型.类 → 数）：TextBlock.-×21, ContentControl.pill ok×1, Border.-×6, Border.fly-node×1, TextBlock.sub×13, ContentControl.pill warn×1, Button.link×1, Border.fly-tabs×1, RadioButton.seg-item×2, Button.fly-speed×1, Thumb.-×1
 
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[1]`：实现无对应元素（结构差异/未取证），C 组自动映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[1] > div.txt`：实现无对应元素（结构差异/未取证），C 组自动映射登记
@@ -2336,13 +2338,15 @@
 
 ### light / menu-conn
 
-映射 10 条；超差 1；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）0 组 0 个；豁免 9 条
+映射 10 条；超差 1；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）3 组 7 个；豁免 9 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
 | (基线无此路径) | existence | (基线无此路径) |  |  | map |
 
 未覆盖基线元素：
+
+实现有原型无（类型.类 → 数）：ContextMenu.-×1, MenuItem.-×3, AccessText.-×3
 
 - 豁免 `button.ctx-item[1]`：实现无对应元素（结构差异/未取证），C 组自动映射登记
 - 豁免 `button.ctx-item[1] > span.ctx-lead`：实现无对应元素（结构差异/未取证），C 组自动映射登记
@@ -2356,13 +2360,15 @@
 
 ### light / menu-log
 
-映射 7 条；超差 1；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）0 组 0 个；豁免 6 条
+映射 7 条；超差 1；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）3 组 5 个；豁免 6 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
 | (基线无此路径) | existence | (基线无此路径) |  |  | map |
 
 未覆盖基线元素：
+
+实现有原型无（类型.类 → 数）：ContextMenu.-×1, MenuItem.-×2, AccessText.-×2
 
 - 豁免 `button.ctx-item[1]`：实现无对应元素（结构差异/未取证），C 组自动映射登记
 - 豁免 `button.ctx-item[1] > span.ctx-lead`：实现无对应元素（结构差异/未取证），C 组自动映射登记
@@ -3793,7 +3799,7 @@
 | div.action-row[1] > span.search-wrap > input.field | border.right.color | #383838 | #FFFFFF00 |  | attr |
 | div.action-row[1] > span.search-wrap > input.field | border.bottom.color | #383838 | #FFFFFF00 |  | attr |
 
-实现有原型无（类型.类 → 数）：TextBlock.page-title×1, ToggleButton.seg-item×5, TextBlock.-×250, Border.-×250, Border.seg×1, TextBox.search×1, ContentControl.pill×84, TextBlock.sub×5, ComboBox.-×1, Button.sm×2, TextBlock.mono sub×120, ContentControl.pill accent×119, ContentControl.pill warn×38, TextBlock.mono log-msg×120
+实现有原型无（类型.类 → 数）：TextBlock.page-title×1, ToggleButton.seg-item×5, TextBlock.-×250, Border.-×250, Border.seg×1, TextBox.search×1, ContentControl.pill×92, TextBlock.sub×5, ComboBox.-×1, Button.sm×2, TextBlock.mono sub×120, ContentControl.pill accent×120, ContentControl.pill warn×29, TextBlock.mono log-msg×120
 
 ### dark / page-net
 
@@ -4294,7 +4300,7 @@
 
 ### dark / flyout-nodes
 
-映射 58 条；超差 471；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）15 组 58 个；豁免 14 条
+映射 58 条；超差 471；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）15 组 61 个；豁免 14 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -4501,7 +4507,7 @@
 
 未覆盖基线元素：
 
-实现有原型无（类型.类 → 数）：TextBlock.-×22, ContentControl.pill ok×1, Border.-×14, Border.fly-node×1, TextBlock.sub×1, ContentControl.pill warn×1, Button.link×1, Border.fly-tabs×1, RadioButton.seg-item×2, Button.fly-speed×1, ListBoxItem.-×5, ContentControl.pill warn lat×5, ContentControl.pill type-badge fb-badge×1, TextBlock.sg-cur×1, Thumb.-×1
+实现有原型无（类型.类 → 数）：TextBlock.-×25, ContentControl.pill ok×1, Border.-×14, Border.fly-node×1, TextBlock.sub×1, ContentControl.pill warn×1, Button.link×1, Border.fly-tabs×1, RadioButton.seg-item×2, Button.fly-speed×1, ListBoxItem.-×5, ContentControl.pill warn lat×5, ContentControl.pill type-badge fb-badge×1, TextBlock.sg-cur×1, Thumb.-×1
 
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.sg-cur`：实现无对应元素（结构差异/未取证），C 组自动映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.fly-list.list > div.row.subgroup > span.pill.pill-ok.lat`：实现无对应元素（结构差异/未取证），C 组自动映射登记
@@ -4520,7 +4526,7 @@
 
 ### dark / flyout-hist
 
-映射 56 条；超差 364；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）11 组 46 个；豁免 20 条
+映射 56 条；超差 364；未覆盖基线元素 1；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）11 组 49 个；豁免 20 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -4727,7 +4733,7 @@
 
 未覆盖基线元素：
 
-实现有原型无（类型.类 → 数）：TextBlock.-×20, ContentControl.pill ok×1, Border.-×6, Border.fly-node×1, TextBlock.sub×11, ContentControl.pill warn×1, Button.link×1, Border.fly-tabs×1, RadioButton.seg-item×2, Button.fly-speed×1, Thumb.-×1
+实现有原型无（类型.类 → 数）：TextBlock.-×21, ContentControl.pill ok×1, Border.-×6, Border.fly-node×1, TextBlock.sub×13, ContentControl.pill warn×1, Button.link×1, Border.fly-tabs×1, RadioButton.seg-item×2, Button.fly-speed×1, Thumb.-×1
 
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[1]`：实现无对应元素（结构差异/未取证），C 组自动映射登记
 - 豁免 `div.fly-body > div.fly-pane.active > div.hist-item[1] > div.txt`：实现无对应元素（结构差异/未取证），C 组自动映射登记
@@ -5354,4 +5360,4 @@
 
 无
 
-## 总计：超差 15699；未覆盖 36；原型孤儿 0；实现孤儿 5974
+## 总计：超差 15650；未覆盖 36；原型孤儿 4；实现孤儿 5999

@@ -1772,3 +1772,389 @@ gzip diff.json: 4473702 -> 150400 bytes
 Windows PowerShell transcript end
 End time: 20261214131158
 **********************
+**********************
+Windows PowerShell transcript start
+Start time: 20261214131402
+Username: XL-CNPC-WIN\XiangLi
+RunAs User: XL-CNPC-WIN\XiangLi
+Configuration Name: 
+Machine: XL-CNPC-WIN (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/collect-visual.ps1 -ExePath D:/workspace/ClashBarX/windows-avalonia/src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after
+Process ID: 5668
+PSVersion: 5.1.26100.9549
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9549
+BuildVersion: 10.0.26100.9549
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=362b102 fixture=cbx-visual-362b102 ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=35696
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+app exited code=0
+impl raw shots (not committed): C:\Users\XiangLi\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+WARN: prototype extract light missing
+WARN: prototype extract dark missing
+[33904:37628:1214/131555.789:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+fidelity exit=1
+
+gzip dump/light.json: 13276062 -> 206890 bytes
+
+gzip dump/dark.json: 13188100 -> 205689 bytes
+
+gzip diff.json: 4462507 -> 150066 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell transcript end
+End time: 20261214131609
+**********************

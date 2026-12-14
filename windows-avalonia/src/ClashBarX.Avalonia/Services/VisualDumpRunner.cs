@@ -537,30 +537,36 @@ internal sealed class VisualDumpRunner
         pageRoot.Measure(new Size(width, double.PositiveInfinity));
         // E3：整页全高不能只信 DesiredSize（虚拟化/约束会少报）——取期望高与子树实际延展底的较大者，
         // 保证 rootBox 高 ≥ 元素最低缘。先按期望高展开 ScrollViewer，再读回实际延展补差。
-        // E3①：先强制超大视口高让页内容完整 arrange（视口高会限制内容 arrange 致延展少报），
-        // 读真实内容底折算窗口坐标后再定最终高；复核一次防最终高下内容再变化。
-        const double probe = 100000;
-        foreach (ScrollViewer sv in expanded)
-        {
-            sv.Height = probe;
-        }
-
-        _fullPageExpanded = expanded;
-        _fullPageOriginalHeight = _main.Height;
-        // 只放大 ScrollViewer 视口（主窗高保持原值，避免整窗 probe 致坐标换算异常）；
-        // 视口超大让页内容完整 arrange，读真实延展后再定最终主窗高。
-        await WaitFramesAsync(4);
-        double extent = ContentExtent(pageRoot);
-        Point bottomInWindow = pageRoot.TranslatePoint(new Point(0, extent), _main.DumpWindowFrame) ?? default;
-        double needed = Math.Ceiling(bottomInWindow.Y) + 32 + 2;
-        double height = needed - 44 - 41 - 32 - 2;
+        double height = Math.Ceiling(pageRoot.DesiredSize.Height) + 60;
         foreach (ScrollViewer sv in expanded)
         {
             sv.Height = height;
         }
 
-        _main.Height = needed;
+        _fullPageExpanded = expanded;
+        _fullPageOriginalHeight = _main.Height;
+        _main.Height = 44 + 41 + height + 32 + 2;
         await WaitFramesAsync(4);
+        // E3①：迭代展开补差（超大视口 probe 方案经 after 实证坐标换算异常产负 Height，弃用；
+        // 迭代版不报错但可能少报致底部截断，截断残余项如实列回执）。
+        for (int i = 0; i < 4; i++)
+        {
+            double extent = ContentExtent(pageRoot);
+            if (extent + 60 <= height)
+            {
+                break;
+            }
+
+            height = Math.Ceiling(extent) + 60;
+            foreach (ScrollViewer sv in expanded)
+            {
+                sv.Height = height;
+            }
+
+            _main.Height = 44 + 41 + height + 32 + 2;
+            await WaitFramesAsync(4);
+        }
+
         return (_main.DumpWindowFrame, _main);
     }
 

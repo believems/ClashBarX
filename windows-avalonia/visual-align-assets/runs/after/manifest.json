@@ -1,8 +1,8 @@
 {
-  "commit": "647eecf",
-  "fixture": "cbx-visual-647eecf",
-  "startedUtc": "2026-12-14 05:10:00",
-  "finishedUtc": "2026-12-14 05:10:35",
+  "commit": "362b102",
+  "fixture": "cbx-visual-362b102",
+  "startedUtc": "2026-12-14 05:14:05",
+  "finishedUtc": "2026-12-14 05:14:42",
   "scale": 1,
   "themes": [
     "light",
@@ -14,24 +14,24 @@
     "socks": 7892,
     "controller": "127.0.0.1:9090"
   },
-  "mutexSuffix": "be017693",
+  "mutexSuffix": "fe929b06",
   "dataState": {
     "core": "running",
     "groups": 8,
     "rules": 157,
     "connectionsPeak": 8,
-    "logsPeak": 123,
+    "logsPeak": 116,
     "quickNodes": 5,
     "gates": "groups=True rules=True conn=True logs=True quick=True"
   },
   "readyWaitMs": 5500,
   "errors": [
-    "light/win-proxy-full: -45687 is not a valid value for \u0027Height\u0027.",
-    "light/win-net-full: -47896 is not a valid value for \u0027Height\u0027.",
-    "light/win-settings-full: -47296 is not a valid value for \u0027Height\u0027.",
-    "dark/win-proxy-full: -48284 is not a valid value for \u0027Height\u0027.",
-    "dark/win-net-full: -47896 is not a valid value for \u0027Height\u0027.",
-    "dark/win-settings-full: -47296 is not a valid value for \u0027Height\u0027."
+    "light/win-proxy-full: -46260 is not a valid value for \u0027Height\u0027.",
+    "light/win-net-full: -48469 is not a valid value for \u0027Height\u0027.",
+    "light/win-settings-full: -47869 is not a valid value for \u0027Height\u0027.",
+    "dark/win-proxy-full: -48857 is not a valid value for \u0027Height\u0027.",
+    "dark/win-net-full: -48469 is not a valid value for \u0027Height\u0027.",
+    "dark/win-settings-full: -47869 is not a valid value for \u0027Height\u0027."
   ],
   "surfaces": [
     {
@@ -93,7 +93,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 17,
+      "elapsedMs": 18,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -147,7 +147,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 3,
+      "elapsedMs": 5,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -201,7 +201,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 516,
+      "elapsedMs": 509,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -255,7 +255,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 33,
+      "elapsedMs": 34,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -309,7 +309,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 645,
+      "elapsedMs": 732,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -328,7 +328,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 34,
+      "elapsedMs": 46,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -347,7 +347,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 1415,
+      "elapsedMs": 2526,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -371,7 +371,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 100,
+      "elapsedMs": 213,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -475,7 +475,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 105,
+      "elapsedMs": 130,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -489,7 +489,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 35,
+      "elapsedMs": 70,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -543,7 +543,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 471,
+      "elapsedMs": 437,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -562,7 +562,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 59,
+      "elapsedMs": 74,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -581,7 +581,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 321,
+      "elapsedMs": 335,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -605,7 +605,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 36,
+      "elapsedMs": 96,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -722,24 +722,24 @@
       "surface": "win-proxy-full",
       "theme": "light",
       "ok": false,
-      "error": "System.ArgumentException: -45687 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x73b\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
-      "elapsedMs": 45,
+      "error": "System.ArgumentException: -46260 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x6f4\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
+      "elapsedMs": 26,
       "scrolls": []
     },
     {
       "surface": "win-net-full",
       "theme": "light",
       "ok": false,
-      "error": "System.ArgumentException: -47896 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x73b\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
-      "elapsedMs": 35,
+      "error": "System.ArgumentException: -48469 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x6f4\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
+      "elapsedMs": 13,
       "scrolls": []
     },
     {
       "surface": "win-settings-full",
       "theme": "light",
       "ok": false,
-      "error": "System.ArgumentException: -47296 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x73b\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
-      "elapsedMs": 32,
+      "error": "System.ArgumentException: -47869 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x6f4\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
+      "elapsedMs": 22,
       "scrolls": []
     },
     {
@@ -747,7 +747,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 329,
+      "elapsedMs": 342,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -766,7 +766,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 374,
+      "elapsedMs": 303,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -785,7 +785,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 365,
+      "elapsedMs": 379,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -799,7 +799,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 688,
+      "elapsedMs": 629,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -813,7 +813,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 633,
+      "elapsedMs": 645,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -827,7 +827,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 296,
+      "elapsedMs": 319,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -841,7 +841,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 313,
+      "elapsedMs": 293,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -855,7 +855,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 298,
+      "elapsedMs": 310,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -869,7 +869,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 1081,
+      "elapsedMs": 483,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -883,7 +883,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 338,
+      "elapsedMs": 292,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -897,7 +897,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 309,
+      "elapsedMs": 294,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -911,7 +911,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 296,
+      "elapsedMs": 291,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -925,7 +925,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 309,
+      "elapsedMs": 321,
       "scrolls": [
         {
           "name": "PART_ContentHost",
@@ -939,7 +939,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 356,
+      "elapsedMs": 336,
       "scrolls": [
         {
           "name": "PART_ContentHost",
@@ -953,7 +953,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 3,
+      "elapsedMs": 4,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -972,7 +972,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 17,
+      "elapsedMs": 2,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -991,7 +991,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 2,
+      "elapsedMs": 7,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1029,7 +1029,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 26,
+      "elapsedMs": 24,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1048,7 +1048,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 466,
+      "elapsedMs": 459,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1067,7 +1067,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 42,
+      "elapsedMs": 33,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1086,7 +1086,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 768,
+      "elapsedMs": 498,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1110,7 +1110,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 74,
+      "elapsedMs": 43,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1214,7 +1214,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 59,
+      "elapsedMs": 74,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1228,7 +1228,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 27,
+      "elapsedMs": 31,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1247,7 +1247,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 379,
+      "elapsedMs": 459,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1266,7 +1266,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 40,
+      "elapsedMs": 61,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1285,7 +1285,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 348,
+      "elapsedMs": 1219,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1309,7 +1309,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 59,
+      "elapsedMs": 53,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1413,7 +1413,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 31,
+      "elapsedMs": 28,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1426,24 +1426,24 @@
       "surface": "win-proxy-full",
       "theme": "dark",
       "ok": false,
-      "error": "System.ArgumentException: -48284 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x73b\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
-      "elapsedMs": 71,
+      "error": "System.ArgumentException: -48857 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x6f4\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
+      "elapsedMs": 8,
       "scrolls": []
     },
     {
       "surface": "win-net-full",
       "theme": "dark",
       "ok": false,
-      "error": "System.ArgumentException: -47896 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x73b\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
-      "elapsedMs": 31,
+      "error": "System.ArgumentException: -48469 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x6f4\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
+      "elapsedMs": 5,
       "scrolls": []
     },
     {
       "surface": "win-settings-full",
       "theme": "dark",
       "ok": false,
-      "error": "System.ArgumentException: -47296 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x73b\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
-      "elapsedMs": 32,
+      "error": "System.ArgumentException: -47869 is not a valid value for \u0027Height\u0027.\r\n   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty\u00601, T, BindingPriority) \u002B 0x288\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareFullPageAsync\u003Ed__45.MoveNext() \u002B 0x6f4\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CPrepareSurfaceAsync\u003Ed__38.MoveNext() \u002B 0x193d\r\n--- End of stack trace from previous location ---\r\n   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw() \u002B 0x20\r\n   at System.Runtime.CompilerServices.TaskAwaiter.ThrowForNonSuccess(Task) \u002B 0xb2\r\n   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task, ConfigureAwaitOptions) \u002B 0x4b\r\n   at ClashBarX.Avalonia.Services.VisualDumpRunner.\u003CCaptureThemeAsync\u003Ed__34.MoveNext() \u002B 0x3e4",
+      "elapsedMs": 25,
       "scrolls": []
     },
     {
@@ -1451,7 +1451,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 300,
+      "elapsedMs": 319,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1470,7 +1470,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 297,
+      "elapsedMs": 292,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1489,7 +1489,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 355,
+      "elapsedMs": 360,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1503,7 +1503,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 639,
+      "elapsedMs": 634,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1517,7 +1517,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 643,
+      "elapsedMs": 625,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1531,7 +1531,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 329,
+      "elapsedMs": 315,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1545,7 +1545,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 291,
+      "elapsedMs": 292,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1559,7 +1559,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 1810,
+      "elapsedMs": 1797,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1573,7 +1573,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 3509,
+      "elapsedMs": 3559,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1587,7 +1587,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 308,
+      "elapsedMs": 289,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1601,7 +1601,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 280,
+      "elapsedMs": 291,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1615,7 +1615,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 292,
+      "elapsedMs": 276,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1629,7 +1629,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 306,
+      "elapsedMs": 309,
       "scrolls": [
         {
           "name": "PART_ContentHost",
@@ -1643,7 +1643,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 345,
+      "elapsedMs": 338,
       "scrolls": [
         {
           "name": "PART_ContentHost",
