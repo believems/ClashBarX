@@ -132,6 +132,9 @@
 
     <sys:String x:Key="NodeTestTooltip">Test this node</sys:String>
     <sys:String x:Key="NodeCopyName">Copy node name</sys:String>
+    <sys:String x:Key="NodeSwitchTo">Switch to this node</sys:String>
+    <sys:String x:Key="GroupCurrentTag">Current</sys:String>
+    <sys:String x:Key="GroupsSearchNodes">Search nodes…</sys:String>
     <sys:String x:Key="GroupTestThis">Test group</sys:String>
     <sys:String x:Key="ProxyCopyCmdPrompt">CMD</sys:String>
     <sys:String x:Key="ProxyCopyCmdPowershell">PowerShell</sys:String>

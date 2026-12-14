@@ -47,13 +47,14 @@ public partial class FlyoutWindow : Window
 
         PixelRect work = screen.WorkingArea;
         double scale = screen.Scaling;
-        // TL-62（BOSS）：左键时光标即在托盘图标上→以光标锚定（右缘贴图标、底在图标上方 8），
-        // 不再贴屏幕右缘（离图标远）。无光标时回退工作区右下。Position/WorkingArea 物理、Width/Height 逻辑×scale。
+        // TL-62/78（BOSS）：左键时光标即在托盘图标上→以光标锚定、底在图标上方 8；
+        // TL-78 水平改为以图标居中（原右缘贴图标致面板整体偏左）。无光标时回退工作区右下。
+        // Position/WorkingArea 物理、Width/Height 逻辑×scale。
         int x;
         int y;
         if (TrayIconNative.TryGetCursorPos() is { } c)
         {
-            x = (int)(c.X + 8 * scale - Width * scale);
+            x = (int)(c.X - Width * scale / 2);
             y = (int)(c.Y - (Height + 8) * scale);
         }
         else

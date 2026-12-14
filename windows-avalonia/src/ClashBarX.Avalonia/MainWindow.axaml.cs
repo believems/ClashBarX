@@ -110,6 +110,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // TL-83：容器挂 ContextMenu 后 ContextRequested 被标记 Handled，普通冒泡订阅收不到→
+        // 窗级 handledEventsToo 订阅（行 VM 判定在 handler 内，非节点行自然落空）
+        AddHandler(Control.ContextRequestedEvent, OnNodeListContextRequested, RoutingStrategies.Bubble, true);
+
         // InfoBar 常驻浮条淡入淡出（0.4s；原型 .infobar 过渡；瞬态 toast 的过渡逐条挂在元素上）
         PersistentInfoBar.Transitions = new Transitions
         {
@@ -1270,24 +1274,51 @@ public partial class MainWindow : Window
         group.IsExpanded = !group.IsExpanded;
     }
 
-    /// <summary>节点行选中→切换节点（FR-P24：选中双向绑定 node.IsSelected，此处对新增选中执行命令；
-    /// VM 回写其他节点 IsSelected=false 引发的反选事件被 AddedItems 空过滤，不自续）。</summary>
-    private void OnNodeListSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    /// <summary>TL-76：双击节点行切换生效节点（单击/展开不切换防误触；高亮随 VM 当前节点）。</summary>
+    private void OnNodeRowDoubleTapped(object? sender, TappedEventArgs e)
     {
-        if (e.AddedItems.Count == 0 || sender is not ListBox { DataContext: ProxyGroupViewModel group })
+        if ((sender as Border)?.DataContext is ProxyNodeViewModel node)
         {
-            return;
+            e.Handled = true;
+            _proxyPage?.SwitchNodeCommand.Execute(node);
         }
+    }
 
-        if (e.AddedItems[0] is ProxyNodeViewModel node && node.IsSelected)
+    /// <summary>TL-76：右键「切换到此节点」菜单切换生效节点（明确切换 affordance）。</summary>
+    private void OnSwitchNodeFromMenuClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as MenuItem)?.DataContext is ProxyNodeViewModel node)
         {
-            // 同节点重复选择（VM 回写跟随事件）不重复打 PATCH
-            if (group.CurrentNode == node.Name)
+            _proxyPage?.SwitchNodeCommand.Execute(node);
+        }
+    }
+
+    /// <summary>TL-83：右键记录菜单开启行（popup 捕获指针后行 :pointerover 失效，hover 面按 VM 态保持）。</summary>
+    private void OnNodeListContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        for (Visual? v = e.Source as Visual; v != null; v = v.GetVisualParent())
+        {
+            if (v is ListBoxItem { DataContext: ProxyNodeViewModel node })
+            {
+                if (_proxyPage is { } page)
+                {
+                    page.MenuOpenNodeName = node.Name;
+                }
+                return;
+            }
+            if (v is ListBox)
             {
                 return;
             }
+        }
+    }
 
-            _proxyPage?.SwitchNodeCommand.Execute(node);
+    /// <summary>TL-83：菜单收起（含点外/Escape/选命令）清开启态。</summary>
+    private void OnNodeMenuClosing(object? sender, CancelEventArgs e)
+    {
+        if (_proxyPage is { } page)
+        {
+            page.MenuOpenNodeName = null;
         }
     }
 

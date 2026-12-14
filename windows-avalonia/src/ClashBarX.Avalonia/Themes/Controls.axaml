@@ -22,6 +22,11 @@
         <Setter Property="FontSize" Value="11.5" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
     </Style>
+    <!-- TL-86：到期临近（<15 天）警示色加粗（照 WPF 基线 DataTrigger） -->
+    <Style Selector="TextBlock.expsoon">
+        <Setter Property="Foreground" Value="{DynamicResource CautionBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
     <Style Selector="TextBlock.page-title">
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -1040,12 +1045,31 @@
     <Style Selector="Border.group-head:pointerover">
         <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
     </Style>
-    <!-- TL-73：当前展开/选中分组头加 accent 软面选中效果（镜像节点行 selected） -->
-    <Style Selector="Border.group-head.selected">
-        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <!-- TL-77 方案 C（BOSS 定稿）：生效组「当前」小徽标＝accent 实底白字圆角 4；组名前圆点见 axaml -->
+    <Style Selector="Border.cur-tag">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <!-- TL-75：含当前生效子节点的分组头高亮（收起态亦亮；展开态高亮另由 .selected 保留） -->
-    <Style Selector="Border.group-head.active">
+    <Style Selector="Border.cur-tag TextBlock">
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <!-- TL-76：节点行高亮随 VM 当前节点（不随 ListBox 单击选中）；Transparent 保整行 hit-test -->
+    <Style Selector="Border.node-row">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- TL-82：行根 Border 会盖住 ListBoxItem pointerover 底色→行级补 hover -->
+    <Style Selector="Border.node-row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+    </Style>
+    <!-- TL-83：右键开菜单 popup 捕获指针致 :pointerover 失效→菜单开启期按 VM 态补 hover；
+         置于 .current 之前保证当前行软底优先 -->
+    <Style Selector="Border.node-row.menuopen">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+    </Style>
+    <Style Selector="Border.node-row.current">
         <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
     </Style>
     <!-- prov-row / svc-row / conn-row2 / stat-row / subm-row / hist-item：行级 Border 类 -->
@@ -1094,10 +1118,6 @@
     <!-- A1：选中节点名字重 600 -->
     <Style Selector="TextBlock.node-name.selected">
         <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <!-- TL-68：子组名称固定宽列（照基线 544），使 sg-cur 当前节点列跨行左对齐 -->
-    <Style Selector="TextBlock.node-name.subgroup">
-        <Setter Property="Width" Value="544" />
     </Style>
     <Style Selector="Border.conn-row2">
         <Setter Property="MinHeight" Value="64" />
@@ -1223,7 +1243,7 @@
     </Style>
 
     <!-- ==== ⑮ Pill 胶囊族（ContentControl.pill：18h 圆角9；变体 .ok/.warn/.danger/.accent/.muted；
-         .type-badge 52×16 字10；.fb-badge accent 变宽） ==== -->
+         .type-badge 52×16 字10；.fb-badge accent 抱内容 width:auto） ==== -->
     <Style Selector="ContentControl.pill">
         <Setter Property="Height" Value="18" />
         <Setter Property="Padding" Value="8,0" />
@@ -1276,8 +1296,12 @@
         <Setter Property="Padding" Value="6,0" />
         <Setter Property="FontSize" Value="10" />
         <Setter Property="CornerRadius" Value="8" />
+        <!-- 原型 .row gap:10：徽章与名称留缝，防名称左缘贴胶囊裁字 -->
+        <Setter Property="Margin" Value="0,0,10,0" />
     </Style>
     <Style Selector="ContentControl.pill.fb-badge">
+        <!-- 原型 .type-badge.fb-badge width:auto：抱内容（盾+类型文本），不继承 type-badge 定宽 52 -->
+        <Setter Property="Width" Value="NaN" />
         <Setter Property="Padding" Value="7,0" />
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
         <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
@@ -1521,6 +1545,10 @@
         <Setter Property="MinHeight" Value="38" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <!-- TL-89：飞out 快切列表徽标字号照原型 11（主窗节点行 10 不变） -->
+    <Style Selector="ListBox.fly-list ContentControl.pill.type-badge">
+        <Setter Property="FontSize" Value="11" />
     </Style>
     <Style Selector="ContentControl.pill.lat">
         <Setter Property="Width" Value="60" />

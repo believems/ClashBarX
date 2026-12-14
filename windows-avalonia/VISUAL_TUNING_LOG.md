@@ -602,3 +602,107 @@
 - 判定：BOSS 定值。口径=全局当前生效节点（首个可见 Selector 的 Now，对齐托盘/快切当前节点）所在分组：生效节点为子组时高亮其父组（成员包含生效节点者）。收起态亦亮；展开态高亮（TL-73 .selected）保留叠加。
 - 锚点：ProxyPageViewModel 重建算 selGroup/effectiveNode/activeName＋ProxyGroupViewModel.IsActive；MainWindow.axaml group-head Classes.active；Controls.axaml Border.group-head.active=AccentSoftBrush；另修 SwitchNodeCoreAsync 切换回写胶囊显解析叶子（TL-71 补）
 - BOSS 是否确认：待真机复看
+
+## TL-76 节点切换防误触：单击/展开不切换，双击/右键「切换到此节点」才切换（BOSS 真机抓）
+- 时间：2026-12-14 晚（BOSS「没切换生效节点但展开其他分组首节点默认被选中」「让节点生效要么双击要么右键启动选项，否则不知道咋切换或误触」）
+- 面：代理页节点行交互
+- 判定：差距·修。原 ListBoxItem IsSelected TwoWay＋SelectionChanged→SwitchNodeCommand，致展开/单击即切换（误触）且选中视觉随单击漂移。修=去 SelectionChanged 切换与 TwoWay 绑定、禁 ListBoxItem:selected 视觉；行高亮改 Border.node-row.current 随 VM IsSelected（=group.Now 解析链）；切换 affordance=双击行（OnNodeRowDoubleTapped）＋右键菜单首项「切换到此节点」（OnSwitchNodeFromMenuClick，L10n NodeSwitchTo 双语）。
+- 锚点：MainWindow.axaml ListBox/行根 Border.node-row/ContextMenu；MainWindow.axaml.cs 两 handler；Controls.axaml node-row/node-row.current；Strings 双语 NodeSwitchTo
+- BOSS 是否确认：待真机复看
+
+## TL-77 分组高亮换效果：左 accent 竖条＋组名 accent（BOSS 问答选定，替整面软底）
+- 时间：2026-12-14 晚（BOSS「分组选中效果能换一个效果吗」→问答选「左侧 accent 竖条＋组名 accent」）
+- 面：代理页分组头高亮（展开态/生效组，TL-73/75 口径保留）
+- 判定：BOSS 定值。去整面 AccentSoft 软底；改分组头左缘 3px accent 竖条（Rectangle IsVisible=IsHighlighted）＋组名 TextBlock.hl accent 色；背景素色。VM 加 IsHighlighted=IsExpanded||IsActive（setter 联动通知）。
+- 锚点：MainWindow.axaml group-head Rectangle+TextBlock.hl；Controls.axaml TextBlock.hl（去 group-head.selected/active 软底）；ProxyPageViewModel IsHighlighted
+- BOSS 是否确认：待真机复看
+
+## TL-78 托盘左键飞窗以图标水平居中（贴边不越界）（BOSS「太靠左…以托盘图标位置居中…最多贴边别越界」）
+- 时间：2026-12-14 晚
+- 面：托盘左键快速面板弹出位置
+- 判定：BOSS 定值。原 TL-62 右缘贴图标+8 致面板整体偏左；改水平以光标（=图标）居中 x=c.X−Width×scale/2；
+  垂直仍底在图标上方 8；Math.Clamp 夹工作区（左≥work.X、右≤work.Right−宽）保证最多贴边不越界。
+- 锚点：FlyoutWindow.axaml.cs AnchorToWorkArea x 计算改居中
+- BOSS 是否确认：待真机复看
+
+## TL-77 定稿改方案 C＋单标记（BOSS 看三原型后「C 更合适」；嫌双亮）
+- 时间：2026-12-14 晚（三方案原型同页对照呈 BOSS 后定稿）
+- 判定：BOSS 定稿 C＝组名前 accent 圆点＋「当前」实底白字徽标（背景素色）；**单标记**＝仅当前生效组（IsActive），
+  收起态亦标；展开态不另标（撤销 A 的左竖条/组名 accent 与 IsHighlighted=展开||生效 双亮口径）。
+- 锚点：MainWindow.axaml group-head Ellipse 圆点＋Border.cur-tag（IsVisible=IsActive）；Controls.axaml Border.cur-tag；
+  Strings GroupCurrentTag 双语（当前/Current）；ProxyPageViewModel 去 IsHighlighted、IsActive 单标记
+- 原型：visual-align-assets/group-highlight-preview.html（三方案对照含子节点行，定稿 C）
+- BOSS 是否确认：定稿 C，待真机复看
+
+## TL-79 当前节点行全幅软底＋左 accent 条（去白边）＋组头文字垂直居中（BOSS「素色针对文字不是整行」「下面还有个边没覆盖到」）
+- 时间：2026-12-14 晚
+- 面：代理页节点行当前态/分组头
+- 判定：差距·修。行软底原只包内容致白边；ListBox Padding=0＋行根承载软底/左条（Rectangle Margin=-10,4,0,4）；组头 pill/延迟/徽标 VerticalAlignment=Center。
+- 锚点：MainWindow.axaml node ListBox/行根；Controls.axaml node-row.current
+- BOSS 是否确认：待真机复看
+
+## TL-80 节点搜索框（BOSS「少了一个节点搜索功能」）
+- 时间：2026-12-14 晚
+- 判定：BOSS 必补。分组工具栏加搜索 TextBox（NodeSearchText→ReapplyBoard 按名 OrdinalIgnoreCase 过滤；搜索态隐藏无匹配组、自动展开有匹配组）。
+- 锚点：MainWindow.axaml 分组工具栏 Panel+TextBox+Search ico；ProxyPageViewModel NodeSearchText/ReapplyBoard；Strings GroupsSearchNodes 双语
+- BOSS 是否确认：待真机复看
+
+## TL-81 分组图标接口（订阅 icon URL；BOSS「订阅文件分组都有图标你漏下了」）
+- 时间：2026-12-14 晚
+- 判定：补接口。ProxyGroupViewModel IconBitmap/HasIcon＋内存 IconCache＋LoadIconAsync；组头 Image 16×16 IsVisible=HasIcon。**真机不显示根因另见 TL-87（平台 TLS）**。
+- 锚点：ProxyPageViewModel IconBitmap/LoadIconAsync；MainWindow.axaml group-head Image
+- BOSS 是否确认：待 TL-87 链路落地后复看
+
+## TL-82 非当前行右键开菜单 hover 保持（首轮尝试：行级 :pointerover）
+- 时间：2026-12-14 晚（BOSS「非当前生效节点行上点右键下面效果没有了」）
+- 判定：差距·修（首轮未愈）。行根 Border 盖住容器 hover 底→补 Border.node-row:pointerover；但 popup 捕获指针后 :pointerover 仍失效→续 TL-83。
+- 锚点：Controls.axaml node-row:pointerover
+- BOSS 是否确认：未愈，转 TL-83
+
+## TL-83 右键开菜单行 hover 保持（VM 态＋窗级 handledEventsToo）（BOSS 二轮「右键下面效果没有了」）
+- 时间：2026-12-14 晚～15 日凌晨
+- 判定：差距·修。根因二重：①popup 捕获指针致行 :pointerover 失效；②容器挂 ContextMenu 后 ContextRequested 被标 Handled，ListBox 级普通订阅收不到。修=MenuOpenNodeName 挂页模型（按名回写行 VM IsMenuOpen，4s 刷新重建续挂）＋窗级 AddHandler(Control.ContextRequestedEvent, Bubble, handledEventsToo:true) 记录行＋ContextMenu Closing（CancelEventHandler）清态；行 Classes.menuopen→SubtleFill（置 .current 前）。
+- 锚点：ProxyPageViewModel MenuOpenNodeName/IsMenuOpen；MainWindow.axaml.cs 构造 AddHandler＋OnNodeListContextRequested/OnNodeMenuClosing；MainWindow.axaml Classes.menuopen/ContextMenu Closing；Controls.axaml node-row.menuopen
+- BOSS 是否确认：待真机复看
+
+## TL-84 节点列表禁容器灰底＋行面钉 40h（BOSS「当前选中外还有一层灰」「行间距无比大」）
+- 时间：2026-12-15 凌晨
+- 判定：差距·修。灰外圈=ListBoxItem 模板 Bd 的 :pointerover/:selected 底（圆角面垫在行高亮外）→节点列表 ListBoxItem:pointerover Background=Transparent（:selected 原已禁）。白缝=模板 ContentPresenter 居中为模板本地值、行级 /template/ 样式压不过→行背景只有内容高；修=行 Border 自钉 Height=40 铺满（弃无效的 ContentPresenter Stretch 样式）。
+- 锚点：MainWindow.axaml node ListBox.Styles/行根 Height=40
+- BOSS 是否确认：待真机复看
+
+## TL-85 当前生效行右键不示「切换到此节点」（BOSS「当前生效节点点击右键就不要有切换到此节点了吧」）
+- 时间：2026-12-15 凌晨
+- 判定：BOSS 定值。MenuItem NodeSwitchTo IsVisible={Binding !IsSelected}（菜单 DataContext=行 VM）；当前行右键仅测速/复制。
+- 锚点：MainWindow.axaml node ContextMenu 首项
+- BOSS 是否确认：待真机复看
+
+## TL-86 订阅到期文本常显（BOSS「订阅源原来有个过期时间咋没有了」）
+- 时间：2026-12-15 凌晨
+- 判定：回归·修。Avalonia 误写 ExpiresSoon 才显的 pill warn；WPF 基线=到期文本常显（二行左、次级色、11px；<15 天警示色加粗 DataTrigger），配额行右挂用量文本＋全宽条。照基线重构 prov-row：一行=名+节点数+更新时间；二行(HasQuota)=到期左/用量右+全宽ProgressBar；TextBlock.expsoon=CautionBrush+SemiBold。
+- 锚点：MainWindow.axaml prov-row；Controls.axaml TextBlock.expsoon；基线 windows/src/ClashBarX.App/MainWindow.xaml 419-430
+- BOSS 是否确认：待真机复看
+
+## TL-87 分组图标下载链路：BouncyCastle managed TLS1.3（Win10 schannel 无 1.3；BOSS 拍板开源库不自研 crypto）
+- 时间：2026-12-15 凌晨
+- 判定：机制性差距·修。icon 域仅 TLS1.3（OpenSSL 实测 1.2 被拒）；Win10 schannel 直连/走代理 CONNECT 均握手失败（代理只转发不解密绕不开）；Mac SecureTransport 有 1.3 故能显。BOSS 问答倾向自研但问业内库→BouncyCastle.Cryptography 2.7.0 managed TLS1.3 协议栈（AOT 剥未用 IL 体积增量有限）；先系统 HttpClient（1.2 域/系统代理），TLS 类异常回退 BC（直连→系统代理 CONNECT）；证书真校验（BC DER→X509Certificate2+X509Chain）；照 Mac ProxyGroupIconCache 做 sha256 磁盘缓存+在飞去重+2MB 上限。后台子代理实施中。
+- 锚点：Services/ProxyGroupIconFetcher.cs（新）；csproj PackageReference；ProxyPageViewModel LoadIconAsync 改走 fetcher
+- BOSS 是否确认：待落地后真机复看
+
+## TL-88 子组徽标文本丢失/空胶囊定宽/名称裁字（BOSS 红框三连问；盾＋文本口径问答定稿）
+- 时间：2026-12-15 凌晨（后台子代理排查，根因三层实证）
+- 面：代理页子组行徽标/名称列；飞out 同源受益
+- 判定：回归·修。①Core ProxyBoardService.cs:274 旧过滤 `All.Count==0 &&` 只把叶子 type 入 NodeTypes→子组 type 空串→徽标只剩盾（缺陷自 d22b298 四件套落地起就在，b24136f 包 dump text=None 实证；WPF 基线无子组行故未暴露）；②fb-badge 继承 type-badge 定宽 52→空胶囊仍宽（原型 design-mockup .fb-badge width:auto 抱内容）；③名称零缝＋TL-68 定宽 544 名列→首字贴胶囊右缘观感裁字。
+- 修：Core 去叶子过滤（全 proxy type 入 NodeTypes）；fb-badge Width=NaN 抱内容＋type-badge Margin 右 10（原型 gap）；节点行 LastChildFill=True、名称末子 fill、sg-cur 改右簇 Dock=Right Margin 10,0,10,0、删 node-name.subgroup 定宽 544。
+- 取舍：抱内容徽标与 TL-68 跨行左对齐在 BOSS 窗宽（≈856）几何不可兼得（LoadBalance 需 +29px > 余量 23px）；问答未答按推荐=原型 flex（名称/sg-cur 右缘对齐、左缘不跨行左对齐）；BOSS 若要左对齐回定宽槽 84＋名列 530 方案另切。
+- 验证：Core 单测 538/539（唯一失败计时 flaky 重跑过；ProxyBoardService 15/15）、Avalonia 12/12、build 0warn；AOT publish 0 IL 警告 exe 37.87MB（BC +2.6MB）；部署 SHA d870147d…
+- 锚点：windows/src/ClashBarX.Core/Proxies/ProxyBoardService.cs:274；Controls.axaml fb-badge/type-badge/node-name.subgroup；MainWindow.axaml 节点行 560-593
+- BOSS 是否确认：待真机复看
+
+## TL-89 飞out 快切列表徽标字号照原型 11（映射重建后暴露的真差）
+- 时间：2026-12-15 凌晨（收尾重取证：gen-map-extra 重建消 orphanProto 2→0 后 attrZero 冒 2＝飞out fb-badge font.size 10 vs 原型 11，双主题）
+- 面：托盘飞out 快切列表子组徽标
+- 判定：差距·修。type-badge 全局 10（主窗节点行照原型 10 不变）；飞out 原型 11→scoped `ListBox.fly-list ContentControl.pill.type-badge` FontSize=11。
+- 验证：重采 after 门禁全绿 attrZero0/orphanProto0/uncovered0/systematic0/static PASS/fidelity PASS；verify-shell 4/4（首跑 item3 FAIL＝上轮 verify 残留常驻进程同 DataRoot 被单实例唤醒致 dark 再点无变化，清残留重跑 ALL PASS）、traymenu A/B PASS
+- 锚点：Controls.axaml fly-list scoped 字号
+- BOSS 是否确认：随终包 4b33ae55 待复看（字号微差不影响已 OK 口径）

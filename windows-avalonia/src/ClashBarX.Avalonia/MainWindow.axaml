@@ -331,25 +331,28 @@
                                                                         AutomationProperties.Name="{DynamicResource ProvidersHealthcheck}">
                                                                     <Path Classes="ico sm" Data="{x:Static local:Geo.Bolt}" />
                                                                 </Button>
-                                                                <StackPanel DockPanel.Dock="Right" Spacing="4" Width="170"
-                                                                            VerticalAlignment="Center"
-                                                                            IsVisible="{Binding HasQuota}">
-                                                                    <ProgressBar Classes="usage" Minimum="0" Maximum="1"
-                                                                                 Classes.danger="{Binding QuotaIsDanger}"
-                                                                                 Classes.warn="{Binding QuotaIsWarn}"
-                                                                                 Value="{Binding UsedRatio}" />
-                                                                    <TextBlock Classes="sub" HorizontalAlignment="Right"
-                                                                               Text="{Binding QuotaText}" />
-                                                                </StackPanel>
-                                                                <StackPanel Spacing="3" VerticalAlignment="Center">
+                                                                <StackPanel Spacing="4" VerticalAlignment="Center">
                                                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                                                                         <TextBlock Classes="sub" FontWeight="SemiBold" Text="{Binding NodeCountText}" />
-                                                                        <ContentControl Classes="pill warn" IsVisible="{Binding ExpiresSoon}">
-                                                                            <TextBlock Text="{Binding ExpireText}" />
-                                                                        </ContentControl>
+                                                                        <TextBlock Classes="sub" Text="{Binding UpdatedText}" />
                                                                     </StackPanel>
-                                                                    <TextBlock Classes="sub" Text="{Binding UpdatedText}" />
+                                                                    <!-- TL-86：到期常显（照 WPF 基线二行左；<15 天警示色加粗），配额行右挂用量文本+全宽条 -->
+                                                                    <StackPanel Spacing="4" IsVisible="{Binding HasQuota}">
+                                                                        <DockPanel>
+                                                                            <TextBlock DockPanel.Dock="Right" Classes="sub"
+                                                                                       VerticalAlignment="Center"
+                                                                                       Text="{Binding QuotaText}" />
+                                                                            <TextBlock Text="{Binding ExpireText}" FontSize="11"
+                                                                                       VerticalAlignment="Center"
+                                                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                                                       Classes.expsoon="{Binding ExpiresSoon}" />
+                                                                        </DockPanel>
+                                                                        <ProgressBar Classes="usage" Minimum="0" Maximum="1"
+                                                                                     Classes.danger="{Binding QuotaIsDanger}"
+                                                                                     Classes.warn="{Binding QuotaIsWarn}"
+                                                                                     Value="{Binding UsedRatio}" />
+                                                                    </StackPanel>
                                                                 </StackPanel>
                                                             </DockPanel>
                                                         </Border>
@@ -374,6 +377,16 @@
                                     <TextBlock Classes="card-title" Text="{DynamicResource GroupsTitle}" VerticalAlignment="Center" />
                                     </StackPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <!-- TL-80（BOSS 必补）：节点搜索（按名称过滤，搜索态自动展开有匹配组） -->
+                                    <Panel Width="220" VerticalAlignment="Center">
+                                        <TextBox Text="{Binding NodeSearchText}"
+                                                 Watermark="{DynamicResource GroupsSearchNodes}"
+                                                 AutomationProperties.Name="{DynamicResource GroupsSearchNodes}"
+                                                 Padding="30,0,8,0" />
+                                        <Path Classes="ico sm" Data="{x:Static local:Geo.Search}"
+                                              IsHitTestVisible="False" HorizontalAlignment="Left"
+                                              VerticalAlignment="Center" Margin="9,0,0,0" />
+                                    </Panel>
                                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <ToggleButton Classes="switch mini" IsChecked="{Binding SortNodesByLatency}"
                                                       AutomationProperties.Name="{DynamicResource GroupsSortByLatency}" />
@@ -413,8 +426,6 @@
                                                 <Border Classes="card" ClipToBounds="True">
                                                     <StackPanel>
                                                         <Border Classes="group-head"
-                                                                Classes.selected="{Binding IsExpanded}"
-                                                                Classes.active="{Binding IsActive}"
                                                                 PointerPressed="OnGroupHeadPointerPressed">
                                                             <DockPanel>
                                                                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
@@ -423,11 +434,21 @@
                                                                         AutomationProperties.Name="{DynamicResource GroupsCollapseTooltip}">
                                                                     <Path Classes="ico sm" Data="{x:Static local:Geo.ChevUp}" />
                                                                 </Button>
-                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                                                <ContentControl Classes="pill accent">
+                                                                <!-- TL-81（BOSS 必补）：订阅分组图标（icon URL 异步加载＋缓存；无图标不占位） -->
+                                                                <Image Width="16" Height="16" VerticalAlignment="Center"
+                                                                       Source="{Binding IconBitmap}" IsVisible="{Binding HasIcon}" />
+                                                                <!-- TL-77 方案 C（BOSS 定稿）：仅生效组标 accent 圆点＋「当前」徽标，背景素色、单标记。
+                                                                     TL-79：头内各元素垂直居中（原 Stretch 致文字顶对齐看着不居中） -->
+                                                                <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}"
+                                                                         VerticalAlignment="Center" IsVisible="{Binding IsActive}" />
+                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                                <Border Classes="cur-tag" VerticalAlignment="Center" IsVisible="{Binding IsActive}">
+                                                                    <TextBlock Text="{DynamicResource GroupCurrentTag}" />
+                                                                </Border>
+                                                                <ContentControl Classes="pill accent" VerticalAlignment="Center">
                                                                     <TextBlock Text="{Binding CurrentNode}" />
                                                                 </ContentControl>
-                                                                <TextBlock Classes="sub" Text="{Binding DelayText}" />
+                                                                <TextBlock Classes="sub" Text="{Binding DelayText}" VerticalAlignment="Center" />
                                                                 </StackPanel>
                                                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                                                                 <Button Classes="sm" Command="{Binding $parent[ItemsControl].((vm:ProxyPageViewModel)DataContext).TestGroupCommand}"
@@ -444,17 +465,42 @@
                                                             <!-- 节点行 = ListBox（选中态由 ListBoxItem.row 承载：accent 软面+左条；
                                                                  选中双向绑定 node.IsSelected，切节点经 code-behind 执行 SwitchNodeCommand） -->
                                                             <ListBox ItemsSource="{Binding Nodes}"
-                                                                     SelectionChanged="OnNodeListSelectionChanged"
                                                                      AutoScrollToSelectedItem="False"
-                                                                     Padding="4">
+                                                                     Padding="0">
                                                                 <ListBox.Styles>
+                                                                    <!-- TL-76：禁用 ListBox 选中视觉（高亮改由行 node-row.current 随 VM 当前节点）；
+                                                                         单击/展开不再切换节点防误触，切换走双击/右键菜单 -->
+                                                                    <!-- TL-79：去 ListBoxItem 内边距，node-row 软底/左条铺满整行（内容内缩由行 Padding 承担） -->
+                                                                    <Style Selector="ListBoxItem">
+                                                                        <Setter Property="Padding" Value="0" />
+                                                                    </Style>
+                                                                    <Style Selector="ListBoxItem:selected">
+                                                                        <Setter Property="Background" Value="Transparent" />
+                                                                    </Style>
+                                                                    <!-- TL-84：容器 hover 灰底（Bd 圆角面）垫在行高亮外成一圈灰→节点列表全禁容器底，
+                                                                         行级 node-row 统一承载（行 Border 自钉 40h 铺满，模板 ContentPresenter 居中不缩面） -->
+                                                                    <Style Selector="ListBoxItem:pointerover">
+                                                                        <Setter Property="Background" Value="Transparent" />
+                                                                    </Style>
+                                                                    <Style Selector="ListBoxItem:selected /template/ Border#SelBar">
+                                                                        <Setter Property="IsVisible" Value="False" />
+                                                                    </Style>
                                                                     <Style Selector="ListBoxItem" x:DataType="vm:ProxyNodeViewModel">
-                                                                        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
                                                                         <!-- 节点行右键（原型 ctxItems nodeItems：测速/复制节点名；「排除此节点」
                                                                              禁用占位按规格 §0.1-4 不实现）。菜单须挂 ListBoxItem 容器：容器捕获指针后
                                                                              ContextRequested 自容器发起，模板根 DockPanel 的 ContextMenu 收不到事件 -->
                                                                         <Setter Property="ContextMenu">
-                                                                            <ContextMenu>
+                                                                            <!-- TL-83：Closing 清菜单开启态（行 hover 保持随菜单生命周期） -->
+                                                                            <ContextMenu Closing="OnNodeMenuClosing">
+                                                                                <!-- TL-76：明确切换 affordance（右键「切换到此节点」），单击不切换防误触；
+                                                                                     TL-85：当前生效行右键不再示切换项 -->
+                                                                                <MenuItem Header="{DynamicResource NodeSwitchTo}"
+                                                                                          IsVisible="{Binding !IsSelected}"
+                                                                                          Click="OnSwitchNodeFromMenuClick">
+                                                                                    <MenuItem.Icon>
+                                                                                        <Path Classes="ico" Data="{x:Static local:Geo.PlayFilled}" />
+                                                                                    </MenuItem.Icon>
+                                                                                </MenuItem>
                                                                                 <MenuItem Header="{DynamicResource NodeTestTooltip}"
                                                                                           Command="{Binding TestCommand}"
                                                                                           CommandParameter="{Binding}">
@@ -476,8 +522,16 @@
                                                                 <ListBox.ItemTemplate>
                                                                     <DataTemplate x:DataType="vm:ProxyNodeViewModel">
                                                                         <!-- Transparent 背景=整行可命中：无背景 TextBlock/DockPanel 不参与
-                                                                             hit-test，名称区右键会穿行漏开容器菜单 -->
-                                                                        <DockPanel Background="Transparent" LastChildFill="False">
+                                                                             hit-test，名称区右键会穿行漏开容器菜单。
+                                                                             TL-76：高亮随 VM 当前节点（node-row.current），双击切换 -->
+                                                                        <Border Classes="node-row" Classes.current="{Binding IsSelected}"
+                                                                                Classes.menuopen="{Binding IsMenuOpen}"
+                                                                                Height="40" Padding="10,0" DoubleTapped="OnNodeRowDoubleTapped">
+                                                                        <DockPanel LastChildFill="True">
+                                                                            <!-- TL-79：当前生效节点左 accent 竖条（铺满整行软底＋左条，镜像原型 row.cur） -->
+                                                                            <Rectangle DockPanel.Dock="Left" Width="3" Margin="-10,4,0,4"
+                                                                                       Fill="{DynamicResource AccentBrush}"
+                                                                                       IsVisible="{Binding IsSelected}" />
                                                                             <Button DockPanel.Dock="Right" Classes="icon-btn"
                                                                                     Command="{Binding $parent[ListBox].((vm:ProxyGroupViewModel)DataContext).TestNodeCommand}"
                                                                                     CommandParameter="{Binding}"
@@ -523,19 +577,21 @@
                                                                                     <TextBlock Text="{Binding NodeType}" />
                                                                                 </StackPanel>
                                                                             </ContentControl>
+                                                                            <!-- 子组副文本：→ 子组当前节点（四件套之二）。照原型 .row：sg-cur flex:none
+                                                                                 属右簇（Dock=Right 紧邻延迟列），名称 flex:1 填充剩余区 -->
+                                                                            <TextBlock Classes="sg-cur" Text="{Binding SubGroupCurrent}"
+                                                                                       DockPanel.Dock="Right" Margin="10,0,10,0"
+                                                                                       IsVisible="{Binding IsSubGroup}"
+                                                                                       TextTrimming="CharacterEllipsis"
+                                                                                       VerticalAlignment="Center" />
+                                                                            <!-- 名称=末子 fill（原型 .name flex:1）：左缘=徽标右缘+10 缝，右缘省略号收在右簇前 -->
                                                                             <TextBlock Classes="node-name"
                                                                                        Classes.selected="{Binding IsSelected}"
                                                                                        Classes.subgroup="{Binding IsSubGroup}"
                                                                                        Text="{Binding Name}" TextTrimming="CharacterEllipsis"
                                                                                        VerticalAlignment="Center" />
-                                                                            <!-- 子组副文本：→ 子组当前节点（四件套之二）。TL-68：Dock=Left 左对齐紧跟固定宽
-                                                                                 子组名称列，跨行对齐（原 LastChildFill 在可变剩余区居中致各行左缘不齐） -->
-                                                                            <TextBlock Classes="sg-cur" Text="{Binding SubGroupCurrent}"
-                                                                                       DockPanel.Dock="Left" Margin="10,0,0,0"
-                                                                                       IsVisible="{Binding IsSubGroup}"
-                                                                                       TextTrimming="CharacterEllipsis"
-                                                                                       VerticalAlignment="Center" />
                                                                         </DockPanel>
+                                                                        </Border>
                                                                     </DataTemplate>
                                                                 </ListBox.ItemTemplate>
                                                             </ListBox>
