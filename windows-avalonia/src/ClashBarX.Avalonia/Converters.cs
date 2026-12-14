@@ -112,25 +112,6 @@ public sealed class StringNotEqualsAnyConverter : global::Avalonia.Data.Converte
         throw new NotSupportedException();
 }
 
-/// <summary>数值减常量（B6：内层表 ScrollViewer 动态 MaxWidth = 页根宽 - 边框余量，不写死宽度）。</summary>
-public sealed class SubtractConverter : IValueConverter
-{
-    public static readonly SubtractConverter Instance = new();
-
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (value is double d && parameter is string s && double.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out double sub))
-        {
-            return Math.Max(0, d - sub);
-        }
-
-        return value;
-    }
-
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        AvaloniaProperty.UnsetValue;
-}
-
 /// <summary>
 /// KeyGesture → 人读快捷键串（B2/TL-08）：KeyGesture.ToString 直出键枚举名（Ctrl+OemComma），
 /// 这里把 Oem 键映射回按键字符（Ctrl+,）；修饰键照 Ctrl/Shift/Alt/Win 拼接。

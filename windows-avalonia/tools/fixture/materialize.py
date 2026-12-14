@@ -206,8 +206,19 @@ def main():
     os.makedirs(os.path.join(root, "configs", "rules"), exist_ok=True)
     os.makedirs(os.path.join(root, "core"), exist_ok=True)
 
+    # C（§14.3）：服务连通 4 条——正常两条带延迟（本地响应端）、超时红（黑洞地址）、停用灰。
+    # 探针走系统代理（取证关）→ 直连；用环回/黑洞地址避免触网。
+    sp = args.slow_port
+    service_checks = [
+        {"id": "11111111-1111-1111-1111-111111111111", "name": "本地响应 · 204", "url": f"http://127.0.0.1:{sp}/204", "isEnabled": True},
+        {"id": "22222222-2222-2222-2222-222222222222", "name": "本地响应 · 慢速", "url": f"http://127.0.0.1:{sp}/slow/1", "isEnabled": True},
+        {"id": "33333333-3333-3333-3333-333333333333", "name": "黑洞超时", "url": "http://10.255.255.1:9/", "isEnabled": True},
+        {"id": "44444444-4444-4444-4444-444444444444", "name": "停用条目", "url": f"http://127.0.0.1:{sp}/204", "isEnabled": False},
+    ]
+    settings = dict(SETTINGS)
+    settings["ServiceChecksEntriesJson"] = json.dumps(service_checks, ensure_ascii=False)
     with open(os.path.join(root, "settings.json"), "w", encoding="utf-8") as f:
-        json.dump(SETTINGS, f, ensure_ascii=False, indent=2)
+        json.dump(settings, f, ensure_ascii=False, indent=2)
 
     subs = {
         "Subscriptions": [

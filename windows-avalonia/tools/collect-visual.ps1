@@ -144,7 +144,7 @@ try {
         }
         $shortDomains = @('api.openai.com', 'github.com', 'ads.example.com', 'raw.githubusercontent.com')
         # E6（§4.3 目标 ≥200 日志）：短请求 160→230；另发闭合端口请求凑 WARNING/ERROR 样本（§13.6 fixture 补充）
-        for ($i = 0; $i -lt 230; $i++) {
+        for ($i = 0; $i -lt 300; $i++) {
             $d = $shortDomains[$i % 4]
             & curl.exe -s -x "http://127.0.0.1:$mixed" -o NUL --max-time 5 "http://${d}:$slowPort/short" 2>$null
         }
@@ -152,7 +152,11 @@ try {
             $d = $shortDomains[$i % 4]
             & curl.exe -s -x "http://127.0.0.1:$mixed" -o NUL --max-time 3 "http://${d}:1/refused" 2>$null
         }
-        Write-Host 'traffic generated (8 slow downloads + 230 short requests + 16 refused)'
+        # C（§14.3）：DNS 失败域（不在 hosts 映射）→ mihomo 解析失败产 ERROR 日志样本
+        for ($i = 0; $i -lt 12; $i++) {
+            & curl.exe -s -x "http://127.0.0.1:$mixed" -o NUL --max-time 3 "http://nx-$i.invalid/" 2>$null
+        }
+        Write-Host 'traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)'
 
         # 等连接数达标（取证就绪判据之一）
         $deadline = [DateTime]::UtcNow.AddSeconds(30)

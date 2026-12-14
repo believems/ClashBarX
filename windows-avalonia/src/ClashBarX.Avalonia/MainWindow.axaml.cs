@@ -121,6 +121,15 @@ public partial class MainWindow : Window
             }
         };
         ConfigFilesBox.SelectionChanged += (_, _) => RefreshSubscriptionActionState();
+        // B6：内层表 ScrollViewer 动态夹到页根宽-2（Avalonia 编译绑定不认 ElementName+ActualWidth，改代码侧随布局更新）
+        LogTableScroll.MaxWidth = Math.Max(0, LogsPageRoot.Bounds.Width - 2);
+        LogsPageRoot.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Visual.BoundsProperty)
+            {
+                LogTableScroll.MaxWidth = Math.Max(0, LogsPageRoot.Bounds.Width - 2);
+            }
+        };
         SubscriptionUrlBox.TextChanged += (_, _) => RefreshImportActionState();
         // 主题钮图标随实际变体刷新（含「跟随系统」模式下系统深浅切换的联动）。
         // 坑：GetObservable().Subscribe(lambda) 需 System.Reactive——改 AvaloniaObject.PropertyChanged
