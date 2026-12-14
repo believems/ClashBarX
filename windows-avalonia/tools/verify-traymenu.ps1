@@ -123,7 +123,7 @@ public static class Win32Click {
         }
     }
     # 断言一：固定 10 项全在（包含匹配，容忍 Header 助记符后缀）
-    $fixedNames = @('规则', '全局', '直连', '系统代理', 'TUN', '复制代理命令', '显示主窗', '设置', '检查更新', '退出')
+    $fixedNames = @('规则', '全局', '直连', '系统代理', 'TUN', '复制代理命令', '打开主窗', '设置', '检查更新', '退出')
     $missing = @($fixedNames | Where-Object { $found = $false; foreach ($n in $names) { if ($n.Contains($_)) { $found = $true } }; -not $found })
     # 断言二：内核互斥组恰一态（未运行=启动内核；运行中=停止内核+重启内核）
     $hasStart = [bool]($names | Where-Object { $_.Contains('启动内核') })
@@ -154,7 +154,7 @@ $menuOk = $false
 $menuDetail = 'n/a'
 $trayHwnd = Find-TrayWnd $p.Id
 if ($trayHwnd -ne [IntPtr]::Zero) {
-    $itemName = [string]::Join('', @([char]0x663E, [char]0x793A, [char]0x4E3B, [char]0x7A97))
+    $itemName = [string]::Join('', @([char]0x6253, [char]0x5F00, [char]0x4E3B, [char]0x7A97))
     try {
         $desktop = [System.Windows.Automation.AutomationElement]::RootElement
         foreach ($round in 1..2) {

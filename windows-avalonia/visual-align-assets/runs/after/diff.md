@@ -6,7 +6,7 @@
 
 ### light / titlebar
 
-映射 15 条；超差 17；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）2 组 4 个；豁免 0 条
+映射 15 条；超差 12；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）2 组 4 个；豁免 0 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -17,14 +17,9 @@
 | span.pill.pill-accent > span | box.y | 17 | 15 | -2 | box |
 | span.pill.pill-accent > span | box.w | 44.5 | 53 | 8.5 | box |
 | span.pill.pill-accent > span | box.h | 11 | 15 | 4 | box |
-| span.dot.dot-ok | box.x | 558 | 219 | -339 | box |
-| span.core-btns | box.x | 577 | 238 | -339 | box |
-| span.core-btns > button.icon-btn[1] | box.x | 579 | 240 | -339 | box |
-| span.core-btns > button.icon-btn[2] | box.x | 607 | 268 | -339 | box |
-| button.machine-btn | box.x | 645 | 306 | -339 | box |
 | button.machine-btn | box.w | 60 | 71 | 11 | box |
-| button.icon-btn[1] | box.x | 715 | 387 | -328 | box |
-| button.icon-btn[2] | box.x | 751 | 423 | -328 | box |
+| button.icon-btn[1] | box.x | 715 | 725 | 10 | box |
+| button.icon-btn[2] | box.x | 751 | 761 | 10 | box |
 | div.win-controls | box.y | 6.5 | 1 | -5.5 | box |
 | div.win-controls | box.h | 32 | 43 | 11 | box |
 
@@ -32,7 +27,7 @@
 
 ### light / statusbar
 
-映射 13 条；超差 27；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）0 组 0 个；豁免 4 条
+映射 13 条；超差 23；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）0 组 0 个；豁免 5 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -40,30 +35,27 @@
 |  | font.color | #616161 | #1B1B1B |  | attr |
 | div.sb-left | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.sb-left | font.color | #616161 | #1B1B1B |  | attr |
-| div.sb-left | box.w | 350 | 775 | 425 | box |
-| div.sb-left | box.h | 15 | 17 | 2 | box |
+| div.sb-left | box.w | 350.5 | 776 | 425.5 | box |
 | div.sb-left > span.dot.dot-ok | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.sb-left > span.dot.dot-ok | font.color | #616161 | #1B1B1B |  | attr |
-| div.sb-left > span | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.sb-left > span | box.x | 30 | 33 | 3 | box |
-| div.sb-left > span | box.w | 130.5 | 258 | 127.5 | box |
-| div.sb-left > span | box.h | 15 | 17 | 2 | box |
-| div.sb-center | box.x | 377 | 301 | -76 | box |
-| div.sb-center | box.w | 125.5 | 94 | -31.5 | box |
-| div.sb-center | box.h | 15 | 17 | 2 | box |
-| div.sb-center > span.rate-down | font.weight | 600 | 400 | -200 | attr |
-| div.sb-center > span.rate-down | font.color | #0F7B0F | #616161 |  | attr |
-| div.sb-center > span.rate-up | font.weight | 600 | 400 | -200 | attr |
-| div.sb-center > span.rate-up | font.color | #0067C0 | #616161 |  | attr |
+| div.sb-left > span | box.w | 130.5 | 231 | 100.5 | box |
+| div.sb-center > span.rate-down | box.x | 377.5 | 274 | -103.5 | box |
+| div.sb-center > span.rate-down | box.w | 61 | 53 | -8 | box |
+| div.sb-center > span.rate-down | text | ↓ MB/s | ↓ 1.5 MB/s |  | text |
+| div.sb-center > span.rate-up | box.x | 448.5 | 337 | -111.5 | box |
+| div.sb-center > span.rate-up | box.w | 54.5 | 35 | -19.5 | box |
+| div.sb-center > span.rate-up | text | ↑ MB/s | ↑ 0 B/s |  | text |
 | div.sb-right | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.sb-right | font.color | #616161 | #1B1B1B |  | attr |
-| div.sb-right | box.x | 515 | 790 | 275 | box |
+| div.sb-right | box.x | 514.5 | 791 | 276.5 | box |
 | div.sb-right | box.y | 573 | 575.5 | 2.5 | box |
-| div.sb-right | box.w | 350 | 75 | -275 | box |
+| div.sb-right | box.w | 350.5 | 74 | -276.5 | box |
 | div.sb-right | box.h | 21 | 16 | -5 | box |
-| div.sb-right > span | box.x | 706 | 790 | 84 | box |
+| div.sb-right > span | box.x | 706 | 791 | 85 | box |
 | div.sb-right > span | box.w | 86 | 33 | -53 | box |
 
+- 豁免 `div.sb-center`：§13.3 速率拆两段（↓绿↑蓝），原单段 sb-center 容器重构；子元素 rate-down/up 已命名映射
 - 豁免 `div.sb-center > span.rate-down > span.rate-down-v`：数值子 span 无独立实现元素（合并块）；数据值
 - 豁免 `div.sb-center > span.rate-up > span.rate-up-v`：数值子 span 无独立实现元素（合并块）；数据值
 - 豁免 `div.sb-right > span > span`：连接数值子 span 无独立实现元素；数据值
@@ -86,38 +78,26 @@
 
 ### light / tabs
 
-映射 13 条；超差 24；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）0 组 0 个；豁免 0 条
+映射 13 条；超差 12；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）0 组 0 个；豁免 0 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
 | button.on | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button.on | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button.on | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button.on | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button[1] | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button[1] | radius.tr | 6.0 | 0 | -6.0 | attr |
 | button[1] | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button[1] | radius.tr | 6.0 | 0 | -6.0 | attr |
 | button[2] | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button[2] | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button[2] | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button[2] | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button[3] | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button[3] | radius.tr | 6.0 | 0 | -6.0 | attr |
 | button[3] | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button[3] | radius.tr | 6.0 | 0 | -6.0 | attr |
 | button[4] | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button[4] | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button[4] | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button[4] | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button[5] | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button[5] | radius.tr | 6.0 | 0 | -6.0 | attr |
 | button[5] | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button[5] | radius.tr | 6.0 | 0 | -6.0 | attr |
 
 ### light / page-proxy
 
-映射 128 条；超差 447；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）10 组 97 个；豁免 27 条
+映射 128 条；超差 389；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）10 组 97 个；豁免 27 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -173,7 +153,7 @@
 | div.zone[1] > div.zone-head | box.y | 203 | 153 | -50 | box |
 | div.zone[1] > div.zone-head | box.w | 828 | 555 | -273 | box |
 | div.zone[1] > div.zone-head | box.h | 26 | 34 | 8 | box |
-| div.zone[1] > div.zone-head > button.btn.btn-sm | box.x | 761 | 106 | -655 | box |
+| div.zone[1] > div.zone-head > button.btn.btn-sm | box.x | 761 | 771 | 10 | box |
 | div.zone[1] > div.zone-body | box.x | 21 | 67 | 46 | box |
 | div.zone[1] > div.zone-body | box.y | 237 | 157 | -80 | box |
 | div.zone[1] > div.zone-body | box.w | 828 | 166 | -662 | box |
@@ -181,11 +161,10 @@
 | div.zone[1] > div.zone-body > div.card.prov-card | box.w | 828 | 838 | 10 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card | box.h | 130 | 132 | 2 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] | box.w | 826 | 836 | 10 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | font.size | 12.5 | 11.5 | -1.0 | attr |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.x | 38 | 117 | 79 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.y | 253 | 208 | -45 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.w | 536 | 66 | -470 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.h | 34 | 16 | -18 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.x | 38 | 771 | 733 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.y | 253 | 203 | -50 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.w | 536 | 88 | -448 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.h | 34 | 26 | -8 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 | box.w | 536 | 50 | -486 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 > span.sub | font.weight | 600 | 400 | -200 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 > span.sub | box.y | 253.5 | 252 | -1.5 | box |
@@ -196,10 +175,10 @@
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | border.top | 1.0 | 0 | -1.0 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | border.top.color | #E5E5E5 | - |  | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | box.w | 826 | 836 | 10 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.x | 38 | 22 | -16 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.y | 316.5 | 238 | -78.5 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.w | 536 | 836 | 300 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.h | 36 | 130 | 94 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.x | 38 | 21 | -17 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.y | 316.5 | 237 | -79.5 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.w | 536 | 838 | 302 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.h | 36 | 132 | 96 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 | box.w | 536 | 50 | -486 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub | font.weight | 600 | 400 | -200 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub | box.w | 37 | 39 | 2 | box |
@@ -208,12 +187,11 @@
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > button.icon-btn.prov-hc | box.x | 768 | 790 | 22 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > button.icon-btn.prov-rf | box.x | 806 | 816 | 10 | box |
 | div.zone[2] | box.y | 383 | 385 | 2 | box |
-| div.zone[2] | box.w | 828 | 878 | 50 | box |
+| div.zone[2] | box.w | 828 | 838 | 10 | box |
 | div.zone[2] | box.h | 381 | 602 | 221 | box |
-| div.zone[2] > div.zone-head | box.x | 21 | 38 | 17 | box |
-| div.zone[2] > div.zone-head | box.y | 383 | 252 | -131 | box |
-| div.zone[2] > div.zone-head | box.w | 828 | 752 | -76 | box |
-| div.zone[2] > div.zone-head | box.h | 26 | 36 | 10 | box |
+| div.zone[2] > div.zone-head | box.y | 383 | 238 | -145 | box |
+| div.zone[2] > div.zone-head | box.w | 828 | 836 | 8 | box |
+| div.zone[2] > div.zone-head | box.h | 26 | 65 | 39 | box |
 | div.zone[2] > div.zone-head > button.zone-caret | box.y | 385 | 387 | 2 | box |
 | div.zone[2] > div.zone-head > span.zone-title | box.x | 51 | 53 | 2 | box |
 | div.zone[2] > div.zone-head > span.zone-title | box.y | 387.5 | 389 | 1.5 | box |
@@ -222,6 +200,7 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[1] | box.x | 370 | 38 | -332 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] | box.y | 388 | 252 | -136 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] | box.w | 84 | 752 | 668 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[1] | box.h | 16 | 36 | 20 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | font.color | #616161 | #1B1B1B |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -236,16 +215,13 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | border.bottom.color | #0067C0 | - |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | border.left | 1.0 | 0 | -1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | border.left.color | #0067C0 | - |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | box.x | 370 | 99 | -271 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | box.y | 388 | 390 | 2 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] | font.color | #616161 | #1B1B1B |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.x | 462 | 22 | -440 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.y | 388 | 303 | -85 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.w | 72.5 | 836 | 763.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.h | 16 | 65 | 49 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | text | 信号条 | 延迟历史 |  | text |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.x | 462 | 38 | -424 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.y | 388 | 252 | -136 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.w | 72.5 | 752 | 679.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | font.color | #616161 | #1B1B1B |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -260,15 +236,15 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | border.bottom.color | #0067C0 | - |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | border.left | 1.0 | 0 | -1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | border.left.color | #0067C0 | - |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.x | 462 | 193 | -269 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.x | 462 | 465 | 3 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.y | 388 | 390 | 2 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] | font.color | #616161 | #1B1B1B |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.x | 542.5 | 38 | -504.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.y | 388 | 317 | -71 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.w | 107 | 752 | 645 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.h | 16 | 36 | 20 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.x | 542.5 | 22 | -520.5 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.y | 388 | 303 | -85 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.w | 107 | 836 | 729 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.h | 16 | 65 | 49 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | font.color | #616161 | #1B1B1B |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -283,7 +259,7 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | border.bottom.color | #616161 | - |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | border.left | 1.0 | 0 | -1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | border.left.color | #616161 | - |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.x | 542.5 | 287 | -255.5 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.x | 542.5 | 548 | 5.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.y | 388 | 390 | 2 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | font.size | 11.5 | 12.5 | 1.0 | attr |
@@ -291,7 +267,7 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | box.x | 657.5 | 38 | -619.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | box.y | 388 | 317 | -71 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | box.w | 95.5 | 752 | 656.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[4] | text | 隐藏不可用 | 隐藏不可用节点 |  | text |
+| div.zone[2] > div.zone-head > label.mini-ctl[4] | box.h | 16 | 36 | 20 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | font.color | #616161 | #1B1B1B |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -306,21 +282,25 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | border.bottom.color | #616161 | - |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | border.left | 1.0 | 0 | -1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | border.left.color | #616161 | - |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.x | 657.5 | 404 | -253.5 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.x | 657.5 | 665 | 7.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.y | 388 | 390 | 2 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | state | checked | - |  | state |
-| div.zone[2] > div.zone-head > button.btn.btn-sm | box.x | 761 | 533 | -228 | box |
+| div.zone[2] > div.zone-head > button.btn.btn-sm | box.x | 761 | 771 | 10 | box |
 | div.zone[2] > div.zone-head > button.btn.btn-sm | box.y | 383 | 385 | 2 | box |
-| div.zone[2] > div.zone-head > button.btn.btn-sm | box.w | 88 | 570 | 482 | box |
-| div.zone[2] > div.zone-head > button.btn.btn-sm | text | 测速全部 | ⚡ 全部测速 |  | text |
 | div.zone[2] > div.zone-body | box.y | 417 | 385 | -32 | box |
-| div.zone[2] > div.zone-body | box.w | 828 | 878 | 50 | box |
-| div.zone[2] > div.zone-body | box.h | 347 | 26 | -321 | box |
+| div.zone[2] > div.zone-body | box.w | 828 | 838 | 10 | box |
+| div.zone[2] > div.zone-body | box.h | 347 | 602 | 255 | box |
 | div.zone[2] > div.zone-body > div.card.group-card | box.y | 417 | 419 | 2 | box |
-| div.zone[2] > div.zone-body > div.card.group-card | box.w | 828 | 878 | 50 | box |
+| div.zone[2] > div.zone-body > div.card.group-card | box.w | 828 | 838 | 10 | box |
 | div.zone[2] > div.zone-body > div.card.group-card | box.h | 214 | 246 | 32 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head | border.bottom.color | #E5E5E5 | #E5E5E58C |  | attr |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head | box.y | 418 | 420 | 2 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head | box.w | 826 | 836 | 10 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > button.zone-caret | box.y | 428.5 | 430.5 | 2.0 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.w | 42 | 25 | -17 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.h | 16 | 22 | 6 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | font.lineHeight | 11.0 | None |  | attr |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.x | 116 | 99 | -17 | box |
 
 实现有原型无（类型.类 → 数）：Border.-×40, TextBlock.-×28, Border.rowdiv×2, ListBoxItem.-×1, ContentControl.pill type-badge×1, Border.card×5, Border.group-head×5, ContentControl.pill accent×5, TextBlock.sub×5, Button.sm×5
 
@@ -354,11 +334,11 @@
 
 ### light / page-rules
 
-映射 125 条；超差 845；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）6 组 1214 个；豁免 15 条
+映射 125 条；超差 313；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 1225 个；豁免 37 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
-| div.rule-stats | box.w | 828 | 838 | 10 | box |
+| div.rule-stats | box.w | 828 | 186 | -642 | box |
 | div.rule-stats > span.page-title | box.y | 156 | 153 | -3 | box |
 | div.rule-stats > span.page-title | box.h | 20 | 26 | 6 | box |
 | div.rule-stats > span.chip-stat[1] | font.lineHeight | 12.5 | None |  | attr |
@@ -377,6 +357,10 @@
 | div.rule-stats > span.chip-stat[2] > span | box.h | 11.5 | 16 | 4.5 | box |
 | div.rule-stats > label.mini-ctl | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.rule-stats > label.mini-ctl | font.color | #616161 | #1B1B1B |  | attr |
+| div.rule-stats > label.mini-ctl | box.x | 226.5 | 727 | 500.5 | box |
+| div.rule-stats > label.mini-ctl | box.y | 158 | 153 | -5 | box |
+| div.rule-stats > label.mini-ctl | box.w | 95.5 | 132 | 36.5 | box |
+| div.rule-stats > label.mini-ctl | box.h | 16 | 26 | 10 | box |
 | div.rule-stats > label.mini-ctl > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.rule-stats > label.mini-ctl > button.switch.mini | font.color | #616161 | #1B1B1B |  | attr |
 | div.rule-stats > label.mini-ctl > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -391,10 +375,15 @@
 | div.rule-stats > label.mini-ctl > button.switch.mini | border.bottom.color | #616161 | - |  | attr |
 | div.rule-stats > label.mini-ctl > button.switch.mini | border.left | 1.0 | 0 | -1.0 | attr |
 | div.rule-stats > label.mini-ctl > button.switch.mini | border.left.color | #616161 | - |  | attr |
+| div.rule-stats > label.mini-ctl > button.switch.mini | box.x | 226.5 | 727 | 500.5 | box |
 | div.rule-stats > label.mini-ctl > button.switch.mini | state | checked | - |  | state |
-| div.action-row | box.w | 828 | 838 | 10 | box |
+| div.rule-stats > button.icon-btn | box.x | 332 | 833 | 501 | box |
+| div.action-row | box.x | 21 | 727 | 706 | box |
+| div.action-row | box.y | 195 | 158 | -37 | box |
+| div.action-row | box.w | 828 | 96 | -732 | box |
+| div.action-row | box.h | 30 | 16 | -14 | box |
 | div.action-row > select.field[1] | explicit.h | 30.0 | None |  | attr |
-| div.action-row > select.field[1] | text |  | 全部 |  | text |
+| div.action-row > select.field[1] | text |  | 全部类型 |  | text |
 | div.action-row > select.field[2] | explicit.h | 30.0 | None |  | attr |
 | div.action-row > span.search-wrap | radius.tl | 0.0 | 6 | 6.0 | attr |
 | div.action-row > span.search-wrap | radius.tr | 0.0 | 6 | 6.0 | attr |
@@ -408,7 +397,7 @@
 | div.action-row > span.search-wrap | pad.left | 0.0 | 30 | 30.0 | attr |
 | div.action-row > span.search-wrap > input.field | explicit.h | 30.0 | None |  | attr |
 | div.action-row > span.pill.pill-muted | font.lineHeight | 11.0 | None |  | attr |
-| div.action-row > span.pill.pill-muted | box.x | 791 | 511 | -280 | box |
+| div.action-row > span.pill.pill-muted | box.x | 791 | 801 | 10 | box |
 | div.card.list | pad.top | 4.0 | 0 | -4.0 | attr |
 | div.card.list | pad.right | 4.0 | 0 | -4.0 | attr |
 | div.card.list | pad.bottom | 4.0 | 0 | -4.0 | attr |
@@ -420,62 +409,13 @@
 | div.card.list > div.row.rule-row[1] | box.w | 818 | 836 | 18 | box |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.rule-match | box.y | 259 | 255 | -4 | box |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.rule-match | box.w | 70.5 | 390 | 319.5 | box |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | pad.right | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | pad.left | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | margin.left | 0.0 | 10 | 10.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | explicit.h | 18.0 | 16 | -2.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 116.5 | 434 | 317.5 | box |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 257 | 254 | -3 | box |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.top.color | #61616129 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.right.color | #61616129 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.bottom.color | #61616129 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.left.color | #61616129 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | explicit.w | 132.0 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | explicit.h | 18.0 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | font.color | #0F7B0F | #616161 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | font.lineHeight | 11.0 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.top.color | #0F7B0F29 | #61616129 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.right.color | #0F7B0F29 | #61616129 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.bottom.color | #0F7B0F29 | #61616129 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.left.color | #0F7B0F29 | #61616129 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | margin.left | 0.0 | 10 | 10.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | box.x | 562 | 576 | 14 | box |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | box.y | 257 | 253 | -4 | box |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | font.color | #0F7B0F | #616161 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | font.lineHeight | 11.0 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.top.color | #0F7B0F29 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.right.color | #0F7B0F29 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.bottom.color | #0F7B0F29 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.left.color | #0F7B0F29 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | explicit.w | 92.0 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | explicit.h | 18.0 | None |  | attr |
+| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 116.5 | 113 | -3.5 | box |
+| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 257 | 253 | -4 | box |
 | div.card.list > div.row.rule-row[1] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
 | div.card.list > div.row.rule-row[1] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
 | div.card.list > div.row.rule-row[1] > span.rule-setcol | box.y | 258.5 | 254.5 | -4.0 | box |
@@ -484,62 +424,14 @@
 | div.card.list > div.row.rule-row[2] | box.w | 818 | 836 | 18 | box |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.rule-match | box.y | 299 | 295 | -4 | box |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.rule-match | box.w | 77.5 | 390 | 312.5 | box |
+| div.card.list > div.row.rule-row[2] > span.rule-target > span.rule-match | box.w | 77.5 | 148 | 70.5 | box |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | pad.right | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | pad.left | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | margin.left | 0.0 | 10 | 10.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | explicit.h | 18.0 | 16 | -2.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 123.5 | 434 | 310.5 | box |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 297 | 294 | -3 | box |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.top.color | #61616129 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.right.color | #61616129 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.bottom.color | #61616129 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.left.color | #61616129 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | explicit.w | 132.0 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | explicit.h | 18.0 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | font.color | #0F7B0F | #616161 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | font.lineHeight | 11.0 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.top.color | #0F7B0F29 | #61616129 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.right.color | #0F7B0F29 | #61616129 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.bottom.color | #0F7B0F29 | #61616129 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.left.color | #0F7B0F29 | #61616129 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | margin.left | 0.0 | 10 | 10.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | box.x | 562 | 576 | 14 | box |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | box.y | 297 | 293 | -4 | box |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | font.color | #0F7B0F | #616161 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | font.lineHeight | 11.0 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.top.color | #0F7B0F29 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.right.color | #0F7B0F29 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.bottom.color | #0F7B0F29 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.left.color | #0F7B0F29 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | explicit.w | 92.0 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | explicit.h | 18.0 | None |  | attr |
+| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 123.5 | 190 | 66.5 | box |
+| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 297 | 293 | -4 | box |
 | div.card.list > div.row.rule-row[2] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
 | div.card.list > div.row.rule-row[2] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
 | div.card.list > div.row.rule-row[2] > span.rule-setcol | box.y | 298.5 | 294.5 | -4.0 | box |
@@ -548,30 +440,140 @@
 | div.card.list > div.row.rule-row[3] | box.w | 818 | 836 | 18 | box |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.rule-match | box.y | 339 | 335 | -4 | box |
-| div.card.list > div.row.rule-row[3] > span.rule-target > span.rule-match | box.w | 42 | 390 | 348 | box |
+| div.card.list > div.row.rule-row[3] > span.rule-target > span.rule-match | box.w | 42 | 64 | 22 | box |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
-| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | pad.right | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | pad.left | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | margin.left | 0.0 | 10 | 10.0 | attr |
-| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | explicit.h | 18.0 | 16 | -2.0 | attr |
+| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 88 | 106 | 18 | box |
+| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 337 | 333 | -4 | box |
+| div.card.list > div.row.rule-row[3] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[3] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[3] > span.rule-setcol | box.y | 338.5 | 334.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[4] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[4] | box.y | 366 | 362 | -4 | box |
+| div.card.list > div.row.rule-row[4] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.rule-match | box.y | 379 | 375 | -4 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.rule-match | box.w | 70.5 | 99 | 28.5 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 116.5 | 141 | 24.5 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 377 | 373 | -4 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-setcol | box.y | 378.5 | 374.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[5] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[5] | box.y | 406 | 402 | -4 | box |
+| div.card.list > div.row.rule-row[5] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.rule-match | box.y | 419 | 415 | -4 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 116.5 | 113 | -3.5 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 417 | 413 | -4 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-setcol | box.y | 418.5 | 414.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[6] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[6] | box.y | 446 | 442 | -4 | box |
+| div.card.list > div.row.rule-row[6] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.rule-match | box.y | 459 | 455 | -4 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.rule-match | box.w | 14 | 43 | 29 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 60 | 85 | 25 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 457 | 453 | -4 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-setcol | box.y | 458.5 | 454.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[7] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[7] | box.y | 486 | 482 | -4 | box |
+| div.card.list > div.row.rule-row[7] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.rule-match | box.y | 499 | 495 | -4 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.rule-match | box.w | 98.5 | 71 | -27.5 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 144.5 | 113 | -31.5 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 497 | 493 | -4 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-setcol | box.y | 498.5 | 494.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[8] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[8] | box.y | 526 | 522 | -4 | box |
+| div.card.list > div.row.rule-row[8] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.rule-match | box.y | 539 | 535 | -4 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.rule-match | box.w | 84.5 | 78 | -6.5 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 130.5 | 120 | -10.5 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 537 | 533 | -4 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-setcol | box.y | 538.5 | 534.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[9] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[9] | box.y | 566 | 562 | -4 | box |
+| div.card.list > div.row.rule-row[9] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[9] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[9] > span.rule-target > span.rule-match | box.y | 579 | 575 | -4 | box |
+| div.card.list > div.row.rule-row[9] > span.rule-target > span.rule-match | box.w | 140.5 | 106 | -34.5 | box |
+| div.card.list > div.row.rule-row[9] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[9] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
 
-实现有原型无（类型.类 → 数）：Border.-×329, TextBlock.-×301, TextBlock.sub×146, ContentControl.pill×146, ContentControl.pill type-badge×146, TextBlock.mono×146
+实现有原型无（类型.类 → 数）：Border.-×329, TextBlock.-×301, ContentControl.pill ok×40, ContentControl.pill accent×114, ContentControl.pill danger×3, TextBlock.sub×146, TextBlock.mono×146, ContentControl.pill type-badge×146
 
 - 豁免 `div.card.list > div.row.rule-row[1] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[2] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[3] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[3] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[3] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[4] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[4] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[4] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[5] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[5] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[5] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[6] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[6] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[6] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[7] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[7] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[7] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[8] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[8] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[8] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[9] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[9] > span.pill.pill-danger.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[9] > span.pill.pill-danger.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[10] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[10] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[10] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[11] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[11] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[11] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.card-pad.ov-card > div.ov-tabs > button.on > span.cnt`：实现计数并入签文案，无独立 cnt 元素
 - 豁免 `div.card.card-pad.ov-card > div.ov-tabs > button[1] > span.cnt`：同上
 - 豁免 `div.card.card-pad.ov-card > div.ov-tabs > button[2] > span.cnt`：同上
@@ -579,11 +581,11 @@
 
 ### light / page-conn
 
-映射 105 条；超差 433；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）2 组 22 个；豁免 16 条
+映射 105 条；超差 311；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）2 组 22 个；豁免 16 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
-| div.action-row[1] | box.w | 828 | 838 | 10 | box |
+| div.action-row[1] | box.w | 828 | 237 | -591 | box |
 | div.action-row[1] > span.page-title | box.y | 160 | 153 | -7 | box |
 | div.action-row[1] > span.page-title | box.h | 20 | 34 | 14 | box |
 | div.action-row[1] > div.seg | box.x | 61 | 63 | 2 | box |
@@ -607,8 +609,9 @@
 | div.action-row[1] > button.btn.btn-danger.btn-sm | border.right.color | #D9A49F | #C42B1C29 |  | attr |
 | div.action-row[1] > button.btn.btn-danger.btn-sm | border.bottom.color | #D9A49F | #C42B1C29 |  | attr |
 | div.action-row[1] > button.btn.btn-danger.btn-sm | border.left.color | #D9A49F | #C42B1C29 |  | attr |
-| div.action-row[1] > button.btn.btn-danger.btn-sm | box.x | 761 | 282 | -479 | box |
+| div.action-row[1] > button.btn.btn-danger.btn-sm | box.x | 761 | 771 | 10 | box |
 | div.action-row[2] | box.w | 828 | 838 | 10 | box |
+| div.action-row[2] | box.h | 30 | 572 | 542 | box |
 | div.action-row[2] > span.search-wrap | radius.tl | 0.0 | 6 | 6.0 | attr |
 | div.action-row[2] > span.search-wrap | radius.tr | 0.0 | 6 | 6.0 | attr |
 | div.action-row[2] > span.search-wrap | radius.br | 0.0 | 6 | 6.0 | attr |
@@ -621,11 +624,15 @@
 | div.action-row[2] > span.search-wrap | pad.left | 0.0 | 30 | 30.0 | attr |
 | div.action-row[2] > span.search-wrap > input.field | explicit.h | 30.0 | None |  | attr |
 | div.action-row[2] > select.field[1] | explicit.h | 30.0 | None |  | attr |
-| div.action-row[2] > select.field[1] | text |  | 全部 |  | text |
+| div.action-row[2] > select.field[1] | text |  | 全部类型 |  | text |
 | div.action-row[2] > select.field[2] | explicit.h | 30.0 | None |  | attr |
-| div.action-row[2] > select.field[2] | text |  | 默认顺序 |  | text |
+| div.action-row[2] > select.field[2] | text |  | 默认排序 |  | text |
 | div.action-row[2] > label.mini-ctl | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.action-row[2] > label.mini-ctl | font.color | #616161 | #1B1B1B |  | attr |
+| div.action-row[2] > label.mini-ctl | box.x | 491 | 21 | -470 | box |
+| div.action-row[2] > label.mini-ctl | box.y | 210 | 203 | -7 | box |
+| div.action-row[2] > label.mini-ctl | box.w | 61 | 838 | 777 | box |
+| div.action-row[2] > label.mini-ctl | box.h | 16 | 30 | 14 | box |
 | div.action-row[2] > label.mini-ctl > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.action-row[2] > label.mini-ctl > button.switch.mini | font.color | #616161 | #1B1B1B |  | attr |
 | div.action-row[2] > label.mini-ctl > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -647,21 +654,22 @@
 | div.card[1] | box.y | 249 | 245 | -4 | box |
 | div.card[1] | box.w | 828 | 838 | 10 | box |
 | div.card[1] | box.h | 650 | 530 | -120 | box |
-| div.card[1] > div.list | box.x | 26 | 22 | -4 | box |
-| div.card[1] > div.list | box.y | 254 | 246 | -8 | box |
-| div.card[1] > div.list | box.w | 818 | 836 | 18 | box |
-| div.card[1] > div.list | box.h | 640 | 528 | -112 | box |
+| div.card[1] > div.list | box.x | 26 | 491 | 465 | box |
+| div.card[1] > div.list | box.y | 254 | 210 | -44 | box |
+| div.card[1] > div.list | box.w | 818 | 61 | -757 | box |
+| div.card[1] > div.list | box.h | 640 | 16 | -624 | box |
 | div.card[1] > div.list > div.conn-row2[1] | box.x | 26 | 22 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[1] | box.y | 254 | 246 | -8 | box |
 | div.card[1] > div.list > div.conn-row2[1] | box.w | 818 | 836 | 18 | box |
 | div.card[1] > div.list > div.conn-row2[1] | box.h | 64 | 66 | 2 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.y | 260 | 252 | -8 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.w | 760 | 778 | 18 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.h | 52 | 54 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.x | 38 | 22 | -16 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.y | 260 | 246 | -14 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.w | 760 | 836 | 76 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.h | 52 | 528 | 476 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 | box.y | 260 | 252 | -8 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 | box.h | 18 | 54 | 36 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.y | 261 | 252 | -9 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.w | 89 | 176 | 87 | box |
@@ -669,22 +677,6 @@
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | font.lineHeight | 11.0 | None |  | attr |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 135 | 218 | 83 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 260 | 252 | -8 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | font.lineHeight | 11.0 | None |  | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.top.color | #0F7B0F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.right.color | #0F7B0F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.bottom.color | #0F7B0F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.left.color | #0F7B0F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | explicit.h | 18.0 | None |  | attr |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l2 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l2 | box.y | 280 | 272 | -8 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l2 | box.w | 760 | 778 | 18 | box |
@@ -699,12 +691,13 @@
 | div.card[1] > div.list > div.conn-row2[2] | box.w | 818 | 836 | 18 | box |
 | div.card[1] > div.list > div.conn-row2[2] | box.h | 64 | 66 | 2 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.y | 324 | 318 | -6 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.y | 324 | 252 | -72 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.w | 760 | 778 | 18 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.h | 52 | 54 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.h | 52 | 18 | -34 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 | box.y | 324 | 318 | -6 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 | box.h | 18 | 54 | 36 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.y | 325 | 318 | -7 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.w | 111 | 65 | -46 | box |
@@ -718,24 +711,6 @@
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.x | 157 | 107 | -50 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.y | 324 | 318 | -6 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.w | 62 | 54 | -8 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | font.color | #0067C0 | #0F7B0F |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | font.lineHeight | 11.0 | None |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.top.color | #0067C029 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.right.color | #0067C029 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.bottom.color | #0067C029 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.left.color | #0067C029 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | explicit.h | 18.0 | None |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | text | 节点选择 | DIRECT |  | text |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l2 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l2 | box.y | 344 | 338 | -6 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l2 | box.w | 760 | 778 | 18 | box |
@@ -750,39 +725,66 @@
 | div.card[1] > div.list > div.conn-row2[3] | box.w | 818 | 836 | 18 | box |
 | div.card[1] > div.list > div.conn-row2[3] | box.h | 64 | 66 | 2 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.y | 388 | 384 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.y | 388 | 318 | -70 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.w | 760 | 778 | 18 | box |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.h | 52 | 54 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.h | 52 | 18 | -34 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 | box.y | 388 | 384 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 | box.h | 18 | 54 | 36 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > b | box.y | 389 | 384 | -5 | box |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > b | box.w | 111.5 | 65 | -46.5 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > b | box.w | 111.5 | 156 | 44.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | font.lineHeight | 11.0 | None |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 157.5 | 107 | -50.5 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 157.5 | 198 | 40.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 388 | 384 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | font.lineHeight | 11.0 | None |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.top.color | #0F7B0F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.right.color | #0F7B0F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.bottom.color | #0F7B0F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.left.color | #0F7B0F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | explicit.h | 18.0 | None |  | attr |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l2 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l2 | box.y | 408 | 404 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l2 | box.w | 760 | 778 | 18 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l3 | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l3 | box.y | 425 | 422 | -3 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l3 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[3] > button.icon-btn.c-close | margin.left | 0.0 | 8 | 8.0 | attr |
+| div.card[1] > div.list > div.conn-row2[3] > button.icon-btn.c-close | box.x | 806 | 820 | 14 | box |
+| div.card[1] > div.list > div.conn-row2[3] > button.icon-btn.c-close | box.y | 401 | 398 | -3 | box |
+| div.card[1] > div.list > div.conn-row2[4] | box.x | 26 | 22 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] | box.y | 446 | 444 | -2 | box |
+| div.card[1] > div.list > div.conn-row2[4] | box.w | 818 | 836 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[4] | box.h | 64 | 66 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main | box.y | 452 | 384 | -68 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main | box.h | 52 | 18 | -34 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 | box.y | 452 | 450 | -2 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 | box.h | 18 | 54 | 36 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > b | box.y | 453 | 450 | -3 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > b | box.w | 97.5 | 156 | 58.5 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | font.color | #0067C0 | #0F7B0F |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | font.lineHeight | 11.0 | None |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.top.color | #0067C029 | #0F7B0F29 |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.right.color | #0067C029 | #0F7B0F29 |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.bottom.color | #0067C029 | #0F7B0F29 |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.left.color | #0067C029 | #0F7B0F29 |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.x | 143.5 | 198 | 54.5 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.y | 452 | 450 | -2 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.w | 62 | 54 | -8 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l2 | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l2 | box.y | 472 | 470 | -2 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l2 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l3 | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l3 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[4] > button.icon-btn.c-close | margin.left | 0.0 | 8 | 8.0 | attr |
+| div.card[1] > div.list > div.conn-row2[4] > button.icon-btn.c-close | box.x | 806 | 820 | 14 | box |
+| div.card[1] > div.list > div.conn-row2[5] | box.x | 26 | 22 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[5] | box.w | 818 | 836 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[5] | box.h | 64 | 66 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[5] > div.c2-main | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[5] > div.c2-main | box.y | 516 | 450 | -66 | box |
 
 实现有原型无（类型.类 → 数）：Border.-×16, TextBlock.-×6
 
@@ -805,7 +807,7 @@
 
 ### light / page-logs
 
-映射 137 条；超差 1376；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）7 组 921 个；豁免 5 条
+映射 137 条；超差 930；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 921 个；豁免 5 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -833,29 +835,30 @@
 | div.action-row[1] > div.seg[1] > button.on[2] | state | selected | - |  | state |
 | div.action-row[1] > div.seg[2] | box.x | 237.5 | 239 | 1.5 | box |
 | div.action-row[1] > div.seg[2] | box.y | 215 | 153 | -62 | box |
-| div.action-row[1] > div.seg[2] | box.w | 214.5 | 174 | -40.5 | box |
+| div.action-row[1] > div.seg[2] | box.w | 214.5 | 223 | 8.5 | box |
 | div.action-row[1] > div.seg[2] > button[1] | border.top | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[1] | border.right | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[1] | border.bottom | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[1] | border.left | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[1] | box.x | 241.5 | 243 | 1.5 | box |
 | div.action-row[1] > div.seg[2] > button[1] | box.y | 219 | 157 | -62 | box |
-| div.action-row[1] > div.seg[2] > button[1] | text | INFO | 错误 |  | text |
+| div.action-row[1] > div.seg[2] > button[1] | box.w | 55 | 67 | 12 | box |
+| div.action-row[1] > div.seg[2] > button[1] | text | INFO | ERROR |  | text |
 | div.action-row[1] > div.seg[2] > button[2] | border.top | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[2] | border.right | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[2] | border.bottom | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[2] | border.left | 0 | 1 | 1 | attr |
+| div.action-row[1] > div.seg[2] > button[2] | box.x | 298.5 | 312 | 13.5 | box |
 | div.action-row[1] > div.seg[2] > button[2] | box.y | 219 | 157 | -62 | box |
-| div.action-row[1] > div.seg[2] > button[2] | box.w | 83 | 54 | -29 | box |
-| div.action-row[1] > div.seg[2] > button[2] | text | WARNING | 警告 |  | text |
+| div.action-row[1] > div.seg[2] > button[2] | box.w | 83 | 86 | 3 | box |
 | div.action-row[1] > div.seg[2] > button[3] | border.top | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[3] | border.right | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[3] | border.bottom | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[3] | border.left | 0 | 1 | 1 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | box.x | 383.5 | 355 | -28.5 | box |
+| div.action-row[1] > div.seg[2] > button[3] | box.x | 383.5 | 400 | 16.5 | box |
 | div.action-row[1] > div.seg[2] > button[3] | box.y | 219 | 157 | -62 | box |
-| div.action-row[1] > div.seg[2] > button[3] | box.w | 64.5 | 54 | -10.5 | box |
-| div.action-row[1] > div.seg[2] > button[3] | text | ERROR | 信息 |  | text |
+| div.action-row[1] > div.seg[2] > button[3] | box.w | 64.5 | 58 | -6.5 | box |
+| div.action-row[1] > div.seg[2] > button[3] | text | ERROR | INFO |  | text |
 | div.action-row[1] > span.search-wrap | radius.tl | 0.0 | 6 | 6.0 | attr |
 | div.action-row[1] > span.search-wrap | radius.tr | 0.0 | 6 | 6.0 | attr |
 | div.action-row[1] > span.search-wrap | radius.br | 0.0 | 6 | 6.0 | attr |
@@ -866,25 +869,24 @@
 | div.action-row[1] > span.search-wrap | border.left | 0 | 1 | 1 | attr |
 | div.action-row[1] > span.search-wrap | pad.right | 0.0 | 10 | 10.0 | attr |
 | div.action-row[1] > span.search-wrap | pad.left | 0.0 | 30 | 30.0 | attr |
-| div.action-row[1] > span.search-wrap > input.field | explicit.h | 30.0 | None |  | attr |
-| div.action-row[1] > span.search-wrap > input.field | box.x | 462.5 | 423 | -39.5 | box |
-| div.action-row[1] > span.search-wrap > input.field | box.y | 217 | 153 | -64 | box |
+| div.action-row[1] > span.search-wrap > input.field | box.x | 462.5 | 472 | 9.5 | box |
+| div.action-row[1] > span.search-wrap > input.field | box.y | 217 | 155 | -62 | box |
 | div.action-row[1] > span.pill.pill-muted | font.lineHeight | 11.0 | None |  | attr |
-| div.action-row[1] > span.pill.pill-muted | box.x | 785 | 663 | -122 | box |
+| div.action-row[1] > span.pill.pill-muted | box.x | 785 | 823 | 38 | box |
 | div.action-row[1] > span.pill.pill-muted | box.y | 223 | 161 | -62 | box |
 | div.action-row[1] > span.pill.pill-muted | box.w | 64 | 36 | -28 | box |
 | div.action-row[2] > select.field | explicit.h | 30.0 | None |  | attr |
 | div.action-row[2] > select.field | box.y | 265 | 195 | -70 | box |
 | div.action-row[2] > select.field | text |  | info |  | text |
-| div.action-row[2] > button.btn.btn-sm[1] | box.x | 686 | 197 | -489 | box |
+| div.action-row[2] > button.btn.btn-sm[1] | box.x | 686 | 696 | 10 | box |
 | div.action-row[2] > button.btn.btn-sm[1] | box.y | 267 | 197 | -70 | box |
-| div.action-row[2] > button.btn.btn-sm[2] | box.x | 784 | 295 | -489 | box |
+| div.action-row[2] > button.btn.btn-sm[2] | box.x | 784 | 794 | 10 | box |
 | div.action-row[2] > button.btn.btn-sm[2] | box.y | 267 | 197 | -70 | box |
 | div.card.log-table-wrap | box.y | 311 | 241 | -70 | box |
-| div.card.log-table-wrap | box.w | 828 | 875 | 47 | box |
+| div.card.log-table-wrap | box.w | 828 | 878 | 50 | box |
 | div.card.log-table-wrap | box.h | 405 | 4834 | 4429 | box |
 | div.card.log-table-wrap > table.log-table | box.y | 312 | 242 | -70 | box |
-| div.card.log-table-wrap > table.log-table | box.w | 826 | 873 | 47 | box |
+| div.card.log-table-wrap > table.log-table | box.w | 826 | 876 | 50 | box |
 | div.card.log-table-wrap > table.log-table | box.h | 403 | 4832 | 4429 | box |
 | div.card.log-table-wrap > table.log-table > thead | border.bottom | 0 | 1 | 1 | attr |
 | div.card.log-table-wrap > table.log-table > thead | pad.top | 0.0 | 8 | 8.0 | attr |
@@ -892,10 +894,10 @@
 | div.card.log-table-wrap > table.log-table > thead | pad.bottom | 0.0 | 8 | 8.0 | attr |
 | div.card.log-table-wrap > table.log-table > thead | pad.left | 0.0 | 12 | 12.0 | attr |
 | div.card.log-table-wrap > table.log-table > thead | box.y | 312 | 242 | -70 | box |
-| div.card.log-table-wrap > table.log-table > thead | box.w | 826 | 873 | 47 | box |
+| div.card.log-table-wrap > table.log-table > thead | box.w | 826 | 876 | 50 | box |
 | div.card.log-table-wrap > table.log-table > thead > tr | box.x | 22 | 34 | 12 | box |
 | div.card.log-table-wrap > table.log-table > thead > tr | box.y | 312 | 250 | -62 | box |
-| div.card.log-table-wrap > table.log-table > thead > tr | box.w | 826 | 849 | 23 | box |
+| div.card.log-table-wrap > table.log-table > thead > tr | box.w | 826 | 852 | 26 | box |
 | div.card.log-table-wrap > table.log-table > thead > tr | box.h | 31.5 | 15 | -16.5 | box |
 | div.card.log-table-wrap > table.log-table > thead > tr > th[1] | font.size | 11.0 | 11.5 | 0.5 | attr |
 | div.card.log-table-wrap > table.log-table > thead > tr > th[1] | font.weight | 600 | 400 | -200 | attr |
@@ -943,7 +945,7 @@
 | div.card.log-table-wrap > table.log-table > thead > tr > th[4] | box.h | 31.5 | 15 | -16.5 | box |
 | div.card.log-table-wrap > table.log-table > thead > tr > th[4] | text | 消息 | 等级 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody | box.y | 343.5 | 274 | -69.5 | box |
-| div.card.log-table-wrap > table.log-table > tbody | box.w | 826 | 873 | 47 | box |
+| div.card.log-table-wrap > table.log-table > tbody | box.w | 826 | 876 | 50 | box |
 | div.card.log-table-wrap > table.log-table > tbody | box.h | 371.5 | 4800 | 4428.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | font.color | #616161 | #1B1B1B |  | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | radius.tl | 0.0 | 6 | 6.0 | attr |
@@ -955,7 +957,7 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | pad.bottom | 0.0 | 6 | 6.0 | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | pad.left | 0.0 | 12 | 12.0 | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | box.y | 343.5 | 274 | -69.5 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | box.w | 826 | 873 | 47 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | box.w | 826 | 876 | 50 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | box.h | 31 | 40 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.t-time | border.bottom | 1.0 | 0 | -1.0 | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.t-time | border.bottom.color | #E5E5E58C | - |  | attr |
@@ -985,32 +987,32 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.right.color | #0067C029 | #61616129 |  | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.bottom.color | #0067C029 | #61616129 |  | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.left.color | #0067C029 | #61616129 |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.y | 350 | 285 | -65 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 96 | 38.5 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | font.size | 10.5 | 11.5 | 1.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | font.color | #0067C0 | #1B1B1B |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | font.lineHeight | 10.5 | None |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.top.color | #0067C029 | - |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.right.color | #0067C029 | - |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.bottom.color | #0067C029 | - |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.left.color | #0067C029 | - |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | explicit.h | 18.0 | None |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | text | Mihomo | 复制全部 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 202 | 96 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.y | 350 | 645 | 295 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 42 | -15.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | font.size | 11.5 | 10.5 | -1.0 | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | radius.tl | 0.0 | 9 | 9.0 | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | radius.tr | 0.0 | 9 | 9.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | radius.br | 0.0 | 9 | 9.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | radius.bl | 0.0 | 9 | 9.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | border.top | 0 | 1 | 1 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | border.right | 0 | 1 | 1 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | border.bottom.color | #E5E5E58C | #61616129 |  | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | border.left | 0 | 1 | 1 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | pad.top | 6.0 | 0 | -6.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | pad.right | 12.0 | 8 | -4.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | pad.bottom | 6.0 | 0 | -6.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | pad.left | 12.0 | 8 | -4.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | font.lineHeight | 10.5 | None |  | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.x | 202 | 106 | -96 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.y | 350 | 725 | 375 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.w | 41.5 | 64 | 22.5 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.msg-td | border.bottom | 1.0 | 0 | -1.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.msg-td | border.bottom.color | #E5E5E58C | - |  | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.msg-td | pad.top | 6.0 | 0 | -6.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.msg-td | pad.right | 12.0 | 0 | -12.0 | attr |
 
-实现有原型无（类型.类 → 数）：Border.-×250, TextBlock.-×238, TextBlock.sub×1, TextBlock.mono sub×108, ContentControl.pill accent×108, ContentControl.pill×108, TextBlock.mono×108
+实现有原型无（类型.类 → 数）：Border.-×250, TextBlock.-×238, TextBlock.sub×1, ContentControl.pill warn×29, TextBlock.mono sub×108, ContentControl.pill accent×108, TextBlock.mono×108, ContentControl.pill×79
 
 - 豁免 `div.infobar`：实现日志页无「实时滚动」提示条（结构差距，B7/A11 取证记录）
 - 豁免 `div.infobar > span.grow`：同上
@@ -1020,7 +1022,7 @@
 
 ### light / page-net
 
-映射 111 条；超差 455；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）6 组 74 个；豁免 29 条
+映射 111 条；超差 457；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）6 组 74 个；豁免 29 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -1043,7 +1045,6 @@
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > label | box.x | 38 | 40 | 2 | box |
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > label | box.y | 235 | 237 | 2 | box |
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > label | box.w | 189.5 | 187 | -2.5 | box |
-| div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > label | text | HTTP 端口 | HTTP 代理端口 |  | text |
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > input.field | explicit.h | 30.0 | None |  | attr |
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > input.field | box.x | 38 | 40 | 2 | box |
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > input.field | box.y | 255 | 258 | 3 | box |
@@ -1112,7 +1113,7 @@
 | div.card.card-pad.net-card[2] | box.h | 273 | 280 | 7 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] | box.x | 38 | 40 | 2 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] | box.y | 381 | 449 | 68 | box |
-| div.card.card-pad.net-card[2] > div.mini-row[1] | box.w | 794 | 796 | 2 | box |
+| div.card.card-pad.net-card[2] > div.mini-row[1] | box.w | 794 | 78 | -716 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > span.card-title | box.x | 38 | 66 | 28 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > span.card-title | box.y | 382.5 | 449 | 66.5 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > span.card-title | box.w | 744 | 52 | -692 | box |
@@ -1129,7 +1130,7 @@
 | div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | border.bottom.color | #0067C0 | - |  | attr |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | border.left | 1.0 | 0 | -1.0 | attr |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | border.left.color | #0067C0 | - |  | attr |
-| div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | box.x | 792 | 138 | -654 | box |
+| div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | box.x | 792 | 796 | 4 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | box.y | 381 | 449 | 68 | box |
 | div.card.card-pad.net-card[2] > span.sub | box.x | 38 | 40 | 2 | box |
 | div.card.card-pad.net-card[2] > span.sub | box.y | 413 | 383 | -30 | box |
@@ -1224,6 +1225,7 @@
 | div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4] | border.right | 1.0 | 0 | -1.0 | attr |
 | div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4] | border.right.color | #E5E5E5 | - |  | attr |
 | div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4] | border.bottom | 1.0 | 0 | -1.0 | attr |
+| div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4] | border.bottom.color | #E5E5E5 | - |  | attr |
 
 实现有原型无（类型.类 → 数）：Border.-×28, TextPresenter.-×15, TextBlock.sub×4, TextBox.-×4, TextBlock.-×15, Border.bypass-box×8
 
@@ -1259,7 +1261,7 @@
 
 ### light / page-settings
 
-映射 105 条；超差 567；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 82 个；豁免 0 条
+映射 105 条；超差 554；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 82 个；豁免 0 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -1280,14 +1282,14 @@
 | div.settings-group[1] > div.card.scard > div.srow[1] | box.x | 22 | 24 | 2 | box |
 | div.settings-group[1] > div.card.scard > div.srow[1] | box.y | 215 | 223 | 8 | box |
 | div.settings-group[1] > div.card.scard > div.srow[1] | box.w | 826 | 828 | 2 | box |
-| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > b | box.y | 229.5 | 238 | 8.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > b | box.w | 714 | 180 | -534 | box |
+| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > b | box.y | 229.5 | 237.5 | 8.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > b | box.w | 714 | 188 | -526 | box |
 | div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | font.color | #616161 | #1B1B1B |  | attr |
 | div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.x | 66 | 40 | -26 | box |
-| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.y | 248.5 | 303 | 54.5 | box |
+| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.y | 248.5 | 302.5 | 54.0 | box |
 | div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.w | 714 | 756 | 42 | box |
-| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.h | 15 | 34 | 19 | box |
+| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.h | 15 | 35 | 20 | box |
 | div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | text | 登录 Windows 后自动启动 ClashBarX |  |  | text |
 | div.settings-group[1] > div.card.scard > div.srow[1] > button.switch | radius.tl | 10.0 | 6 | -4.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[1] > button.switch | radius.tr | 10.0 | 6 | -4.0 | attr |
@@ -1308,8 +1310,8 @@
 | div.settings-group[1] > div.card.scard > div.srow[2] | box.x | 22 | 24 | 2 | box |
 | div.settings-group[1] > div.card.scard > div.srow[2] | box.y | 279 | 288 | 9 | box |
 | div.settings-group[1] > div.card.scard > div.srow[2] | box.w | 826 | 828 | 2 | box |
-| div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > b | box.y | 293.5 | 303 | 9.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > b | box.w | 714 | 495 | -219 | box |
+| div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > b | box.y | 293.5 | 302.5 | 9.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > b | box.w | 714 | 518 | -196 | box |
 | div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > span | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > span | font.color | #616161 | #1B1B1B |  | attr |
 | div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > span | box.x | 66 | 40 | -26 | box |
@@ -1341,9 +1343,9 @@
 | div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | font.color | #616161 | #1B1B1B |  | attr |
 | div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.x | 66 | 40 | -26 | box |
-| div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.y | 376.5 | 433 | 56.5 | box |
+| div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.y | 376.5 | 432.5 | 56.0 | box |
 | div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.w | 714 | 756 | 42 | box |
-| div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.h | 15 | 34 | 19 | box |
+| div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.h | 15 | 35 | 20 | box |
 | div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | text | 内核就绪后自动接管系统代理 |  |  | text |
 | div.settings-group[1] > div.card.scard > div.srow[3] > button.switch | radius.tl | 10.0 | 6 | -4.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[3] > button.switch | radius.tr | 10.0 | 6 | -4.0 | attr |
@@ -1365,11 +1367,10 @@
 | div.settings-group[1] > div.card.scard > div.srow[4] | box.x | 22 | 24 | 2 | box |
 | div.settings-group[1] > div.card.scard > div.srow[4] | box.y | 407 | 418 | 11 | box |
 | div.settings-group[1] > div.card.scard > div.srow[4] | box.w | 826 | 828 | 2 | box |
-| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > b | box.y | 421.5 | 433 | 11.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > b | box.w | 714 | 220 | -494 | box |
-| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > span | font.size | 11.5 | 11 | -0.5 | attr |
-| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > span | box.y | 440.5 | 452 | 11.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > span | box.w | 714 | 220 | -494 | box |
+| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > b | box.y | 421.5 | 432.5 | 11.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > b | box.w | 714 | 230 | -484 | box |
+| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > span | box.y | 440.5 | 451.5 | 11.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > span | box.w | 714 | 230 | -484 | box |
 | div.settings-group[1] > div.card.scard > div.srow[4] > button.switch | radius.tl | 10.0 | 6 | -4.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[4] > button.switch | radius.tr | 10.0 | 6 | -4.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[4] > button.switch | radius.br | 10.0 | 6 | -4.0 | attr |
@@ -1389,21 +1390,19 @@
 | div.settings-group[1] > div.card.scard > div.srow[5] | box.x | 22 | 24 | 2 | box |
 | div.settings-group[1] > div.card.scard > div.srow[5] | box.y | 471 | 483 | 12 | box |
 | div.settings-group[1] > div.card.scard > div.srow[5] | box.w | 826 | 828 | 2 | box |
-| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > b | box.y | 485.5 | 498 | 12.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > b | box.w | 624 | 154 | -470 | box |
-| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > span | font.size | 11.5 | 11 | -0.5 | attr |
-| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > span | box.y | 504.5 | 517 | 12.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > span | box.w | 624 | 154 | -470 | box |
+| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > b | box.y | 485.5 | 497.5 | 12.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > b | box.w | 624 | 161 | -463 | box |
+| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > span | box.y | 504.5 | 516.5 | 12.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > span | box.w | 624 | 161 | -463 | box |
 | div.settings-group[1] > div.card.scard > div.srow[5] > select.field | explicit.w | 130.0 | 150 | 20.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[5] > select.field | explicit.h | 30.0 | None |  | attr |
 | div.settings-group[1] > div.card.scard > div.srow[5] > select.field | box.x | 702 | 686 | -16 | box |
 | div.settings-group[1] > div.card.scard > div.srow[5] > select.field | box.y | 487.5 | 500 | 12.5 | box |
 | div.settings-group[1] > div.card.scard > div.srow[5] > select.field | text |  | 简体中文 |  | text |
-| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > b | box.y | 550 | 563 | 13 | box |
-| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > b | box.w | 580 | 165 | -415 | box |
-| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > span | font.size | 11.5 | 11 | -0.5 | attr |
-| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > span | box.y | 569 | 582 | 13 | box |
-| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > span | box.w | 580 | 165 | -415 | box |
+| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > b | box.y | 550 | 562.5 | 12.5 | box |
+| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > b | box.w | 580 | 172 | -408 | box |
+| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > span | box.y | 569 | 581.5 | 12.5 | box |
+| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > span | box.w | 580 | 172 | -408 | box |
 | div.settings-group[1] > div.card.scard > div.srow[6] > span.ver-note | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[6] > span.ver-note | font.color | #616161 | #1B1B1B |  | attr |
 | div.settings-group[1] > div.card.scard > div.srow[6] > span.ver-note | radius.tl | 0.0 | 6 | 6.0 | attr |
@@ -1431,11 +1430,10 @@
 | div.settings-group[2] > div.card.scard | box.x | 21 | 23 | 2 | box |
 | div.settings-group[2] > div.card.scard | box.y | 641 | 661 | 20 | box |
 | div.settings-group[2] > div.card.scard | box.w | 828 | 830 | 2 | box |
-| div.settings-group[2] > div.card.scard > div.srow > div.txt > b | box.y | 657 | 677 | 20 | box |
-| div.settings-group[2] > div.card.scard > div.srow > div.txt > b | box.w | 562 | 205 | -357 | box |
-| div.settings-group[2] > div.card.scard > div.srow > div.txt > span | font.size | 11.5 | 11 | -0.5 | attr |
-| div.settings-group[2] > div.card.scard > div.srow > div.txt > span | box.y | 676 | 696 | 20 | box |
-| div.settings-group[2] > div.card.scard > div.srow > div.txt > span | box.w | 562 | 205 | -357 | box |
+| div.settings-group[2] > div.card.scard > div.srow > div.txt > b | box.y | 657 | 676.5 | 19.5 | box |
+| div.settings-group[2] > div.card.scard > div.srow > div.txt > b | box.w | 562 | 215 | -347 | box |
+| div.settings-group[2] > div.card.scard > div.srow > div.txt > span | box.y | 676 | 695.5 | 19.5 | box |
+| div.settings-group[2] > div.card.scard > div.srow > div.txt > span | box.w | 562 | 215 | -347 | box |
 | div.settings-group[2] > div.card.scard > div.srow > div.seg | box.x | 640 | 638 | -2 | box |
 | div.settings-group[2] > div.card.scard > div.srow > div.seg | box.y | 657 | 677 | 20 | box |
 | div.settings-group[2] > div.card.scard > div.srow > div.seg | box.w | 192 | 198 | 6 | box |
@@ -1463,6 +1461,10 @@
 | div.settings-group[3] > span.group-label | margin.bottom | 0.0 | 2 | 2.0 | attr |
 | div.settings-group[3] > span.group-label | pad.left | 2.0 | 0 | -2.0 | attr |
 | div.settings-group[3] > span.group-label | margin.left | 0.0 | 4 | 4.0 | attr |
+| div.settings-group[3] > span.group-label | box.x | 21 | 27 | 6 | box |
+| div.settings-group[3] > span.group-label | box.y | 723 | 747 | 24 | box |
+| div.settings-group[3] > span.group-label | box.w | 828 | 826 | -2 | box |
+| div.settings-group[3] > div.card.scard | box.x | 21 | 23 | 2 | box |
 
 实现有原型无（类型.类 → 数）：Border.-×31, TextBlock.sub×10, Border.rowdiv×16, TextBlock.-×24, Button.sm×1
 
@@ -1473,7 +1475,7 @@
 
 ### dark / titlebar
 
-映射 15 条；超差 17；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）2 组 4 个；豁免 0 条
+映射 15 条；超差 12；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）2 组 4 个；豁免 0 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -1484,14 +1486,9 @@
 | span.pill.pill-accent > span | box.y | 17 | 15 | -2 | box |
 | span.pill.pill-accent > span | box.w | 44.5 | 53 | 8.5 | box |
 | span.pill.pill-accent > span | box.h | 11 | 15 | 4 | box |
-| span.dot.dot-ok | box.x | 558 | 219 | -339 | box |
-| span.core-btns | box.x | 577 | 238 | -339 | box |
-| span.core-btns > button.icon-btn[1] | box.x | 579 | 240 | -339 | box |
-| span.core-btns > button.icon-btn[2] | box.x | 607 | 268 | -339 | box |
-| button.machine-btn | box.x | 645 | 306 | -339 | box |
 | button.machine-btn | box.w | 60 | 71 | 11 | box |
-| button.icon-btn[1] | box.x | 715 | 387 | -328 | box |
-| button.icon-btn[2] | box.x | 751 | 423 | -328 | box |
+| button.icon-btn[1] | box.x | 715 | 725 | 10 | box |
+| button.icon-btn[2] | box.x | 751 | 761 | 10 | box |
 | div.win-controls | box.y | 6.5 | 1 | -5.5 | box |
 | div.win-controls | box.h | 32 | 43 | 11 | box |
 
@@ -1499,7 +1496,7 @@
 
 ### dark / statusbar
 
-映射 13 条；超差 27；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）0 组 0 个；豁免 4 条
+映射 13 条；超差 23；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）0 组 0 个；豁免 5 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -1507,30 +1504,27 @@
 |  | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.sb-left | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.sb-left | font.color | #C8C8C8 | #FFFFFF |  | attr |
-| div.sb-left | box.w | 350 | 775 | 425 | box |
-| div.sb-left | box.h | 15 | 17 | 2 | box |
+| div.sb-left | box.w | 350 | 776 | 426 | box |
 | div.sb-left > span.dot.dot-ok | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.sb-left > span.dot.dot-ok | font.color | #C8C8C8 | #FFFFFF |  | attr |
-| div.sb-left > span | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.sb-left > span | box.x | 30 | 33 | 3 | box |
-| div.sb-left > span | box.w | 130.5 | 258 | 127.5 | box |
-| div.sb-left > span | box.h | 15 | 17 | 2 | box |
-| div.sb-center | box.x | 377 | 301 | -76 | box |
-| div.sb-center | box.w | 125.5 | 94 | -31.5 | box |
-| div.sb-center | box.h | 15 | 17 | 2 | box |
-| div.sb-center > span.rate-down | font.weight | 600 | 400 | -200 | attr |
-| div.sb-center > span.rate-down | font.color | #6CCB5F | #C8C8C8 |  | attr |
-| div.sb-center > span.rate-up | font.weight | 600 | 400 | -200 | attr |
-| div.sb-center > span.rate-up | font.color | #4CC2FF | #C8C8C8 |  | attr |
+| div.sb-left > span | box.w | 130.5 | 231 | 100.5 | box |
+| div.sb-center > span.rate-down | box.x | 377 | 274 | -103 | box |
+| div.sb-center > span.rate-down | box.w | 61 | 53 | -8 | box |
+| div.sb-center > span.rate-down | text | ↓ MB/s | ↓ 1.5 MB/s |  | text |
+| div.sb-center > span.rate-up | box.x | 448 | 337 | -111 | box |
+| div.sb-center > span.rate-up | box.w | 54.5 | 35 | -19.5 | box |
+| div.sb-center > span.rate-up | text | ↑ MB/s | ↑ 0 B/s |  | text |
 | div.sb-right | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.sb-right | font.color | #C8C8C8 | #FFFFFF |  | attr |
-| div.sb-right | box.x | 515 | 790 | 275 | box |
+| div.sb-right | box.x | 515 | 791 | 276 | box |
 | div.sb-right | box.y | 573 | 575.5 | 2.5 | box |
-| div.sb-right | box.w | 350 | 75 | -275 | box |
+| div.sb-right | box.w | 350 | 74 | -276 | box |
 | div.sb-right | box.h | 21 | 16 | -5 | box |
-| div.sb-right > span | box.x | 706 | 790 | 84 | box |
+| div.sb-right > span | box.x | 706 | 791 | 85 | box |
 | div.sb-right > span | box.w | 86 | 33 | -53 | box |
 
+- 豁免 `div.sb-center`：§13.3 速率拆两段（↓绿↑蓝），原单段 sb-center 容器重构；子元素 rate-down/up 已命名映射
 - 豁免 `div.sb-center > span.rate-down > span.rate-down-v`：数值子 span 无独立实现元素（合并块）；数据值
 - 豁免 `div.sb-center > span.rate-up > span.rate-up-v`：数值子 span 无独立实现元素（合并块）；数据值
 - 豁免 `div.sb-right > span > span`：连接数值子 span 无独立实现元素；数据值
@@ -1553,38 +1547,26 @@
 
 ### dark / tabs
 
-映射 13 条；超差 24；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）0 组 0 个；豁免 0 条
+映射 13 条；超差 12；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）0 组 0 个；豁免 0 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
 | button.on | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button.on | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button.on | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button.on | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button[1] | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button[1] | radius.tr | 6.0 | 0 | -6.0 | attr |
 | button[1] | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button[1] | radius.tr | 6.0 | 0 | -6.0 | attr |
 | button[2] | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button[2] | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button[2] | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button[2] | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button[3] | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button[3] | radius.tr | 6.0 | 0 | -6.0 | attr |
 | button[3] | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button[3] | radius.tr | 6.0 | 0 | -6.0 | attr |
 | button[4] | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button[4] | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button[4] | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button[4] | radius.tr | 6.0 | 0 | -6.0 | attr |
-| button[5] | radius.tl | 6.0 | 0 | -6.0 | attr |
-| button[5] | radius.tr | 6.0 | 0 | -6.0 | attr |
 | button[5] | radius.tl | 6.0 | 0 | -6.0 | attr |
 | button[5] | radius.tr | 6.0 | 0 | -6.0 | attr |
 
 ### dark / page-proxy
 
-映射 128 条；超差 452；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 87 个；豁免 27 条
+映射 128 条；超差 394；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 87 个；豁免 27 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -1640,7 +1622,7 @@
 | div.zone[1] > div.zone-head | box.y | 203 | 153 | -50 | box |
 | div.zone[1] > div.zone-head | box.w | 828 | 555 | -273 | box |
 | div.zone[1] > div.zone-head | box.h | 26 | 34 | 8 | box |
-| div.zone[1] > div.zone-head > button.btn.btn-sm | box.x | 761 | 106 | -655 | box |
+| div.zone[1] > div.zone-head > button.btn.btn-sm | box.x | 761 | 771 | 10 | box |
 | div.zone[1] > div.zone-body | box.x | 21 | 67 | 46 | box |
 | div.zone[1] > div.zone-body | box.y | 237 | 157 | -80 | box |
 | div.zone[1] > div.zone-body | box.w | 828 | 166 | -662 | box |
@@ -1648,11 +1630,10 @@
 | div.zone[1] > div.zone-body > div.card.prov-card | box.w | 828 | 838 | 10 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card | box.h | 130 | 132 | 2 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] | box.w | 826 | 836 | 10 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | font.size | 12.5 | 11.5 | -1.0 | attr |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.x | 38 | 117 | 79 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.y | 253 | 208 | -45 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.w | 536 | 66 | -470 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.h | 34 | 16 | -18 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.x | 38 | 771 | 733 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.y | 253 | 203 | -50 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.w | 536 | 88 | -448 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main | box.h | 34 | 26 | -8 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 | box.w | 536 | 50 | -486 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 > span.sub | font.weight | 600 | 400 | -200 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line1 > span.sub | box.y | 253.5 | 252 | -1.5 | box |
@@ -1663,10 +1644,10 @@
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | border.top | 1.0 | 0 | -1.0 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | border.top.color | #383838 | - |  | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] | box.w | 826 | 836 | 10 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.x | 38 | 22 | -16 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.y | 316.5 | 238 | -78.5 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.w | 536 | 836 | 300 | box |
-| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.h | 36 | 130 | 94 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.x | 38 | 21 | -17 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.y | 316.5 | 237 | -79.5 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.w | 536 | 838 | 302 | box |
+| div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main | box.h | 36 | 132 | 96 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 | box.w | 536 | 50 | -486 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub | font.weight | 600 | 400 | -200 | attr |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub | box.w | 37 | 39 | 2 | box |
@@ -1675,12 +1656,11 @@
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > button.icon-btn.prov-hc | box.x | 768 | 790 | 22 | box |
 | div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > button.icon-btn.prov-rf | box.x | 806 | 816 | 10 | box |
 | div.zone[2] | box.y | 383 | 385 | 2 | box |
-| div.zone[2] | box.w | 828 | 878 | 50 | box |
+| div.zone[2] | box.w | 828 | 838 | 10 | box |
 | div.zone[2] | box.h | 381 | 602 | 221 | box |
-| div.zone[2] > div.zone-head | box.x | 21 | 38 | 17 | box |
-| div.zone[2] > div.zone-head | box.y | 383 | 252 | -131 | box |
-| div.zone[2] > div.zone-head | box.w | 828 | 752 | -76 | box |
-| div.zone[2] > div.zone-head | box.h | 26 | 36 | 10 | box |
+| div.zone[2] > div.zone-head | box.y | 383 | 238 | -145 | box |
+| div.zone[2] > div.zone-head | box.w | 828 | 836 | 8 | box |
+| div.zone[2] > div.zone-head | box.h | 26 | 65 | 39 | box |
 | div.zone[2] > div.zone-head > button.zone-caret | box.y | 385 | 387 | 2 | box |
 | div.zone[2] > div.zone-head > span.zone-title | box.x | 51 | 53 | 2 | box |
 | div.zone[2] > div.zone-head > span.zone-title | box.y | 387.5 | 389 | 1.5 | box |
@@ -1689,6 +1669,7 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[1] | box.x | 370 | 38 | -332 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] | box.y | 388 | 252 | -136 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] | box.w | 84 | 752 | 668 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[1] | box.h | 16 | 36 | 20 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -1703,16 +1684,13 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | border.bottom.color | #4CC2FF | - |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | border.left | 1.0 | 0 | -1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | border.left.color | #4CC2FF | - |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | box.x | 370 | 99 | -271 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | box.y | 388 | 390 | 2 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] | font.color | #C8C8C8 | #FFFFFF |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.x | 462 | 22 | -440 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.y | 388 | 303 | -85 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.w | 72.5 | 836 | 763.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.h | 16 | 65 | 49 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] | text | 信号条 | 延迟历史 |  | text |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.x | 462 | 38 | -424 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.y | 388 | 252 | -136 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] | box.w | 72.5 | 752 | 679.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -1727,15 +1705,15 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | border.bottom.color | #4CC2FF | - |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | border.left | 1.0 | 0 | -1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | border.left.color | #4CC2FF | - |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.x | 462 | 193 | -269 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.x | 462 | 465 | 3 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | box.y | 388 | 390 | 2 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[2] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] | font.color | #C8C8C8 | #FFFFFF |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.x | 542.5 | 38 | -504.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.y | 388 | 317 | -71 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.w | 107 | 752 | 645 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.h | 16 | 36 | 20 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.x | 542.5 | 22 | -520.5 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.y | 388 | 303 | -85 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.w | 107 | 836 | 729 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] | box.h | 16 | 65 | 49 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -1750,7 +1728,7 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | border.bottom.color | #C8C8C8 | - |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | border.left | 1.0 | 0 | -1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | border.left.color | #C8C8C8 | - |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.x | 542.5 | 287 | -255.5 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.x | 542.5 | 548 | 5.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | box.y | 388 | 390 | 2 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[3] > button.switch.mini | state | checked | - |  | state |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | font.size | 11.5 | 12.5 | 1.0 | attr |
@@ -1758,7 +1736,7 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | box.x | 657.5 | 38 | -619.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | box.y | 388 | 317 | -71 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] | box.w | 95.5 | 752 | 656.5 | box |
-| div.zone[2] > div.zone-head > label.mini-ctl[4] | text | 隐藏不可用 | 隐藏不可用节点 |  | text |
+| div.zone[2] > div.zone-head > label.mini-ctl[4] | box.h | 16 | 36 | 20 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -1773,21 +1751,25 @@
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | border.bottom.color | #C8C8C8 | - |  | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | border.left | 1.0 | 0 | -1.0 | attr |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | border.left.color | #C8C8C8 | - |  | attr |
-| div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.x | 657.5 | 404 | -253.5 | box |
+| div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.x | 657.5 | 665 | 7.5 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | box.y | 388 | 390 | 2 | box |
 | div.zone[2] > div.zone-head > label.mini-ctl[4] > button.switch.mini | state | checked | - |  | state |
-| div.zone[2] > div.zone-head > button.btn.btn-sm | box.x | 761 | 533 | -228 | box |
+| div.zone[2] > div.zone-head > button.btn.btn-sm | box.x | 761 | 771 | 10 | box |
 | div.zone[2] > div.zone-head > button.btn.btn-sm | box.y | 383 | 385 | 2 | box |
-| div.zone[2] > div.zone-head > button.btn.btn-sm | box.w | 88 | 570 | 482 | box |
-| div.zone[2] > div.zone-head > button.btn.btn-sm | text | 测速全部 | ⚡ 全部测速 |  | text |
 | div.zone[2] > div.zone-body | box.y | 417 | 385 | -32 | box |
-| div.zone[2] > div.zone-body | box.w | 828 | 878 | 50 | box |
-| div.zone[2] > div.zone-body | box.h | 347 | 26 | -321 | box |
+| div.zone[2] > div.zone-body | box.w | 828 | 838 | 10 | box |
+| div.zone[2] > div.zone-body | box.h | 347 | 602 | 255 | box |
 | div.zone[2] > div.zone-body > div.card.group-card | box.y | 417 | 419 | 2 | box |
-| div.zone[2] > div.zone-body > div.card.group-card | box.w | 828 | 878 | 50 | box |
+| div.zone[2] > div.zone-body > div.card.group-card | box.w | 828 | 838 | 10 | box |
 | div.zone[2] > div.zone-body > div.card.group-card | box.h | 214 | 246 | 32 | box |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head | border.bottom.color | #383838 | #3838388C |  | attr |
 | div.zone[2] > div.zone-body > div.card.group-card > div.group-head | box.y | 418 | 420 | 2 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head | box.w | 826 | 836 | 10 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > button.zone-caret | box.y | 428.5 | 430.5 | 2.0 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.w | 42 | 25 | -17 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.g-name | box.h | 16 | 22 | 6 | box |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | font.lineHeight | 11.0 | None |  | attr |
+| div.zone[2] > div.zone-body > div.card.group-card > div.group-head > span.pill.pill-accent.g-current | box.x | 116 | 99 | -17 | box |
 
 实现有原型无（类型.类 → 数）：Border.-×38, TextBlock.-×22, Border.rowdiv×2, Border.card×5, Border.group-head×5, ContentControl.pill accent×5, TextBlock.sub×5, Button.sm×5
 
@@ -1821,11 +1803,11 @@
 
 ### dark / page-rules
 
-映射 125 条；超差 845；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）6 组 1214 个；豁免 15 条
+映射 125 条；超差 313；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 1225 个；豁免 37 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
-| div.rule-stats | box.w | 828 | 838 | 10 | box |
+| div.rule-stats | box.w | 828 | 186 | -642 | box |
 | div.rule-stats > span.page-title | box.y | 156 | 153 | -3 | box |
 | div.rule-stats > span.page-title | box.h | 20 | 26 | 6 | box |
 | div.rule-stats > span.chip-stat[1] | font.lineHeight | 12.5 | None |  | attr |
@@ -1844,6 +1826,10 @@
 | div.rule-stats > span.chip-stat[2] > span | box.h | 11.5 | 16 | 4.5 | box |
 | div.rule-stats > label.mini-ctl | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.rule-stats > label.mini-ctl | font.color | #C8C8C8 | #FFFFFF |  | attr |
+| div.rule-stats > label.mini-ctl | box.x | 226.5 | 727 | 500.5 | box |
+| div.rule-stats > label.mini-ctl | box.y | 158 | 153 | -5 | box |
+| div.rule-stats > label.mini-ctl | box.w | 95.5 | 132 | 36.5 | box |
+| div.rule-stats > label.mini-ctl | box.h | 16 | 26 | 10 | box |
 | div.rule-stats > label.mini-ctl > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.rule-stats > label.mini-ctl > button.switch.mini | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.rule-stats > label.mini-ctl > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -1858,10 +1844,15 @@
 | div.rule-stats > label.mini-ctl > button.switch.mini | border.bottom.color | #C8C8C8 | - |  | attr |
 | div.rule-stats > label.mini-ctl > button.switch.mini | border.left | 1.0 | 0 | -1.0 | attr |
 | div.rule-stats > label.mini-ctl > button.switch.mini | border.left.color | #C8C8C8 | - |  | attr |
+| div.rule-stats > label.mini-ctl > button.switch.mini | box.x | 226.5 | 727 | 500.5 | box |
 | div.rule-stats > label.mini-ctl > button.switch.mini | state | checked | - |  | state |
-| div.action-row | box.w | 828 | 838 | 10 | box |
+| div.rule-stats > button.icon-btn | box.x | 332 | 833 | 501 | box |
+| div.action-row | box.x | 21 | 727 | 706 | box |
+| div.action-row | box.y | 195 | 158 | -37 | box |
+| div.action-row | box.w | 828 | 96 | -732 | box |
+| div.action-row | box.h | 30 | 16 | -14 | box |
 | div.action-row > select.field[1] | explicit.h | 30.0 | None |  | attr |
-| div.action-row > select.field[1] | text |  | 全部 |  | text |
+| div.action-row > select.field[1] | text |  | 全部类型 |  | text |
 | div.action-row > select.field[2] | explicit.h | 30.0 | None |  | attr |
 | div.action-row > span.search-wrap | radius.tl | 0.0 | 6 | 6.0 | attr |
 | div.action-row > span.search-wrap | radius.tr | 0.0 | 6 | 6.0 | attr |
@@ -1875,7 +1866,7 @@
 | div.action-row > span.search-wrap | pad.left | 0.0 | 30 | 30.0 | attr |
 | div.action-row > span.search-wrap > input.field | explicit.h | 30.0 | None |  | attr |
 | div.action-row > span.pill.pill-muted | font.lineHeight | 11.0 | None |  | attr |
-| div.action-row > span.pill.pill-muted | box.x | 791 | 511 | -280 | box |
+| div.action-row > span.pill.pill-muted | box.x | 791 | 801 | 10 | box |
 | div.card.list | pad.top | 4.0 | 0 | -4.0 | attr |
 | div.card.list | pad.right | 4.0 | 0 | -4.0 | attr |
 | div.card.list | pad.bottom | 4.0 | 0 | -4.0 | attr |
@@ -1887,62 +1878,13 @@
 | div.card.list > div.row.rule-row[1] | box.w | 818 | 836 | 18 | box |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.rule-match | box.y | 259 | 255 | -4 | box |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.rule-match | box.w | 70.5 | 390 | 319.5 | box |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | pad.right | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | pad.left | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | margin.left | 0.0 | 10 | 10.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | explicit.h | 18.0 | 16 | -2.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 116.5 | 434 | 317.5 | box |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 257 | 254 | -3 | box |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.top.color | #C8C8C829 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.right.color | #C8C8C829 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.bottom.color | #C8C8C829 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | border.left.color | #C8C8C829 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | explicit.w | 132.0 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | explicit.h | 18.0 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | font.color | #6CCB5F | #C8C8C8 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | font.lineHeight | 11.0 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.top.color | #6CCB5F29 | #C8C8C829 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.right.color | #6CCB5F29 | #C8C8C829 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.bottom.color | #6CCB5F29 | #C8C8C829 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.left.color | #6CCB5F29 | #C8C8C829 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | margin.left | 0.0 | 10 | 10.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | box.x | 562 | 576 | 14 | box |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | box.y | 257 | 253 | -4 | box |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | font.color | #6CCB5F | #C8C8C8 |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | font.lineHeight | 11.0 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.top.color | #6CCB5F29 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.right.color | #6CCB5F29 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.bottom.color | #6CCB5F29 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | border.left.color | #6CCB5F29 | - |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | explicit.w | 92.0 | None |  | attr |
-| div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy | explicit.h | 18.0 | None |  | attr |
+| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 116.5 | 113 | -3.5 | box |
+| div.card.list > div.row.rule-row[1] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 257 | 253 | -4 | box |
 | div.card.list > div.row.rule-row[1] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
 | div.card.list > div.row.rule-row[1] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
 | div.card.list > div.row.rule-row[1] > span.rule-setcol | box.y | 258.5 | 254.5 | -4.0 | box |
@@ -1951,62 +1893,14 @@
 | div.card.list > div.row.rule-row[2] | box.w | 818 | 836 | 18 | box |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.rule-match | box.y | 299 | 295 | -4 | box |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.rule-match | box.w | 77.5 | 390 | 312.5 | box |
+| div.card.list > div.row.rule-row[2] > span.rule-target > span.rule-match | box.w | 77.5 | 148 | 70.5 | box |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | pad.right | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | pad.left | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | margin.left | 0.0 | 10 | 10.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | explicit.h | 18.0 | 16 | -2.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 123.5 | 434 | 310.5 | box |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 297 | 294 | -3 | box |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.top.color | #C8C8C829 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.right.color | #C8C8C829 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.bottom.color | #C8C8C829 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | border.left.color | #C8C8C829 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | explicit.w | 132.0 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | explicit.h | 18.0 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | font.color | #6CCB5F | #C8C8C8 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | font.lineHeight | 11.0 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.top.color | #6CCB5F29 | #C8C8C829 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.right.color | #6CCB5F29 | #C8C8C829 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.bottom.color | #6CCB5F29 | #C8C8C829 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.left.color | #6CCB5F29 | #C8C8C829 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | margin.left | 0.0 | 10 | 10.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | box.x | 562 | 576 | 14 | box |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | box.y | 297 | 293 | -4 | box |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | font.color | #6CCB5F | #C8C8C8 |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | font.lineHeight | 11.0 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.top.color | #6CCB5F29 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.right.color | #6CCB5F29 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.bottom.color | #6CCB5F29 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | border.left.color | #6CCB5F29 | - |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | explicit.w | 92.0 | None |  | attr |
-| div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy | explicit.h | 18.0 | None |  | attr |
+| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 123.5 | 190 | 66.5 | box |
+| div.card.list > div.row.rule-row[2] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 297 | 293 | -4 | box |
 | div.card.list > div.row.rule-row[2] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
 | div.card.list > div.row.rule-row[2] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
 | div.card.list > div.row.rule-row[2] > span.rule-setcol | box.y | 298.5 | 294.5 | -4.0 | box |
@@ -2015,30 +1909,140 @@
 | div.card.list > div.row.rule-row[3] | box.w | 818 | 836 | 18 | box |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.rule-match | box.y | 339 | 335 | -4 | box |
-| div.card.list > div.row.rule-row[3] > span.rule-target > span.rule-match | box.w | 42 | 390 | 348 | box |
+| div.card.list > div.row.rule-row[3] > span.rule-target > span.rule-match | box.w | 42 | 64 | 22 | box |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
 | div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
-| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | pad.right | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | pad.left | 8.0 | 6 | -2.0 | attr |
-| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | margin.left | 0.0 | 10 | 10.0 | attr |
-| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | explicit.h | 18.0 | 16 | -2.0 | attr |
+| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 88 | 106 | 18 | box |
+| div.card.list > div.row.rule-row[3] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 337 | 333 | -4 | box |
+| div.card.list > div.row.rule-row[3] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[3] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[3] > span.rule-setcol | box.y | 338.5 | 334.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[4] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[4] | box.y | 366 | 362 | -4 | box |
+| div.card.list > div.row.rule-row[4] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.rule-match | box.y | 379 | 375 | -4 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.rule-match | box.w | 70.5 | 99 | 28.5 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 116.5 | 141 | 24.5 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 377 | 373 | -4 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[4] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[4] > span.rule-setcol | box.y | 378.5 | 374.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[5] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[5] | box.y | 406 | 402 | -4 | box |
+| div.card.list > div.row.rule-row[5] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.rule-match | box.y | 419 | 415 | -4 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 116.5 | 113 | -3.5 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 417 | 413 | -4 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[5] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[5] > span.rule-setcol | box.y | 418.5 | 414.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[6] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[6] | box.y | 446 | 442 | -4 | box |
+| div.card.list > div.row.rule-row[6] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.rule-match | box.y | 459 | 455 | -4 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.rule-match | box.w | 14 | 43 | 29 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 60 | 85 | 25 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 457 | 453 | -4 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[6] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[6] > span.rule-setcol | box.y | 458.5 | 454.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[7] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[7] | box.y | 486 | 482 | -4 | box |
+| div.card.list > div.row.rule-row[7] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.rule-match | box.y | 499 | 495 | -4 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.rule-match | box.w | 98.5 | 71 | -27.5 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 144.5 | 113 | -31.5 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 497 | 493 | -4 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[7] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[7] > span.rule-setcol | box.y | 498.5 | 494.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[8] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[8] | box.y | 526 | 522 | -4 | box |
+| div.card.list > div.row.rule-row[8] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.rule-match | box.y | 539 | 535 | -4 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.rule-match | box.w | 84.5 | 78 | -6.5 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | radius.tr | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | radius.br | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | radius.bl | 9.0 | 8 | -1.0 | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | box.x | 130.5 | 120 | -10.5 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-target > span.pill.pill-muted.rule-type | box.y | 537 | 533 | -4 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-setcol | margin.left | 0.0 | 10 | 10.0 | attr |
+| div.card.list > div.row.rule-row[8] > span.rule-setcol | box.x | 664 | 678 | 14 | box |
+| div.card.list > div.row.rule-row[8] > span.rule-setcol | box.y | 538.5 | 534.5 | -4.0 | box |
+| div.card.list > div.row.rule-row[9] | box.x | 26 | 22 | -4 | box |
+| div.card.list > div.row.rule-row[9] | box.y | 566 | 562 | -4 | box |
+| div.card.list > div.row.rule-row[9] | box.w | 818 | 836 | 18 | box |
+| div.card.list > div.row.rule-row[9] > span.rule-target > span.rule-match | box.x | 38 | 34 | -4 | box |
+| div.card.list > div.row.rule-row[9] > span.rule-target > span.rule-match | box.y | 579 | 575 | -4 | box |
+| div.card.list > div.row.rule-row[9] > span.rule-target > span.rule-match | box.w | 140.5 | 106 | -34.5 | box |
+| div.card.list > div.row.rule-row[9] > span.rule-target > span.pill.pill-muted.rule-type | font.lineHeight | 10.5 | None |  | attr |
+| div.card.list > div.row.rule-row[9] > span.rule-target > span.pill.pill-muted.rule-type | radius.tl | 9.0 | 8 | -1.0 | attr |
 
-实现有原型无（类型.类 → 数）：Border.-×329, TextBlock.-×301, TextBlock.sub×146, ContentControl.pill×146, ContentControl.pill type-badge×146, TextBlock.mono×146
+实现有原型无（类型.类 → 数）：Border.-×329, TextBlock.-×301, ContentControl.pill ok×40, ContentControl.pill accent×114, ContentControl.pill danger×3, TextBlock.sub×146, TextBlock.mono×146, ContentControl.pill type-badge×146
 
 - 豁免 `div.card.list > div.row.rule-row[1] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[1] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[2] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[2] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[3] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[3] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[3] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[4] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[4] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[4] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[5] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[5] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[5] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[6] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[6] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[6] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[7] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[7] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[7] > span.pill.pill-ok.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[8] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[8] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[8] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[9] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[9] > span.pill.pill-danger.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[9] > span.pill.pill-danger.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[10] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[10] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[10] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.list > div.row.rule-row[11] > span.rule-target`：A9 行重构：target 容器拆为 DockPanel 内独立 mono 文本+类型徽章，无 1:1 容器；子元素 rule-match/rule-type 已分别映射比对
+- 豁免 `div.card.list > div.row.rule-row[11] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
+- 豁免 `div.card.list > div.row.rule-row[11] > span.pill.pill-accent.rule-policy`：§13.3 策略标签三色重构（pill ok/accent/danger 随命中策略），原 pill 单类定位器失效；颜色数据驱动（fixture 全 DIRECT）
 - 豁免 `div.card.card-pad.ov-card > div.ov-tabs > button.on > span.cnt`：实现计数并入签文案，无独立 cnt 元素
 - 豁免 `div.card.card-pad.ov-card > div.ov-tabs > button[1] > span.cnt`：同上
 - 豁免 `div.card.card-pad.ov-card > div.ov-tabs > button[2] > span.cnt`：同上
@@ -2046,11 +2050,11 @@
 
 ### dark / page-conn
 
-映射 105 条；超差 433；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）2 组 22 个；豁免 16 条
+映射 105 条；超差 311；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）2 组 22 个；豁免 16 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
-| div.action-row[1] | box.w | 828 | 838 | 10 | box |
+| div.action-row[1] | box.w | 828 | 237 | -591 | box |
 | div.action-row[1] > span.page-title | box.y | 160 | 153 | -7 | box |
 | div.action-row[1] > span.page-title | box.h | 20 | 34 | 14 | box |
 | div.action-row[1] > div.seg | box.x | 61 | 63 | 2 | box |
@@ -2074,8 +2078,9 @@
 | div.action-row[1] > button.btn.btn-danger.btn-sm | border.right.color | #7E5A5E | #FF99A429 |  | attr |
 | div.action-row[1] > button.btn.btn-danger.btn-sm | border.bottom.color | #7E5A5E | #FF99A429 |  | attr |
 | div.action-row[1] > button.btn.btn-danger.btn-sm | border.left.color | #7E5A5E | #FF99A429 |  | attr |
-| div.action-row[1] > button.btn.btn-danger.btn-sm | box.x | 761 | 282 | -479 | box |
+| div.action-row[1] > button.btn.btn-danger.btn-sm | box.x | 761 | 771 | 10 | box |
 | div.action-row[2] | box.w | 828 | 838 | 10 | box |
+| div.action-row[2] | box.h | 30 | 572 | 542 | box |
 | div.action-row[2] > span.search-wrap | radius.tl | 0.0 | 6 | 6.0 | attr |
 | div.action-row[2] > span.search-wrap | radius.tr | 0.0 | 6 | 6.0 | attr |
 | div.action-row[2] > span.search-wrap | radius.br | 0.0 | 6 | 6.0 | attr |
@@ -2088,11 +2093,15 @@
 | div.action-row[2] > span.search-wrap | pad.left | 0.0 | 30 | 30.0 | attr |
 | div.action-row[2] > span.search-wrap > input.field | explicit.h | 30.0 | None |  | attr |
 | div.action-row[2] > select.field[1] | explicit.h | 30.0 | None |  | attr |
-| div.action-row[2] > select.field[1] | text |  | 全部 |  | text |
+| div.action-row[2] > select.field[1] | text |  | 全部类型 |  | text |
 | div.action-row[2] > select.field[2] | explicit.h | 30.0 | None |  | attr |
-| div.action-row[2] > select.field[2] | text |  | 默认顺序 |  | text |
+| div.action-row[2] > select.field[2] | text |  | 默认排序 |  | text |
 | div.action-row[2] > label.mini-ctl | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.action-row[2] > label.mini-ctl | font.color | #C8C8C8 | #FFFFFF |  | attr |
+| div.action-row[2] > label.mini-ctl | box.x | 491 | 21 | -470 | box |
+| div.action-row[2] > label.mini-ctl | box.y | 210 | 203 | -7 | box |
+| div.action-row[2] > label.mini-ctl | box.w | 61 | 838 | 777 | box |
+| div.action-row[2] > label.mini-ctl | box.h | 16 | 30 | 14 | box |
 | div.action-row[2] > label.mini-ctl > button.switch.mini | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.action-row[2] > label.mini-ctl > button.switch.mini | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.action-row[2] > label.mini-ctl > button.switch.mini | radius.tl | 8.0 | 6 | -2.0 | attr |
@@ -2114,21 +2123,22 @@
 | div.card[1] | box.y | 249 | 245 | -4 | box |
 | div.card[1] | box.w | 828 | 838 | 10 | box |
 | div.card[1] | box.h | 650 | 530 | -120 | box |
-| div.card[1] > div.list | box.x | 26 | 22 | -4 | box |
-| div.card[1] > div.list | box.y | 254 | 246 | -8 | box |
-| div.card[1] > div.list | box.w | 818 | 836 | 18 | box |
-| div.card[1] > div.list | box.h | 640 | 528 | -112 | box |
+| div.card[1] > div.list | box.x | 26 | 491 | 465 | box |
+| div.card[1] > div.list | box.y | 254 | 210 | -44 | box |
+| div.card[1] > div.list | box.w | 818 | 61 | -757 | box |
+| div.card[1] > div.list | box.h | 640 | 16 | -624 | box |
 | div.card[1] > div.list > div.conn-row2[1] | box.x | 26 | 22 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[1] | box.y | 254 | 246 | -8 | box |
 | div.card[1] > div.list > div.conn-row2[1] | box.w | 818 | 836 | 18 | box |
 | div.card[1] > div.list > div.conn-row2[1] | box.h | 64 | 66 | 2 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.y | 260 | 252 | -8 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.w | 760 | 778 | 18 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.h | 52 | 54 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.x | 38 | 22 | -16 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.y | 260 | 246 | -14 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.w | 760 | 836 | 76 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main | box.h | 52 | 528 | 476 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 | box.y | 260 | 252 | -8 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 | box.h | 18 | 54 | 36 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.y | 261 | 252 | -9 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > b | box.w | 89 | 176 | 87 | box |
@@ -2136,22 +2146,6 @@
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | font.lineHeight | 11.0 | None |  | attr |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 135 | 218 | 83 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 260 | 252 | -8 | box |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | font.lineHeight | 11.0 | None |  | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.top.color | #6CCB5F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.right.color | #6CCB5F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.bottom.color | #6CCB5F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.left.color | #6CCB5F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l1 > span.pill.pill-ok | explicit.h | 18.0 | None |  | attr |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l2 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l2 | box.y | 280 | 272 | -8 | box |
 | div.card[1] > div.list > div.conn-row2[1] > div.c2-main > span.c2-l2 | box.w | 760 | 778 | 18 | box |
@@ -2166,12 +2160,13 @@
 | div.card[1] > div.list > div.conn-row2[2] | box.w | 818 | 836 | 18 | box |
 | div.card[1] > div.list > div.conn-row2[2] | box.h | 64 | 66 | 2 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.y | 324 | 318 | -6 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.y | 324 | 252 | -72 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.w | 760 | 778 | 18 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.h | 52 | 54 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main | box.h | 52 | 18 | -34 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 | box.y | 324 | 318 | -6 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 | box.h | 18 | 54 | 36 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.y | 325 | 318 | -7 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > b | box.w | 111 | 65 | -46 | box |
@@ -2185,24 +2180,6 @@
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.x | 157 | 107 | -50 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.y | 324 | 318 | -6 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.w | 62 | 54 | -8 | box |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | font.color | #4CC2FF | #6CCB5F |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | font.lineHeight | 11.0 | None |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.top.color | #4CC2FF29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.right.color | #4CC2FF29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.bottom.color | #4CC2FF29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.left.color | #4CC2FF29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | explicit.h | 18.0 | None |  | attr |
-| div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l1 > span.pill.pill-accent | text | 节点选择 | DIRECT |  | text |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l2 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l2 | box.y | 344 | 338 | -6 | box |
 | div.card[1] > div.list > div.conn-row2[2] > div.c2-main > span.c2-l2 | box.w | 760 | 778 | 18 | box |
@@ -2217,39 +2194,66 @@
 | div.card[1] > div.list > div.conn-row2[3] | box.w | 818 | 836 | 18 | box |
 | div.card[1] > div.list > div.conn-row2[3] | box.h | 64 | 66 | 2 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.x | 38 | 34 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.y | 388 | 384 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.y | 388 | 318 | -70 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.w | 760 | 778 | 18 | box |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.h | 52 | 54 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main | box.h | 52 | 18 | -34 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 | box.y | 388 | 384 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 | box.h | 18 | 54 | 36 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > b | box.y | 389 | 384 | -5 | box |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > b | box.w | 111.5 | 65 | -46.5 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > b | box.w | 111.5 | 156 | 44.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | font.lineHeight | 11.0 | None |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 157.5 | 107 | -50.5 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.x | 157.5 | 198 | 40.5 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | box.y | 388 | 384 | -4 | box |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | font.lineHeight | 11.0 | None |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.top.color | #6CCB5F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.right.color | #6CCB5F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.bottom.color | #6CCB5F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | border.left.color | #6CCB5F29 | - |  | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l1 > span.pill.pill-ok | explicit.h | 18.0 | None |  | attr |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l2 | box.x | 38 | 34 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l2 | box.y | 408 | 404 | -4 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l2 | box.w | 760 | 778 | 18 | box |
 | div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l3 | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l3 | box.y | 425 | 422 | -3 | box |
+| div.card[1] > div.list > div.conn-row2[3] > div.c2-main > span.c2-l3 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[3] > button.icon-btn.c-close | margin.left | 0.0 | 8 | 8.0 | attr |
+| div.card[1] > div.list > div.conn-row2[3] > button.icon-btn.c-close | box.x | 806 | 820 | 14 | box |
+| div.card[1] > div.list > div.conn-row2[3] > button.icon-btn.c-close | box.y | 401 | 398 | -3 | box |
+| div.card[1] > div.list > div.conn-row2[4] | box.x | 26 | 22 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] | box.y | 446 | 444 | -2 | box |
+| div.card[1] > div.list > div.conn-row2[4] | box.w | 818 | 836 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[4] | box.h | 64 | 66 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main | box.y | 452 | 384 | -68 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main | box.h | 52 | 18 | -34 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 | box.y | 452 | 450 | -2 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 | box.h | 18 | 54 | 36 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > b | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > b | box.y | 453 | 450 | -3 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > b | box.w | 97.5 | 156 | 58.5 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > b | box.h | 16 | 18 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | font.color | #4CC2FF | #6CCB5F |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | font.lineHeight | 11.0 | None |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.top.color | #4CC2FF29 | #6CCB5F29 |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.right.color | #4CC2FF29 | #6CCB5F29 |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.bottom.color | #4CC2FF29 | #6CCB5F29 |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | border.left.color | #4CC2FF29 | #6CCB5F29 |  | attr |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.x | 143.5 | 198 | 54.5 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.y | 452 | 450 | -2 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l1 > span.pill.pill-accent | box.w | 62 | 54 | -8 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l2 | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l2 | box.y | 472 | 470 | -2 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l2 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l3 | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[4] > div.c2-main > span.c2-l3 | box.w | 760 | 778 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[4] > button.icon-btn.c-close | margin.left | 0.0 | 8 | 8.0 | attr |
+| div.card[1] > div.list > div.conn-row2[4] > button.icon-btn.c-close | box.x | 806 | 820 | 14 | box |
+| div.card[1] > div.list > div.conn-row2[5] | box.x | 26 | 22 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[5] | box.w | 818 | 836 | 18 | box |
+| div.card[1] > div.list > div.conn-row2[5] | box.h | 64 | 66 | 2 | box |
+| div.card[1] > div.list > div.conn-row2[5] > div.c2-main | box.x | 38 | 34 | -4 | box |
+| div.card[1] > div.list > div.conn-row2[5] > div.c2-main | box.y | 516 | 450 | -66 | box |
 
 实现有原型无（类型.类 → 数）：Border.-×16, TextBlock.-×6
 
@@ -2272,7 +2276,7 @@
 
 ### dark / page-logs
 
-映射 137 条；超差 1376；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）7 组 921 个；豁免 5 条
+映射 137 条；超差 930；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）8 组 921 个；豁免 5 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -2300,29 +2304,30 @@
 | div.action-row[1] > div.seg[1] > button.on[2] | state | selected | - |  | state |
 | div.action-row[1] > div.seg[2] | box.x | 237.5 | 239 | 1.5 | box |
 | div.action-row[1] > div.seg[2] | box.y | 215 | 153 | -62 | box |
-| div.action-row[1] > div.seg[2] | box.w | 214.5 | 174 | -40.5 | box |
+| div.action-row[1] > div.seg[2] | box.w | 214.5 | 223 | 8.5 | box |
 | div.action-row[1] > div.seg[2] > button[1] | border.top | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[1] | border.right | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[1] | border.bottom | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[1] | border.left | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[1] | box.x | 241.5 | 243 | 1.5 | box |
 | div.action-row[1] > div.seg[2] > button[1] | box.y | 219 | 157 | -62 | box |
-| div.action-row[1] > div.seg[2] > button[1] | text | INFO | 错误 |  | text |
+| div.action-row[1] > div.seg[2] > button[1] | box.w | 55 | 67 | 12 | box |
+| div.action-row[1] > div.seg[2] > button[1] | text | INFO | ERROR |  | text |
 | div.action-row[1] > div.seg[2] > button[2] | border.top | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[2] | border.right | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[2] | border.bottom | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[2] | border.left | 0 | 1 | 1 | attr |
+| div.action-row[1] > div.seg[2] > button[2] | box.x | 298.5 | 312 | 13.5 | box |
 | div.action-row[1] > div.seg[2] > button[2] | box.y | 219 | 157 | -62 | box |
-| div.action-row[1] > div.seg[2] > button[2] | box.w | 83 | 54 | -29 | box |
-| div.action-row[1] > div.seg[2] > button[2] | text | WARNING | 警告 |  | text |
+| div.action-row[1] > div.seg[2] > button[2] | box.w | 83 | 86 | 3 | box |
 | div.action-row[1] > div.seg[2] > button[3] | border.top | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[3] | border.right | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[3] | border.bottom | 0 | 1 | 1 | attr |
 | div.action-row[1] > div.seg[2] > button[3] | border.left | 0 | 1 | 1 | attr |
-| div.action-row[1] > div.seg[2] > button[3] | box.x | 383.5 | 355 | -28.5 | box |
+| div.action-row[1] > div.seg[2] > button[3] | box.x | 383.5 | 400 | 16.5 | box |
 | div.action-row[1] > div.seg[2] > button[3] | box.y | 219 | 157 | -62 | box |
-| div.action-row[1] > div.seg[2] > button[3] | box.w | 64.5 | 54 | -10.5 | box |
-| div.action-row[1] > div.seg[2] > button[3] | text | ERROR | 信息 |  | text |
+| div.action-row[1] > div.seg[2] > button[3] | box.w | 64.5 | 58 | -6.5 | box |
+| div.action-row[1] > div.seg[2] > button[3] | text | ERROR | INFO |  | text |
 | div.action-row[1] > span.search-wrap | radius.tl | 0.0 | 6 | 6.0 | attr |
 | div.action-row[1] > span.search-wrap | radius.tr | 0.0 | 6 | 6.0 | attr |
 | div.action-row[1] > span.search-wrap | radius.br | 0.0 | 6 | 6.0 | attr |
@@ -2333,25 +2338,24 @@
 | div.action-row[1] > span.search-wrap | border.left | 0 | 1 | 1 | attr |
 | div.action-row[1] > span.search-wrap | pad.right | 0.0 | 10 | 10.0 | attr |
 | div.action-row[1] > span.search-wrap | pad.left | 0.0 | 30 | 30.0 | attr |
-| div.action-row[1] > span.search-wrap > input.field | explicit.h | 30.0 | None |  | attr |
-| div.action-row[1] > span.search-wrap > input.field | box.x | 462.5 | 423 | -39.5 | box |
-| div.action-row[1] > span.search-wrap > input.field | box.y | 217 | 153 | -64 | box |
+| div.action-row[1] > span.search-wrap > input.field | box.x | 462.5 | 472 | 9.5 | box |
+| div.action-row[1] > span.search-wrap > input.field | box.y | 217 | 155 | -62 | box |
 | div.action-row[1] > span.pill.pill-muted | font.lineHeight | 11.0 | None |  | attr |
-| div.action-row[1] > span.pill.pill-muted | box.x | 785 | 663 | -122 | box |
+| div.action-row[1] > span.pill.pill-muted | box.x | 785 | 823 | 38 | box |
 | div.action-row[1] > span.pill.pill-muted | box.y | 223 | 161 | -62 | box |
 | div.action-row[1] > span.pill.pill-muted | box.w | 64 | 36 | -28 | box |
 | div.action-row[2] > select.field | explicit.h | 30.0 | None |  | attr |
 | div.action-row[2] > select.field | box.y | 265 | 195 | -70 | box |
 | div.action-row[2] > select.field | text |  | info |  | text |
-| div.action-row[2] > button.btn.btn-sm[1] | box.x | 686 | 197 | -489 | box |
+| div.action-row[2] > button.btn.btn-sm[1] | box.x | 686 | 696 | 10 | box |
 | div.action-row[2] > button.btn.btn-sm[1] | box.y | 267 | 197 | -70 | box |
-| div.action-row[2] > button.btn.btn-sm[2] | box.x | 784 | 295 | -489 | box |
+| div.action-row[2] > button.btn.btn-sm[2] | box.x | 784 | 794 | 10 | box |
 | div.action-row[2] > button.btn.btn-sm[2] | box.y | 267 | 197 | -70 | box |
 | div.card.log-table-wrap | box.y | 311 | 241 | -70 | box |
-| div.card.log-table-wrap | box.w | 828 | 875 | 47 | box |
+| div.card.log-table-wrap | box.w | 828 | 878 | 50 | box |
 | div.card.log-table-wrap | box.h | 405 | 4834 | 4429 | box |
 | div.card.log-table-wrap > table.log-table | box.y | 312 | 242 | -70 | box |
-| div.card.log-table-wrap > table.log-table | box.w | 826 | 873 | 47 | box |
+| div.card.log-table-wrap > table.log-table | box.w | 826 | 876 | 50 | box |
 | div.card.log-table-wrap > table.log-table | box.h | 403 | 4832 | 4429 | box |
 | div.card.log-table-wrap > table.log-table > thead | border.bottom | 0 | 1 | 1 | attr |
 | div.card.log-table-wrap > table.log-table > thead | pad.top | 0.0 | 8 | 8.0 | attr |
@@ -2359,10 +2363,10 @@
 | div.card.log-table-wrap > table.log-table > thead | pad.bottom | 0.0 | 8 | 8.0 | attr |
 | div.card.log-table-wrap > table.log-table > thead | pad.left | 0.0 | 12 | 12.0 | attr |
 | div.card.log-table-wrap > table.log-table > thead | box.y | 312 | 242 | -70 | box |
-| div.card.log-table-wrap > table.log-table > thead | box.w | 826 | 873 | 47 | box |
+| div.card.log-table-wrap > table.log-table > thead | box.w | 826 | 876 | 50 | box |
 | div.card.log-table-wrap > table.log-table > thead > tr | box.x | 22 | 34 | 12 | box |
 | div.card.log-table-wrap > table.log-table > thead > tr | box.y | 312 | 250 | -62 | box |
-| div.card.log-table-wrap > table.log-table > thead > tr | box.w | 826 | 849 | 23 | box |
+| div.card.log-table-wrap > table.log-table > thead > tr | box.w | 826 | 852 | 26 | box |
 | div.card.log-table-wrap > table.log-table > thead > tr | box.h | 31.5 | 15 | -16.5 | box |
 | div.card.log-table-wrap > table.log-table > thead > tr > th[1] | font.size | 11.0 | 11.5 | 0.5 | attr |
 | div.card.log-table-wrap > table.log-table > thead > tr > th[1] | font.weight | 600 | 400 | -200 | attr |
@@ -2410,7 +2414,7 @@
 | div.card.log-table-wrap > table.log-table > thead > tr > th[4] | box.h | 31.5 | 15 | -16.5 | box |
 | div.card.log-table-wrap > table.log-table > thead > tr > th[4] | text | 消息 | 等级 |  | text |
 | div.card.log-table-wrap > table.log-table > tbody | box.y | 343.5 | 274 | -69.5 | box |
-| div.card.log-table-wrap > table.log-table > tbody | box.w | 826 | 873 | 47 | box |
+| div.card.log-table-wrap > table.log-table > tbody | box.w | 826 | 876 | 50 | box |
 | div.card.log-table-wrap > table.log-table > tbody | box.h | 371.5 | 4800 | 4428.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | radius.tl | 0.0 | 6 | 6.0 | attr |
@@ -2422,7 +2426,7 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | pad.bottom | 0.0 | 6 | 6.0 | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | pad.left | 0.0 | 12 | 12.0 | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | box.y | 343.5 | 274 | -69.5 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | box.w | 826 | 873 | 47 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | box.w | 826 | 876 | 50 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] | box.h | 31 | 40 | 9 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.t-time | border.bottom | 1.0 | 0 | -1.0 | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.t-time | border.bottom.color | #3838388C | - |  | attr |
@@ -2452,32 +2456,32 @@
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.right.color | #4CC2FF29 | #C8C8C829 |  | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.bottom.color | #4CC2FF29 | #C8C8C829 |  | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.left.color | #4CC2FF29 | #C8C8C829 |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.y | 350 | 285 | -65 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 96 | 38.5 | box |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | font.size | 10.5 | 11.5 | 1.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | font.color | #4CC2FF | #FFFFFF |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | font.lineHeight | 10.5 | None |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | radius.tl | 9.0 | 0 | -9.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | radius.tr | 9.0 | 0 | -9.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | radius.br | 9.0 | 0 | -9.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | radius.bl | 9.0 | 0 | -9.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.top | 1.0 | 0 | -1.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.top.color | #4CC2FF29 | - |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.right | 1.0 | 0 | -1.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.right.color | #4CC2FF29 | - |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.bottom | 1.0 | 0 | -1.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.bottom.color | #4CC2FF29 | - |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.left | 1.0 | 0 | -1.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | border.left.color | #4CC2FF29 | - |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | pad.right | 8.0 | 0 | -8.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | pad.left | 8.0 | 0 | -8.0 | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | explicit.h | 18.0 | None |  | attr |
-| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | text | Mihomo | 复制全部 |  | text |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.x | 106 | 202 | 96 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.y | 350 | 685 | 335 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[1] > span.pill.pill-accent.src-b | box.w | 57.5 | 42 | -15.5 | box |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | font.size | 11.5 | 10.5 | -1.0 | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | radius.tl | 0.0 | 9 | 9.0 | attr |
 | div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | radius.tr | 0.0 | 9 | 9.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | radius.br | 0.0 | 9 | 9.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | radius.bl | 0.0 | 9 | 9.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | border.top | 0 | 1 | 1 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | border.right | 0 | 1 | 1 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | border.bottom.color | #3838388C | #C8C8C829 |  | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | border.left | 0 | 1 | 1 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | pad.top | 6.0 | 0 | -6.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | pad.right | 12.0 | 8 | -4.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | pad.bottom | 6.0 | 0 | -6.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] | pad.left | 12.0 | 8 | -4.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | font.lineHeight | 10.5 | None |  | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td[2] > span.pill.pill-muted.src-b | box.y | 350 | 1925 | 1575 | box |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.msg-td | border.bottom | 1.0 | 0 | -1.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.msg-td | border.bottom.color | #3838388C | - |  | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.msg-td | pad.top | 6.0 | 0 | -6.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.msg-td | pad.right | 12.0 | 0 | -12.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.msg-td | pad.bottom | 6.0 | 0 | -6.0 | attr |
+| div.card.log-table-wrap > table.log-table > tbody > tr.log-line[1] > td.msg-td | pad.left | 12.0 | 0 | -12.0 | attr |
 
-实现有原型无（类型.类 → 数）：Border.-×250, TextBlock.-×238, TextBlock.sub×1, TextBlock.mono sub×108, ContentControl.pill accent×108, ContentControl.pill×108, TextBlock.mono×108
+实现有原型无（类型.类 → 数）：Border.-×250, TextBlock.-×238, TextBlock.sub×1, ContentControl.pill warn×60, ContentControl.pill accent×108, TextBlock.mono sub×108, TextBlock.mono×108, ContentControl.pill×48
 
 - 豁免 `div.infobar`：实现日志页无「实时滚动」提示条（结构差距，B7/A11 取证记录）
 - 豁免 `div.infobar > span.grow`：同上
@@ -2487,7 +2491,7 @@
 
 ### dark / page-net
 
-映射 111 条；超差 455；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）6 组 75 个；豁免 29 条
+映射 111 条；超差 457；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）6 组 75 个；豁免 29 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -2510,7 +2514,6 @@
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > label | box.x | 38 | 40 | 2 | box |
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > label | box.y | 235 | 237 | 2 | box |
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > label | box.w | 189.5 | 187 | -2.5 | box |
-| div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > label | text | HTTP 端口 | HTTP 代理端口 |  | text |
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > input.field | explicit.h | 30.0 | None |  | attr |
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > input.field | box.x | 38 | 40 | 2 | box |
 | div.card.card-pad.net-card[1] > div.port-grid > div.port-field[1] > input.field | box.y | 255 | 258 | 3 | box |
@@ -2579,7 +2582,7 @@
 | div.card.card-pad.net-card[2] | box.h | 273 | 280 | 7 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] | box.x | 38 | 40 | 2 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] | box.y | 381 | 449 | 68 | box |
-| div.card.card-pad.net-card[2] > div.mini-row[1] | box.w | 794 | 796 | 2 | box |
+| div.card.card-pad.net-card[2] > div.mini-row[1] | box.w | 794 | 78 | -716 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > span.card-title | box.x | 38 | 66 | 28 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > span.card-title | box.y | 382.5 | 449 | 66.5 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > span.card-title | box.w | 744 | 52 | -692 | box |
@@ -2596,7 +2599,7 @@
 | div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | border.bottom.color | #4CC2FF | - |  | attr |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | border.left | 1.0 | 0 | -1.0 | attr |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | border.left.color | #4CC2FF | - |  | attr |
-| div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | box.x | 792 | 138 | -654 | box |
+| div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | box.x | 792 | 796 | 4 | box |
 | div.card.card-pad.net-card[2] > div.mini-row[1] > button.switch | box.y | 381 | 449 | 68 | box |
 | div.card.card-pad.net-card[2] > span.sub | box.x | 38 | 40 | 2 | box |
 | div.card.card-pad.net-card[2] > span.sub | box.y | 413 | 383 | -30 | box |
@@ -2691,6 +2694,7 @@
 | div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4] | border.right | 1.0 | 0 | -1.0 | attr |
 | div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4] | border.right.color | #383838 | - |  | attr |
 | div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4] | border.bottom | 1.0 | 0 | -1.0 | attr |
+| div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[4] | border.bottom.color | #383838 | - |  | attr |
 
 实现有原型无（类型.类 → 数）：Border.-×28, TextPresenter.-×15, TextBlock.sub×4, TextBox.-×4, TextBlock.-×16, Border.bypass-box×8
 
@@ -2726,7 +2730,7 @@
 
 ### dark / page-settings
 
-映射 105 条；超差 567；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 82 个；豁免 0 条
+映射 105 条；超差 554；未覆盖基线元素 0；孤儿（原型有实现无）0；孤儿（实现有原型无，按类型组）5 组 82 个；豁免 0 条
 
 | 原型路径 | 维度 | 原型值 | 实现值 | 差值 | 层 |
 |---|---|---|---|---|---|
@@ -2747,14 +2751,14 @@
 | div.settings-group[1] > div.card.scard > div.srow[1] | box.x | 22 | 24 | 2 | box |
 | div.settings-group[1] > div.card.scard > div.srow[1] | box.y | 215 | 223 | 8 | box |
 | div.settings-group[1] > div.card.scard > div.srow[1] | box.w | 826 | 828 | 2 | box |
-| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > b | box.y | 229.5 | 238 | 8.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > b | box.w | 714 | 180 | -534 | box |
+| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > b | box.y | 229.5 | 237.5 | 8.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > b | box.w | 714 | 188 | -526 | box |
 | div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.x | 66 | 40 | -26 | box |
-| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.y | 248.5 | 303 | 54.5 | box |
+| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.y | 248.5 | 302.5 | 54.0 | box |
 | div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.w | 714 | 756 | 42 | box |
-| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.h | 15 | 34 | 19 | box |
+| div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | box.h | 15 | 35 | 20 | box |
 | div.settings-group[1] > div.card.scard > div.srow[1] > div.txt > span | text | 登录 Windows 后自动启动 ClashBarX |  |  | text |
 | div.settings-group[1] > div.card.scard > div.srow[1] > button.switch | radius.tl | 10.0 | 6 | -4.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[1] > button.switch | radius.tr | 10.0 | 6 | -4.0 | attr |
@@ -2775,8 +2779,8 @@
 | div.settings-group[1] > div.card.scard > div.srow[2] | box.x | 22 | 24 | 2 | box |
 | div.settings-group[1] > div.card.scard > div.srow[2] | box.y | 279 | 288 | 9 | box |
 | div.settings-group[1] > div.card.scard > div.srow[2] | box.w | 826 | 828 | 2 | box |
-| div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > b | box.y | 293.5 | 303 | 9.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > b | box.w | 714 | 495 | -219 | box |
+| div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > b | box.y | 293.5 | 302.5 | 9.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > b | box.w | 714 | 518 | -196 | box |
 | div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > span | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > span | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.settings-group[1] > div.card.scard > div.srow[2] > div.txt > span | box.x | 66 | 40 | -26 | box |
@@ -2808,9 +2812,9 @@
 | div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.x | 66 | 40 | -26 | box |
-| div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.y | 376.5 | 433 | 56.5 | box |
+| div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.y | 376.5 | 432.5 | 56.0 | box |
 | div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.w | 714 | 756 | 42 | box |
-| div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.h | 15 | 34 | 19 | box |
+| div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | box.h | 15 | 35 | 20 | box |
 | div.settings-group[1] > div.card.scard > div.srow[3] > div.txt > span | text | 内核就绪后自动接管系统代理 |  |  | text |
 | div.settings-group[1] > div.card.scard > div.srow[3] > button.switch | radius.tl | 10.0 | 6 | -4.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[3] > button.switch | radius.tr | 10.0 | 6 | -4.0 | attr |
@@ -2832,11 +2836,10 @@
 | div.settings-group[1] > div.card.scard > div.srow[4] | box.x | 22 | 24 | 2 | box |
 | div.settings-group[1] > div.card.scard > div.srow[4] | box.y | 407 | 418 | 11 | box |
 | div.settings-group[1] > div.card.scard > div.srow[4] | box.w | 826 | 828 | 2 | box |
-| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > b | box.y | 421.5 | 433 | 11.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > b | box.w | 714 | 220 | -494 | box |
-| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > span | font.size | 11.5 | 11 | -0.5 | attr |
-| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > span | box.y | 440.5 | 452 | 11.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > span | box.w | 714 | 220 | -494 | box |
+| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > b | box.y | 421.5 | 432.5 | 11.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > b | box.w | 714 | 230 | -484 | box |
+| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > span | box.y | 440.5 | 451.5 | 11.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[4] > div.txt > span | box.w | 714 | 230 | -484 | box |
 | div.settings-group[1] > div.card.scard > div.srow[4] > button.switch | radius.tl | 10.0 | 6 | -4.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[4] > button.switch | radius.tr | 10.0 | 6 | -4.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[4] > button.switch | radius.br | 10.0 | 6 | -4.0 | attr |
@@ -2856,21 +2859,19 @@
 | div.settings-group[1] > div.card.scard > div.srow[5] | box.x | 22 | 24 | 2 | box |
 | div.settings-group[1] > div.card.scard > div.srow[5] | box.y | 471 | 483 | 12 | box |
 | div.settings-group[1] > div.card.scard > div.srow[5] | box.w | 826 | 828 | 2 | box |
-| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > b | box.y | 485.5 | 498 | 12.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > b | box.w | 624 | 154 | -470 | box |
-| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > span | font.size | 11.5 | 11 | -0.5 | attr |
-| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > span | box.y | 504.5 | 517 | 12.5 | box |
-| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > span | box.w | 624 | 154 | -470 | box |
+| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > b | box.y | 485.5 | 497.5 | 12.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > b | box.w | 624 | 161 | -463 | box |
+| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > span | box.y | 504.5 | 516.5 | 12.0 | box |
+| div.settings-group[1] > div.card.scard > div.srow[5] > div.txt > span | box.w | 624 | 161 | -463 | box |
 | div.settings-group[1] > div.card.scard > div.srow[5] > select.field | explicit.w | 130.0 | 150 | 20.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[5] > select.field | explicit.h | 30.0 | None |  | attr |
 | div.settings-group[1] > div.card.scard > div.srow[5] > select.field | box.x | 702 | 686 | -16 | box |
 | div.settings-group[1] > div.card.scard > div.srow[5] > select.field | box.y | 487.5 | 500 | 12.5 | box |
 | div.settings-group[1] > div.card.scard > div.srow[5] > select.field | text |  | 简体中文 |  | text |
-| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > b | box.y | 550 | 563 | 13 | box |
-| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > b | box.w | 580 | 165 | -415 | box |
-| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > span | font.size | 11.5 | 11 | -0.5 | attr |
-| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > span | box.y | 569 | 582 | 13 | box |
-| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > span | box.w | 580 | 165 | -415 | box |
+| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > b | box.y | 550 | 562.5 | 12.5 | box |
+| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > b | box.w | 580 | 172 | -408 | box |
+| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > span | box.y | 569 | 581.5 | 12.5 | box |
+| div.settings-group[1] > div.card.scard > div.srow[6] > div.txt > span | box.w | 580 | 172 | -408 | box |
 | div.settings-group[1] > div.card.scard > div.srow[6] > span.ver-note | font.size | 11.5 | 12.5 | 1.0 | attr |
 | div.settings-group[1] > div.card.scard > div.srow[6] > span.ver-note | font.color | #C8C8C8 | #FFFFFF |  | attr |
 | div.settings-group[1] > div.card.scard > div.srow[6] > span.ver-note | radius.tl | 0.0 | 6 | 6.0 | attr |
@@ -2898,11 +2899,10 @@
 | div.settings-group[2] > div.card.scard | box.x | 21 | 23 | 2 | box |
 | div.settings-group[2] > div.card.scard | box.y | 641 | 661 | 20 | box |
 | div.settings-group[2] > div.card.scard | box.w | 828 | 830 | 2 | box |
-| div.settings-group[2] > div.card.scard > div.srow > div.txt > b | box.y | 657 | 677 | 20 | box |
-| div.settings-group[2] > div.card.scard > div.srow > div.txt > b | box.w | 562 | 205 | -357 | box |
-| div.settings-group[2] > div.card.scard > div.srow > div.txt > span | font.size | 11.5 | 11 | -0.5 | attr |
-| div.settings-group[2] > div.card.scard > div.srow > div.txt > span | box.y | 676 | 696 | 20 | box |
-| div.settings-group[2] > div.card.scard > div.srow > div.txt > span | box.w | 562 | 205 | -357 | box |
+| div.settings-group[2] > div.card.scard > div.srow > div.txt > b | box.y | 657 | 676.5 | 19.5 | box |
+| div.settings-group[2] > div.card.scard > div.srow > div.txt > b | box.w | 562 | 215 | -347 | box |
+| div.settings-group[2] > div.card.scard > div.srow > div.txt > span | box.y | 676 | 695.5 | 19.5 | box |
+| div.settings-group[2] > div.card.scard > div.srow > div.txt > span | box.w | 562 | 215 | -347 | box |
 | div.settings-group[2] > div.card.scard > div.srow > div.seg | box.x | 640 | 638 | -2 | box |
 | div.settings-group[2] > div.card.scard > div.srow > div.seg | box.y | 657 | 677 | 20 | box |
 | div.settings-group[2] > div.card.scard > div.srow > div.seg | box.w | 192 | 198 | 6 | box |
@@ -2930,57 +2930,63 @@
 | div.settings-group[3] > span.group-label | margin.bottom | 0.0 | 2 | 2.0 | attr |
 | div.settings-group[3] > span.group-label | pad.left | 2.0 | 0 | -2.0 | attr |
 | div.settings-group[3] > span.group-label | margin.left | 0.0 | 4 | 4.0 | attr |
+| div.settings-group[3] > span.group-label | box.x | 21 | 27 | 6 | box |
+| div.settings-group[3] > span.group-label | box.y | 723 | 747 | 24 | box |
+| div.settings-group[3] > span.group-label | box.w | 828 | 826 | -2 | box |
+| div.settings-group[3] > div.card.scard | box.x | 21 | 23 | 2 | box |
 
 实现有原型无（类型.类 → 数）：Border.-×31, TextBlock.sub×10, Border.rowdiv×16, TextBlock.-×24, Button.sm×1
 
+
+## 静态检查（§13.6①：横向 StackPanel 裸 Panel / Geo 路径当文字）
+
+通过（0 违规）
 
 ## 系统性偏差组（面×类型×类集合，≥3 实例且 ≥80% 同向偏离 ≥1）
 
 | 主题 | 面 | 类型 | 类 | 维度 | 实例数 | 方向 | 平均差 |
 |---|---|---|---|---|---|---|---|
-| light | titlebar | Button | icon-btn | x | 4 | - | -333.5 |
-| light | statusbar | TextBlock |  | h | 7 | + | 0.71 |
+| light | statusbar | TextBlock |  | h | 6 | + | 0.0 |
 | light | page-proxy | RadioButton | seg-item | w | 3 | + | 2.0 |
-| light | page-proxy | Button | sm | x | 6 | - | -416.5 |
-| light | page-proxy | StackPanel |  | y | 14 | - | -61.04 |
-| light | page-proxy | ToggleButton | switch mini | x | 5 | - | -206.7 |
+| light | page-proxy | Button | sm | x | 6 | + | 6.83 |
+| light | page-proxy | StackPanel |  | y | 14 | - | -67.11 |
+| light | page-proxy | ToggleButton | switch mini | x | 5 | + | 6.5 |
 | light | page-proxy | ToggleButton | switch mini | y | 5 | + | 1.6 |
-| light | page-proxy | TextBlock |  | h | 15 | + | 6.33 |
-| light | page-proxy | Border | card | w | 4 | + | 40.0 |
-| light | page-proxy | TextBlock | sub | h | 7 | + | 12.86 |
-| light | page-proxy | Button | icon-btn | x | 8 | + | 33.0 |
+| light | page-proxy | TextBlock |  | h | 15 | + | 2.13 |
+| light | page-proxy | Border | card | w | 4 | + | 10.0 |
+| light | page-proxy | TextBlock | sub | h | 7 | + | 3.86 |
+| light | page-proxy | Button | icon-btn | x | 8 | + | 13.0 |
 | light | page-proxy | Border | group-head | y | 3 | + | 15.33 |
-| light | page-proxy | Border | group-head | w | 3 | + | 50.0 |
+| light | page-proxy | Border | group-head | w | 3 | + | 10.0 |
 | light | page-proxy | ContentControl | pill accent | x | 3 | - | -36.0 |
 | light | page-proxy | ContentControl | pill accent | y | 3 | + | 15.0 |
 | light | page-proxy | ListBoxItem |  | y | 4 | + | 2.0 |
-| light | page-proxy | ListBoxItem |  | w | 4 | + | 50.0 |
+| light | page-proxy | ListBoxItem |  | w | 4 | + | 10.0 |
 | light | page-proxy | ContentControl | pill type-badge | y | 3 | + | 2.0 |
 | light | page-proxy | ItemsControl |  | y | 3 | - | -167.17 |
 | light | page-proxy | ItemsControl |  | h | 3 | + | 225.0 |
-| light | page-proxy | Rectangle |  | x | 3 | + | 83.0 |
+| light | page-proxy | Rectangle |  | x | 3 | + | 43.0 |
 | light | page-proxy | Rectangle |  | y | 3 | - | -33.17 |
 | light | page-proxy | Rectangle |  | h | 3 | + | 9.0 |
-| light | page-rules | StackPanel |  | w | 9 | + | 132.5 |
-| light | page-rules | ContentControl | pill | x | 12 | + | -10.5 |
-| light | page-rules | ContentControl | pill | y | 12 | - | -3.67 |
+| light | page-rules | StackPanel |  | y | 16 | - | -128.88 |
 | light | page-rules | Border | svc-row | x | 11 | - | -4.0 |
 | light | page-rules | Border | svc-row | y | 11 | - | -4.0 |
 | light | page-rules | Border | svc-row | w | 11 | + | 18.0 |
 | light | page-rules | TextBlock | mono | x | 11 | - | -4.0 |
 | light | page-rules | TextBlock | mono | y | 11 | - | -4.0 |
-| light | page-rules | TextBlock | mono | w | 11 | + | 314.64 |
-| light | page-rules | ContentControl | pill type-badge | x | 11 | + | 312.64 |
-| light | page-rules | ContentControl | pill type-badge | y | 11 | - | -3.0 |
-| light | page-rules | ContentControl | pill type-badge | h | 11 | - | -2.0 |
+| light | page-rules | ContentControl | pill type-badge | y | 11 | - | -4.0 |
+| light | page-rules | TextBlock |  | x | 11 | + | 40.27 |
+| light | page-rules | TextBlock |  | y | 11 | - | -2.5 |
+| light | page-rules | TextBlock |  | w | 11 | - | -52.55 |
+| light | page-rules | TextBlock |  | h | 11 | - | -3.0 |
 | light | page-rules | TextBlock | sub | x | 11 | + | 14.0 |
 | light | page-rules | TextBlock | sub | y | 11 | - | -4.0 |
 | light | page-rules | RadioButton | seg-item | y | 3 | + | 5860.0 |
 | light | page-rules | RadioButton | seg-item | w | 3 | + | 134.33 |
-| light | page-rules | Button | sm | x | 3 | - | -538.67 |
+| light | page-rules | Button | sm | x | 3 | - | -364.33 |
 | light | page-rules | Button | sm | y | 3 | + | 5698.0 |
-| light | page-conn | StackPanel |  | x | 20 | - | -3.4 |
-| light | page-conn | StackPanel |  | w | 20 | + | 16.3 |
+| light | page-conn | StackPanel |  | x | 20 | - | -4.05 |
+| light | page-conn | StackPanel |  | w | 20 | + | -10.75 |
 | light | page-conn | TextBlock | sub | x | 17 | - | -3.29 |
 | light | page-conn | TextBlock | sub | w | 17 | + | 15.68 |
 | light | page-conn | TextBlock | sub | h | 17 | + | 1.0 |
@@ -2990,19 +2996,20 @@
 | light | page-conn | TextBlock |  | x | 8 | - | -4.0 |
 | light | page-conn | TextBlock |  | h | 8 | + | 2.0 |
 | light | page-conn | Button | icon-btn | x | 8 | + | 14.0 |
+| light | page-logs | ToggleButton | seg-item | x | 5 | + | 6.5 |
 | light | page-logs | ToggleButton | seg-item | y | 5 | - | -62.0 |
-| light | page-logs | ContentControl | pill | w | 14 | + | 38.25 |
+| light | page-logs | ContentControl | pill | y | 14 | + | 891.93 |
 | light | page-logs | TextBlock | sub | x | 4 | - | -55.25 |
 | light | page-logs | TextBlock | sub | y | 4 | - | -74.0 |
 | light | page-logs | TextBlock | sub | h | 4 | - | -16.25 |
-| light | page-logs | Border | svc-row | w | 12 | + | 47.0 |
+| light | page-logs | Border | svc-row | w | 12 | + | 50.0 |
 | light | page-logs | Border | svc-row | h | 12 | + | 9.04 |
 | light | page-logs | TextBlock | mono sub | x | 12 | + | 12.0 |
 | light | page-logs | TextBlock | mono sub | h | 12 | - | -16.96 |
 | light | page-logs | TextBlock | mono | x | 12 | + | 12.0 |
-| light | page-logs | TextBlock | mono | w | 12 | + | 23.0 |
+| light | page-logs | TextBlock | mono | w | 12 | + | 26.0 |
 | light | page-logs | TextBlock | mono | h | 12 | - | -16.88 |
-| light | page-logs | ContentControl | pill accent | w | 11 | + | 35.55 |
+| light | page-logs | ContentControl | pill accent | y | 11 | - | -51.0 |
 | light | page-net | Border | card pad | x | 5 | + | 2.0 |
 | light | page-net | Border | card pad | y | 5 | + | 48.0 |
 | light | page-net | Border | card pad | w | 5 | + | 2.0 |
@@ -3010,21 +3017,22 @@
 | light | page-net | TextBlock | card-title | y | 5 | + | 47.4 |
 | light | page-net | TextBlock | card-title | w | 5 | - | -719.4 |
 | light | page-net | TextBlock | card-title | h | 5 | + | 1.8 |
-| light | page-net | StackPanel |  | x | 11 | + | 19.41 |
-| light | page-net | StackPanel |  | y | 11 | + | 26.82 |
+| light | page-net | StackPanel |  | x | 11 | + | 213.14 |
+| light | page-net | StackPanel |  | w | 11 | - | -369.23 |
 | light | page-net | TextBlock | sub | w | 5 | - | -120.5 |
 | light | page-net | TextBlock | sub | h | 5 | + | 1.0 |
 | light | page-net | TextBox |  | y | 5 | + | -39.2 |
 | light | page-net | TextBox |  | w | 5 | - | -152.9 |
 | light | page-net | TextBlock |  | y | 3 | + | 244.0 |
+| light | page-net | ToggleButton | switch | x | 3 | + | 4.0 |
 | light | page-net | ToggleButton | switch | y | 3 | + | 70.0 |
 | light | page-net | TextBox | mono bypass-input | y | 8 | + | 68.0 |
 | light | page-net | TextBox | mono bypass-input | w | 8 | + | 4.0 |
 | light | page-net | TextBox | mono bypass-input | h | 8 | + | 1.5 |
 | light | page-net | Button | icon-btn | y | 8 | + | 69.0 |
 | light | page-net | Button | sm | y | 8 | + | 37.12 |
-| light | page-settings | TextBlock |  | y | 22 | + | 50.64 |
-| light | page-settings | TextBlock |  | w | 22 | - | -310.43 |
+| light | page-settings | TextBlock |  | y | 22 | + | 50.34 |
+| light | page-settings | TextBlock |  | w | 22 | - | -304.89 |
 | light | page-settings | TextBlock |  | h | 22 | + | 1.05 |
 | light | page-settings | Border | card | x | 6 | + | 2.0 |
 | light | page-settings | Border | card | y | 6 | + | 53.67 |
@@ -3033,57 +3041,56 @@
 | light | page-settings | Border | srow | y | 17 | + | 31.47 |
 | light | page-settings | Border | srow | w | 17 | + | 2.0 |
 | light | page-settings | StackPanel |  | x | 18 | - | -29.17 |
-| light | page-settings | StackPanel |  | y | 18 | + | 49.56 |
-| light | page-settings | StackPanel |  | w | 18 | + | 25.08 |
-| light | page-settings | StackPanel |  | h | 18 | + | 16.72 |
+| light | page-settings | StackPanel |  | y | 18 | + | 49.14 |
+| light | page-settings | StackPanel |  | w | 18 | + | 25.42 |
+| light | page-settings | StackPanel |  | h | 18 | + | 17.56 |
 | light | page-settings | ToggleButton | switch | x | 8 | + | 4.62 |
 | light | page-settings | ToggleButton | switch | y | 8 | + | 23.75 |
-| light | page-settings | TextBlock | sub | y | 13 | + | 52.38 |
-| light | page-settings | TextBlock | sub | w | 13 | - | -509.77 |
+| light | page-settings | TextBlock | sub | y | 13 | + | 51.88 |
+| light | page-settings | TextBlock | sub | w | 13 | - | -502.23 |
+| light | page-settings | TextBlock | sub | h | 13 | + | 1.0 |
 | light | page-settings | Button | sm | y | 11 | + | 60.0 |
 | light | page-settings | RadioButton | seg-item | y | 3 | + | 20.0 |
 | light | page-settings | RadioButton | seg-item | w | 3 | + | 2.0 |
-| dark | titlebar | Button | icon-btn | x | 4 | - | -333.5 |
-| dark | statusbar | TextBlock |  | h | 7 | + | 0.71 |
+| dark | statusbar | TextBlock |  | h | 6 | + | 0.0 |
 | dark | page-proxy | RadioButton | seg-item | w | 3 | + | 2.0 |
-| dark | page-proxy | Button | sm | x | 6 | - | -416.5 |
-| dark | page-proxy | StackPanel |  | y | 14 | - | -61.04 |
-| dark | page-proxy | ToggleButton | switch mini | x | 5 | - | -206.7 |
+| dark | page-proxy | Button | sm | x | 6 | + | 6.83 |
+| dark | page-proxy | StackPanel |  | y | 14 | - | -67.11 |
+| dark | page-proxy | ToggleButton | switch mini | x | 5 | + | 6.5 |
 | dark | page-proxy | ToggleButton | switch mini | y | 5 | + | 1.6 |
-| dark | page-proxy | Border | card | w | 4 | + | 40.0 |
-| dark | page-proxy | TextBlock | sub | h | 7 | + | 12.86 |
-| dark | page-proxy | Button | icon-btn | x | 7 | + | 30.57 |
+| dark | page-proxy | Border | card | w | 4 | + | 10.0 |
+| dark | page-proxy | TextBlock | sub | h | 7 | + | 3.86 |
+| dark | page-proxy | Button | icon-btn | x | 7 | + | 13.43 |
 | dark | page-proxy | Border | group-head | y | 3 | + | 15.33 |
-| dark | page-proxy | Border | group-head | w | 3 | + | 50.0 |
+| dark | page-proxy | Border | group-head | w | 3 | + | 10.0 |
 | dark | page-proxy | ContentControl | pill accent | x | 3 | - | -36.0 |
 | dark | page-proxy | ContentControl | pill accent | y | 3 | + | 15.0 |
 | dark | page-proxy | ListBoxItem |  | y | 3 | + | 2.0 |
-| dark | page-proxy | ListBoxItem |  | w | 3 | + | 50.0 |
+| dark | page-proxy | ListBoxItem |  | w | 3 | + | 10.0 |
 | dark | page-proxy | ItemsControl |  | y | 3 | - | -167.17 |
 | dark | page-proxy | ItemsControl |  | h | 3 | + | 225.0 |
-| dark | page-proxy | Rectangle |  | x | 3 | + | 83.0 |
+| dark | page-proxy | Rectangle |  | x | 3 | + | 43.0 |
 | dark | page-proxy | Rectangle |  | y | 3 | - | -33.17 |
 | dark | page-proxy | Rectangle |  | h | 3 | + | 9.0 |
-| dark | page-rules | StackPanel |  | w | 9 | + | 132.5 |
-| dark | page-rules | ContentControl | pill | x | 12 | + | -10.5 |
-| dark | page-rules | ContentControl | pill | y | 12 | - | -3.67 |
+| dark | page-rules | StackPanel |  | y | 16 | - | -128.88 |
 | dark | page-rules | Border | svc-row | x | 11 | - | -4.0 |
 | dark | page-rules | Border | svc-row | y | 11 | - | -4.0 |
 | dark | page-rules | Border | svc-row | w | 11 | + | 18.0 |
 | dark | page-rules | TextBlock | mono | x | 11 | - | -4.0 |
 | dark | page-rules | TextBlock | mono | y | 11 | - | -4.0 |
-| dark | page-rules | TextBlock | mono | w | 11 | + | 314.64 |
-| dark | page-rules | ContentControl | pill type-badge | x | 11 | + | 312.64 |
-| dark | page-rules | ContentControl | pill type-badge | y | 11 | - | -3.0 |
-| dark | page-rules | ContentControl | pill type-badge | h | 11 | - | -2.0 |
+| dark | page-rules | ContentControl | pill type-badge | y | 11 | - | -4.0 |
+| dark | page-rules | TextBlock |  | x | 11 | + | 40.27 |
+| dark | page-rules | TextBlock |  | y | 11 | - | -2.5 |
+| dark | page-rules | TextBlock |  | w | 11 | - | -52.55 |
+| dark | page-rules | TextBlock |  | h | 11 | - | -3.0 |
 | dark | page-rules | TextBlock | sub | x | 11 | + | 14.0 |
 | dark | page-rules | TextBlock | sub | y | 11 | - | -4.0 |
 | dark | page-rules | RadioButton | seg-item | y | 3 | + | 5860.0 |
 | dark | page-rules | RadioButton | seg-item | w | 3 | + | 134.33 |
-| dark | page-rules | Button | sm | x | 3 | - | -538.67 |
+| dark | page-rules | Button | sm | x | 3 | - | -364.33 |
 | dark | page-rules | Button | sm | y | 3 | + | 5698.0 |
-| dark | page-conn | StackPanel |  | x | 20 | - | -3.4 |
-| dark | page-conn | StackPanel |  | w | 20 | + | 16.3 |
+| dark | page-conn | StackPanel |  | x | 20 | - | -4.05 |
+| dark | page-conn | StackPanel |  | w | 20 | + | -10.75 |
 | dark | page-conn | TextBlock | sub | x | 17 | - | -3.29 |
 | dark | page-conn | TextBlock | sub | w | 17 | + | 15.68 |
 | dark | page-conn | TextBlock | sub | h | 17 | + | 1.0 |
@@ -3093,19 +3100,20 @@
 | dark | page-conn | TextBlock |  | x | 8 | - | -4.0 |
 | dark | page-conn | TextBlock |  | h | 8 | + | 2.0 |
 | dark | page-conn | Button | icon-btn | x | 8 | + | 14.0 |
+| dark | page-logs | ToggleButton | seg-item | x | 5 | + | 6.5 |
 | dark | page-logs | ToggleButton | seg-item | y | 5 | - | -62.0 |
-| dark | page-logs | ContentControl | pill | w | 14 | + | 38.25 |
+| dark | page-logs | ContentControl | pill | y | 14 | + | 1903.36 |
 | dark | page-logs | TextBlock | sub | x | 4 | - | -55.25 |
 | dark | page-logs | TextBlock | sub | y | 4 | - | -74.0 |
 | dark | page-logs | TextBlock | sub | h | 4 | - | -16.25 |
-| dark | page-logs | Border | svc-row | w | 12 | + | 47.0 |
+| dark | page-logs | Border | svc-row | w | 12 | + | 50.0 |
 | dark | page-logs | Border | svc-row | h | 12 | + | 9.04 |
 | dark | page-logs | TextBlock | mono sub | x | 12 | + | 12.0 |
 | dark | page-logs | TextBlock | mono sub | h | 12 | - | -16.96 |
 | dark | page-logs | TextBlock | mono | x | 12 | + | 12.0 |
-| dark | page-logs | TextBlock | mono | w | 12 | + | 23.0 |
-| dark | page-logs | TextBlock | mono | h | 12 | - | -16.88 |
-| dark | page-logs | ContentControl | pill accent | w | 11 | + | 35.55 |
+| dark | page-logs | TextBlock | mono | w | 12 | + | 26.0 |
+| dark | page-logs | TextBlock | mono | h | 12 | - | -16.96 |
+| dark | page-logs | ContentControl | pill accent | y | 11 | - | -51.0 |
 | dark | page-net | Border | card pad | x | 5 | + | 2.0 |
 | dark | page-net | Border | card pad | y | 5 | + | 48.0 |
 | dark | page-net | Border | card pad | w | 5 | + | 2.0 |
@@ -3113,21 +3121,22 @@
 | dark | page-net | TextBlock | card-title | y | 5 | + | 47.4 |
 | dark | page-net | TextBlock | card-title | w | 5 | - | -719.4 |
 | dark | page-net | TextBlock | card-title | h | 5 | + | 1.8 |
-| dark | page-net | StackPanel |  | x | 11 | + | 19.41 |
-| dark | page-net | StackPanel |  | y | 11 | + | 26.82 |
+| dark | page-net | StackPanel |  | x | 11 | + | 213.14 |
+| dark | page-net | StackPanel |  | w | 11 | - | -369.23 |
 | dark | page-net | TextBlock | sub | w | 5 | - | -120.5 |
 | dark | page-net | TextBlock | sub | h | 5 | + | 1.0 |
 | dark | page-net | TextBox |  | y | 5 | + | -39.2 |
 | dark | page-net | TextBox |  | w | 5 | - | -152.9 |
 | dark | page-net | TextBlock |  | y | 3 | + | 244.0 |
+| dark | page-net | ToggleButton | switch | x | 3 | + | 4.0 |
 | dark | page-net | ToggleButton | switch | y | 3 | + | 70.0 |
 | dark | page-net | TextBox | mono bypass-input | y | 8 | + | 68.0 |
 | dark | page-net | TextBox | mono bypass-input | w | 8 | + | 4.0 |
 | dark | page-net | TextBox | mono bypass-input | h | 8 | + | 1.5 |
 | dark | page-net | Button | icon-btn | y | 8 | + | 69.0 |
 | dark | page-net | Button | sm | y | 8 | + | 37.12 |
-| dark | page-settings | TextBlock |  | y | 22 | + | 50.64 |
-| dark | page-settings | TextBlock |  | w | 22 | - | -310.43 |
+| dark | page-settings | TextBlock |  | y | 22 | + | 50.34 |
+| dark | page-settings | TextBlock |  | w | 22 | - | -304.89 |
 | dark | page-settings | TextBlock |  | h | 22 | + | 1.05 |
 | dark | page-settings | Border | card | x | 6 | + | 2.0 |
 | dark | page-settings | Border | card | y | 6 | + | 53.67 |
@@ -3136,15 +3145,16 @@
 | dark | page-settings | Border | srow | y | 17 | + | 31.47 |
 | dark | page-settings | Border | srow | w | 17 | + | 2.0 |
 | dark | page-settings | StackPanel |  | x | 18 | - | -29.17 |
-| dark | page-settings | StackPanel |  | y | 18 | + | 49.56 |
-| dark | page-settings | StackPanel |  | w | 18 | + | 25.08 |
-| dark | page-settings | StackPanel |  | h | 18 | + | 16.72 |
+| dark | page-settings | StackPanel |  | y | 18 | + | 49.14 |
+| dark | page-settings | StackPanel |  | w | 18 | + | 25.42 |
+| dark | page-settings | StackPanel |  | h | 18 | + | 17.56 |
 | dark | page-settings | ToggleButton | switch | x | 8 | + | 4.62 |
 | dark | page-settings | ToggleButton | switch | y | 8 | + | 23.75 |
-| dark | page-settings | TextBlock | sub | y | 13 | + | 52.38 |
-| dark | page-settings | TextBlock | sub | w | 13 | - | -509.77 |
+| dark | page-settings | TextBlock | sub | y | 13 | + | 51.88 |
+| dark | page-settings | TextBlock | sub | w | 13 | - | -502.23 |
+| dark | page-settings | TextBlock | sub | h | 13 | + | 1.0 |
 | dark | page-settings | Button | sm | y | 11 | + | 60.0 |
 | dark | page-settings | RadioButton | seg-item | y | 3 | + | 20.0 |
 | dark | page-settings | RadioButton | seg-item | w | 3 | + | 2.0 |
 
-## 总计：超差 8403；未覆盖 0；原型孤儿 0；实现孤儿 4819
+## 总计：超差 6023；未覆盖 0；原型孤儿 0；实现孤儿 4841
