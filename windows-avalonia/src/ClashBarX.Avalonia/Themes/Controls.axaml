@@ -1043,6 +1043,28 @@
     <Style Selector="Border.svc-row.off">
         <Setter Property="Opacity" Value="0.6" />
     </Style>
+    <!-- B7：日志行独立行级类（31 高，不借 svc-row 的 40 高）；B9：消息按等级三色 -->
+    <Style Selector="Border.log-row">
+        <Setter Property="Height" Value="31" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.log-row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+    </Style>
+    <Style Selector="Border.log-row TextBlock.log-msg">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="Border.log-row.warning TextBlock.log-msg">
+        <Setter Property="Foreground" Value="{DynamicResource CautionBrush}" />
+    </Style>
+    <Style Selector="Border.log-row.error TextBlock.log-msg">
+        <Setter Property="Foreground" Value="{DynamicResource CriticalBrush}" />
+    </Style>
+    <!-- A1：选中节点名字重 600 -->
+    <Style Selector="TextBlock.node-name.selected">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
     <Style Selector="Border.conn-row2">
         <Setter Property="MinHeight" Value="64" />
         <Setter Property="Padding" Value="12,6" />

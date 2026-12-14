@@ -178,6 +178,7 @@
     <sys:String x:Key="ConnectionsTransportFilter">Transport type</sys:String>
     <sys:String x:Key="ConnectionsSearch">Search connections</sys:String>
     <sys:String x:Key="ConnectionsSearchPlaceholder">Search host or node…</sys:String>
+    <sys:String x:Key="RulesSearchPlaceholder">Search match or policy…</sys:String>
     <sys:String x:Key="ConnectionsSortKey">Sort</sys:String>
     <sys:String x:Key="ConnectionsSortDesc">Descending</sys:String>
     <sys:String x:Key="ConnectionsTotal">Total</sys:String>

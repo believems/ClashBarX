@@ -38,6 +38,8 @@ public sealed class RulesPageViewModel : INotifyPropertyChanged
 
     public RulesPageViewModel(Func<Task> refresh, Func<bool> canRefresh)
     {
+        // B4：构造即选中「全部策略」（PolicyOptions 属性初始值已含 all 项），不等规则加载回填
+        _policySelection = PolicyOptions.FirstOrDefault();
         RefreshCommand = new RelayCommand(_ =>
         {
             if (!canRefresh() || _isRefreshing)

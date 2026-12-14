@@ -9,6 +9,8 @@
     <!-- TrayIconNative 的 delegate* unmanaged 函数指针与 WNDCLASSEXW 结构体需要 -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>Assets\tray.ico</ApplicationIcon>
+    <!-- 应用版本（关于窗「ClashBarX v{版本}」与状态栏版本项同源）：取 CHANGELOG.md 顶部已发布版本 v1.2.1 -->
+    <Version>1.2.1</Version>
     <!-- 页面绑定全量编译期解析（批2 弹层 MinWidth 同款 AOT 口径；须配 x:DataType） -->
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>

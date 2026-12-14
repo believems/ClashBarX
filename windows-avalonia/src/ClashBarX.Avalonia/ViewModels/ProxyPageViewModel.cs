@@ -790,7 +790,7 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
     {
         if (samples is not { Count: > 0 })
         {
-            return "—";
+            return string.Empty;   // B3：基线无延迟留空，不用「—」占位
         }
 
         int last = samples[^1];

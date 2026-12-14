@@ -72,7 +72,7 @@
                         <Ellipse Classes="dot danger" IsVisible="{Binding !NodeIsOk}" />
                     </StackPanel>
                     <StackPanel Spacing="3" VerticalAlignment="Center" MinWidth="0">
-                        <TextBlock Text="{Binding NodeName}" FontWeight="SemiBold" FontSize="12.5"
+                        <TextBlock Text="{Binding NodeName}" FontWeight="Bold" FontSize="12.5"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Classes="sub" Text="{DynamicResource FlyoutCurrentNode}" />
                     </StackPanel>
@@ -99,17 +99,27 @@
 
             <!-- 速率双行 + spark 曲线（60 点固定窗） -->
             <StackPanel Orientation="Horizontal" Spacing="16">
+                <!-- B11：行高 23、两行顶边差 25（23+2）；箭头盒 18 顶边 +4、数值盒 23 顶边 +0、
+                     单位盒 13 顶边 +8（贴数值基线），不再让三块 Stretch 撑满整行 -->
                 <StackPanel Spacing="2">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="↓" FontSize="15" Foreground="{DynamicResource SuccessBrush}" />
-                        <TextBlock Text="{Binding DownValue}" FontSize="20" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding DownUnit}" FontSize="11.5"
+                    <StackPanel Orientation="Horizontal" Spacing="6" Height="23">
+                        <TextBlock Text="↓" FontSize="15" FontWeight="SemiBold" Height="18"
+                                   VerticalAlignment="Top" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource SuccessBrush}" />
+                        <TextBlock Text="{Binding DownValue}" FontSize="20" FontWeight="SemiBold"
+                                   Height="23" VerticalAlignment="Top" />
+                        <TextBlock Text="{Binding DownUnit}" FontSize="11.5" Height="13"
+                                   VerticalAlignment="Top" Margin="0,8,0,0"
                                    Foreground="{DynamicResource SecondaryTextBrush}" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="↑" FontSize="15" Foreground="{DynamicResource AccentBrush}" />
-                        <TextBlock Text="{Binding UpValue}" FontSize="20" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding UpUnit}" FontSize="11.5"
+                    <StackPanel Orientation="Horizontal" Spacing="6" Height="23">
+                        <TextBlock Text="↑" FontSize="15" FontWeight="SemiBold" Height="18"
+                                   VerticalAlignment="Top" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="{Binding UpValue}" FontSize="20" FontWeight="SemiBold"
+                                   Height="23" VerticalAlignment="Top" />
+                        <TextBlock Text="{Binding UpUnit}" FontSize="11.5" Height="13"
+                                   VerticalAlignment="Top" Margin="0,8,0,0"
                                    Foreground="{DynamicResource SecondaryTextBrush}" />
                     </StackPanel>
                 </StackPanel>
@@ -206,7 +216,7 @@
                                         <Path DockPanel.Dock="Left" Classes="ico sm"
                                               Data="{Binding IconPath}" VerticalAlignment="Top" />
                                         <StackPanel Spacing="2" Margin="4,0,8,0">
-                                            <TextBlock Text="{Binding Title}" FontSize="12"
+                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Classes="sub" Text="{Binding Detail}" FontSize="11"
                                                        TextTrimming="CharacterEllipsis" />

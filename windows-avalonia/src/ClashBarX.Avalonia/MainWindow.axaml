@@ -117,8 +117,7 @@
                             AutomationProperties.Name="{DynamicResource MachineTooltipUnknown}"
                             ToolTip.Tip="{DynamicResource MachineTooltipUnknown}"
                             VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <Ellipse x:Name="MachineStatusDot" Classes="dot muted" Width="6" Height="6" />
+                        <StackPanel Orientation="Horizontal" Spacing="7">
                             <TextBlock x:Name="MachineBtnLabel" Text="—" />
                             <Path Classes="ico s12" Data="{x:Static local:Geo.ChevDown}" />
                         </StackPanel>
@@ -127,6 +126,12 @@
                             <ContextMenu />
                         </Button.ContextMenu>
                     </Button>
+                    <!-- B1/FR-S12：远程机器状态点位于机器下拉与 WebUI 钮之间的 10 缝里（6×6 垂直居中）；
+                         负外边距抵消两侧 Spacing=10，使该 10 宽槽恰为钮后缝，机器钮回 60 宽 -->
+                    <Panel Width="10" Margin="-10,0,-10,0" VerticalAlignment="Center">
+                        <Ellipse x:Name="MachineStatusDot" Classes="dot muted" Width="6" Height="6"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Panel>
                     <Button x:Name="WebUiButton" Classes="icon-btn" Click="OnOpenWebUIClick"
                             ToolTip.Tip="{DynamicResource WebUIOpen}"
                             AutomationProperties.Name="{DynamicResource WebUIOpen}">
@@ -327,7 +332,7 @@
                                                                 <StackPanel Spacing="3" VerticalAlignment="Center">
                                                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                                                        <TextBlock Classes="sub" Text="{Binding NodeCountText}" />
+                                                                        <TextBlock Classes="sub" FontWeight="SemiBold" Text="{Binding NodeCountText}" />
                                                                         <ContentControl Classes="pill warn" IsVisible="{Binding ExpiresSoon}">
                                                                             <TextBlock Text="{Binding ExpireText}" />
                                                                         </ContentControl>
@@ -502,7 +507,9 @@
                                                                                     <TextBlock Text="{Binding NodeType}" />
                                                                                 </StackPanel>
                                                                             </ContentControl>
-                                                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                                            <TextBlock Classes="node-name"
+                                                                                       Classes.selected="{Binding IsSelected}"
+                                                                                       Text="{Binding Name}" TextTrimming="CharacterEllipsis"
                                                                                        VerticalAlignment="Center" />
                                                                             <!-- 子组副文本：→ 子组当前节点（四件套之二；主名称右同行省略） -->
                                                                             <TextBlock Classes="sg-cur" Text="{Binding SubGroupCurrent}"
@@ -591,8 +598,15 @@
                                 <ComboBox Width="110" ItemsSource="{Binding TypeFilterOptions}"
                                           SelectedItem="{Binding SelectedTypeFilterOption}" />
                                 <ComboBox Width="120" ItemsSource="{Binding PolicyOptions}"
-                                          SelectedItem="{Binding PolicyFilter}" />
-                                <TextBox Classes="search" Text="{Binding FilterText}" />
+                                          SelectedItem="{Binding PolicySelection}" />
+                                <!-- B5：照日志页写法补占位与放大镜 -->
+                                <Panel Width="220">
+                                    <TextBox Classes="search" Text="{Binding FilterText}"
+                                             Watermark="{DynamicResource RulesSearchPlaceholder}" />
+                                    <Path Classes="ico sm" Data="{x:Static local:Geo.Search}"
+                                          HorizontalAlignment="Left" VerticalAlignment="Center"
+                                          Margin="9,0,0,0" IsHitTestVisible="False" />
+                                </Panel>
                                 </StackPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                 <ContentControl Classes="pill">
@@ -926,12 +940,13 @@
                                     </Border>
                                     <Border Classes="seg">
                                         <StackPanel Orientation="Horizontal" Spacing="2">
-                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsErrorSelected}"
-                                                          Content="{DynamicResource LogsLevelError}" />
-                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsWarningSelected}"
-                                                          Content="{DynamicResource LogsLevelWarning}" />
+                                            <!-- B8/G7：INFO / WARNING / ERROR 序 -->
                                             <ToggleButton Classes="seg-item" IsChecked="{Binding IsInfoSelected}"
                                                           Content="{DynamicResource LogsLevelInfo}" />
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsWarningSelected}"
+                                                          Content="{DynamicResource LogsLevelWarning}" />
+                                            <ToggleButton Classes="seg-item" IsChecked="{Binding IsErrorSelected}"
+                                                          Content="{DynamicResource LogsLevelError}" />
                                         </StackPanel>
                                     </Border>
                                     <Panel Width="220">
@@ -1030,8 +1045,10 @@
                                         
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:LogEntryViewModel">
-                                                    <Border Classes="svc-row"
-                                                            Padding="12,6" ToolTip.Tip="{Binding Message}">
+                                                    <Border Classes="log-row"
+                                                            Classes.warning="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=warning}"
+                                                            Classes.error="{Binding Level, Converter={x:Static local:StringEqualsConverter.Instance}, ConverterParameter=error}"
+                                                            ToolTip.Tip="{Binding Message}">
 
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
@@ -1066,9 +1083,8 @@
                                                                             IsVisible="{Binding Level, Converter={x:Static local:StringNotEqualsAnyConverter.Instance}, ConverterParameter='error,warning'}">
                                                                 <TextBlock Text="{Binding LevelText}" />
                                                             </ContentControl>
-                                                            <TextBlock Grid.Column="3" Classes="mono"
+                                                            <TextBlock Grid.Column="3" Classes="mono log-msg"
                                                                        Text="{Binding Message}"
-                                                                       Foreground="{DynamicResource SecondaryTextBrush}"
                                                                        TextTrimming="CharacterEllipsis"
                                                                        VerticalAlignment="Center" />
                                                         </Grid>
@@ -1104,38 +1120,42 @@
                                         <TextBlock Classes="card-title" Text="{DynamicResource SettingsProxyPorts}"
                                                    ToolTip.Tip="{DynamicResource SettingsProxyPortsHint}" />
                                     </StackPanel>
+                                    <!-- B10：四列等宽、列距 12（4 星 + 3 固定缝，末列贴右不偏宽） -->
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
-                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="5" Margin="0,0,12,12">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="5" Margin="0,0,0,12">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsHttpPort}" />
                                             <TextBox MaxLength="5" Text="{Binding PortText}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="5" Margin="0,0,12,12">
+                                        <StackPanel Grid.Row="0" Grid.Column="2" Spacing="5" Margin="0,0,0,12">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsSocksPort}" />
                                             <TextBox MaxLength="5" Text="{Binding SocksPortText}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="2" Spacing="5" Margin="0,0,12,12">
+                                        <StackPanel Grid.Row="0" Grid.Column="4" Spacing="5" Margin="0,0,0,12">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsMixedPort}" />
                                             <TextBox MaxLength="5" Text="{Binding MixedPortText}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="3" Spacing="5" Margin="0,0,0,12">
+                                        <StackPanel Grid.Row="0" Grid.Column="6" Spacing="5" Margin="0,0,0,12">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsExternalController}" />
                                             <TextBox IsReadOnly="True" Text="{Binding ExternalControllerText}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="5" Margin="0,0,12,0">
+                                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsTproxyPort}" />
                                             <TextBox MaxLength="5" Text="{Binding TproxyPortText}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="5" Margin="0,0,12,0">
+                                        <StackPanel Grid.Row="1" Grid.Column="2" Spacing="5">
                                             <TextBlock Classes="sub" Text="{DynamicResource SettingsRedirPort}" />
                                             <TextBox MaxLength="5" Text="{Binding RedirPortText}" />
                                         </StackPanel>
@@ -1293,7 +1313,15 @@
                                         </Button>
                                     </StackPanel>
                                     <Grid>
-                                        <ListBox x:Name="ConfigFilesBox" />
+                                        <ListBox x:Name="ConfigFilesBox">
+                                            <ListBox.Styles>
+                                                <!-- A2：订阅行名称 12.5/600 -->
+                                                <Style Selector="ListBoxItem">
+                                                    <Setter Property="FontSize" Value="12.5" />
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </Style>
+                                            </ListBox.Styles>
+                                        </ListBox>
                                         <TextBlock Text="{DynamicResource NetworkSubscriptionEmptyHint}"
                                                    Classes="sub" TextWrapping="Wrap" TextAlignment="Center"
                                                    Margin="12" IsHitTestVisible="False"
@@ -1496,7 +1524,7 @@
                                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                                             <TextBlock FontWeight="SemiBold" FontSize="12.5"
                                                                        Text="{Binding AutoEnableSystemProxyTitle}" />
-                                                            <TextBlock Classes="sub" FontSize="11"
+                                                            <TextBlock Classes="sub" FontSize="11.5"
                                                                        Text="{Binding AutoEnableSystemProxyHint}" />
                                                         </StackPanel>
                                                     </StackPanel>

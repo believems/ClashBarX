@@ -132,8 +132,15 @@
     <Style Selector="MenuItem.ctxhead:selected /template/ Border#Bd">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <!-- §13.3：标题行禁用态前景被 Fluent 默认（#00000066）覆盖，补 :disabled 回次色 #616161 -->
-    <Style Selector="MenuItem.ctxhead:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <!-- §13.3/A4：标题行禁用态前景被 Fluent 默认（#00000066）覆盖，补 :disabled 回次色 #616161；
+         选择器须落到真实部件名 PART_HeaderPresenter，并穿透到内层 AccessText/TextBlock（否则只到 presenter 不到文本） -->
+    <Style Selector="MenuItem.ctxhead:disabled /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="MenuItem.ctxhead:disabled /template/ ContentPresenter#PART_HeaderPresenter AccessText">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="MenuItem.ctxhead:disabled /template/ ContentPresenter#PART_HeaderPresenter TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
     </Style>
     <Style Selector="MenuItem.ctxhead:disabled">
