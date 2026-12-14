@@ -302,17 +302,12 @@ public partial class MainWindow : Window
     /// <summary>配置 pill 显示当前配置名（AppHost 在配置启用/切换时推送）。</summary>
     private bool _suppressConfigCombo;
 
-    /// <summary>TL-19：配置下拉选项（全部已配置配置文件）+ 回显当前选中。</summary>
+    /// <summary>TL-19/33：配置下拉选项（字符串 ItemsSource，收起态显当前配置名）+ 回显选中。</summary>
     public void SetConfigOptions(IReadOnlyList<string> files, string? selected)
     {
         _suppressConfigCombo = true;
-        ConfigCombo.Items.Clear();
-        foreach (string f in files)
-        {
-            ConfigCombo.Items.Add(new ComboBoxItem { Tag = f, Content = f });
-        }
-
-        SetConfigName(selected);
+        ConfigCombo.ItemsSource = files.ToList();
+        ConfigCombo.SelectedItem = selected is not null && files.Contains(selected) ? selected : files.FirstOrDefault();
         _suppressConfigCombo = false;
     }
 
@@ -323,7 +318,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (ConfigCombo.SelectedItem is ComboBoxItem { Tag: string fileName })
+        if (ConfigCombo.SelectedItem is string fileName)
         {
             ConfigActivateRequested?.Invoke(fileName);
         }
@@ -332,13 +327,9 @@ public partial class MainWindow : Window
     public void SetConfigName(string? configName)
     {
         _suppressConfigCombo = true;
-        foreach (object? item in ConfigCombo.Items)
+        if (configName is not null && ConfigCombo.ItemsSource is IEnumerable<string> files && files.Contains(configName))
         {
-            if (item is ComboBoxItem ci && ci.Tag is string f && f == configName)
-            {
-                ConfigCombo.SelectedItem = ci;
-                break;
-            }
+            ConfigCombo.SelectedItem = configName;
         }
 
         _suppressConfigCombo = false;

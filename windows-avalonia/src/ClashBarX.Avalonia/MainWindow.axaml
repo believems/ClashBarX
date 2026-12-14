@@ -83,7 +83,13 @@
                     <ComboBox x:Name="ConfigCombo" Classes="config-combo" VerticalAlignment="Center"
                               MinWidth="120" MaxWidth="220"
                               SelectionChanged="OnConfigComboSelectionChanged"
-                              AutomationProperties.Name="ConfigPill" />
+                              AutomationProperties.Name="ConfigPill">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
                     <Ellipse x:Name="CoreStatusDot" Classes="dot muted" Width="9" Height="9"

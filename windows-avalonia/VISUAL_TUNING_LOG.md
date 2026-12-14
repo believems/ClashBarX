@@ -246,3 +246,12 @@
 - 锚点：MainWindow.axaml.cs SetSettingsPage：MaintenanceFeedback→ShowInfoToast(Error/Success)；UpdateCheckCompleted 无更新分支→ShowInfoToast（右下 4s）；有更新分支保留 YesNo（需用户选择是否打开发布页）
 - 修前：已是最新/维护反馈弹模态确定框；修后：右下 toast 4s 自动隐藏
 - BOSS 是否确认：待复看
+
+## TL-33 配置下拉收起空白/弹层丑
+- 时间：2026-12-14（BOSS 在场第九批，逐条模式）
+- 面：标题栏配置下拉
+- BOSS 原话：「你这个下拉框就是个垃圾啊...」（截图收起态空白、弹层单 item 大白框）
+- 判定：差距·修（手动塞 ComboBoxItem 容器致选中显示异常/收起空白）
+- 锚点：MainWindow.axaml ConfigCombo 加 ItemTemplate(TextBlock 11.5 省略)；code-behind 改字符串 ItemsSource+SelectedItem（SetConfigOptions/SetConfigName/OnConfigComboSelectionChanged）
+- 修前：收起空白不显当前配置；修后：收起显当前配置名、下拉列全部配置
+- BOSS 是否确认：待复看（攒批出包）
