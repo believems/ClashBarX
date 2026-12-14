@@ -8,6 +8,7 @@ using Avalonia.Animation;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Interactivity;
@@ -197,6 +198,16 @@ public partial class MainWindow : Window
 
     private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        // TL-23：落在交互控件（下拉/按钮/开关/输入框）上的按下不拖窗，否则 BeginMoveDrag 捕获指针致下拉点不开
+        if (e.Source is Visual src
+            && (src.FindAncestorOfType<ComboBox>(true) is not null
+                || src.FindAncestorOfType<Button>(true) is not null
+                || src.FindAncestorOfType<ToggleButton>(true) is not null
+                || src.FindAncestorOfType<TextBox>(true) is not null))
+        {
+            return;
+        }
+
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             BeginMoveDrag(e);
@@ -233,14 +244,23 @@ public partial class MainWindow : Window
         _suppressThemeCombo = true;
         AppAppearanceMode current = ThemeCombo.SelectedItem is ComboBoxItem { Tag: AppAppearanceMode m } ? m : AppAppearanceMode.System;
         ThemeCombo.Items.Clear();
-        foreach ((AppAppearanceMode mode, string key) in new[]
+        // TL-24（BOSS 定值）：三档用图标不用文字（系统=半圆 Contrast/浅=Sun/深=Moon）
+        foreach ((AppAppearanceMode mode, string geo) in new[]
                  {
-                     (AppAppearanceMode.System, "SettingsThemeSystem"),
-                     (AppAppearanceMode.Light, "SettingsThemeLight"),
-                     (AppAppearanceMode.Dark, "SettingsThemeDark"),
+                     (AppAppearanceMode.System, Geo.Contrast),
+                     (AppAppearanceMode.Light, Geo.Sun),
+                     (AppAppearanceMode.Dark, Geo.Moon),
                  })
         {
-            ThemeCombo.Items.Add(new ComboBoxItem { Tag = mode, Content = TryGetString(key) ?? key });
+            ThemeCombo.Items.Add(new ComboBoxItem
+            {
+                Tag = mode,
+                Content = new global::Avalonia.Controls.Shapes.Path
+                {
+                    Classes = { "ico", "s15" },
+                    Data = Geometry.Parse(geo),
+                },
+            });
         }
 
         SetThemeCombo(current);

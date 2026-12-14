@@ -103,7 +103,8 @@ internal sealed class TrayMenuController
         _tunSystem = TunItem("system", false, Geo.Chip, () => TunRequested?.Invoke(false, "system"));
         _tunGvisor = TunItem("gvisor", false, Geo.Shield, () => TunRequested?.Invoke(false, "gvisor"));
         _tunMixed = TunItem("mixed", false, Geo.Layers, () => TunRequested?.Invoke(false, "mixed"));
-        _tunMips = TunItem($"mips · ≥ v{MipsMinVersion}", true, Geo.DotsFilled, () => TunRequested?.Invoke(false, "mips"), filled: true);
+        // TL-26（BOSS 定值）：去掉「· ≥ v1.19.31」尾注（BOSS：「最下面是个啥玩意儿」），门槛置灰逻辑保留
+        _tunMips = TunItem("mips", true, Geo.DotsFilled, () => TunRequested?.Invoke(false, "mips"), filled: true);
         // mips 门槛尾注（原型 kbd 形态：Header 拼接近似——MenuItem.InputGesture 是 KeyGesture 类型）
         var tunMenu = new MenuItem { Header = L("tray.menu.tun"), Icon = MenuIcon.Create(Geo.Network) };
         tunMenu.Classes.Add("hassubmenu");

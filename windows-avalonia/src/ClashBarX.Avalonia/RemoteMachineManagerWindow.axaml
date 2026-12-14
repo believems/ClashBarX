@@ -3,7 +3,7 @@
         xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
         xmlns:local="clr-namespace:ClashBarX.Avalonia"
         x:Class="ClashBarX.Avalonia.RemoteMachineManagerWindow"
-        Width="470" Height="520" CanResize="False"
+        Width="470" SizeToContent="Height" CanResize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         SystemDecorations="BorderOnly"
         Background="{DynamicResource WindowBackgroundBrush}"
@@ -51,7 +51,8 @@
                 <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:RemoteMachineRowViewModel">
-                            <Border Classes="svc-row" Margin="0,0,0,8">
+                            <!-- TL-27（BOSS：丑）：机器行改卡片形态与本机行一致，去裸行观感 -->
+                            <Border Classes="card pad" Margin="0,0,0,8">
                                 <StackPanel Spacing="6">
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">

@@ -18,13 +18,9 @@
                             ToolTip.Tip="{DynamicResource AboutClose}">
                         <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
                     </Button>
-                    <Border Width="20" Height="20" CornerRadius="5"
-                            Background="{DynamicResource AccentBrush}" VerticalAlignment="Center">
-                        <Path Data="{x:Static local:Geo.Logo}" Stroke="{DynamicResource OnAccentBrush}"
-                              StrokeThickness="1.7" Width="13" Height="13"
-                              StrokeLineCap="Round" StrokeJoin="Round"
-                              HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <!-- TL-22（BOSS 定值）：用旧版本产品图标 app.png，不用 swap 线稿徽标 -->
+                    <Image Source="avares://ClashBarX.Avalonia/Assets/app.png"
+                           Width="20" Height="20" VerticalAlignment="Center" />
                     <TextBlock Text="{DynamicResource AboutWindowTitle}" FontSize="13" FontWeight="Bold"
                                Margin="9,0,0,0" VerticalAlignment="Center" />
                 </DockPanel>
@@ -38,7 +34,7 @@
                 </StackPanel>
                 <TextBlock Classes="sub" Height="16" Text="{DynamicResource AboutDataDirLabel}" />
                 <TextBox x:Name="DataDirBox" Classes="field" Height="30" IsReadOnly="True"
-                         VerticalContentAlignment="Center" />
+                         Padding="12,0" VerticalContentAlignment="Center" />
             </StackPanel>
             <Border Classes="modal-foot">
                 <DockPanel>

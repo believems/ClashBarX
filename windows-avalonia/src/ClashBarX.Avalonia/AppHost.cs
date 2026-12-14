@@ -3186,8 +3186,10 @@ internal sealed class AppHost : IDisposable
             : TrayIconKind.Sleeping);
 
         _trayMenu?.SetCoreMenuState(coreRunning, _remoteStore?.IsRemoteTarget == true);
+        // TL-26：无当前节点时 head 仅「运行中」，不挂「· —」占位（BOSS：「运行中后面是什么」）
+        string headNode = _flyout?.NodeName is { Length: > 0 } n && n != "—" ? n : string.Empty;
         _trayMenu?.SetTrayHead(
-            coreRunning, _flyout?.NodeName ?? "—",
+            coreRunning, headNode,
             Res("TrayMenuHeadRunning") ?? "运行中", Res("TrayMenuHeadStopped") ?? "已停止");
         UpdateTrayToolTip();
 

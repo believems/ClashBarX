@@ -203,3 +203,27 @@
 - 判定：标题行高照办（modal-head 统一降高）；内饰「丑」语义 vague，列残余待澄清/下轮
 - 锚点：Controls modal-head Padding 降高（共用）
 - BOSS 是否确认：待复看
+
+## TL-22 关于窗图标用旧版本图标
+- BOSS 原话：「用旧版本的图标呀」→ 判定 BOSS 定值；AboutWindow 头改 Image Assets/app.png（20×20），弃 swap 线稿徽标。待复看。
+
+## TL-23 标题栏两个下拉点击没用
+- BOSS 原话：「标题栏的两个下拉都点击了没用」→ 根因 OnTitleBarPointerPressed 对任意左键 BeginMoveDrag 捕获指针致 ComboBox 打不开；修=落在 ComboBox/Button/ToggleButton/TextBox 上不拖窗。待复看。
+
+## TL-24 主题三档用图标不用文字
+- BOSS 原话：「标题栏的系统、浅色和深色，还是用图标，不要用文字」→ BOSS 定值（修正 TL-16 文字形态）；ThemeCombo 项改 Path 图标（系统=Contrast/浅=Sun/深=Moon）。待复看。
+
+## TL-25 TUN 标签没对齐
+- BOSS 原话：「TUN没有跟其他的对其」→ 代理工具栏 TUN TextBlock 加 VerticalAlignment=Center。待复看。
+
+## TL-26 托盘 head「运行中·—」与 TUN 子菜单 mips 尾注
+- BOSS 原话：「运行中后面是什么，TUN里面的最下面是个啥玩意儿」→ 无当前节点时 head 仅「运行中」（去 · —）；mips 去「· ≥ v1.19.31」尾注（门槛置灰保留）。BOSS 定值。待复看。
+
+## TL-27 远程机器窗丑/空
+- BOSS 原话：「长得丑，你看看截图我给你标红的」→ 窗改 SizeToContent=Height 去空底；机器行改 card pad 卡片与本机行一致。待复看。
+
+## TL-28 飞窗左键位置一大块
+- BOSS 原话：「任务栏左键点击出来的位置搞了一大块啊」→ ShowFlyout 显示后按实际布局 Background 优先级再锚定一次。待复看。
+
+## TL-29 关于数据目录文字没居中
+- BOSS 原话：「文字没居中啊」→ DataDirBox Padding=12,0 + VerticalContentAlignment=Center（原 field padding 上下挤致顶对齐）。待复看。

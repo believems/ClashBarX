@@ -77,6 +77,8 @@ public partial class FlyoutWindow : Window
         AnchorToWorkArea();
         Show();
         Activate();
+        // TL-28：首显布局完成后按实际尺寸再锚定一次，避免尺寸未就绪致位置偏出一大块
+        Dispatcher.UIThread.Post(AnchorToWorkArea, DispatcherPriority.Background);
         FatalLog.Info("flyout: shown");
     }
 
