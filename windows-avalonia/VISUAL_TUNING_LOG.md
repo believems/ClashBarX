@@ -434,3 +434,11 @@
 - 判定：BOSS 定值（ComboBox 定宽 92 撑宽弹层致右空白；改 MinWidth=72 自适应贴合内容）。按 BOSS 指示先改代码不出包，等 BOSS 开工再部署
 - 锚点：MainWindow.axaml TUN ComboBox Width92→MinWidth72
 - BOSS 是否确认：待复看（等开工出包）
+
+## TL-56 服务连通性添加态没有取消钮
+- 时间：2026-12-14（BOSS 逐条模式）
+- 面：网络页服务连通性添加表单
+- BOSS 原话：「我点了添加以后，没有取消呀」
+- 判定：差距·修（取消钮 IsVisible 只绑 IsEditing，添加态不显；改绑 IsFormVisible 与表单同显隐）
+- 锚点：MainWindow.axaml 取消钮 IsVisible IsEditing→IsFormVisible
+- BOSS 是否确认：待复看（攒批）
