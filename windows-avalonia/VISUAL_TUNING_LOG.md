@@ -474,3 +474,11 @@
 - 判定：差距·修（热重载异步在途时后续切换被吞致切回不生效；改排队最后一次请求循环执行；重载完成后刷新代理/规则面板使「下面」立即反映；切换中/已切换/失败 toast 即时反馈）
 - 锚点：AppHost OnConfigActivateRequested 排队+完成刷面板+toast；Strings ConfigSwitching/Switched/SwitchFailed 中英
 - BOSS 是否确认：待复看（攒批）
+
+## TL-61 「配置已切换」提示早于实际生效+再切换变上一步
+- 时间：2026-12-14（BOSS 复看新包）
+- 面：标题栏配置切换
+- BOSS 原话：「切换配置还不对，已经提醒我配置已切换了，发现还没有切换。然后我再切换就变成上一步的配置文件了...」
+- 判定：差距·修（PUT /configs 被接受≠内核重载完成；原重载后立即刷面板+提示致读旧态/提示 premature。改重载后 await 1200ms settle 再刷代理/规则面板+成功提示；排队逻辑保留保证切回顺序正确）
+- 锚点：AppHost OnConfigActivateRequested 重载后 Task.Delay(1200) 再刷面板+toast
+- BOSS 是否确认：待复看（攒批等出包口令）

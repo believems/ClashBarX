@@ -2158,7 +2158,8 @@ internal sealed class AppHost : IDisposable
                     // 热重载用旧凭据完成；新配置的 secret 可能不同，重载后刷新本机凭据
                     (string controller, string? secret) = ResolveActiveController();
                     _apiClient?.UpdateCredentials(controller, secret);
-                    // TL-60：重载完成后刷新代理/规则面板，「下面」立即反映新配置
+                    // TL-61：PUT 接受≠内核重载完成；等 settle 再刷面板+提示，避免「已切换」早于实际生效/面板读旧态
+                    await Task.Delay(1200);
                     _ = RefreshProxyBoardAsync();
                     _ = RefreshRulesAsync(useProvidersRefresh: false);
                     _mainWindow.ShowInfoToast(Tr("ConfigSwitched"), InfoBarSeverity.Success);
