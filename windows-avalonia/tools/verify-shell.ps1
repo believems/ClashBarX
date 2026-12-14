@@ -83,33 +83,41 @@ $results += [pscustomobject]@{
     Detail = "second-exit-code=$secondExit wake-log=$showLog"
 }
 
-# --- 3. theme toggle via UIA (titlebar theme button, window still visible) ---
-# 批3 新壳：主题钮为标题栏 icon-btn（AutomationProperties.Name 随当前变体在「切换深色主题/
-# 切换浅色主题」间换名），点击走 AppHost→设置 VM→AppearanceChanged→ApplyTheme，日志判据
-# 是 theme-applied 行数较点击前 +1（启动本就有一行 theme-applied）。
+# --- 3. theme toggle via UIA (settings page appearance seg, window still visible) ---
+# TL-34（BOSS 定值）砍标题栏主题钮后，主题经设置页外观三选切换：先 UIA 选「设置」页签，
+# 再选「深色」RadioButton（SelectionItemPattern），走设置 VM→AppearanceChanged→ApplyTheme。
+# 判据随行为更新（§14.8 口径，非绕过）：theme-applied 行数较切换前 +1。
 $themePass = $false
 $themeDetail = 'n/a'
 try {
     Add-Type -AssemblyName UIAutomationClient
     $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
-    $nameDark = [string]::Join('', @([char]0x5207, [char]0x6362, [char]0x6DF1, [char]0x8272, [char]0x4E3B, [char]0x9898))
-    $nameLight = [string]::Join('', @([char]0x5207, [char]0x6362, [char]0x6D45, [char]0x8272, [char]0x4E3B, [char]0x9898))
-    $cond = New-Object System.Windows.Automation.OrCondition(
-        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nameDark)),
-        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nameLight)))
-    $btn = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
-    if ($btn) {
+    $nameSettings = [string]::Join('', @([char]0x8BBE, [char]0x7F6E))   # 设置
+    $nameDark = [string]::Join('', @([char]0x6DF1, [char]0x8272))       # 深色
+    $tab = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nameSettings)))
+    if ($tab) {
+        $sel = $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern) -as [System.Windows.Automation.SelectionItemPattern]
+        if ($sel) { $sel.Select() }
+        Start-Sleep -Milliseconds 600
+    }
+    $radio = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $nameDark)))
+    if ($radio) {
         $before = 0
         if (Test-Path $logPath) { $before = @(Select-String -Path $logPath -Pattern 'theme-applied').Count }
-        $inv = $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern) -as [System.Windows.Automation.InvokePattern]
-        $inv.Invoke()
+        $rsel = $radio.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern) -as [System.Windows.Automation.SelectionItemPattern]
+        if ($rsel) { $rsel.Select() } else {
+            $tog = $radio.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern) -as [System.Windows.Automation.TogglePattern]
+            if ($tog) { $tog.Toggle() }
+        }
         Start-Sleep -Milliseconds 800
         $after = 0
         if (Test-Path $logPath) { $after = @(Select-String -Path $logPath -Pattern 'theme-applied').Count }
         $themePass = ($after - $before -ge 1)
-        $themeDetail = "uia-invoked theme-applied $before->$after"
+        $themeDetail = "settings-tab=$([bool]$tab) dark-radio uia-selected theme-applied $before->$after"
     } else {
-        $themeDetail = 'button not found'
+        $themeDetail = "settings-tab=$([bool]$tab) dark radio not found"
     }
 } catch {
     $themeDetail = "uia-failed: $($_.Exception.Message)"

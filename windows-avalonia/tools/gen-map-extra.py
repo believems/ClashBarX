@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
-"""C 组（§14.3）：flyout/menu/modal/win-* 映射生成 + 既有面失配修补（一次性脚本）。
-匹配口径：文本元素按基线 ink 与实现 text 逐字（归一空白）+ 同文本出现序；无文本容器/图标按
-基线 p 的首 tag 映射到实现类型族、按深度优先序取未用者。数据值/开关态/结构 wrappers 豁免。
-覆盖率铁律：基线每元素要么映射要么 waive+why。"""
+"""收尾全量映射重建（IL29G5 §14.8 步③）：对终 after dump 重建全部面的映射，带 TL 豁免链。
+
+匹配口径（采纳 build-map.py 打分法，弃旧版盲目类型游标 fallback）：对每个需覆盖的基线元素，
+在实现 dump 里按 类型兼容 + 文本逐字 + 类语义 + 盒位置 打分取最佳对应（name 定位优先）。
+基线无对应实现元素（BOSS 定值删除/原型缺漏）→ impl=null + waive all + why 引 TL-xx。
+BOSS 定值引起的盒/文本/态差异按 TL_WAIVES 规则加 waive 指向 TL-xx（§14.6 规则 4）。
+数据值/开关态豁免照 §12⑥⑦。覆盖率铁律：基线每可见元素要么映射要么 waive+why。
+
+用法: python -I tools/gen-map-extra.py [--dump visual-align-assets/runs/after/dump/light.json.gz]
+"""
+import argparse
 import gzip
 import json
 import re
@@ -11,36 +18,34 @@ import sys
 sys.stdout.reconfigure(encoding="utf-8")
 MAP = "tools/visual-map.json"
 BASE = "../design-mockup/baseline/prototype-styles.light.json"
-DUMP = "visual-align-assets/runs/after/dump/light.json.gz"
+LIVE = "visual-align-assets/runs/prototype/styles.light.json"
 
-NEW_FACES = [
-    "flyout-nodes", "flyout-hist",
-    "menu-tray", "menu-tray-tun", "menu-tray-copy",
-    "menu-node", "menu-sub", "menu-conn", "menu-log", "menu-copycmd",
-    "menu-machine", "menu-app",
-    "modal-about", "modal-merge",
-    "win-proxy-full", "win-net-full", "win-settings-full",
-]
-
-TAG_TYPES = {
-    "div": ["Border", "Grid", "StackPanel", "Panel", "DockPanel"],
-    "button": ["Button", "ToggleButton", "RadioButton"],
-    "span": ["TextBlock", "ContentControl"],
-    "b": ["TextBlock"],
-    "input": ["TextBox"],
+TYPE_COMPAT = {
+    "button": ["Button", "ToggleButton", "RadioButton", "MenuItem", "ListBoxItem"],
+    "span": ["TextBlock", "Border", "ContentControl", "StackPanel", "Panel"],
+    "div": ["Border", "StackPanel", "Panel", "Grid", "DockPanel", "ContentControl", "ItemsControl",
+            "ListBox", "ScrollViewer", "TabControl", "ContentPresenter"],
     "select": ["ComboBox"],
-    "svg": ["Path"],
+    "input": ["TextBox"],
+    "i": ["Border", "ProgressBar", "Rectangle", "Path"],
+    "label": ["StackPanel", "TextBlock", "CheckBox", "RadioButton"],
+    "table": ["Grid", "ItemsControl", "ListBox", "DataGrid"],
+    "tr": ["ListBoxItem", "ContentPresenter", "Border", "Grid", "DockPanel"],
+    "td": ["TextBlock", "Border", "StackPanel", "ContentPresenter"],
+    "th": ["TextBlock", "Border", "StackPanel"],
+    "svg": ["Path", "TextBlock", "Canvas", "Panel"],
     "path": ["Path"],
-    "table": ["Grid"],
-    "tr": ["Border", "Grid"],
-    "td": ["TextBlock", "ContentControl", "Grid"],
-    "th": ["TextBlock"],
-    "tbody": ["ScrollViewer", "ItemsControl", "Grid"],
-    "thead": ["Border", "Grid"],
-    "label": ["TextBlock"],
+    "rect": ["Rectangle", "Border"],
+    "circle": ["Ellipse", "Border"],
+    "line": ["Line", "Border", "Rectangle"],
+    "textarea": ["TextBox"],
     "a": ["Button", "TextBlock"],
+    "p": ["TextBlock", "StackPanel"],
+    "h1": ["TextBlock"], "h2": ["TextBlock"], "h3": ["TextBlock"], "h4": ["TextBlock"],
+    "ul": ["ItemsControl", "ListBox", "StackPanel"],
+    "li": ["ListBoxItem", "ContentPresenter", "Border", "StackPanel"],
     "kbd": ["TextBlock"],
-    "i": ["Path"],
+    "b": ["TextBlock"],
 }
 
 DATA_RE = re.compile(
@@ -49,6 +54,41 @@ DATA_RE = re.compile(
     r"|(v?\d+\.\d+\.\d+)|(pid=)|(⚡)|(↓|↑\s*\d)"
     r"|(\d+\s*/\s*\d+)"
 )
+
+# TL 豁免规则：(面匹配, 原型路径子串) → (waive 维度, why)。盒级 waive 用 "box"（§5.2 整条盒不比）。
+# 顺序敏感：先匹配先生效。增删元素类（impl 无对应）走 NO_IMPL 表。
+TL_WAIVES = [
+    # 标题栏右簇重排：TL-34 砍主题钮 + TL-65 WebUI 占原主题钮位 → 右簇 x 整体平移
+    ("titlebar", "span.dot.dot-ok", ["box"], "TL-34/TL-65 BOSS 定值：砍主题钮后右簇重排，x 平移"),
+    ("titlebar", "span.core-btns", ["box"], "TL-34/TL-65 BOSS 定值：右簇重排 x 平移"),
+    ("titlebar", "button.machine-btn", ["box"], "TL-34/TL-65 BOSS 定值：右簇重排 x 平移（宽 60 已照基线 gap5）"),
+    ("titlebar", "button.icon-btn[1]", ["box"], "TL-65 BOSS 定值：WebUI 钮占原主题钮位 x=750"),
+    ("titlebar", "button.app-logo", ["box"], "TL-32 BOSS 定值：徽标改旧版 app.png（Image 替线稿 Path）"),
+    ("titlebar", "span.pill", ["box", "text"], "TL-19/TL-44 BOSS 定值：配置胶囊改下拉本机钮形态；文案为配置名数据值"),
+    # 弹层头降高（TL-20 BOSS：标题行太高）→ 头高 55→43、整窗高随之
+    ("modal-about", "div.modal-head", ["box"], "TL-20 BOSS 定值：弹层标题行降高（55→43）"),
+    ("modal-about", "div.modal", ["box"], "TL-20 BOSS 定值：标题行降高致整窗高 244→232"),
+    ("modal-about", "span.app-logo", ["box"], "TL-22/TL-32 BOSS 定值：旧版白猫徽标垫 accent 蓝底"),
+    ("modal-merge", "div.modal-head", ["box"], "TL-20 BOSS 定值：弹层标题行降高（55→43）"),
+    ("modal-merge", "div.modal", ["box"], "TL-20 BOSS 定值：标题行降高致整窗高 366→354"),
+    # 托盘菜单
+    ("menu-tray", "kbd", ["text"], "TL-09 BOSS 定值：托盘统一不带快捷键提示"),
+    ("menu-tray", "div.ctx", ["box"], "TL-38 BOSS 定值：托盘菜单收窄贴合内容（MinWidth 216→160）"),
+    # 网络页端口卡（TL-42 删外部控制列、五端口单行）
+    ("page-net", "div.port-grid", ["box"], "TL-42 BOSS 定值：删外部控制列、五端口单行等宽"),
+    ("page-net", "div.port-field", ["box"], "TL-42 BOSS 定值：端口单行重排"),
+    # 规则行列序（TL-46 类型第一列、内容第二列）
+    ("page-rules", "div.row.rule-row", ["box"], "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列"),
+    # 设置页维护卡右钮右对齐（TL-53）
+    ("page-settings", "div.maint", ["box"], "TL-53 BOSS 定值：维护卡右钮统一右对齐"),
+]
+
+# 基线有、实现无（BOSS 定值删除 / 原型缺漏必补）→ impl=null + waive all + why
+NO_IMPL = [
+    ("titlebar", "button.icon-btn[2]", "TL-34 BOSS 定值：标题栏主题切换控件砍除（主题经设置页外观三选）"),
+    ("menu-tray", "kbd", "TL-09 BOSS 定值：托盘统一不带快捷键提示（设置项 InputGesture 去除）"),
+    ("page-net", "div.port-field[6]", "TL-42 BOSS 定值：删只读外部控制列"),
+]
 
 
 def norm(t):
@@ -61,69 +101,130 @@ def is_data(t):
     return bool(DATA_RE.search(t or ""))
 
 
-def loc(e, seq):
-    if e.get("id"):
-        return {"name": e["id"]}
-    if e.get("aid"):
-        return {"aid": e["aid"]}
-    k = (e["type"], e.get("classes") or "")
-    seq[k] = seq.get(k, 0) + 1
-    return {"type": e["type"], "classes": e.get("classes") or "", "index": seq[k]}
+def proto_tag(path):
+    if not path:
+        return ""
+    return path.split(" > ")[-1].split(".")[0].split("[")[0]
 
 
-def build_face(bface, iface):
+def proto_classes(path):
+    if not path:
+        return set()
+    last = path.split(" > ")[-1].split("[")[0]
+    return set(re.findall(r"\.([a-zA-Z0-9_-]+)", last))
+
+
+def box_dist(a, b):
+    if not a or not b:
+        return 1e9
+    return abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) * 0.5 + abs(a[3] - b[3]) * 0.5
+
+
+def coverage_required(e, groups):
+    if e.get("t"):
+        return True
+    g = groups[e["g"]] if e.get("g") is not None and e["g"] < len(groups) else {}
+    box = g.get("box", {})
+    bg = box.get("backgroundColor")
+    if bg and bg not in ("transparent", "rgba(0, 0, 0, 0)"):
+        return True
+    for side in ("Top", "Right", "Bottom", "Left"):
+        if box.get(f"border{side}Style") not in (None, "none") and box.get(f"border{side}Width") not in (None, "0px"):
+            return True
+    if proto_tag(e.get("p", "")) in ("svg", "path", "rect", "circle", "line", "polyline", "polygon", "i"):
+        return True
+    return False
+
+
+def tl_waive(face, p):
+    for f, sub, dims, why in TL_WAIVES:
+        if f == face and sub in p:
+            return list(dims), why
+    return [], ""
+
+
+def no_impl(face, p):
+    for f, sub, why in NO_IMPL:
+        if f == face and sub in p:
+            return why
+    return None
+
+
+def build_face(face, bface, iface, live_face):
     ies = iface["elements"]
+    groups = bface.get("groups", [])
     seq = {}
     for e in ies:
-        k = (e["type"], e.get("classes") or "")
+        k = (e.get("type"), e.get("classes") or "")
         seq[k] = seq.get(k, 0) + 1
         e["_idx"] = seq[k]
-    used = set()
-    text_seen = {}
-    type_cursor = {}
+    # 盒位置参照优先用现场取数（live），缺则基线
+    live_by_p = {}
+    if live_face:
+        for e in live_face.get("elements", []):
+            live_by_p.setdefault(e.get("p"), e)
     entries = []
+    used = set()
     for be in bface["elements"]:
         p = be.get("p") or ""
-        ink = norm(be.get("ink"))
-        tag = p.split(".")[0].split(">")[-1].strip() if p else "div"
-        impl = None
-        if ink:
-            cands = [e for e in ies if norm(e.get("text")) == ink and id(e) not in used]
-            if cands:
-                n = text_seen.get(ink, 0)
-                impl = cands[min(n, len(cands) - 1)]
-                text_seen[ink] = n + 1
-        if impl is None:
-            types = TAG_TYPES.get(tag, ["Border", "Grid", "StackPanel", "Panel", "TextBlock", "ContentControl", "Path"])
-            for t in types:
-                cur = type_cursor.get(t, 0)
-                pool = [e for e in ies if e["type"] == t and id(e) not in used]
-                if cur < len(pool):
-                    impl = pool[cur]
-                    type_cursor[t] = cur + 1
-                    break
-        if impl is None:
-            entries.append({"proto": p or "(root)", "impl": None, "waive": ["all"],
-                            "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"})
+        if not coverage_required(be, groups):
             continue
-        used.add(id(impl))
-        waive, why = [], []
-        if ink and is_data(ink):
+        ni = no_impl(face, p)
+        if ni:
+            entries.append({"proto": p or "(root)", "impl": None, "waive": ["all"], "why": ni})
+            continue
+        tag = proto_tag(p)
+        pcls = proto_classes(p)
+        compat = TYPE_COMPAT.get(tag, [])
+        pt = norm(be.get("t"))
+        pb = (live_by_p.get(p) or be).get("b")
+        best, best_score = None, -1e9
+        for e in ies:
+            if id(e) in used:
+                continue
+            typ = e.get("type")
+            if compat and typ not in compat:
+                continue
+            score = 0.0
+            it = norm(e.get("text"))
+            if pt and it:
+                if pt == it:
+                    score += 120
+                elif pt in it or it in pt:
+                    score += 40
+                else:
+                    score -= 60
+            elif pt and not it:
+                score -= 30
+            icls = set((e.get("classes") or "").split())
+            score += 12 * len(pcls & icls)
+            for c in pcls:
+                for ic in icls:
+                    if c != ic and (c in ic or ic in c):
+                        score += 4
+            score -= min(box_dist(pb, e.get("b")), 400) * 0.35
+            if e.get("id"):
+                score += 3
+            if score > best_score:
+                best, best_score = e, score
+        if best is None or best_score < -20:
+            entries.append({"proto": p or "(root)", "impl": None, "waive": ["all"],
+                            "why": "实现无对应元素（结构差异/未取证），收尾映射登记"})
+            continue
+        used.add(id(best))
+        loc = {"name": best["id"]} if best.get("id") else \
+            {"type": best["type"], "classes": best.get("classes") or "", "index": best["_idx"]}
+        waive, why = tl_waive(face, p)
+        if pt and is_data(pt) and "text" not in waive:
             waive.append("text")
-            why.append("数据值（§12⑦）")
-        if tag in ("input", "select") or be.get("s") in ("on", "checked", "open"):
+            why = (why + "；" if why else "") + "数据值（§12⑦）"
+        if tag in ("input", "select") and "state" not in waive:
             waive.append("state")
-            why.append("取证数据态/演示态差异（§12⑥）")
-        if tag == "kbd":
-            waive.append("text")
-            why.append("TL-09 BOSS 定值：托盘统一不带快捷键提示")
-        r = {"proto": p or "(root)", "impl": loc(impl, {})}
-        # loc with fresh seq wrong; recompute using precomputed _idx
-        if not impl.get("id") and not impl.get("aid"):
-            r["impl"] = {"type": impl["type"], "classes": impl.get("classes") or "", "index": impl["_idx"]}
+            why = (why + "；" if why else "") + "取证数据态/演示态差异（§12⑥）"
+        r = {"proto": p or "(root)", "impl": loc}
         if waive:
             r["waive"] = waive
-            r["why"] = "；".join(why)
+            r["why"] = why
         entries.append(r)
     return {"origin": {"impl": iface.get("origin", "MainWindow")}, "map": entries}
 
@@ -132,17 +233,23 @@ FULL_TO_PAGE = {"win-proxy-full": "page-proxy", "win-net-full": "page-net", "win
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dump", default="visual-align-assets/runs/after/dump/light.json.gz")
+    args = ap.parse_args()
     m = json.load(open(MAP, encoding="utf-8"))
     b = json.load(open(BASE, encoding="utf-8"))["surfaces"]
-    d = json.load(gzip.open(DUMP, "rt", encoding="utf-8"))["surfaces"]
-    faces = [f for f in b if f in d] + list(FULL_TO_PAGE)
+    op = gzip.open if args.dump.endswith(".gz") else open
+    d = json.load(op(args.dump, "rt", encoding="utf-8"))["surfaces"]
+    live = json.load(open(LIVE, encoding="utf-8")).get("surfaces", {}) if __import__("os").path.isfile(LIVE) else {}
+    faces = [f for f in b if f in d] + [f for f in FULL_TO_PAGE if f in d]
     for f in faces:
         bf = b[FULL_TO_PAGE.get(f, f)]
         if f not in d or not d[f].get("elements"):
             print("skip empty impl", f)
             continue
-        m["surfaces"][f] = build_face(bf, d[f])
-        print(f, "entries", len(m["surfaces"][f]["map"]))
+        m["surfaces"][f] = build_face(f, bf, d[f], live.get(FULL_TO_PAGE.get(f, f)))
+        mp = m["surfaces"][f]["map"]
+        print(f, "entries", len(mp), "waive", sum(1 for e in mp if e.get("waive")))
     json.dump(m, open(MAP, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print("written", MAP)
 

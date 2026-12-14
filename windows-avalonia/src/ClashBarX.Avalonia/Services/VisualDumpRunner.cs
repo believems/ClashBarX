@@ -120,7 +120,8 @@ internal sealed class VisualDumpRunner
         _peakConn = Math.Max(_peakConn, conn);
         _peakLogs = Math.Max(_peakLogs, logs);
         _connOk |= conn >= 4;
-        _logsOk |= logs >= 100;
+        // §4.3/§14.8：logsPeak 稳定 ≥200（原 100 门过早锁存致 dump 时样本不足、峰值波动）
+        _logsOk |= logs >= 200;
         _quickOk |= (_host.DumpFlyout?.QuickNodes.Count ?? 0) > 0;
         bool ready = _main.IsVisible
             && _host.DumpCoreReady
@@ -168,6 +169,9 @@ internal sealed class VisualDumpRunner
                 }
             }
 
+            // E1/取证保真：采集期冻结 UI 数据刷新——连接/代理/规则轮询重建会回收行容器，
+            // 把已打开的行右键菜单顶关（menu-conn/menu-log 整幅透明根因），亦破坏滚动/数据态稳定。
+            _host.DumpFreezeUiRefresh = true;
             foreach (string theme in _themes)
             {
                 await CaptureThemeAsync(theme);
@@ -180,6 +184,7 @@ internal sealed class VisualDumpRunner
         }
         finally
         {
+            _host.DumpFreezeUiRefresh = false;
             WriteManifest();
             FatalLog.Info($"visual-dump done errors={_errors.Count}");
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -235,6 +240,14 @@ internal sealed class VisualDumpRunner
                     ZeroScrolls(scrollScope);
                     await WaitFramesAsync(2);
                     scrolls = ReadScrolls(scrollScope);
+                    // E3：整页面强制把窗框 arrange 到内容全高——取证窗实际高度受平台/屏幕夹取（钉 915），
+                    // 显式 _main.Height 不生效致 ScrollViewer 负偏移、内容底被截。手动 arrange 窗框子树
+                    // 脱离平台窗尺寸，使 dump 元素坐标与截图同处全高布局（采集/渲染同步无 await，布局不被重排）。
+                    if (key.EndsWith("-full", StringComparison.Ordinal))
+                    {
+                        ForceFullPageArrange(root);
+                    }
+
                     surfaces[key] = CollectSurface(root, OriginFor(key, root));
                     TryRender(root, theme, key);
                 }
@@ -568,6 +581,16 @@ internal sealed class VisualDumpRunner
         }
 
         return (_main.DumpWindowFrame, _main);
+    }
+
+    /// <summary>E3：把窗框强制 Measure/Arrange 到期望全高（脱离平台窗被夹取的实际尺寸）。
+    /// 须在 CollectSurface/TryRender 前紧邻调用，其间无 await——否则布局被调度器按实际窗高重排回截断态。</summary>
+    private static void ForceFullPageArrange(Control frame)
+    {
+        double w = frame.Bounds.Width > 0 ? frame.Bounds.Width : 880;
+        frame.Measure(new Size(w, double.PositiveInfinity));
+        double h = Math.Ceiling(frame.DesiredSize.Height);
+        frame.Arrange(new Rect(0, 0, w, h));
     }
 
     private double _fullPageOriginalHeight = 600;
@@ -1055,14 +1078,21 @@ internal sealed class VisualDumpRunner
                 Math.Max(1, (int)Math.Ceiling(w * _scale)),
                 Math.Max(1, (int)Math.Ceiling(h * _scale)));
             using var rtb = new RenderTargetBitmap(pixelSize, new Vector(96 * _scale, 96 * _scale));
-            // E1：先整幅垫主题窗口色（不透明），覆盖 ceil 取整余边与任何透明底，
-            // 再渲染根——避免透明像素存 PNG 成黑块/黑底（含最右/最下 1px 余边）。
+            // E1：垫底与渲染必须同一 DrawingContext 会话——rtb.Render 内部 CreateDrawingContext(true)
+            // 会先清透明（Avalonia 11.3 源码实证），分会话垫底必被清掉。改单会话：先整幅垫主题窗口色，
+            // 再用 VisualBrush（内部同 ImmediateRenderer 树遍历）1:1 绘根，透明底/ceil 余边全不透明。
             using (var ctx = rtb.CreateDrawingContext())
             {
-                ctx.DrawRectangle(WindowBrush(theme), null, new Rect(0, 0, pixelSize.Width, pixelSize.Height));
+                ctx.DrawRectangle(WindowBrush(theme), null, new Rect(0, 0, w + 1, h + 1));
+                var brush = new VisualBrush(root)
+                {
+                    Stretch = Stretch.None,
+                    AlignmentX = AlignmentX.Left,
+                    AlignmentY = AlignmentY.Top,
+                    TileMode = TileMode.None,
+                };
+                ctx.DrawRectangle(brush, null, new Rect(0, 0, w, h));
             }
-
-            rtb.Render(root);
             string path = Path.Combine(_outDir, "shots", theme, $"{key}.png");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             rtb.Save(path);

@@ -247,6 +247,16 @@
 - 修前：已是最新/维护反馈弹模态确定框；修后：右下 toast 4s 自动隐藏
 - BOSS 是否确认：待复看
 
+## TL-32 标题栏徽标补换旧版 app.png 白猫 + 关于头垫 accent 蓝底显形
+- 时间：2026-12-14（BOSS 在场第八批；收尾按原号补登记，§14.8）
+- 面：标题栏 app-logo + 关于窗头
+- BOSS 原话：TL-22「用旧版本的图标呀」的延续——TL-22 只改了关于头，标题栏徽标漏改（原话未单独记录，依提交 9962581 补记）
+- 判定：BOSS 定值（旧版产品图标 app.png 白猫，弃线稿徽标）
+- 改动锚点：MainWindow.axaml app-logo 内 Path→Image 16×16（Assets/app.png）；AboutWindow.axaml 头 Image 外套 accent 20×20 圆角 5 蓝底显形
+- 修前：标题栏仍线稿徽标、关于头白猫在白底上显形不清；修后：标题栏与关于头均旧版白猫图标（关于头垫 accent 蓝底）
+- BOSS 是否确认：待复看（攒批出包）
+- 备注：BOSS 定值，差异表 titlebar/modal-about 徽标元素须 waive 指向 TL-32
+
 ## TL-33 配置下拉收起空白/弹层丑
 - 时间：2026-12-14（BOSS 在场第九批，逐条模式）
 - 面：标题栏配置下拉
@@ -506,3 +516,14 @@
 - 判定：差距·修（首启策略正确 silent=true 不 Show；但二次启动经 SingleInstanceGuard.ShowWindowMessage→ShowRequested→ShowAndActivate 无条件唤窗致「双击仍出主窗」。改 ShowRequested 处理读 SilentStartupEnabled，开时不弹主窗；托盘双击/菜单打开主窗不受影响）
 - 锚点：AppHost _tray.ShowRequested 处理加静默门控
 - BOSS 是否确认：待复看（攒批）
+
+## TL-65 WebUI 钮移到原主题钮位（收尾，BOSS 四项拍板之二）
+- 时间：2026-12-14 晚（收尾执行席小Y，§14.8 拍板 2）
+- 面：标题栏右簇
+- BOSS 原话：「WebUI 钮移到原主题钮位（面内 x=750、右缘 776、距窗控 10 缝），右簇不空一截」（§14.8 问答拍板）
+- 判定：BOSS 定值（TL-34 砍主题钮后右簇贴窗控缝 0；WebUI 钮占原主题钮位，右簇与窗控间留 10 缝）
+- 改动锚点：MainWindow.axaml 右簇 StackPanel 加 Margin="0,0,10,0"（右簇整体左移 10，元素 contiguous 不空截）
+- 修前：WebUI 钮右缘贴窗控（缝 0，面内 x≈761）；修后：WebUI 钮面内 x=750、右缘 776、距窗控 10 缝（有效值以 after dump 自证）
+- 关联：TL-34（砍主题钮）、B1 失效口径更正（「主题钮回 750」改「WebUI 钮占 750」，§14.8）
+- BOSS 是否确认：待复看（收尾终包）
+- 备注：BOSS 定值，差异表 titlebar WebUI 钮位置项须 waive 指向 TL-65

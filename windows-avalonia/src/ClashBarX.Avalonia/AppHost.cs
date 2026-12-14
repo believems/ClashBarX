@@ -240,6 +240,10 @@ internal sealed class AppHost : IDisposable
 
     // ---- 取证入口内部可见性（VisualDumpRunner 读装配根状态；正常路径不使用） ----
 
+    /// <summary>取证采集期冻结 UI 数据刷新（VisualDumpRunner 采集前置位）：连接/代理/规则/日志
+    /// 的轮询与流式重建会回收行容器、顶关已打开的行菜单并破坏数据态稳定；正常路径恒 false。</summary>
+    internal bool DumpFreezeUiRefresh { get; set; }
+
     internal bool DumpCoreReady => _processManager?.IsRunning == true && _poller?.Status == ApiHealth.Healthy;
     internal FlyoutWindow? DumpFlyoutWindow => _flyoutWindow;
     internal FlyoutViewModel? DumpFlyout => _flyout;
@@ -1093,6 +1097,11 @@ internal sealed class AppHost : IDisposable
 
     private async Task RefreshProxyBoardAsync()
     {
+        if (DumpFreezeUiRefresh)
+        {
+            return;
+        }
+
         bool flyoutVisible = _flyoutWindow?.IsVisible == true;
         if ((!flyoutVisible && _mainWindow is not { IsVisible: true, IsProxyTabSelected: true })
             || _processManager?.IsRunning != true)
@@ -3326,6 +3335,11 @@ internal sealed class AppHost : IDisposable
 
     private async Task RefreshRulesAsync(bool useProvidersRefresh)
     {
+        if (DumpFreezeUiRefresh)
+        {
+            return;
+        }
+
         if (!_mainWindow.IsVisible || !_mainWindow.IsRulesTabSelected || _processManager?.IsRunning != true)
         {
             // TL-48：用户主动刷新但条件不满足也要给反馈（不再静默）
@@ -3542,6 +3556,11 @@ internal sealed class AppHost : IDisposable
                         statisticsDimension: statisticsVisible ? _connectionsStatisticsDimension : null);
                     Dispatcher.UIThread.Post(() =>
                     {
+                        if (DumpFreezeUiRefresh)
+                        {
+                            return;
+                        }
+
                         _connectionsPage?.IngestSnapshot(update);
                         _proxyPage?.UpdateConnectionsCount(update.TotalCount);
                         _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty);
@@ -3582,7 +3601,13 @@ internal sealed class AppHost : IDisposable
         {
             Interval = LogsPageViewModel.MihomoLogFlushInterval,
         };
-        _mihomoLogFlushTimer.Tick += (_, _) => _logsPage.FlushPendingMihomoLogs();
+        _mihomoLogFlushTimer.Tick += (_, _) =>
+        {
+            if (!DumpFreezeUiRefresh)
+            {
+                _logsPage.FlushPendingMihomoLogs();
+            }
+        };
         _mihomoLogFlushTimer.Start();
 
         // 面板可见性：隐藏或最小化时收紧内存上限到 20（FR-L12）

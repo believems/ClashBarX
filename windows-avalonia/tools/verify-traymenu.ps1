@@ -123,7 +123,8 @@ public static class Win32Click {
         }
     }
     # 断言一：固定 10 项全在（包含匹配，容忍 Header 助记符后缀）
-    $fixedNames = @('规则', '全局', '直连', '系统代理', 'TUN', '复制代理命令', '打开主窗', '设置', '检查更新', '退出')
+    # TL-39 改名「复制代理命令」→「代理命令」：期望名随文案更新（判据随行为更新，非绕过）
+    $fixedNames = @('规则', '全局', '直连', '系统代理', 'TUN', '代理命令', '打开主窗', '设置', '检查更新', '退出')
     $missing = @($fixedNames | Where-Object { $found = $false; foreach ($n in $names) { if ($n.Contains($_)) { $found = $true } }; -not $found })
     # 断言二：内核互斥组恰一态（未运行=启动内核；运行中=停止内核+重启内核）
     $hasStart = [bool]($names | Where-Object { $_.Contains('启动内核') })

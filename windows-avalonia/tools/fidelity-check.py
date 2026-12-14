@@ -74,11 +74,14 @@ def main():
             if normal:
                 nrb = normal.get("rootBox", [0, 0, 0, 0])
                 n_bottom = max((e["b"][1] + e["b"][3] for e in normal.get("elements", []) if e.get("b")), default=0)
-                ref_bottom = n_bottom + nrb[1]
+                # §5.1：元素坐标相对该面原点；page-* 原点=MainWindow（dump 实证首元素 b.y==rootBox.y），
+                # 故 n_bottom 已是窗口坐标，不再加 rootBox 原点 y（原公式重复计 153，参照虚高）。
+                # win-*-full rootBox 原点 0（窗框自相对），与窗口坐标差 1px 框缘，由采集余量覆盖。
+                ref_bottom = n_bottom
                 if rb[3] < ref_bottom - 0.5:
                     fails.append(
                         f"E3① {theme}/{key}: rootBox h={rb[3]} < 独立参照 {ref_bottom}"
-                        f"（{FULL_TO_NORMAL[key]} 元素最低缘 {n_bottom} + 原点 y {nrb[1]}）"
+                        f"（{FULL_TO_NORMAL[key]} 元素最低缘，窗口坐标；原点 y {nrb[1]} 已含）"
                     )
             else:
                 fails.append(f"E3① {theme}/{key}: 缺独立参照面 {FULL_TO_NORMAL[key]}")
