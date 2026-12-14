@@ -1,8 +1,8 @@
 {
-  "commit": "d61554a",
-  "fixture": "cbx-visual-d61554a",
-  "startedUtc": "2026-12-14 12:18:15",
-  "finishedUtc": "2026-12-14 12:18:54",
+  "commit": "66cec40",
+  "fixture": "cbx-visual-66cec40",
+  "startedUtc": "2026-12-14 13:43:04",
+  "finishedUtc": "2026-12-14 13:43:41",
   "scale": 1,
   "themes": [
     "light",
@@ -14,13 +14,13 @@
     "socks": 7892,
     "controller": "127.0.0.1:9090"
   },
-  "mutexSuffix": "a401efc6",
+  "mutexSuffix": "ac7e93a6",
   "dataState": {
     "core": "running",
     "groups": 8,
     "rules": 157,
-    "connectionsPeak": 8,
-    "logsPeak": 201,
+    "connectionsPeak": 9,
+    "logsPeak": 215,
     "quickNodes": 5,
     "gates": "groups=True rules=True conn=True logs=True quick=True"
   },
@@ -32,43 +32,8 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 6,
+      "elapsedMs": 13,
       "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
         {
           "name": "ScrollViewer",
           "offsetX": 0,
@@ -86,43 +51,8 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 4,
+      "elapsedMs": 5,
       "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
         {
           "name": "ScrollViewer",
           "offsetX": 0,
@@ -151,41 +81,6 @@
           "name": "ScrollViewer",
           "offsetX": 0,
           "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
         }
       ]
     },
@@ -194,43 +89,8 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 517,
+      "elapsedMs": 508,
       "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
         {
           "name": "ScrollViewer",
           "offsetX": 0,
@@ -248,43 +108,8 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 64,
+      "elapsedMs": 34,
       "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
         {
           "name": "ScrollViewer",
           "offsetX": 0,
@@ -302,7 +127,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 576,
+      "elapsedMs": 379,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -321,7 +146,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 66,
+      "elapsedMs": 53,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -338,1015 +163,6 @@
     {
       "surface": "page-logs",
       "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 690,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "LogTableScroll",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "page-net",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 123,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "page-settings",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 158,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "win-proxy",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 99,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "win-rules",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 225,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "win-conn",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 62,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "win-logs",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 208,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "LogTableScroll",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "win-net",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 107,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "win-settings",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 66,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "win-proxy-full",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 263,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "win-net-full",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 163,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "win-settings-full",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 191,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "flyout-nodes",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 398,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "flyout-hist",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 401,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "menu-tray",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 379,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "menu-tray-tun",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 631,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "menu-tray-copy",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 634,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "menu-node",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 312,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "menu-sub",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 309,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "menu-conn",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 310,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "menu-log",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 358,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "menu-copycmd",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 310,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "menu-machine",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 280,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "menu-app",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 278,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "modal-about",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 359,
-      "scrolls": [
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "modal-merge",
-      "theme": "light",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 322,
-      "scrolls": [
-        {
-          "name": "PART_ContentHost",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "titlebar",
-      "theme": "dark",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 5,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "tabs",
-      "theme": "dark",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 5,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "statusbar",
-      "theme": "dark",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 3,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "infobar-guard",
-      "theme": "dark",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 24,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "page-proxy",
-      "theme": "dark",
-      "ok": true,
-      "error": null,
-      "elapsedMs": 69,
-      "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        }
-      ]
-    },
-    {
-      "surface": "page-rules",
-      "theme": "dark",
       "ok": true,
       "error": null,
       "elapsedMs": 494,
@@ -1360,6 +176,770 @@
           "name": "PART_ContentHost",
           "offsetX": 0,
           "offsetY": 0
+        },
+        {
+          "name": "LogTableScroll",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "page-net",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 88,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "page-settings",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 109,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "win-proxy",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 90,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "win-rules",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 231,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "win-conn",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 72,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "win-logs",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 192,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "LogTableScroll",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "win-net",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 95,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "win-settings",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 74,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "win-proxy-full",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 191,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "win-net-full",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 201,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "win-settings-full",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 226,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "flyout-nodes",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 366,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "flyout-hist",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 337,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "menu-tray",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 331,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "menu-tray-tun",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 617,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "menu-tray-copy",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 618,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "menu-node",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 304,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "menu-sub",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 295,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "menu-conn",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 308,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "menu-log",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 340,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "menu-copycmd",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 326,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "menu-machine",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 277,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "menu-app",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 279,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "modal-about",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 312,
+      "scrolls": [
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "modal-merge",
+      "theme": "light",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 339,
+      "scrolls": [
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "titlebar",
+      "theme": "dark",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 12,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "tabs",
+      "theme": "dark",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 3,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "statusbar",
+      "theme": "dark",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 2,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "infobar-guard",
+      "theme": "dark",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 2,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "page-proxy",
+      "theme": "dark",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 53,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        }
+      ]
+    },
+    {
+      "surface": "page-rules",
+      "theme": "dark",
+      "ok": true,
+      "error": null,
+      "elapsedMs": 395,
+      "scrolls": [
+        {
+          "name": "ScrollViewer",
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "name": "PART_ContentHost",
+          "offsetX": 0,
+          "offsetY": 0
         }
       ]
     },
@@ -1368,7 +948,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 43,
+      "elapsedMs": 36,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1387,7 +967,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 377,
+      "elapsedMs": 295,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1411,7 +991,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 122,
+      "elapsedMs": 100,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1510,7 +1090,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 141,
+      "elapsedMs": 107,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1524,43 +1104,8 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 139,
+      "elapsedMs": 56,
       "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
         {
           "name": "ScrollViewer",
           "offsetX": 0,
@@ -1578,7 +1123,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 216,
+      "elapsedMs": 154,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1597,7 +1142,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 85,
+      "elapsedMs": 47,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1616,7 +1161,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 491,
+      "elapsedMs": 358,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1640,7 +1185,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 139,
+      "elapsedMs": 68,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1739,7 +1284,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 98,
+      "elapsedMs": 66,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1753,43 +1298,8 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 225,
+      "elapsedMs": 119,
       "scrolls": [
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        {
-          "name": "ScrollViewer",
-          "offsetX": 0,
-          "offsetY": 0
-        },
         {
           "name": "ScrollViewer",
           "offsetX": 0,
@@ -1807,7 +1317,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 147,
+      "elapsedMs": 167,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1906,7 +1416,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 198,
+      "elapsedMs": 228,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1920,7 +1430,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 380,
+      "elapsedMs": 322,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1939,7 +1449,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 320,
+      "elapsedMs": 326,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1958,7 +1468,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 371,
+      "elapsedMs": 365,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1972,7 +1482,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 650,
+      "elapsedMs": 615,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1986,7 +1496,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 676,
+      "elapsedMs": 636,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -2000,7 +1510,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 331,
+      "elapsedMs": 287,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -2014,7 +1524,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 293,
+      "elapsedMs": 308,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -2028,7 +1538,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 1826,
+      "elapsedMs": 1797,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -2042,7 +1552,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 1897,
+      "elapsedMs": 1896,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -2056,7 +1566,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 294,
+      "elapsedMs": 311,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -2070,7 +1580,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 277,
+      "elapsedMs": 282,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -2084,7 +1594,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 277,
+      "elapsedMs": 279,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -2098,7 +1608,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 342,
+      "elapsedMs": 325,
       "scrolls": [
         {
           "name": "PART_ContentHost",

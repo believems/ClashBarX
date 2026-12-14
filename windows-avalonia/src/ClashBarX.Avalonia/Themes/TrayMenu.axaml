@@ -12,6 +12,8 @@
         <Setter Property="Background" Value="{DynamicResource MenuBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MenuStrokeBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        <!-- TL-67：弹层独立视觉根不继承窗口字体，显式设应用 UI 字体族（否则落 Avalonia 默认 Inter） -->
+        <Setter Property="FontFamily" Value="{DynamicResource DefaultFontFamily}" />
         <!-- TL-38（BOSS 定值）：原 MinWidth 216 撑出右侧大留白，收窄到贴合内容 -->
         <Setter Property="MinWidth" Value="160" />
         <Setter Property="Padding" Value="4" />
@@ -33,6 +35,7 @@
     <!-- 隐式样式：ContextMenu / Menu 内全部 MenuItem（含二级） -->
     <Style Selector="MenuItem">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        <Setter Property="FontFamily" Value="{DynamicResource DefaultFontFamily}" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Height" Value="36" />
         <Setter Property="Template">

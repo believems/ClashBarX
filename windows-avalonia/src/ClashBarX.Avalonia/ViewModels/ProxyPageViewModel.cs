@@ -615,8 +615,8 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
             {
                 CurrentNode = group.Now ?? "—",
                 DelayText = FormatDelay(group.DelayHistory.Count > 0 ? group.DelayHistory : null),
-                // 原型分组卡默认展开（group-card 无 collapsed；4s 刷新保留用户手收的折叠态）
-                IsExpanded = expandedByGroup.GetValueOrDefault(group.Name, true),
+                // TL-70（BOSS 定值）：分组默认收起＋手风琴单展开，避免页面内容过载；4s 刷新保留用户折叠态
+                IsExpanded = expandedByGroup.GetValueOrDefault(group.Name, false),
                 IsTesting = testingGroups.Contains(group.Name),
             };
             Groups.Add(groupViewModel);

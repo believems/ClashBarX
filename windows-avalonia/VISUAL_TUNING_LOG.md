@@ -528,17 +528,41 @@
 - BOSS 是否确认：待复看（收尾终包）
 - 备注：BOSS 定值，差异表 titlebar WebUI 钮位置项须 waive 指向 TL-65
 
-## TL-66 导入主操作 accent 实心强调（映射精修登记）
-- 时间：2026-12-14 晚（收尾执行席小Y，attrZero 精修到 0）
+## TL-66 导入钮 accent 实心→照基线 plain（BOSS「全修完」）
+- 时间：2026-12-14 晚（收尾执行席小Y；先登记豁免，BOSS 令「修啊，全修完覆盖现在的版本我看看」转照基线修）
 - 面：网络页订阅卡导入行（net-card[4] mini-row[1] 导入钮）
-- 判定：设计强调差异·登记豁免（非误配）。实现 ImportButton 刻意 Classes="accent sm" 强调主操作（字重 600/白字）；基线原型 btn-sm 为 plain（400/主色字）未强调主操作。属合理 UX 强调，保留 accent，差异表 attr  waive 指向本条。
-- 锚点：MainWindow.axaml ImportButton Classes="accent sm"（既有，未改）；visual-map.json page-net net-card[4] mini-row[1] btn-sm[1] waive attr
-- BOSS 是否确认：问答未获答复，按推荐项（映射侧豁免）执行；保留 accent 主操作强调
+- 判定：差距·修（照基线）。实现 ImportButton 原 Classes="accent sm" 强调主操作（字重 600/白字）；基线原型 btn-sm 为 plain（400/主色字）。照基线改 plain，去 accent 强调。
+- 锚点：MainWindow.axaml ImportButton Classes="accent sm"→"sm"；gen-map-extra 去 TL-66 attr 豁免（修后自然归零）
+- BOSS 是否确认：BOSS 令全修完照基线，重出 AOT 覆盖真机复看
 
-## TL-67 上下文菜单弹层字体族 Inter 已知微差（映射精修登记）
-- 时间：2026-12-14 晚（收尾执行席小Y，attrZero 精修到 0）
-- 面：节点右键菜单 kbd 尾注（menu-node ctx-item[2] span.kbd）
-- 判定：已知微差·登记豁免（非误配）。整个 ContextMenu 弹层未继承应用 Segoe UI Variable Text，落 Avalonia 弹层默认 Inter；基线要求 Segoe。kbd 为 11px 短尾注，字体族差呈现影响极小。菜单整体字体族一致性（弹层根设 FontFamily）留待后续可选修，本条先登记豁免使 attrZero 归零。
-- 锚点：Themes/TrayMenu.axaml Kbd（未设 FontFamily，继承弹层默认）；visual-map.json menu-node span.kbd waive attr
-- 关联：ctx-sep 分隔线 font 继承噪声另按 §13 去噪豁免（无文本呈现）
-- BOSS 是否确认：问答未获答复，按推荐项（映射侧豁免）执行；如实登记为已知微差
+## TL-67 上下文菜单弹层字体族 Inter→Segoe（BOSS「全修完」）
+- 时间：2026-12-14 晚（收尾执行席小Y；先登记豁免，BOSS 令「修啊，全修完覆盖现在的版本我看看」转照基线修）
+- 面：托盘右键/页内右键/应用菜单四处共用 ContextMenu（menu-node kbd 尾注为代表）
+- 判定：差距·修（照基线）。ContextMenu 弹层独立视觉根不继承窗口字体，落 Avalonia 默认 Inter；基线要求 Segoe UI Variable Text。ContextMenu 与 MenuItem 样式显式设 FontFamily=DefaultFontFamily，菜单整体字体族归一致。
+- 锚点：Themes/TrayMenu.axaml ContextMenu/MenuItem 样式加 FontFamily={DynamicResource DefaultFontFamily}；gen-map-extra 去 TL-67 attr 豁免（修后自然归零）
+- 关联：ctx-sep 分隔线 font 继承噪声仍按 §13 去噪豁免（无文本呈现）
+- BOSS 是否确认：BOSS 令全修完照基线，重出 AOT 覆盖真机复看
+
+## TL-68 子组行「→ 当前节点」列跨行不齐（BOSS 真机截图抓）
+- 时间：2026-12-14 晚（BOSS 真机复看截图红框指「这个位置没对齐」）
+- 面：代理页分组卡子组行（nrow.subgroup）sg-cur 当前节点列
+- BOSS 原话：「发现问题了，为啥截图这个位置没对齐呀？」（红框=子组行 →当前节点 列）
+- 判定：差距·修。根因=节点行 DockPanel LastChildFill 默认 true，sg-cur 为末子填充「名称右→延迟左」的可变剩余区且 MaxWidth112 居中；子组名称宽随文本伸缩→剩余区变→sg-cur 居中位逐行不同＝左缘不齐。基线子组 name 为固定宽 544 列、sg-cur 左对齐紧跟（x668.5 跨行一致）。
+- 锚点：MainWindow.axaml 节点行 DockPanel LastChildFill="False"；node-name 加 Classes.subgroup 绑定；sg-cur 改 DockPanel.Dock="Left"+Margin="10,0,0,0"；Controls.axaml TextBlock.node-name.subgroup Width=544（照基线固定宽列）
+- 修前：sg-cur 在可变剩余区居中，各行左缘随名称宽漂移；修后：子组名称固定宽列、sg-cur 左对齐紧跟，跨行对齐
+- BOSS 是否确认：待真机复看（随 TL-66/67 重出 AOT 覆盖）
+
+## TL-69 页面末行被状态栏盖住（BOSS 真机截图红框）
+- 时间：2026-12-14 晚（BOSS 真机复看「这里我发现被盖住了」）
+- 面：代理页（及其余页）滚动内容底缘 vs 底部状态栏
+- 判定：差距·修。TL-18/36 已垫底部余量 80 仍见盖；叠加 TL-70 默认全展开致页面过长加剧。修=底部滚动余量 80→112（TabControl 模板 ScrollViewer Padding 底），确保最大滚动时末元素完全露出状态栏之上；配合 TL-70 收起缩短页面。
+- 锚点：Themes/Controls.axaml TabControl /template/ ScrollViewer Padding 20,20,20,112（guard 20,68,20,112）
+- BOSS 是否确认：待真机复看（随重出 AOT 覆盖）
+
+## TL-70 分组默认全展开→默认收起＋手风琴单展开（BOSS 定值）
+- 时间：2026-12-14 晚（BOSS「分组默认全是展开的，应该收起来才对呀。同时允许一个组展开…否则页面上内容太多了」）
+- 面：代理页分组卡展开态
+- 判定：BOSS 定值（覆盖原型 group-card 默认展开）。默认收起；展开某组时自动收起其余组（手风琴），页面内容不过载。4s 刷新仍保留用户折叠态（expandedByGroup）。
+- 锚点：ProxyPageViewModel.cs 重建默认 IsExpanded=expandedByGroup.GetValueOrDefault(name,false)；MainWindow.axaml.cs OnGroupCaretClick 展开前 foreach 收起其余组
+- 修前：默认全展开、可多组同展、页面过长；修后：默认全收起、单组展开（手风琴）
+- BOSS 是否确认：BOSS 明确定值，待真机复看

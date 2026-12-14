@@ -871,12 +871,12 @@
         </Setter>
     </Style>
     <!-- 内容区统一 20 边距（原模板本地值移入样式，供 guard 让位覆盖）；G8/A18：守护条显示时顶部留 68 -->
-    <!-- TL-18/36：底部滚动余量 20→40→80，垫高末元素使其最大滚动时完全露出状态栏之上（BOSS 多次「被盖住」） -->
+    <!-- TL-18/36/69：底部滚动余量 20→40→80→112，垫高末元素使其最大滚动时完全露出状态栏之上（BOSS 多次「被盖住」） -->
     <Style Selector="TabControl /template/ ScrollViewer">
-        <Setter Property="Padding" Value="20,20,20,80" />
+        <Setter Property="Padding" Value="20,20,20,112" />
     </Style>
     <Style Selector="TabControl.guard /template/ ScrollViewer">
-        <Setter Property="Padding" Value="20,68,20,80" />
+        <Setter Property="Padding" Value="20,68,20,112" />
     </Style>
     <Style Selector="TabItem">
         <!-- G1：Fluent 默认 TabItemHeaderFontSize=24/SemiLight/MinHeight=48 必须显式覆盖（R3）；
@@ -1086,6 +1086,10 @@
     <!-- A1：选中节点名字重 600 -->
     <Style Selector="TextBlock.node-name.selected">
         <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- TL-68：子组名称固定宽列（照基线 544），使 sg-cur 当前节点列跨行左对齐 -->
+    <Style Selector="TextBlock.node-name.subgroup">
+        <Setter Property="Width" Value="544" />
     </Style>
     <Style Selector="Border.conn-row2">
         <Setter Property="MinHeight" Value="64" />

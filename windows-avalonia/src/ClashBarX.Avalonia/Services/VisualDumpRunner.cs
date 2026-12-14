@@ -160,9 +160,14 @@ internal sealed class VisualDumpRunner
             await Task.Delay(800);
             SeedFlyoutHistory();
 
-            // 原型默认态：首组展开、其余折叠（页卡数量由 fixture 组数决定，形态对齐原型）
+            // 原型默认态：首组展开、其余折叠（页卡数量由 fixture 组数决定，形态对齐原型）。
+            // TL-70 应用默认改全收起后，取证须显式展开首组以对齐基线 group-card 形态。
             if (_host.DumpProxyPage is { } board)
             {
+                if (board.Groups.Count > 0)
+                {
+                    board.Groups[0].IsExpanded = true;
+                }
                 for (int i = 1; i < board.Groups.Count; i++)
                 {
                     board.Groups[i].IsExpanded = false;

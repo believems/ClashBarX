@@ -39,7 +39,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "sub-a.yaml",
-            "index": 1
+            "index": 1,
+            "box": [
+              121,
+              14.5,
+              86,
+              16
+            ]
           },
           "waive": [
             "box",
@@ -61,7 +67,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 6
+            "index": 6,
+            "box": [
+              605,
+              9.5,
+              26,
+              26
+            ]
           },
           "waive": [
             "box",
@@ -295,7 +307,13 @@
             "type": "TextBlock",
             "classes": "page-title",
             "text": "代理",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              159.5,
+              30,
+              21
+            ]
           }
         },
         {
@@ -310,7 +328,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "规则",
-            "index": 1
+            "index": 1,
+            "box": [
+              67,
+              157,
+              54,
+              26
+            ]
           }
         },
         {
@@ -319,7 +343,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "全局",
-            "index": 1
+            "index": 1,
+            "box": [
+              123,
+              157,
+              54,
+              26
+            ]
           }
         },
         {
@@ -328,7 +358,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "直连",
-            "index": 1
+            "index": 1,
+            "box": [
+              179,
+              157,
+              54,
+              26
+            ]
           }
         },
         {
@@ -342,7 +378,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch mini",
-            "index": 1
+            "index": 1,
+            "box": [
+              708,
+              162,
+              32,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -355,7 +397,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "TUN",
-            "index": 1
+            "index": 1,
+            "box": [
+              746,
+              162,
+              24,
+              16
+            ]
           }
         },
         {
@@ -364,7 +412,13 @@
             "type": "ComboBox",
             "classes": "sm",
             "text": "mixed",
-            "index": 1
+            "index": 1,
+            "box": [
+              776,
+              157,
+              83,
+              26
+            ]
           },
           "waive": [
             "state"
@@ -377,7 +431,13 @@
             "type": "TextBlock",
             "classes": "card-title",
             "text": "订阅源",
-            "index": 1
+            "index": 1,
+            "box": [
+              51,
+              207,
+              39,
+              18
+            ]
           }
         },
         {
@@ -386,7 +446,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "更新全部",
-            "index": 1
+            "index": 1,
+            "box": [
+              771,
+              203,
+              88,
+              26
+            ]
           }
         },
         {
@@ -394,7 +460,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              237,
+              838,
+              132
+            ]
           }
         },
         {
@@ -403,7 +475,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "云雾订阅",
-            "index": 1
+            "index": 1,
+            "box": [
+              38,
+              252,
+              50,
+              17
+            ]
           }
         },
         {
@@ -412,7 +490,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "66 节点",
-            "index": 1
+            "index": 1,
+            "box": [
+              96,
+              252,
+              39,
+              17
+            ]
           },
           "waive": [
             "text"
@@ -432,7 +516,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 2
+            "index": 2,
+            "box": [
+              585,
+              157,
+              274,
+              26
+            ]
           }
         },
         {
@@ -456,7 +546,13 @@
           "impl": {
             "type": "Border",
             "classes": "prov-row",
-            "index": 2
+            "index": 2,
+            "box": [
+              22,
+              303,
+              836,
+              64
+            ]
           }
         },
         {
@@ -473,7 +569,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "66 节点",
-            "index": 2
+            "index": 2,
+            "box": [
+              96,
+              317,
+              39,
+              17
+            ]
           },
           "waive": [
             "text"
@@ -501,7 +603,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 24
+            "index": 24,
+            "box": [
+              548,
+              390,
+              107,
+              16
+            ]
           }
         },
         {
@@ -509,7 +617,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 20
+            "index": 20,
+            "box": [
+              548,
+              390,
+              32,
+              16
+            ]
           }
         },
         {
@@ -526,7 +640,13 @@
             "type": "TextBlock",
             "classes": "card-title",
             "text": "分组",
-            "index": 1
+            "index": 1,
+            "box": [
+              53,
+              389,
+              26,
+              18
+            ]
           }
         },
         {
@@ -535,7 +655,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "延迟排序",
-            "index": 1
+            "index": 1,
+            "box": [
+              409,
+              390,
+              46,
+              16
+            ]
           }
         },
         {
@@ -543,7 +669,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch mini",
-            "index": 2
+            "index": 2,
+            "box": [
+              371,
+              390,
+              32,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -556,7 +688,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "信号条",
-            "index": 1
+            "index": 1,
+            "box": [
+              503,
+              390,
+              35,
+              16
+            ]
           }
         },
         {
@@ -564,7 +702,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch mini",
-            "index": 3
+            "index": 3,
+            "box": [
+              465,
+              390,
+              32,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -577,7 +721,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "显示隐藏分组",
-            "index": 1
+            "index": 1,
+            "box": [
+              586,
+              390,
+              69,
+              16
+            ]
           }
         },
         {
@@ -585,7 +735,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch mini",
-            "index": 4
+            "index": 4,
+            "box": [
+              548,
+              390,
+              32,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -598,7 +754,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "隐藏不可用",
-            "index": 1
+            "index": 1,
+            "box": [
+              703,
+              390,
+              58,
+              16
+            ]
           }
         },
         {
@@ -606,7 +768,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch mini",
-            "index": 5
+            "index": 5,
+            "box": [
+              665,
+              390,
+              32,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -619,7 +787,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "测速全部",
-            "index": 1
+            "index": 1,
+            "box": [
+              771,
+              385,
+              88,
+              26
+            ]
           }
         },
         {
@@ -627,7 +801,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 2
+            "index": 2,
+            "box": [
+              21,
+              419,
+              838,
+              246
+            ]
           }
         },
         {
@@ -635,7 +815,13 @@
           "impl": {
             "type": "Border",
             "classes": "group-head",
-            "index": 1
+            "index": 1,
+            "box": [
+              22,
+              420,
+              836,
+              44
+            ]
           }
         },
         {
@@ -644,7 +830,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港",
-            "index": 1
+            "index": 1,
+            "box": [
+              65,
+              430.5,
+              25,
+              22
+            ]
           }
         },
         {
@@ -653,7 +845,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港 aw2",
-            "index": 1
+            "index": 1,
+            "box": [
+              108,
+              434,
+              45,
+              15
+            ]
           }
         },
         {
@@ -670,7 +868,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "测本组",
-            "index": 1
+            "index": 1,
+            "box": [
+              789,
+              428.5,
+              57,
+              26
+            ]
           }
         },
         {
@@ -678,7 +882,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 29
+            "index": 29,
+            "box": [
+              26,
+              468,
+              828,
+              40
+            ]
           },
           "waive": [
             "attr"
@@ -691,7 +901,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "SS",
-            "index": 1
+            "index": 1,
+            "box": [
+              58.5,
+              481,
+              11,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -704,7 +920,13 @@
             "type": "TextBlock",
             "classes": "node-name selected",
             "text": "香港 aw2",
-            "index": 1
+            "index": 1,
+            "box": [
+              90,
+              479.5,
+              52,
+              17
+            ]
           },
           "waive": [
             "attr"
@@ -724,7 +946,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 31
+            "index": 31,
+            "box": [
+              813,
+              481.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -736,7 +964,13 @@
           "impl": {
             "type": "Rectangle",
             "classes": "",
-            "index": 1
+            "index": 1,
+            "box": [
+              813,
+              481.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -748,7 +982,13 @@
           "impl": {
             "type": "Path",
             "classes": "ico sm",
-            "index": 11
+            "index": 11,
+            "box": [
+              822,
+              481,
+              14,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -760,7 +1000,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 30
+            "index": 30,
+            "box": [
+              816,
+              475,
+              26,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -772,7 +1018,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 36
+            "index": 36,
+            "box": [
+              813,
+              521.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -791,9 +1043,15 @@
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name",
           "impl": {
             "type": "TextBlock",
-            "classes": "node-name",
+            "classes": "node-name subgroup",
             "text": "香港｜故障转移",
-            "index": 1
+            "index": 1,
+            "box": [
+              90,
+              519.5,
+              544,
+              17
+            ]
           },
           "waive": [
             "attr"
@@ -806,7 +1064,13 @@
             "type": "TextBlock",
             "classes": "sg-cur",
             "text": "→ 香港 IEPL 03",
-            "index": 1
+            "index": 1,
+            "box": [
+              644,
+              520.5,
+              70,
+              15
+            ]
           },
           "waive": [
             "attr"
@@ -827,7 +1091,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Vmess",
-            "index": 1
+            "index": 1,
+            "box": [
+              49.5,
+              561,
+              29,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -855,7 +1125,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 40
+            "index": 40,
+            "box": [
+              813,
+              561.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -867,7 +1143,13 @@
           "impl": {
             "type": "Rectangle",
             "classes": "",
-            "index": 3
+            "index": 3,
+            "box": [
+              813,
+              561.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -879,7 +1161,13 @@
           "impl": {
             "type": "Path",
             "classes": "ico sm",
-            "index": 13
+            "index": 13,
+            "box": [
+              822,
+              561,
+              14,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -891,7 +1179,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 39
+            "index": 39,
+            "box": [
+              816,
+              555,
+              26,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -903,7 +1197,13 @@
           "impl": {
             "type": "Rectangle",
             "classes": "",
-            "index": 2
+            "index": 2,
+            "box": [
+              813,
+              521.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -916,7 +1216,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "SS",
-            "index": 2
+            "index": 2,
+            "box": [
+              58.5,
+              601,
+              11,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -944,7 +1250,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 44
+            "index": 44,
+            "box": [
+              813,
+              601.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -956,7 +1268,13 @@
           "impl": {
             "type": "Rectangle",
             "classes": "",
-            "index": 4
+            "index": 4,
+            "box": [
+              813,
+              601.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -968,7 +1286,13 @@
           "impl": {
             "type": "Path",
             "classes": "ico sm",
-            "index": 14
+            "index": 14,
+            "box": [
+              822,
+              601,
+              14,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -980,7 +1304,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 43
+            "index": 43,
+            "box": [
+              816,
+              595,
+              26,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -992,7 +1322,13 @@
           "impl": {
             "type": "Path",
             "classes": "ico sm",
-            "index": 12
+            "index": 12,
+            "box": [
+              822,
+              521,
+              14,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -1004,7 +1340,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 3
+            "index": 3,
+            "box": [
+              21,
+              665,
+              838,
+              46
+            ]
           }
         },
         {
@@ -1013,7 +1355,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港｜故障转移",
-            "index": 1
+            "index": 1,
+            "box": [
+              65,
+              676.5,
+              88,
+              22
+            ]
           }
         },
         {
@@ -1030,7 +1378,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港 IEPL 03",
-            "index": 1
+            "index": 1,
+            "box": [
+              171,
+              680,
+              60,
+              15
+            ]
           }
         },
         {
@@ -1047,7 +1401,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "测本组",
-            "index": 2
+            "index": 2,
+            "box": [
+              789,
+              674.5,
+              57,
+              26
+            ]
           }
         },
         {
@@ -1055,7 +1415,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 4
+            "index": 4,
+            "box": [
+              21,
+              711,
+              838,
+              46
+            ]
           }
         },
         {
@@ -1064,7 +1430,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "日本",
-            "index": 1
+            "index": 1,
+            "box": [
+              65,
+              722.5,
+              25,
+              22
+            ]
           }
         },
         {
@@ -1073,7 +1445,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "日本东京 IPLC 01",
-            "index": 1
+            "index": 1,
+            "box": [
+              108,
+              726,
+              83,
+              15
+            ]
           }
         },
         {
@@ -1090,7 +1468,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "测本组",
-            "index": 3
+            "index": 3,
+            "box": [
+              789,
+              720.5,
+              57,
+              26
+            ]
           }
         },
         {
@@ -1124,7 +1508,13 @@
             "type": "TextBlock",
             "classes": "page-title",
             "text": "规则",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              155.5,
+              30,
+              21
+            ]
           }
         },
         {
@@ -1132,7 +1522,13 @@
           "impl": {
             "type": "Border",
             "classes": "chip-stat",
-            "index": 1
+            "index": 1,
+            "box": [
+              61,
+              153,
+              68,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -1153,7 +1549,13 @@
             "type": "TextBlock",
             "classes": "chip-label",
             "text": "规则",
-            "index": 1
+            "index": 1,
+            "box": [
+              95,
+              158,
+              23,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -1165,7 +1567,13 @@
           "impl": {
             "type": "Border",
             "classes": "chip-stat",
-            "index": 2
+            "index": 2,
+            "box": [
+              139,
+              153,
+              68,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -1178,7 +1586,13 @@
             "type": "TextBlock",
             "classes": "chip-num",
             "text": "3",
-            "index": 1
+            "index": 1,
+            "box": [
+              150,
+              157.5,
+              7,
+              17
+            ]
           },
           "waive": [
             "attr"
@@ -1191,7 +1605,13 @@
             "type": "TextBlock",
             "classes": "chip-label",
             "text": "规则集",
-            "index": 1
+            "index": 1,
+            "box": [
+              161,
+              158,
+              35,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -1204,7 +1624,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "按策略分组",
-            "index": 1
+            "index": 1,
+            "box": [
+              765,
+              158,
+              58,
+              16
+            ]
           }
         },
         {
@@ -1221,7 +1647,13 @@
             "type": "ComboBox",
             "classes": "",
             "text": "全部类型",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              195,
+              110,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -1234,7 +1666,13 @@
             "type": "ComboBox",
             "classes": "",
             "text": "全部策略",
-            "index": 1
+            "index": 1,
+            "box": [
+              141,
+              195,
+              120,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -1246,7 +1684,13 @@
           "impl": {
             "type": "TextBox",
             "classes": "search",
-            "index": 1
+            "index": 1,
+            "box": [
+              271,
+              195,
+              220,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -1275,7 +1719,13 @@
             "type": "TextBlock",
             "classes": "mono",
             "text": "github.com",
-            "index": 1
+            "index": 1,
+            "box": [
+              174,
+              255,
+              392,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1288,7 +1738,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DOMAIN-SUFFIX",
-            "index": 1
+            "index": 1,
+            "box": [
+              43,
+              255,
+              34,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1301,7 +1757,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DIRECT",
-            "index": 1
+            "index": 1,
+            "box": [
+              604,
+              254.5,
+              36,
+              15
+            ]
           },
           "waive": [
             "box",
@@ -1331,7 +1793,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DOMAIN-SUFFIX",
-            "index": 2
+            "index": 2,
+            "box": [
+              43,
+              295,
+              34,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1344,7 +1812,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DIRECT",
-            "index": 2
+            "index": 2,
+            "box": [
+              604,
+              294.5,
+              36,
+              15
+            ]
           },
           "waive": [
             "box",
@@ -1366,7 +1840,13 @@
             "type": "TextBlock",
             "classes": "mono",
             "text": "google",
-            "index": 1
+            "index": 1,
+            "box": [
+              174,
+              455,
+              392,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1379,7 +1859,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DOMAIN-KEYWORD",
-            "index": 1
+            "index": 1,
+            "box": [
+              43,
+              455,
+              34,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1392,7 +1878,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "节点选择",
-            "index": 2
+            "index": 2,
+            "box": [
+              600,
+              414.5,
+              44,
+              15
+            ]
           },
           "waive": [
             "box"
@@ -1413,7 +1905,13 @@
             "type": "TextBlock",
             "classes": "mono",
             "text": "openai.com",
-            "index": 1
+            "index": 1,
+            "box": [
+              174,
+              415,
+              392,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1426,7 +1924,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DOMAIN-SUFFIX",
-            "index": 4
+            "index": 4,
+            "box": [
+              43,
+              415,
+              34,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1439,7 +1943,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "节点选择",
-            "index": 1
+            "index": 1,
+            "box": [
+              600,
+              374.5,
+              44,
+              15
+            ]
           },
           "waive": [
             "box"
@@ -1468,7 +1978,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "IP-CIDR",
-            "index": 1
+            "index": 1,
+            "box": [
+              43,
+              4575,
+              34,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1481,7 +1997,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DIRECT",
-            "index": 3
+            "index": 3,
+            "box": [
+              604,
+              334.5,
+              36,
+              15
+            ]
           },
           "waive": [
             "box",
@@ -1519,7 +2041,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DIRECT",
-            "index": 5
+            "index": 5,
+            "box": [
+              604,
+              4574.5,
+              36,
+              15
+            ]
           },
           "waive": [
             "box",
@@ -1549,7 +2077,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "RULE-SET",
-            "index": 1
+            "index": 1,
+            "box": [
+              43,
+              6375,
+              34,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1562,7 +2096,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DIRECT",
-            "index": 4
+            "index": 4,
+            "box": [
+              604,
+              534.5,
+              36,
+              15
+            ]
           },
           "waive": [
             "box",
@@ -1592,7 +2132,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "PROCESS-NAME",
-            "index": 1
+            "index": 1,
+            "box": [
+              43,
+              5975,
+              34,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1605,7 +2151,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "节点选择",
-            "index": 4
+            "index": 4,
+            "box": [
+              600,
+              494.5,
+              44,
+              15
+            ]
           },
           "waive": [
             "box"
@@ -1634,7 +2186,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DOMAIN-SUFFIX",
-            "index": 6
+            "index": 6,
+            "box": [
+              43,
+              535,
+              34,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1647,7 +2205,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "REJECT",
-            "index": 1
+            "index": 1,
+            "box": [
+              604.5,
+              574.5,
+              35,
+              15
+            ]
           },
           "waive": [
             "box"
@@ -1676,7 +2240,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DOMAIN-SUFFIX",
-            "index": 7
+            "index": 7,
+            "box": [
+              43,
+              615,
+              34,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1689,7 +2259,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "节点选择",
-            "index": 6
+            "index": 6,
+            "box": [
+              600,
+              694.5,
+              44,
+              15
+            ]
           },
           "waive": [
             "box"
@@ -1718,7 +2294,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "MATCH",
-            "index": 1
+            "index": 1,
+            "box": [
+              43,
+              6495,
+              34,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1731,7 +2313,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "节点选择",
-            "index": 5
+            "index": 5,
+            "box": [
+              600,
+              654.5,
+              44,
+              15
+            ]
           },
           "waive": [
             "box"
@@ -1744,7 +2332,13 @@
             "type": "TextBlock",
             "classes": "mono",
             "text": "—",
-            "index": 1
+            "index": 1,
+            "box": [
+              174,
+              6495,
+              392,
+              14
+            ]
           },
           "waive": [
             "box"
@@ -1756,7 +2350,13 @@
           "impl": {
             "type": "ContentPresenter",
             "classes": "",
-            "index": 41
+            "index": 41,
+            "box": [
+              22,
+              722,
+              836,
+              40
+            ]
           }
         },
         {
@@ -1765,7 +2365,13 @@
             "type": "TextBlock",
             "classes": "card-title",
             "text": "规则覆写",
-            "index": 1
+            "index": 1,
+            "box": [
+              38,
+              6557,
+              52,
+              18
+            ]
           }
         },
         {
@@ -1781,7 +2387,13 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 20
+            "index": 20,
+            "box": [
+              34,
+              773,
+              532,
+              18
+            ]
           }
         },
         {
@@ -1854,7 +2466,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "还原",
-            "index": 1
+            "index": 1,
+            "box": [
+              38,
+              6662,
+              45,
+              26
+            ]
           }
         },
         {
@@ -1863,7 +2481,13 @@
             "type": "Button",
             "classes": "accent sm",
             "text": "保存",
-            "index": 1
+            "index": 1,
+            "box": [
+              91,
+              6662,
+              45,
+              26
+            ]
           }
         },
         {
@@ -1872,7 +2496,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "立即应用",
-            "index": 1
+            "index": 1,
+            "box": [
+              144,
+              6662,
+              68,
+              26
+            ]
           }
         },
         {
@@ -1906,7 +2536,13 @@
             "type": "TextBlock",
             "classes": "page-title",
             "text": "连接",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              159.5,
+              30,
+              21
+            ]
           }
         },
         {
@@ -1914,7 +2550,13 @@
           "impl": {
             "type": "Border",
             "classes": "seg",
-            "index": 1
+            "index": 1,
+            "box": [
+              63,
+              153,
+              166,
+              34
+            ]
           }
         },
         {
@@ -1923,7 +2565,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "连接列表",
-            "index": 1
+            "index": 1,
+            "box": [
+              67,
+              157,
+              78,
+              26
+            ]
           }
         },
         {
@@ -1932,7 +2580,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "流量统计",
-            "index": 1
+            "index": 1,
+            "box": [
+              147,
+              157,
+              78,
+              26
+            ]
           }
         },
         {
@@ -1941,7 +2595,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "8/8",
-            "index": 1
+            "index": 1,
+            "box": [
+              241,
+              162,
+              17,
+              16
+            ]
           }
         },
         {
@@ -1950,7 +2610,13 @@
             "type": "Button",
             "classes": "danger sm",
             "text": "关闭全部",
-            "index": 1
+            "index": 1,
+            "box": [
+              771,
+              157,
+              88,
+              26
+            ]
           }
         },
         {
@@ -1958,7 +2624,13 @@
           "impl": {
             "type": "TextBox",
             "classes": "search",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              203,
+              220,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -1971,7 +2643,13 @@
             "type": "ComboBox",
             "classes": "",
             "text": "全部类型",
-            "index": 1
+            "index": 1,
+            "box": [
+              251,
+              203,
+              100,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -1984,7 +2662,13 @@
             "type": "ComboBox",
             "classes": "",
             "text": "默认排序",
-            "index": 1
+            "index": 1,
+            "box": [
+              361,
+              203,
+              120,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -1997,7 +2681,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "降序",
-            "index": 1
+            "index": 1,
+            "box": [
+              529,
+              210,
+              23,
+              16
+            ]
           }
         },
         {
@@ -2005,7 +2695,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch mini",
-            "index": 1
+            "index": 1,
+            "box": [
+              491,
+              210,
+              32,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -2017,7 +2713,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              245,
+              838,
+              530
+            ]
           }
         },
         {
@@ -2026,7 +2728,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "github.com",
-            "index": 1
+            "index": 1,
+            "box": [
+              34,
+              252,
+              65,
+              18
+            ]
           }
         },
         {
@@ -2035,7 +2743,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DIRECT",
-            "index": 1
+            "index": 1,
+            "box": [
+              116,
+              253.5,
+              36,
+              15
+            ]
           },
           "waive": [
             "attr"
@@ -2064,7 +2778,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "api.openai.com",
-            "index": 1
+            "index": 1,
+            "box": [
+              34,
+              318,
+              87,
+              18
+            ]
           }
         },
         {
@@ -2105,7 +2825,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DIRECT",
-            "index": 3
+            "index": 3,
+            "box": [
+              116,
+              385.5,
+              36,
+              15
+            ]
           },
           "waive": [
             "attr"
@@ -2238,7 +2964,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DIRECT",
-            "index": 7
+            "index": 7,
+            "box": [
+              116,
+              649.5,
+              36,
+              15
+            ]
           },
           "waive": [
             "attr"
@@ -2275,7 +3007,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DIRECT",
-            "index": 8
+            "index": 8,
+            "box": [
+              207,
+              715.5,
+              36,
+              15
+            ]
           },
           "waive": [
             "attr"
@@ -2344,7 +3082,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "DIRECT",
-            "index": 6
+            "index": 6,
+            "box": [
+              207,
+              583.5,
+              36,
+              15
+            ]
           },
           "waive": [
             "attr"
@@ -2389,7 +3133,13 @@
           "impl": {
             "type": "DockPanel",
             "classes": "",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              153,
+              838,
+              34
+            ]
           }
         },
         {
@@ -2406,7 +3156,13 @@
             "type": "TextBlock",
             "classes": "page-title",
             "text": "日志",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              159.5,
+              30,
+              21
+            ]
           }
         },
         {
@@ -2414,7 +3170,13 @@
           "impl": {
             "type": "Border",
             "classes": "seg",
-            "index": 1
+            "index": 1,
+            "box": [
+              61,
+              153,
+              168,
+              34
+            ]
           }
         },
         {
@@ -2423,7 +3185,13 @@
             "type": "ToggleButton",
             "classes": "seg-item",
             "text": "Mihomo",
-            "index": 1
+            "index": 1,
+            "box": [
+              65,
+              157,
+              75,
+              26
+            ]
           },
           "waive": [
             "attr",
@@ -2437,7 +3205,13 @@
             "type": "ToggleButton",
             "classes": "seg-item",
             "text": "ClashBarX",
-            "index": 1
+            "index": 1,
+            "box": [
+              142,
+              157,
+              83,
+              26
+            ]
           },
           "waive": [
             "attr",
@@ -2450,7 +3224,13 @@
           "impl": {
             "type": "Border",
             "classes": "seg",
-            "index": 2
+            "index": 2,
+            "box": [
+              239,
+              153,
+              223,
+              34
+            ]
           }
         },
         {
@@ -2459,7 +3239,13 @@
             "type": "ToggleButton",
             "classes": "seg-item",
             "text": "INFO",
-            "index": 1
+            "index": 1,
+            "box": [
+              243,
+              157,
+              58,
+              26
+            ]
           }
         },
         {
@@ -2468,7 +3254,13 @@
             "type": "ToggleButton",
             "classes": "seg-item",
             "text": "WARNING",
-            "index": 1
+            "index": 1,
+            "box": [
+              303,
+              157,
+              86,
+              26
+            ]
           }
         },
         {
@@ -2477,7 +3269,13 @@
             "type": "ToggleButton",
             "classes": "seg-item",
             "text": "ERROR",
-            "index": 1
+            "index": 1,
+            "box": [
+              391,
+              157,
+              67,
+              26
+            ]
           }
         },
         {
@@ -2485,7 +3283,13 @@
           "impl": {
             "type": "TextBox",
             "classes": "search",
-            "index": 1
+            "index": 1,
+            "box": [
+              472,
+              155,
+              220,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -2506,7 +3310,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "内核等级",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              202,
+              46,
+              16
+            ]
           }
         },
         {
@@ -2515,7 +3325,13 @@
             "type": "ComboBox",
             "classes": "",
             "text": "info",
-            "index": 1
+            "index": 1,
+            "box": [
+              77,
+              195,
+              100,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -2528,7 +3344,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "复制全部",
-            "index": 1
+            "index": 1,
+            "box": [
+              696,
+              197,
+              88,
+              26
+            ]
           }
         },
         {
@@ -2537,7 +3359,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "清空",
-            "index": 1
+            "index": 1,
+            "box": [
+              794,
+              197,
+              65,
+              26
+            ]
           }
         },
         {
@@ -2554,7 +3382,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "时间",
-            "index": 1
+            "index": 1,
+            "box": [
+              34,
+              250,
+              72,
+              15
+            ]
           }
         },
         {
@@ -2563,7 +3397,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "来源",
-            "index": 1
+            "index": 1,
+            "box": [
+              106,
+              250,
+              96,
+              15
+            ]
           }
         },
         {
@@ -2572,7 +3412,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "等级",
-            "index": 1
+            "index": 1,
+            "box": [
+              202,
+              250,
+              88,
+              15
+            ]
           }
         },
         {
@@ -2581,7 +3427,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "消息",
-            "index": 1
+            "index": 1,
+            "box": [
+              290,
+              250,
+              556,
+              15
+            ]
           }
         },
         {
@@ -2597,8 +3449,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "20:18:32",
-            "index": 3
+            "text": "21:43:20",
+            "index": 3,
+            "box": [
+              34,
+              344.5,
+              72,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2611,7 +3469,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 3
+            "index": 3,
+            "box": [
+              115,
+              344.5,
+              40,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2623,7 +3487,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 18
+            "index": 18,
+            "box": [
+              202,
+              342.5,
+              67,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -2636,7 +3506,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 2
+            "index": 2,
+            "box": [
+              211,
+              313.5,
+              24,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2664,8 +3540,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "20:18:32",
-            "index": 4
+            "text": "21:43:19",
+            "index": 1,
+            "box": [
+              34,
+              375.5,
+              72,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2678,7 +3560,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 4
+            "index": 4,
+            "box": [
+              115,
+              375.5,
+              40,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2690,7 +3578,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 20
+            "index": 20,
+            "box": [
+              202,
+              373.5,
+              67,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -2703,7 +3597,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 1
+            "index": 1,
+            "box": [
+              258,
+              162,
+              28,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -2731,8 +3631,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "20:18:32",
-            "index": 5
+            "text": "21:43:19",
+            "index": 2,
+            "box": [
+              34,
+              406.5,
+              72,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2745,7 +3651,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 5
+            "index": 5,
+            "box": [
+              115,
+              406.5,
+              40,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2757,7 +3669,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 22
+            "index": 22,
+            "box": [
+              202,
+              404.5,
+              67,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -2770,7 +3688,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 10
+            "index": 10,
+            "box": [
+              211,
+              840.5,
+              24,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2798,8 +3722,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "20:18:32",
-            "index": 6
+            "text": "21:43:19",
+            "index": 3,
+            "box": [
+              34,
+              437.5,
+              72,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2812,7 +3742,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "ClashBarX",
-            "index": 2
+            "index": 2,
+            "box": [
+              115,
+              313.5,
+              46,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2824,7 +3760,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 24
+            "index": 24,
+            "box": [
+              202,
+              435.5,
+              67,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -2837,7 +3779,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 9
+            "index": 9,
+            "box": [
+              211,
+              809.5,
+              24,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2865,8 +3813,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "20:18:31",
-            "index": 1
+            "text": "21:43:19",
+            "index": 4,
+            "box": [
+              34,
+              468.5,
+              72,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2879,7 +3833,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "ClashBarX",
-            "index": 1
+            "index": 1,
+            "box": [
+              157,
+              162,
+              53,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -2891,7 +3851,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 26
+            "index": 26,
+            "box": [
+              202,
+              466.5,
+              67,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -2904,7 +3870,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 8
+            "index": 8,
+            "box": [
+              211,
+              778.5,
+              24,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2932,8 +3904,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "20:18:31",
-            "index": 2
+            "text": "21:43:19",
+            "index": 5,
+            "box": [
+              34,
+              499.5,
+              72,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2953,7 +3931,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 28
+            "index": 28,
+            "box": [
+              202,
+              497.5,
+              67,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -2966,7 +3950,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 6
+            "index": 7,
+            "box": [
+              211,
+              747.5,
+              24,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -2994,8 +3984,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "20:18:31",
-            "index": 3
+            "text": "21:43:19",
+            "index": 6,
+            "box": [
+              34,
+              530.5,
+              72,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3008,7 +4004,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 9
+            "index": 9,
+            "box": [
+              115,
+              530.5,
+              40,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3020,7 +4022,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 30
+            "index": 30,
+            "box": [
+              202,
+              528.5,
+              67,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -3033,7 +4041,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 3
+            "index": 6,
+            "box": [
+              211,
+              716.5,
+              24,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3061,8 +4075,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "20:18:31",
-            "index": 4
+            "text": "21:43:19",
+            "index": 7,
+            "box": [
+              34,
+              561.5,
+              72,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3075,7 +4095,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 10
+            "index": 10,
+            "box": [
+              115,
+              561.5,
+              40,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3087,7 +4113,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 32
+            "index": 32,
+            "box": [
+              202,
+              559.5,
+              67,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -3100,7 +4132,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "WARNING",
-            "index": 9
+            "index": 10,
+            "box": [
+              211,
+              561.5,
+              49,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3128,8 +4166,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "20:18:31",
-            "index": 5
+            "text": "21:43:19",
+            "index": 8,
+            "box": [
+              34,
+              592.5,
+              72,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3142,7 +4186,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 11
+            "index": 11,
+            "box": [
+              115,
+              592.5,
+              40,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3154,7 +4204,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 34
+            "index": 34,
+            "box": [
+              202,
+              590.5,
+              67,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -3167,7 +4223,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 4
+            "index": 4,
+            "box": [
+              211,
+              654.5,
+              24,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3195,8 +4257,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "20:18:31",
-            "index": 6
+            "text": "21:43:19",
+            "index": 9,
+            "box": [
+              34,
+              623.5,
+              72,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3216,7 +4284,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 36
+            "index": 36,
+            "box": [
+              202,
+              621.5,
+              42,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -3229,7 +4303,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 5
+            "index": 3,
+            "box": [
+              211,
+              623.5,
+              24,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3257,8 +4337,14 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "20:18:31",
-            "index": 7
+            "text": "21:43:19",
+            "index": 10,
+            "box": [
+              34,
+              654.5,
+              72,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3271,7 +4357,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 13
+            "index": 13,
+            "box": [
+              115,
+              654.5,
+              40,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3283,7 +4375,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 38
+            "index": 38,
+            "box": [
+              202,
+              652.5,
+              42,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -3296,7 +4394,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "ERROR",
-            "index": 1
+            "index": 1,
+            "box": [
+              406,
+              162,
+              37,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -3333,7 +4437,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 7
+            "index": 5,
+            "box": [
+              211,
+              685.5,
+              24,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -3371,7 +4481,13 @@
             "type": "TextBlock",
             "classes": "page-title",
             "text": "网络",
-            "index": 1
+            "index": 1,
+            "box": [
+              23,
+              153,
+              830,
+              21
+            ]
           }
         },
         {
@@ -3394,7 +4510,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "HTTP 端口",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              237,
+              150,
+              16
+            ]
           },
           "waive": [
             "box"
@@ -3407,7 +4529,13 @@
             "type": "TextBox",
             "classes": "",
             "text": "7891",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              258,
+              150,
+              30
+            ]
           },
           "waive": [
             "box",
@@ -3421,7 +4549,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "SOCKS 端口",
-            "index": 1
+            "index": 1,
+            "box": [
+              202,
+              237,
+              149.5,
+              16
+            ]
           },
           "waive": [
             "box"
@@ -3434,7 +4568,13 @@
             "type": "TextBox",
             "classes": "",
             "text": "7892",
-            "index": 1
+            "index": 1,
+            "box": [
+              202,
+              258,
+              149.5,
+              30
+            ]
           },
           "waive": [
             "box",
@@ -3448,7 +4588,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "混合端口",
-            "index": 1
+            "index": 1,
+            "box": [
+              363.5,
+              237,
+              149.5,
+              16
+            ]
           },
           "waive": [
             "box"
@@ -3461,7 +4607,13 @@
             "type": "TextBox",
             "classes": "",
             "text": "7890",
-            "index": 1
+            "index": 1,
+            "box": [
+              363.5,
+              258,
+              149.5,
+              30
+            ]
           },
           "waive": [
             "box",
@@ -3483,7 +4635,13 @@
             "type": "TextBox",
             "classes": "",
             "text": "0",
-            "index": 2
+            "index": 2,
+            "box": [
+              686.5,
+              258,
+              149.5,
+              30
+            ]
           },
           "waive": [
             "box",
@@ -3497,7 +4655,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "允许局域网连接",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              300,
+              756,
+              17
+            ]
           }
         },
         {
@@ -3506,7 +4670,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "允许同一局域网内的其他设备通过本机代理上网",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              320,
+              756,
+              16
+            ]
           }
         },
         {
@@ -3514,7 +4684,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 1
+            "index": 1,
+            "box": [
+              796,
+              308,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -3533,7 +4709,13 @@
             "type": "TextBlock",
             "classes": "card-title",
             "text": "系统代理",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              386,
+              52,
+              20
+            ]
           }
         },
         {
@@ -3541,7 +4723,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 2
+            "index": 2,
+            "box": [
+              796,
+              386,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -3554,7 +4742,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "绕过列表 · 以下地址不经过代理直连",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              418,
+              796,
+              16
+            ]
           }
         },
         {
@@ -3562,7 +4756,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 12
+            "index": 12,
+            "box": [
+              51,
+              453,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -3582,7 +4782,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 14
+            "index": 14,
+            "box": [
+              449,
+              453,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -3602,7 +4808,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 16
+            "index": 16,
+            "box": [
+              51,
+              489,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -3622,7 +4834,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 18
+            "index": 18,
+            "box": [
+              449,
+              489,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -3642,7 +4860,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 20
+            "index": 20,
+            "box": [
+              51,
+              525,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -3662,7 +4886,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 22
+            "index": 22,
+            "box": [
+              449,
+              525,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -3682,7 +4912,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 24
+            "index": 24,
+            "box": [
+              51,
+              561,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -3702,7 +4938,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 26
+            "index": 26,
+            "box": [
+              449,
+              561,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -3739,7 +4981,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "恢复默认",
-            "index": 1
+            "index": 1,
+            "box": [
+              715,
+              604,
+              68,
+              26
+            ]
           }
         },
         {
@@ -3748,7 +4996,13 @@
             "type": "Button",
             "classes": "accent sm",
             "text": "保存",
-            "index": 1
+            "index": 1,
+            "box": [
+              791,
+              604,
+              45,
+              26
+            ]
           }
         },
         {
@@ -3770,7 +5024,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 3
+            "index": 3,
+            "box": [
+              796,
+              682,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -3783,7 +5043,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "探测周期（秒）",
-            "index": 1
+            "index": 1,
+            "box": [
+              56,
+              720.5,
+              88,
+              17
+            ]
           },
           "waive": [
             "attr"
@@ -3812,7 +5078,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "立即检查",
-            "index": 1
+            "index": 1,
+            "box": [
+              740,
+              716,
+              88,
+              26
+            ]
           }
         },
         {
@@ -3851,11 +5123,7 @@
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[1] > button.btn.btn-sm[1]",
           "impl": {
             "name": "ImportButton"
-          },
-          "waive": [
-            "attr"
-          ],
-          "why": "TL-66 设计强调：导入为主操作 accent 实心钮（字重/前景随强调），基线原型 btn-sm plain 未强调；非误配"
+          }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[1] > button.btn.btn-sm[2]",
@@ -3952,7 +5220,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 40
+            "index": 40,
+            "box": [
+              40,
+              1260,
+              74,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -4004,7 +5278,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 49
+            "index": 49,
+            "box": [
+              40,
+              1260,
+              74,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -4032,7 +5312,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 41
+            "index": 41,
+            "box": [
+              51,
+              1265,
+              52,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -4061,7 +5347,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "添加…",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              1260,
+              74,
+              26
+            ]
           }
         }
       ]
@@ -4087,7 +5379,13 @@
             "type": "TextBlock",
             "classes": "page-title",
             "text": "设置",
-            "index": 1
+            "index": 1,
+            "box": [
+              23,
+              153,
+              830,
+              21
+            ]
           }
         },
         {
@@ -4096,7 +5394,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "常规",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              194,
+              826,
+              18
+            ]
           }
         },
         {
@@ -4104,7 +5408,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 1
+            "index": 1,
+            "box": [
+              23,
+              222,
+              830,
+              326
+            ]
           }
         },
         {
@@ -4112,7 +5422,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 1
+            "index": 1,
+            "box": [
+              24,
+              223,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4121,7 +5437,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "开机自启",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              237.5,
+              188,
+              17
+            ]
           }
         },
         {
@@ -4137,7 +5459,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 1
+            "index": 1,
+            "box": [
+              796,
+              245,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -4149,7 +5477,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 2
+            "index": 2,
+            "box": [
+              24,
+              288,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4158,7 +5492,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "静默启动",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              302.5,
+              518,
+              17
+            ]
           }
         },
         {
@@ -4174,7 +5514,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 2
+            "index": 2,
+            "box": [
+              796,
+              310,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -4186,7 +5532,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 3
+            "index": 3,
+            "box": [
+              24,
+              353,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4195,7 +5547,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "启动时自动开启系统代理",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              367.5,
+              519,
+              17
+            ]
           }
         },
         {
@@ -4211,7 +5569,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 3
+            "index": 3,
+            "box": [
+              796,
+              375,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -4223,7 +5587,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 4
+            "index": 4,
+            "box": [
+              24,
+              418,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4232,7 +5602,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "流量概览",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              432.5,
+              230,
+              17
+            ]
           }
         },
         {
@@ -4241,7 +5617,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "在状态栏与托盘面板显示实时速率和流量曲线",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              451.5,
+              230,
+              16
+            ]
           }
         },
         {
@@ -4249,7 +5631,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 4
+            "index": 4,
+            "box": [
+              796,
+              440,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -4261,7 +5649,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 5
+            "index": 5,
+            "box": [
+              24,
+              483,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4270,7 +5664,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "语言",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              497.5,
+              161,
+              17
+            ]
           }
         },
         {
@@ -4279,7 +5679,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "界面显示语言，切换后立即生效",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              516.5,
+              161,
+              16
+            ]
           }
         },
         {
@@ -4288,7 +5694,13 @@
             "type": "ComboBox",
             "classes": "",
             "text": "简体中文",
-            "index": 1
+            "index": 1,
+            "box": [
+              686,
+              500,
+              150,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -4301,7 +5713,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "检查更新",
-            "index": 2
+            "index": 2,
+            "box": [
+              66,
+              1460.5,
+              172,
+              17
+            ]
           }
         },
         {
@@ -4310,7 +5728,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "检查 ClashBarX 新版本与更新通道",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1479.5,
+              172,
+              16
+            ]
           }
         },
         {
@@ -4327,7 +5751,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "检查更新",
-            "index": 1
+            "index": 1,
+            "box": [
+              768,
+              1465,
+              68,
+              26
+            ]
           }
         },
         {
@@ -4336,7 +5766,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "外观",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              568,
+              826,
+              18
+            ]
           }
         },
         {
@@ -4344,7 +5780,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 2
+            "index": 2,
+            "box": [
+              23,
+              596,
+              830,
+              66
+            ]
           }
         },
         {
@@ -4353,7 +5795,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "主题",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              611.5,
+              215,
+              17
+            ]
           }
         },
         {
@@ -4362,7 +5810,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "选择浅色、深色或跟随 Windows 系统设置",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              630.5,
+              215,
+              16
+            ]
           }
         },
         {
@@ -4370,7 +5824,13 @@
           "impl": {
             "type": "Border",
             "classes": "seg",
-            "index": 1
+            "index": 1,
+            "box": [
+              638,
+              612,
+              198,
+              34
+            ]
           }
         },
         {
@@ -4379,7 +5839,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "浅色",
-            "index": 1
+            "index": 1,
+            "box": [
+              642,
+              616,
+              54,
+              26
+            ]
           }
         },
         {
@@ -4388,7 +5854,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "深色",
-            "index": 1
+            "index": 1,
+            "box": [
+              698,
+              616,
+              54,
+              26
+            ]
           }
         },
         {
@@ -4397,7 +5869,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "跟随系统",
-            "index": 1
+            "index": 1,
+            "box": [
+              754,
+              616,
+              78,
+              26
+            ]
           }
         },
         {
@@ -4406,7 +5884,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "内核",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              682,
+              826,
+              18
+            ]
           }
         },
         {
@@ -4414,7 +5898,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 3
+            "index": 3,
+            "box": [
+              23,
+              710,
+              830,
+              261
+            ]
           }
         },
         {
@@ -4422,7 +5912,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 8
+            "index": 8,
+            "box": [
+              24,
+              776,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4439,7 +5935,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "并发拨号多个地址以降低连接建立延迟",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              744.5,
+              196,
+              16
+            ]
           }
         },
         {
@@ -4447,7 +5949,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 6
+            "index": 6,
+            "box": [
+              796,
+              798,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -4459,7 +5967,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 9
+            "index": 9,
+            "box": [
+              24,
+              841,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4476,7 +5990,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "切换节点时关闭经由旧节点的全部活跃连接",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              874.5,
+              219,
+              16
+            ]
           }
         },
         {
@@ -4484,7 +6004,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 7
+            "index": 7,
+            "box": [
+              796,
+              863,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -4497,7 +6023,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "日志等级",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              920.5,
+              127,
+              17
+            ]
           }
         },
         {
@@ -4506,7 +6038,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "内核输出日志的详细程度",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              939.5,
+              127,
+              16
+            ]
           }
         },
         {
@@ -4515,7 +6053,13 @@
             "type": "ComboBox",
             "classes": "",
             "text": "info",
-            "index": 1
+            "index": 1,
+            "box": [
+              726,
+              923,
+              110,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -4528,7 +6072,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "高级",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              991,
+              826,
+              18
+            ]
           }
         },
         {
@@ -4542,7 +6092,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 11
+            "index": 11,
+            "box": [
+              24,
+              1020,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4551,7 +6107,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "内网前置代理",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1034.5,
+              345,
+              17
+            ]
           }
         },
         {
@@ -4567,7 +6129,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 8
+            "index": 8,
+            "box": [
+              796,
+              1042,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -4588,7 +6156,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "远程机器管理",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1099.5,
+              172,
+              17
+            ]
           }
         },
         {
@@ -4597,7 +6171,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "管理局域网内其他 ClashBarX 实例",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1118.5,
+              172,
+              16
+            ]
           }
         },
         {
@@ -4606,7 +6186,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "管理",
-            "index": 1
+            "index": 1,
+            "box": [
+              791,
+              1104,
+              45,
+              26
+            ]
           }
         },
         {
@@ -4615,7 +6201,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "SSID 策略",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              1170,
+              826,
+              18
+            ]
           }
         },
         {
@@ -4629,7 +6221,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 13
+            "index": 13,
+            "box": [
+              24,
+              1199,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4638,7 +6236,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "SSID 策略",
-            "index": 2
+            "index": 2,
+            "box": [
+              66,
+              1213.5,
+              260,
+              17
+            ]
           }
         },
         {
@@ -4654,7 +6258,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 9
+            "index": 9,
+            "box": [
+              796,
+              1221,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -4666,7 +6276,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 14
+            "index": 14,
+            "box": [
+              24,
+              1264,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4675,7 +6291,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "当前 WiFi",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1287.5,
+              54,
+              17
+            ]
           }
         },
         {
@@ -4699,7 +6321,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 15
+            "index": 15,
+            "box": [
+              24,
+              1332,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4756,7 +6384,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "系统维护",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              1417,
+              826,
+              18
+            ]
           }
         },
         {
@@ -4770,7 +6404,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 16
+            "index": 16,
+            "box": [
+              24,
+              1446,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4779,7 +6419,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "升级内核",
-            "index": 2
+            "index": 2,
+            "box": [
+              66,
+              1525.5,
+              150,
+              17
+            ]
           }
         },
         {
@@ -4796,7 +6442,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "升级内核",
-            "index": 1
+            "index": 1,
+            "box": [
+              768,
+              1530,
+              68,
+              26
+            ]
           }
         },
         {
@@ -4804,7 +6456,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 17
+            "index": 17,
+            "box": [
+              24,
+              1511,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4837,7 +6495,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "更新 GEO 数据",
-            "index": 1
+            "index": 1,
+            "box": [
+              764,
+              1595,
+              72,
+              26
+            ]
           }
         },
         {
@@ -4845,7 +6509,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 18
+            "index": 18,
+            "box": [
+              24,
+              1576,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4854,7 +6524,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "打开数据目录",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1655.5,
+              150,
+              17
+            ]
           }
         },
         {
@@ -4863,7 +6539,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "配置、订阅与内核运行时数据",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1674.5,
+              150,
+              16
+            ]
           }
         },
         {
@@ -4872,7 +6554,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "打开",
-            "index": 1
+            "index": 1,
+            "box": [
+              791,
+              1660,
+              45,
+              26
+            ]
           }
         },
         {
@@ -4880,7 +6568,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 19
+            "index": 19,
+            "box": [
+              24,
+              1641,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4897,7 +6591,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "清除 fake-ip 域名映射缓存",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1739.5,
+              134,
+              16
+            ]
           }
         },
         {
@@ -4913,7 +6613,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 20
+            "index": 20,
+            "box": [
+              24,
+              1706,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4930,7 +6636,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "清除内核 DNS 解析缓存",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1804.5,
+              122,
+              16
+            ]
           }
         },
         {
@@ -4946,7 +6658,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 21
+            "index": 21,
+            "box": [
+              24,
+              1771,
+              828,
+              64
+            ]
           }
         },
         {
@@ -4955,7 +6673,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "打开内核目录",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1850.5,
+              150,
+              17
+            ]
           }
         },
         {
@@ -4964,7 +6688,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "mihomo 二进制与运行时目录",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1869.5,
+              150,
+              16
+            ]
           }
         },
         {
@@ -4973,7 +6703,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "打开",
-            "index": 2
+            "index": 2,
+            "box": [
+              791,
+              1855,
+              45,
+              26
+            ]
           }
         },
         {
@@ -4982,7 +6718,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "重置应用",
-            "index": 2
+            "index": 2,
+            "box": [
+              66,
+              1915.5,
+              184,
+              17
+            ]
           }
         },
         {
@@ -4991,7 +6733,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "清空全部配置与订阅，恢复初始状态",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1934.5,
+              184,
+              16
+            ]
           }
         },
         {
@@ -5000,7 +6748,13 @@
             "type": "Button",
             "classes": "danger-text",
             "text": "重置应用",
-            "index": 1
+            "index": 1,
+            "box": [
+              766,
+              1918,
+              70,
+              30
+            ]
           }
         }
       ]
@@ -5025,7 +6779,13 @@
           "impl": {
             "type": "Border",
             "classes": "fly-logo",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              20,
+              20,
+              20
+            ]
           },
           "waive": [
             "box",
@@ -5039,7 +6799,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "ClashBarX",
-            "index": 1
+            "index": 1,
+            "box": [
+              45,
+              21,
+              59,
+              18
+            ]
           }
         },
         {
@@ -5047,7 +6813,13 @@
           "impl": {
             "type": "ContentControl",
             "classes": "pill ok",
-            "index": 1
+            "index": 1,
+            "box": [
+              112,
+              21,
+              62,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -5059,7 +6831,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 4
+            "index": 4,
+            "box": [
+              121,
+              22.5,
+              44,
+              15
+            ]
           },
           "waive": [
             "attr"
@@ -5072,7 +6850,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "运行中",
-            "index": 1
+            "index": 1,
+            "box": [
+              132,
+              22.5,
+              33,
+              15
+            ]
           },
           "waive": [
             "attr"
@@ -5084,7 +6868,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch big",
-            "index": 1
+            "index": 1,
+            "box": [
+              261,
+              18,
+              48,
+              24
+            ]
           },
           "waive": [
             "attr"
@@ -5096,7 +6886,13 @@
           "impl": {
             "type": "Border",
             "classes": "fly-node",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              55,
+              326,
+              62
+            ]
           }
         },
         {
@@ -5104,7 +6900,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 7
+            "index": 7,
+            "box": [
+              34,
+              82,
+              8,
+              8
+            ]
           },
           "waive": [
             "attr"
@@ -5117,7 +6919,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港 aw2",
-            "index": 1
+            "index": 1,
+            "box": [
+              52,
+              68,
+              53,
+              17
+            ]
           }
         },
         {
@@ -5126,7 +6934,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "当前节点",
-            "index": 1
+            "index": 1,
+            "box": [
+              52,
+              88,
+              53,
+              16
+            ]
           }
         },
         {
@@ -5143,7 +6957,13 @@
             "type": "Button",
             "classes": "link",
             "text": "切换",
-            "index": 1
+            "index": 1,
+            "box": [
+              278,
+              73,
+              54,
+              26
+            ]
           }
         },
         {
@@ -5152,7 +6972,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "↓",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              133,
+              8,
+              18
+            ]
           },
           "waive": [
             "text"
@@ -5165,7 +6991,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "1.5",
-            "index": 1
+            "index": 1,
+            "box": [
+              31,
+              129,
+              24,
+              23
+            ]
           }
         },
         {
@@ -5174,7 +7006,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "MB/s",
-            "index": 1
+            "index": 1,
+            "box": [
+              61,
+              137,
+              27,
+              13
+            ]
           }
         },
         {
@@ -5183,7 +7021,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "↑",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              158,
+              8,
+              18
+            ]
           }
         },
         {
@@ -5192,7 +7036,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "0",
-            "index": 1
+            "index": 1,
+            "box": [
+              31,
+              154,
+              12,
+              23
+            ]
           }
         },
         {
@@ -5201,7 +7051,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "B/s",
-            "index": 1
+            "index": 1,
+            "box": [
+              49,
+              162,
+              16,
+              13
+            ]
           }
         },
         {
@@ -5209,7 +7065,13 @@
           "impl": {
             "type": "Path",
             "classes": "",
-            "index": 2
+            "index": 2,
+            "box": [
+              17,
+              189,
+              326,
+              46
+            ]
           }
         },
         {
@@ -5217,7 +7079,13 @@
           "impl": {
             "type": "Path",
             "classes": "spark-line",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              189,
+              326,
+              46
+            ]
           }
         },
         {
@@ -5225,7 +7093,13 @@
           "impl": {
             "type": "Border",
             "classes": "fly-tabs",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              247,
+              118,
+              34
+            ]
           }
         },
         {
@@ -5234,7 +7108,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "节点",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              251,
+              54,
+              26
+            ]
           }
         },
         {
@@ -5243,7 +7123,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "历史",
-            "index": 1
+            "index": 1,
+            "box": [
+              77,
+              251,
+              54,
+              26
+            ]
           }
         },
         {
@@ -5252,7 +7138,13 @@
             "type": "Button",
             "classes": "fly-speed",
             "text": "测速",
-            "index": 1
+            "index": 1,
+            "box": [
+              279,
+              251,
+              64,
+              26
+            ]
           }
         },
         {
@@ -5260,7 +7152,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 12
+            "index": 12,
+            "box": [
+              17,
+              293,
+              326,
+              40
+            ]
           },
           "waive": [
             "attr",
@@ -5273,7 +7171,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 21
+            "index": 21,
+            "box": [
+              27,
+              304.5,
+              8,
+              17
+            ]
           },
           "waive": [
             "attr",
@@ -5287,7 +7191,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港 aw2",
-            "index": 2
+            "index": 2,
+            "box": [
+              38,
+              304.5,
+              51,
+              17
+            ]
           },
           "waive": [
             "attr",
@@ -5317,7 +7227,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港｜故障转移",
-            "index": 1
+            "index": 1,
+            "box": [
+              79,
+              344.5,
+              88,
+              17
+            ]
           }
         },
         {
@@ -5326,7 +7242,13 @@
             "type": "TextBlock",
             "classes": "sg-cur",
             "text": "→ 香港 IEPL 03",
-            "index": 1
+            "index": 1,
+            "box": [
+              170,
+              345.5,
+              70,
+              15
+            ]
           }
         },
         {
@@ -5342,7 +7264,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 25
+            "index": 25,
+            "box": [
+              27,
+              384.5,
+              8,
+              17
+            ]
           },
           "waive": [
             "attr"
@@ -5370,7 +7298,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 27
+            "index": 27,
+            "box": [
+              27,
+              424.5,
+              8,
+              17
+            ]
           },
           "waive": [
             "attr"
@@ -5398,7 +7332,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 29
+            "index": 29,
+            "box": [
+              27,
+              464.5,
+              8,
+              17
+            ]
           },
           "waive": [
             "attr"
@@ -5427,7 +7367,13 @@
             "type": "Button",
             "classes": "accent fly-open-btn",
             "text": "打开主窗",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              469,
+              326,
+              34
+            ]
           }
         }
       ]
@@ -5452,7 +7398,13 @@
           "impl": {
             "type": "Border",
             "classes": "fly-logo",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              20,
+              20,
+              20
+            ]
           },
           "waive": [
             "box",
@@ -5466,7 +7418,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "ClashBarX",
-            "index": 1
+            "index": 1,
+            "box": [
+              45,
+              21,
+              59,
+              18
+            ]
           }
         },
         {
@@ -5474,7 +7432,13 @@
           "impl": {
             "type": "ContentControl",
             "classes": "pill ok",
-            "index": 1
+            "index": 1,
+            "box": [
+              112,
+              21,
+              62,
+              18
+            ]
           },
           "waive": [
             "attr"
@@ -5486,7 +7450,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 4
+            "index": 4,
+            "box": [
+              121,
+              22.5,
+              44,
+              15
+            ]
           },
           "waive": [
             "attr"
@@ -5499,7 +7469,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "运行中",
-            "index": 1
+            "index": 1,
+            "box": [
+              132,
+              22.5,
+              33,
+              15
+            ]
           },
           "waive": [
             "attr"
@@ -5511,7 +7487,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch big",
-            "index": 1
+            "index": 1,
+            "box": [
+              261,
+              18,
+              48,
+              24
+            ]
           },
           "waive": [
             "attr"
@@ -5523,7 +7505,13 @@
           "impl": {
             "type": "Border",
             "classes": "fly-node",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              55,
+              326,
+              62
+            ]
           }
         },
         {
@@ -5531,7 +7519,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 7
+            "index": 7,
+            "box": [
+              34,
+              82,
+              8,
+              8
+            ]
           },
           "waive": [
             "attr"
@@ -5544,7 +7538,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港 aw2",
-            "index": 1
+            "index": 1,
+            "box": [
+              52,
+              68,
+              53,
+              17
+            ]
           }
         },
         {
@@ -5553,7 +7553,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "当前节点",
-            "index": 1
+            "index": 1,
+            "box": [
+              52,
+              88,
+              53,
+              16
+            ]
           }
         },
         {
@@ -5570,7 +7576,13 @@
             "type": "Button",
             "classes": "link",
             "text": "切换",
-            "index": 1
+            "index": 1,
+            "box": [
+              278,
+              73,
+              54,
+              26
+            ]
           }
         },
         {
@@ -5579,7 +7591,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "↓",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              133,
+              8,
+              18
+            ]
           },
           "waive": [
             "text"
@@ -5592,7 +7610,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "1.5",
-            "index": 1
+            "index": 1,
+            "box": [
+              31,
+              129,
+              24,
+              23
+            ]
           }
         },
         {
@@ -5601,7 +7625,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "MB/s",
-            "index": 1
+            "index": 1,
+            "box": [
+              61,
+              137,
+              27,
+              13
+            ]
           }
         },
         {
@@ -5610,7 +7640,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "↑",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              158,
+              8,
+              18
+            ]
           }
         },
         {
@@ -5619,7 +7655,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "0",
-            "index": 1
+            "index": 1,
+            "box": [
+              31,
+              154,
+              12,
+              23
+            ]
           }
         },
         {
@@ -5628,7 +7670,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "B/s",
-            "index": 1
+            "index": 1,
+            "box": [
+              49,
+              162,
+              16,
+              13
+            ]
           }
         },
         {
@@ -5636,7 +7684,13 @@
           "impl": {
             "type": "Path",
             "classes": "",
-            "index": 2
+            "index": 2,
+            "box": [
+              17,
+              189,
+              326,
+              46
+            ]
           }
         },
         {
@@ -5644,7 +7698,13 @@
           "impl": {
             "type": "Path",
             "classes": "spark-line",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              189,
+              326,
+              46
+            ]
           }
         },
         {
@@ -5652,7 +7712,13 @@
           "impl": {
             "type": "Border",
             "classes": "fly-tabs",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              247,
+              118,
+              34
+            ]
           }
         },
         {
@@ -5661,7 +7727,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "节点",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              251,
+              54,
+              26
+            ]
           }
         },
         {
@@ -5670,7 +7742,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "历史",
-            "index": 1
+            "index": 1,
+            "box": [
+              77,
+              251,
+              54,
+              26
+            ]
           }
         },
         {
@@ -5679,7 +7757,13 @@
             "type": "Button",
             "classes": "fly-speed",
             "text": "测速",
-            "index": 1
+            "index": 1,
+            "box": [
+              279,
+              251,
+              64,
+              26
+            ]
           }
         },
         {
@@ -5688,7 +7772,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港 aw2 ← 日本东京 IPLC",
-            "index": 1
+            "index": 1,
+            "box": [
+              44,
+              411,
+              255,
+              17
+            ]
           }
         },
         {
@@ -5697,7 +7787,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "守护自愈 · 52 秒恢复",
-            "index": 1
+            "index": 1,
+            "box": [
+              44,
+              484,
+              255,
+              15
+            ]
           },
           "waive": [
             "text"
@@ -5710,7 +7806,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "12:31",
-            "index": 1
+            "index": 1,
+            "box": [
+              307,
+              519,
+              27,
+              15
+            ]
           },
           "waive": [
             "text"
@@ -5723,7 +7825,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "日本东京 IPLC ← 香港 aw2",
-            "index": 1
+            "index": 1,
+            "box": [
+              44,
+              465,
+              255,
+              17
+            ]
           }
         },
         {
@@ -5732,7 +7840,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "手动切换",
-            "index": 1
+            "index": 1,
+            "box": [
+              44,
+              322,
+              255,
+              15
+            ]
           }
         },
         {
@@ -5757,7 +7871,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "手动切换",
-            "index": 2
+            "index": 2,
+            "box": [
+              44,
+              430,
+              255,
+              15
+            ]
           }
         },
         {
@@ -5782,7 +7902,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "测速优选 · 香港 aw2",
-            "index": 1
+            "index": 1,
+            "box": [
+              44,
+              519,
+              255,
+              17
+            ]
           },
           "waive": [
             "attr",
@@ -5805,7 +7931,13 @@
             "type": "Button",
             "classes": "accent fly-open-btn",
             "text": "打开主窗",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              469,
+              326,
+              34
+            ]
           }
         }
       ]
@@ -5840,7 +7972,13 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 2
+            "index": 2,
+            "box": [
+              17,
+              5,
+              16,
+              32
+            ]
           },
           "waive": [
             "box",
@@ -5877,7 +8015,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 7
+            "index": 7,
+            "box": [
+              5,
+              154,
+              159,
+              36
+            ]
           },
           "waive": [
             "box",
@@ -5914,7 +8058,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 11
+            "index": 11,
+            "box": [
+              5,
+              271,
+              159,
+              36
+            ]
           },
           "waive": [
             "box",
@@ -5943,7 +8093,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 14
+            "index": 14,
+            "box": [
+              5,
+              352,
+              159,
+              36
+            ]
           },
           "waive": [
             "box",
@@ -5988,7 +8144,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 18
+            "index": 18,
+            "box": [
+              5,
+              469,
+              159,
+              36
+            ]
           },
           "waive": [
             "box",
@@ -6155,19 +8317,27 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Ctrl+C",
-            "index": 1
-          },
-          "waive": [
-            "attr"
-          ],
-          "why": "TL-67 已知微差：上下文菜单弹层字体族继承 Avalonia 默认 Inter（基线 Segoe UI Variable Text）；kbd 尾注族差呈现影响极小，菜单整体字体族一致性留待后续可选修"
+            "index": 1,
+            "box": [
+              124,
+              51.5,
+              32,
+              15
+            ]
+          }
         },
         {
           "proto": "div.ctx-sep",
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 3
+            "index": 3,
+            "box": [
+              5,
+              41,
+              163,
+              36
+            ]
           },
           "waive": [
             "attr"
@@ -6230,7 +8400,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 5
+            "index": 5,
+            "box": [
+              5,
+              86,
+              165,
+              36
+            ]
           },
           "waive": [
             "attr"
@@ -6406,7 +8582,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 4
+            "index": 4,
+            "box": [
+              5,
+              50,
+              150,
+              36
+            ]
           },
           "waive": [
             "attr"
@@ -6494,7 +8676,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 3
+            "index": 3,
+            "box": [
+              16,
+              133,
+              406,
+              30
+            ]
           },
           "waive": [
             "box"
@@ -6515,7 +8703,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "关于 ClashBarX",
-            "index": 1
+            "index": 1,
+            "box": [
+              45,
+              12,
+              351,
+              18
+            ]
           },
           "waive": [
             "box"
@@ -6547,7 +8741,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "数据目录",
-            "index": 1
+            "index": 1,
+            "box": [
+              16,
+              107,
+              406,
+              16
+            ]
           },
           "waive": [
             "box"
@@ -6576,7 +8776,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "打开发布页",
-            "index": 1
+            "index": 1,
+            "box": [
+              16,
+              192,
+              80,
+              26
+            ]
           },
           "waive": [
             "box"
@@ -6589,7 +8795,13 @@
             "type": "Button",
             "classes": "accent sm",
             "text": "关闭",
-            "index": 1
+            "index": 1,
+            "box": [
+              377,
+              192,
+              45,
+              26
+            ]
           },
           "waive": [
             "box"
@@ -6628,7 +8840,13 @@
           "impl": {
             "type": "Border",
             "classes": "modal-head",
-            "index": 1
+            "index": 1,
+            "box": [
+              1,
+              1,
+              558,
+              43
+            ]
           },
           "waive": [
             "box"
@@ -6649,7 +8867,13 @@
             "type": "TextBox",
             "classes": "code-area",
             "text": "# 订阅个性化覆写：与模板同构的顶层 YAML。 # 总原则「覆写优先，未覆写跟随模板」——这里…",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              60,
+              526,
+              200
+            ]
           },
           "waive": [
             "box"
@@ -6669,7 +8893,13 @@
           "impl": {
             "type": "Border",
             "classes": "modal-foot",
-            "index": 1
+            "index": 1,
+            "box": [
+              1,
+              314,
+              558,
+              51
+            ]
           },
           "waive": [
             "box"
@@ -6682,7 +8912,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "还原",
-            "index": 1
+            "index": 1,
+            "box": [
+              17,
+              327,
+              45,
+              26
+            ]
           },
           "waive": [
             "box"
@@ -6695,7 +8931,13 @@
             "type": "Button",
             "classes": "accent sm",
             "text": "保存并重载",
-            "index": 1
+            "index": 1,
+            "box": [
+              410,
+              327,
+              80,
+              26
+            ]
           },
           "waive": [
             "box"
@@ -6708,7 +8950,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "关闭",
-            "index": 1
+            "index": 1,
+            "box": [
+              498,
+              327,
+              45,
+              26
+            ]
           },
           "waive": [
             "box"
@@ -6738,7 +8986,13 @@
             "type": "TextBlock",
             "classes": "page-title",
             "text": "代理",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              159.5,
+              30,
+              21
+            ]
           }
         },
         {
@@ -6753,7 +9007,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "规则",
-            "index": 1
+            "index": 1,
+            "box": [
+              67,
+              157,
+              54,
+              26
+            ]
           }
         },
         {
@@ -6762,7 +9022,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "全局",
-            "index": 1
+            "index": 1,
+            "box": [
+              123,
+              157,
+              54,
+              26
+            ]
           }
         },
         {
@@ -6771,7 +9037,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "直连",
-            "index": 1
+            "index": 1,
+            "box": [
+              179,
+              157,
+              54,
+              26
+            ]
           }
         },
         {
@@ -6785,7 +9057,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch mini",
-            "index": 1
+            "index": 1,
+            "box": [
+              708,
+              162,
+              32,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -6798,7 +9076,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "TUN",
-            "index": 1
+            "index": 1,
+            "box": [
+              746,
+              162,
+              24,
+              16
+            ]
           }
         },
         {
@@ -6807,7 +9091,13 @@
             "type": "ComboBox",
             "classes": "sm",
             "text": "mixed",
-            "index": 1
+            "index": 1,
+            "box": [
+              776,
+              157,
+              83,
+              26
+            ]
           },
           "waive": [
             "state"
@@ -6820,7 +9110,13 @@
             "type": "TextBlock",
             "classes": "card-title",
             "text": "订阅源",
-            "index": 1
+            "index": 1,
+            "box": [
+              51,
+              207,
+              39,
+              18
+            ]
           }
         },
         {
@@ -6829,7 +9125,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "更新全部",
-            "index": 1
+            "index": 1,
+            "box": [
+              771,
+              203,
+              88,
+              26
+            ]
           }
         },
         {
@@ -6837,7 +9139,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 1
+            "index": 1,
+            "box": [
+              21,
+              237,
+              838,
+              132
+            ]
           }
         },
         {
@@ -6846,7 +9154,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "云雾订阅",
-            "index": 1
+            "index": 1,
+            "box": [
+              38,
+              252,
+              50,
+              17
+            ]
           }
         },
         {
@@ -6855,7 +9169,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "66 节点",
-            "index": 1
+            "index": 1,
+            "box": [
+              96,
+              252,
+              39,
+              17
+            ]
           },
           "waive": [
             "text"
@@ -6875,7 +9195,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 15
+            "index": 15,
+            "box": [
+              585,
+              157,
+              274,
+              26
+            ]
           }
         },
         {
@@ -6899,7 +9225,13 @@
           "impl": {
             "type": "Border",
             "classes": "prov-row",
-            "index": 2
+            "index": 2,
+            "box": [
+              22,
+              303,
+              836,
+              64
+            ]
           }
         },
         {
@@ -6916,7 +9248,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "66 节点",
-            "index": 2
+            "index": 2,
+            "box": [
+              96,
+              317,
+              39,
+              17
+            ]
           },
           "waive": [
             "text"
@@ -6944,7 +9282,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 37
+            "index": 37,
+            "box": [
+              548,
+              390,
+              107,
+              16
+            ]
           }
         },
         {
@@ -6952,7 +9296,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 37
+            "index": 37,
+            "box": [
+              548,
+              390,
+              32,
+              16
+            ]
           }
         },
         {
@@ -6969,7 +9319,13 @@
             "type": "TextBlock",
             "classes": "card-title",
             "text": "分组",
-            "index": 1
+            "index": 1,
+            "box": [
+              53,
+              389,
+              26,
+              18
+            ]
           }
         },
         {
@@ -6978,7 +9334,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "延迟排序",
-            "index": 1
+            "index": 1,
+            "box": [
+              409,
+              390,
+              46,
+              16
+            ]
           }
         },
         {
@@ -6986,7 +9348,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch mini",
-            "index": 2
+            "index": 2,
+            "box": [
+              371,
+              390,
+              32,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -6999,7 +9367,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "信号条",
-            "index": 1
+            "index": 1,
+            "box": [
+              503,
+              390,
+              35,
+              16
+            ]
           }
         },
         {
@@ -7007,7 +9381,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch mini",
-            "index": 3
+            "index": 3,
+            "box": [
+              465,
+              390,
+              32,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -7020,7 +9400,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "显示隐藏分组",
-            "index": 1
+            "index": 1,
+            "box": [
+              586,
+              390,
+              69,
+              16
+            ]
           }
         },
         {
@@ -7028,7 +9414,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch mini",
-            "index": 4
+            "index": 4,
+            "box": [
+              548,
+              390,
+              32,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -7041,7 +9433,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "隐藏不可用",
-            "index": 1
+            "index": 1,
+            "box": [
+              703,
+              390,
+              58,
+              16
+            ]
           }
         },
         {
@@ -7049,7 +9447,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch mini",
-            "index": 5
+            "index": 5,
+            "box": [
+              665,
+              390,
+              32,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -7062,7 +9466,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "测速全部",
-            "index": 1
+            "index": 1,
+            "box": [
+              771,
+              385,
+              88,
+              26
+            ]
           }
         },
         {
@@ -7070,7 +9480,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 2
+            "index": 2,
+            "box": [
+              21,
+              419,
+              838,
+              246
+            ]
           }
         },
         {
@@ -7078,7 +9494,13 @@
           "impl": {
             "type": "Border",
             "classes": "group-head",
-            "index": 1
+            "index": 1,
+            "box": [
+              22,
+              420,
+              836,
+              44
+            ]
           }
         },
         {
@@ -7087,7 +9509,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港",
-            "index": 1
+            "index": 1,
+            "box": [
+              65,
+              430.5,
+              25,
+              22
+            ]
           }
         },
         {
@@ -7096,7 +9524,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港 aw2",
-            "index": 1
+            "index": 1,
+            "box": [
+              108,
+              434,
+              45,
+              15
+            ]
           }
         },
         {
@@ -7113,7 +9547,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "测本组",
-            "index": 1
+            "index": 1,
+            "box": [
+              789,
+              428.5,
+              57,
+              26
+            ]
           }
         },
         {
@@ -7121,7 +9561,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 46
+            "index": 46,
+            "box": [
+              26,
+              468,
+              828,
+              40
+            ]
           },
           "waive": [
             "attr"
@@ -7134,7 +9580,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "SS",
-            "index": 1
+            "index": 1,
+            "box": [
+              58.5,
+              481,
+              11,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -7147,7 +9599,13 @@
             "type": "TextBlock",
             "classes": "node-name selected",
             "text": "香港 aw2",
-            "index": 1
+            "index": 1,
+            "box": [
+              90,
+              479.5,
+              52,
+              17
+            ]
           },
           "waive": [
             "attr"
@@ -7167,7 +9625,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 48
+            "index": 48,
+            "box": [
+              813,
+              481.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -7179,7 +9643,13 @@
           "impl": {
             "type": "Rectangle",
             "classes": "",
-            "index": 2
+            "index": 2,
+            "box": [
+              813,
+              481.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -7191,7 +9661,13 @@
           "impl": {
             "type": "Path",
             "classes": "ico sm",
-            "index": 14
+            "index": 14,
+            "box": [
+              822,
+              481,
+              14,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -7203,7 +9679,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 47
+            "index": 47,
+            "box": [
+              816,
+              475,
+              26,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -7215,7 +9697,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 53
+            "index": 53,
+            "box": [
+              813,
+              521.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -7234,9 +9722,15 @@
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name",
           "impl": {
             "type": "TextBlock",
-            "classes": "node-name",
+            "classes": "node-name subgroup",
             "text": "香港｜故障转移",
-            "index": 1
+            "index": 1,
+            "box": [
+              90,
+              519.5,
+              544,
+              17
+            ]
           },
           "waive": [
             "attr"
@@ -7249,7 +9743,13 @@
             "type": "TextBlock",
             "classes": "sg-cur",
             "text": "→ 香港 IEPL 03",
-            "index": 1
+            "index": 1,
+            "box": [
+              644,
+              520.5,
+              70,
+              15
+            ]
           },
           "waive": [
             "attr"
@@ -7270,7 +9770,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Vmess",
-            "index": 1
+            "index": 1,
+            "box": [
+              49.5,
+              561,
+              29,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -7298,7 +9804,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 57
+            "index": 57,
+            "box": [
+              813,
+              561.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -7310,7 +9822,13 @@
           "impl": {
             "type": "Rectangle",
             "classes": "",
-            "index": 4
+            "index": 4,
+            "box": [
+              813,
+              561.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -7322,7 +9840,13 @@
           "impl": {
             "type": "Path",
             "classes": "ico sm",
-            "index": 16
+            "index": 16,
+            "box": [
+              822,
+              561,
+              14,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -7334,7 +9858,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 56
+            "index": 56,
+            "box": [
+              816,
+              555,
+              26,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -7346,7 +9876,13 @@
           "impl": {
             "type": "Rectangle",
             "classes": "",
-            "index": 3
+            "index": 3,
+            "box": [
+              813,
+              521.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -7359,7 +9895,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "SS",
-            "index": 2
+            "index": 2,
+            "box": [
+              58.5,
+              601,
+              11,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -7387,7 +9929,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 61
+            "index": 61,
+            "box": [
+              813,
+              601.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -7399,7 +9947,13 @@
           "impl": {
             "type": "Rectangle",
             "classes": "",
-            "index": 5
+            "index": 5,
+            "box": [
+              813,
+              601.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -7411,7 +9965,13 @@
           "impl": {
             "type": "Path",
             "classes": "ico sm",
-            "index": 17
+            "index": 17,
+            "box": [
+              822,
+              601,
+              14,
+              14
+            ]
           },
           "waive": [
             "attr"
@@ -7423,7 +9983,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 60
+            "index": 60,
+            "box": [
+              816,
+              595,
+              26,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -7435,7 +10001,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 65
+            "index": 65,
+            "box": [
+              813,
+              641.5,
+              3,
+              13
+            ]
           },
           "waive": [
             "attr"
@@ -7447,7 +10019,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 3
+            "index": 3,
+            "box": [
+              21,
+              665,
+              838,
+              46
+            ]
           }
         },
         {
@@ -7456,7 +10034,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港｜故障转移",
-            "index": 1
+            "index": 1,
+            "box": [
+              65,
+              676.5,
+              88,
+              22
+            ]
           }
         },
         {
@@ -7473,7 +10057,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "香港 IEPL 03",
-            "index": 1
+            "index": 1,
+            "box": [
+              171,
+              680,
+              60,
+              15
+            ]
           }
         },
         {
@@ -7490,7 +10080,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "测本组",
-            "index": 2
+            "index": 2,
+            "box": [
+              789,
+              674.5,
+              57,
+              26
+            ]
           }
         },
         {
@@ -7498,7 +10094,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 4
+            "index": 4,
+            "box": [
+              21,
+              711,
+              838,
+              46
+            ]
           }
         },
         {
@@ -7507,7 +10109,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "日本",
-            "index": 1
+            "index": 1,
+            "box": [
+              65,
+              722.5,
+              25,
+              22
+            ]
           }
         },
         {
@@ -7516,7 +10124,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "日本东京 IPLC 01",
-            "index": 1
+            "index": 1,
+            "box": [
+              108,
+              726,
+              83,
+              15
+            ]
           }
         },
         {
@@ -7533,7 +10147,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "测本组",
-            "index": 3
+            "index": 3,
+            "box": [
+              789,
+              720.5,
+              57,
+              26
+            ]
           }
         },
         {
@@ -7567,7 +10187,13 @@
             "type": "TextBlock",
             "classes": "page-title",
             "text": "网络",
-            "index": 1
+            "index": 1,
+            "box": [
+              23,
+              153,
+              830,
+              21
+            ]
           }
         },
         {
@@ -7590,7 +10216,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "HTTP 端口",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              237,
+              150,
+              16
+            ]
           }
         },
         {
@@ -7599,7 +10231,13 @@
             "type": "TextBox",
             "classes": "",
             "text": "7891",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              258,
+              150,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -7612,7 +10250,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "SOCKS 端口",
-            "index": 1
+            "index": 1,
+            "box": [
+              202,
+              237,
+              149.5,
+              16
+            ]
           }
         },
         {
@@ -7621,7 +10265,13 @@
             "type": "TextBox",
             "classes": "",
             "text": "7892",
-            "index": 1
+            "index": 1,
+            "box": [
+              202,
+              258,
+              149.5,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -7634,7 +10284,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "混合端口",
-            "index": 1
+            "index": 1,
+            "box": [
+              363.5,
+              237,
+              149.5,
+              16
+            ]
           }
         },
         {
@@ -7643,7 +10299,13 @@
             "type": "TextBox",
             "classes": "",
             "text": "7890",
-            "index": 1
+            "index": 1,
+            "box": [
+              363.5,
+              258,
+              149.5,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -7664,7 +10326,13 @@
             "type": "TextBox",
             "classes": "",
             "text": "0",
-            "index": 2
+            "index": 2,
+            "box": [
+              686.5,
+              258,
+              149.5,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -7677,7 +10345,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "允许局域网连接",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              300,
+              756,
+              17
+            ]
           }
         },
         {
@@ -7686,7 +10360,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "允许同一局域网内的其他设备通过本机代理上网",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              320,
+              756,
+              16
+            ]
           }
         },
         {
@@ -7694,7 +10374,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 1
+            "index": 1,
+            "box": [
+              796,
+              308,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -7713,7 +10399,13 @@
             "type": "TextBlock",
             "classes": "card-title",
             "text": "系统代理",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              386,
+              52,
+              20
+            ]
           }
         },
         {
@@ -7721,7 +10413,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 2
+            "index": 2,
+            "box": [
+              796,
+              386,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -7734,7 +10432,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "绕过列表 · 以下地址不经过代理直连",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              418,
+              796,
+              16
+            ]
           }
         },
         {
@@ -7742,7 +10446,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 29
+            "index": 29,
+            "box": [
+              51,
+              453,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -7762,7 +10472,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 31
+            "index": 31,
+            "box": [
+              449,
+              453,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -7782,7 +10498,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 33
+            "index": 33,
+            "box": [
+              51,
+              489,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -7802,7 +10524,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 35
+            "index": 35,
+            "box": [
+              449,
+              489,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -7822,7 +10550,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 37
+            "index": 37,
+            "box": [
+              51,
+              525,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -7842,7 +10576,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 39
+            "index": 39,
+            "box": [
+              449,
+              525,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -7862,7 +10602,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 41
+            "index": 41,
+            "box": [
+              51,
+              561,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -7882,7 +10628,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 43
+            "index": 43,
+            "box": [
+              449,
+              561,
+              354,
+              15.5
+            ]
           },
           "waive": [
             "attr"
@@ -7919,7 +10671,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "恢复默认",
-            "index": 1
+            "index": 1,
+            "box": [
+              715,
+              604,
+              68,
+              26
+            ]
           }
         },
         {
@@ -7928,7 +10686,13 @@
             "type": "Button",
             "classes": "accent sm",
             "text": "保存",
-            "index": 1
+            "index": 1,
+            "box": [
+              791,
+              604,
+              45,
+              26
+            ]
           }
         },
         {
@@ -7950,7 +10714,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 3
+            "index": 3,
+            "box": [
+              796,
+              682,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -7963,7 +10733,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "探测周期（秒）",
-            "index": 1
+            "index": 1,
+            "box": [
+              56,
+              720.5,
+              88,
+              17
+            ]
           },
           "waive": [
             "attr"
@@ -7992,7 +10768,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "立即检查",
-            "index": 1
+            "index": 1,
+            "box": [
+              740,
+              716,
+              88,
+              26
+            ]
           }
         },
         {
@@ -8128,7 +10910,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 54
+            "index": 54,
+            "box": [
+              40,
+              1260,
+              74,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -8180,7 +10968,13 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 67
+            "index": 67,
+            "box": [
+              40,
+              1260,
+              74,
+              26
+            ]
           },
           "waive": [
             "attr"
@@ -8208,7 +11002,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 55
+            "index": 55,
+            "box": [
+              51,
+              1265,
+              52,
+              16
+            ]
           },
           "waive": [
             "attr"
@@ -8237,7 +11037,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "添加…",
-            "index": 1
+            "index": 1,
+            "box": [
+              40,
+              1260,
+              74,
+              26
+            ]
           }
         }
       ]
@@ -8263,7 +11069,13 @@
             "type": "TextBlock",
             "classes": "page-title",
             "text": "设置",
-            "index": 1
+            "index": 1,
+            "box": [
+              23,
+              153,
+              830,
+              21
+            ]
           }
         },
         {
@@ -8272,7 +11084,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "常规",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              194,
+              826,
+              18
+            ]
           }
         },
         {
@@ -8280,7 +11098,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 1
+            "index": 1,
+            "box": [
+              23,
+              222,
+              830,
+              326
+            ]
           }
         },
         {
@@ -8288,7 +11112,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 1
+            "index": 1,
+            "box": [
+              24,
+              223,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8297,7 +11127,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "开机自启",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              237.5,
+              188,
+              17
+            ]
           }
         },
         {
@@ -8313,7 +11149,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 1
+            "index": 1,
+            "box": [
+              796,
+              245,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -8325,7 +11167,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 2
+            "index": 2,
+            "box": [
+              24,
+              288,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8334,7 +11182,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "静默启动",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              302.5,
+              518,
+              17
+            ]
           }
         },
         {
@@ -8350,7 +11204,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 2
+            "index": 2,
+            "box": [
+              796,
+              310,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -8362,7 +11222,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 3
+            "index": 3,
+            "box": [
+              24,
+              353,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8371,7 +11237,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "启动时自动开启系统代理",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              367.5,
+              519,
+              17
+            ]
           }
         },
         {
@@ -8387,7 +11259,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 3
+            "index": 3,
+            "box": [
+              796,
+              375,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -8399,7 +11277,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 4
+            "index": 4,
+            "box": [
+              24,
+              418,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8408,7 +11292,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "流量概览",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              432.5,
+              230,
+              17
+            ]
           }
         },
         {
@@ -8417,7 +11307,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "在状态栏与托盘面板显示实时速率和流量曲线",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              451.5,
+              230,
+              16
+            ]
           }
         },
         {
@@ -8425,7 +11321,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 4
+            "index": 4,
+            "box": [
+              796,
+              440,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -8437,7 +11339,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 5
+            "index": 5,
+            "box": [
+              24,
+              483,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8446,7 +11354,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "语言",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              497.5,
+              161,
+              17
+            ]
           }
         },
         {
@@ -8455,7 +11369,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "界面显示语言，切换后立即生效",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              516.5,
+              161,
+              16
+            ]
           }
         },
         {
@@ -8464,7 +11384,13 @@
             "type": "ComboBox",
             "classes": "",
             "text": "简体中文",
-            "index": 1
+            "index": 1,
+            "box": [
+              686,
+              500,
+              150,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -8477,7 +11403,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "检查更新",
-            "index": 2
+            "index": 2,
+            "box": [
+              66,
+              1460.5,
+              172,
+              17
+            ]
           }
         },
         {
@@ -8486,7 +11418,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "检查 ClashBarX 新版本与更新通道",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1479.5,
+              172,
+              16
+            ]
           }
         },
         {
@@ -8503,7 +11441,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "检查更新",
-            "index": 1
+            "index": 1,
+            "box": [
+              768,
+              1465,
+              68,
+              26
+            ]
           }
         },
         {
@@ -8512,7 +11456,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "外观",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              568,
+              826,
+              18
+            ]
           }
         },
         {
@@ -8520,7 +11470,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 2
+            "index": 2,
+            "box": [
+              23,
+              596,
+              830,
+              66
+            ]
           }
         },
         {
@@ -8529,7 +11485,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "主题",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              611.5,
+              215,
+              17
+            ]
           }
         },
         {
@@ -8538,7 +11500,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "选择浅色、深色或跟随 Windows 系统设置",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              630.5,
+              215,
+              16
+            ]
           }
         },
         {
@@ -8546,7 +11514,13 @@
           "impl": {
             "type": "Border",
             "classes": "seg",
-            "index": 1
+            "index": 1,
+            "box": [
+              638,
+              612,
+              198,
+              34
+            ]
           }
         },
         {
@@ -8555,7 +11529,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "浅色",
-            "index": 1
+            "index": 1,
+            "box": [
+              642,
+              616,
+              54,
+              26
+            ]
           }
         },
         {
@@ -8564,7 +11544,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "深色",
-            "index": 1
+            "index": 1,
+            "box": [
+              698,
+              616,
+              54,
+              26
+            ]
           }
         },
         {
@@ -8573,7 +11559,13 @@
             "type": "RadioButton",
             "classes": "seg-item",
             "text": "跟随系统",
-            "index": 1
+            "index": 1,
+            "box": [
+              754,
+              616,
+              78,
+              26
+            ]
           }
         },
         {
@@ -8582,7 +11574,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "内核",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              682,
+              826,
+              18
+            ]
           }
         },
         {
@@ -8590,7 +11588,13 @@
           "impl": {
             "type": "Border",
             "classes": "card",
-            "index": 3
+            "index": 3,
+            "box": [
+              23,
+              710,
+              830,
+              261
+            ]
           }
         },
         {
@@ -8598,7 +11602,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 8
+            "index": 8,
+            "box": [
+              24,
+              776,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8615,7 +11625,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "并发拨号多个地址以降低连接建立延迟",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              744.5,
+              196,
+              16
+            ]
           }
         },
         {
@@ -8623,7 +11639,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 6
+            "index": 6,
+            "box": [
+              796,
+              798,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -8635,7 +11657,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 9
+            "index": 9,
+            "box": [
+              24,
+              841,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8652,7 +11680,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "切换节点时关闭经由旧节点的全部活跃连接",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              874.5,
+              219,
+              16
+            ]
           }
         },
         {
@@ -8660,7 +11694,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 7
+            "index": 7,
+            "box": [
+              796,
+              863,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -8673,7 +11713,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "日志等级",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              920.5,
+              127,
+              17
+            ]
           }
         },
         {
@@ -8682,7 +11728,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "内核输出日志的详细程度",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              939.5,
+              127,
+              16
+            ]
           }
         },
         {
@@ -8691,7 +11743,13 @@
             "type": "ComboBox",
             "classes": "",
             "text": "info",
-            "index": 1
+            "index": 1,
+            "box": [
+              726,
+              923,
+              110,
+              30
+            ]
           },
           "waive": [
             "state"
@@ -8704,7 +11762,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "高级",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              991,
+              826,
+              18
+            ]
           }
         },
         {
@@ -8718,7 +11782,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 11
+            "index": 11,
+            "box": [
+              24,
+              1020,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8727,7 +11797,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "内网前置代理",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1034.5,
+              345,
+              17
+            ]
           }
         },
         {
@@ -8743,7 +11819,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 8
+            "index": 8,
+            "box": [
+              796,
+              1042,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -8764,7 +11846,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "远程机器管理",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1099.5,
+              172,
+              17
+            ]
           }
         },
         {
@@ -8773,7 +11861,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "管理局域网内其他 ClashBarX 实例",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1118.5,
+              172,
+              16
+            ]
           }
         },
         {
@@ -8782,7 +11876,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "管理",
-            "index": 1
+            "index": 1,
+            "box": [
+              791,
+              1104,
+              45,
+              26
+            ]
           }
         },
         {
@@ -8791,7 +11891,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "SSID 策略",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              1170,
+              826,
+              18
+            ]
           }
         },
         {
@@ -8805,7 +11911,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 13
+            "index": 13,
+            "box": [
+              24,
+              1199,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8814,7 +11926,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "SSID 策略",
-            "index": 2
+            "index": 2,
+            "box": [
+              66,
+              1213.5,
+              260,
+              17
+            ]
           }
         },
         {
@@ -8830,7 +11948,13 @@
           "impl": {
             "type": "ToggleButton",
             "classes": "switch",
-            "index": 9
+            "index": 9,
+            "box": [
+              796,
+              1221,
+              40,
+              20
+            ]
           },
           "waive": [
             "attr"
@@ -8842,7 +11966,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 14
+            "index": 14,
+            "box": [
+              24,
+              1264,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8851,7 +11981,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "当前 WiFi",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1287.5,
+              54,
+              17
+            ]
           }
         },
         {
@@ -8875,7 +12011,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 15
+            "index": 15,
+            "box": [
+              24,
+              1332,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8932,7 +12074,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "系统维护",
-            "index": 1
+            "index": 1,
+            "box": [
+              27,
+              1417,
+              826,
+              18
+            ]
           }
         },
         {
@@ -8946,7 +12094,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 16
+            "index": 16,
+            "box": [
+              24,
+              1446,
+              828,
+              64
+            ]
           }
         },
         {
@@ -8955,7 +12109,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "升级内核",
-            "index": 2
+            "index": 2,
+            "box": [
+              66,
+              1525.5,
+              150,
+              17
+            ]
           }
         },
         {
@@ -8972,7 +12132,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "升级内核",
-            "index": 1
+            "index": 1,
+            "box": [
+              768,
+              1530,
+              68,
+              26
+            ]
           }
         },
         {
@@ -8980,7 +12146,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 17
+            "index": 17,
+            "box": [
+              24,
+              1511,
+              828,
+              64
+            ]
           }
         },
         {
@@ -9013,7 +12185,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "更新 GEO 数据",
-            "index": 1
+            "index": 1,
+            "box": [
+              764,
+              1595,
+              72,
+              26
+            ]
           }
         },
         {
@@ -9021,7 +12199,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 18
+            "index": 18,
+            "box": [
+              24,
+              1576,
+              828,
+              64
+            ]
           }
         },
         {
@@ -9030,7 +12214,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "打开数据目录",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1655.5,
+              150,
+              17
+            ]
           }
         },
         {
@@ -9039,7 +12229,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "配置、订阅与内核运行时数据",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1674.5,
+              150,
+              16
+            ]
           }
         },
         {
@@ -9048,7 +12244,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "打开",
-            "index": 1
+            "index": 1,
+            "box": [
+              791,
+              1660,
+              45,
+              26
+            ]
           }
         },
         {
@@ -9056,7 +12258,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 19
+            "index": 19,
+            "box": [
+              24,
+              1641,
+              828,
+              64
+            ]
           }
         },
         {
@@ -9073,7 +12281,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "清除 fake-ip 域名映射缓存",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1739.5,
+              134,
+              16
+            ]
           }
         },
         {
@@ -9089,7 +12303,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 20
+            "index": 20,
+            "box": [
+              24,
+              1706,
+              828,
+              64
+            ]
           }
         },
         {
@@ -9106,7 +12326,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "清除内核 DNS 解析缓存",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1804.5,
+              122,
+              16
+            ]
           }
         },
         {
@@ -9122,7 +12348,13 @@
           "impl": {
             "type": "Border",
             "classes": "srow",
-            "index": 21
+            "index": 21,
+            "box": [
+              24,
+              1771,
+              828,
+              64
+            ]
           }
         },
         {
@@ -9131,7 +12363,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "打开内核目录",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1850.5,
+              150,
+              17
+            ]
           }
         },
         {
@@ -9140,7 +12378,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "mihomo 二进制与运行时目录",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1869.5,
+              150,
+              16
+            ]
           }
         },
         {
@@ -9149,7 +12393,13 @@
             "type": "Button",
             "classes": "sm",
             "text": "打开",
-            "index": 2
+            "index": 2,
+            "box": [
+              791,
+              1855,
+              45,
+              26
+            ]
           }
         },
         {
@@ -9158,7 +12408,13 @@
             "type": "TextBlock",
             "classes": "",
             "text": "重置应用",
-            "index": 2
+            "index": 2,
+            "box": [
+              66,
+              1915.5,
+              184,
+              17
+            ]
           }
         },
         {
@@ -9167,7 +12423,13 @@
             "type": "TextBlock",
             "classes": "sub",
             "text": "清空全部配置与订阅，恢复初始状态",
-            "index": 1
+            "index": 1,
+            "box": [
+              66,
+              1934.5,
+              184,
+              16
+            ]
           }
         },
         {
@@ -9176,7 +12438,13 @@
             "type": "Button",
             "classes": "danger-text",
             "text": "重置应用",
-            "index": 1
+            "index": 1,
+            "box": [
+              766,
+              1918,
+              70,
+              30
+            ]
           }
         }
       ]

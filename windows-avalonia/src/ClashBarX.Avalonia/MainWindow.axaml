@@ -474,7 +474,7 @@
                                                                     <DataTemplate x:DataType="vm:ProxyNodeViewModel">
                                                                         <!-- Transparent 背景=整行可命中：无背景 TextBlock/DockPanel 不参与
                                                                              hit-test，名称区右键会穿行漏开容器菜单 -->
-                                                                        <DockPanel Background="Transparent">
+                                                                        <DockPanel Background="Transparent" LastChildFill="False">
                                                                             <Button DockPanel.Dock="Right" Classes="icon-btn"
                                                                                     Command="{Binding $parent[ListBox].((vm:ProxyGroupViewModel)DataContext).TestNodeCommand}"
                                                                                     CommandParameter="{Binding}"
@@ -522,10 +522,13 @@
                                                                             </ContentControl>
                                                                             <TextBlock Classes="node-name"
                                                                                        Classes.selected="{Binding IsSelected}"
+                                                                                       Classes.subgroup="{Binding IsSubGroup}"
                                                                                        Text="{Binding Name}" TextTrimming="CharacterEllipsis"
                                                                                        VerticalAlignment="Center" />
-                                                                            <!-- 子组副文本：→ 子组当前节点（四件套之二；主名称右同行省略） -->
+                                                                            <!-- 子组副文本：→ 子组当前节点（四件套之二）。TL-68：Dock=Left 左对齐紧跟固定宽
+                                                                                 子组名称列，跨行对齐（原 LastChildFill 在可变剩余区居中致各行左缘不齐） -->
                                                                             <TextBlock Classes="sg-cur" Text="{Binding SubGroupCurrent}"
+                                                                                       DockPanel.Dock="Left" Margin="10,0,0,0"
                                                                                        IsVisible="{Binding IsSubGroup}"
                                                                                        TextTrimming="CharacterEllipsis"
                                                                                        VerticalAlignment="Center" />
@@ -1331,7 +1334,7 @@
                                         <TextBox x:Name="SubscriptionUrlBox" Grid.Column="0" MinWidth="260"
                                                  Watermark="{DynamicResource NetworkSubscriptionUrlPlaceholder}"
                                                  AutomationProperties.Name="{DynamicResource NetworkSubscriptionUrlPlaceholder}" />
-                                        <Button x:Name="ImportButton" Grid.Column="2" Classes="accent sm" Click="OnImportClick"
+                                        <Button x:Name="ImportButton" Grid.Column="2" Classes="sm" Click="OnImportClick"
                                                 ToolTip.Tip="{DynamicResource NetworkSubscriptionImportHint}"
                                                 Content="{DynamicResource NetworkSubscriptionImport}" />
                                         <Button x:Name="ImportLocalButton" Grid.Column="4" Classes="sm" Click="OnImportLocalClick"

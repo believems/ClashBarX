@@ -90,12 +90,6 @@ TL_WAIVES = [
     ("page-rules", "div.row.rule-row", ["box"], "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列"),
     # 设置页维护卡右钮右对齐（TL-53）
     ("page-settings", "div.maint", ["box"], "TL-53 BOSS 定值：维护卡右钮统一右对齐"),
-    # 导入主操作 accent 实心强调（TL-66 设计强调，非误配）：基线原型 btn-sm plain 未强调主操作
-    ("page-net", "net-card[4] > div.mini-row[1] > button.btn.btn-sm[1]", ["attr"],
-     "TL-66 设计强调：导入为主操作 accent 实心钮（字重/前景随强调），基线原型 btn-sm plain 未强调；非误配"),
-    # 上下文菜单弹层字体族 Inter 已知微差（TL-67）：弹层未继承应用 Segoe，11px kbd 尾注族差影响极小
-    ("menu-node", "span.kbd", ["attr"],
-     "TL-67 已知微差：上下文菜单弹层字体族继承 Avalonia 默认 Inter（基线 Segoe UI Variable Text）；kbd 尾注族差呈现影响极小，菜单整体字体族一致性留待后续可选修"),
 ]
 
 # 映射噪声豁免（§13.7 I6 / §13 去噪口径）：容器/控件本体的字体为继承值，非自身呈现，
@@ -341,9 +335,10 @@ def build_face(face, bface, iface, live_face):
             loc = {"name": best["id"]}
         elif norm(best.get("text")):
             loc = {"type": best["type"], "classes": best.get("classes") or "",
-                   "text": norm(best.get("text")), "index": best["_tidx"]}
+                   "text": norm(best.get("text")), "index": best["_tidx"], "box": best.get("b")}
         else:
-            loc = {"type": best["type"], "classes": best.get("classes") or "", "index": best["_idx"]}
+            loc = {"type": best["type"], "classes": best.get("classes") or "",
+                   "index": best["_idx"], "box": best.get("b")}
         waive, why = tl_waive(face, p)
         na = noise_attr(face, p)
         if na and "attr" not in waive:

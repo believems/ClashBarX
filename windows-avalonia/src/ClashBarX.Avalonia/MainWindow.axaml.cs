@@ -1225,11 +1225,21 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>分组卡折叠箭头（FR-P21；行级状态不回服务端）。</summary>
+    /// <summary>分组卡折叠箭头（FR-P21；行级状态不回服务端）。TL-70 手风琴：展开某组时收起其余组。</summary>
     private void OnGroupCaretClick(object? sender, RoutedEventArgs e)
     {
         if ((sender as Button)?.DataContext is ProxyGroupViewModel group)
         {
+            if (!group.IsExpanded && _proxyPage is { } page)
+            {
+                foreach (ProxyGroupViewModel other in page.Groups)
+                {
+                    if (!ReferenceEquals(other, group))
+                    {
+                        other.IsExpanded = false;
+                    }
+                }
+            }
             group.IsExpanded = !group.IsExpanded;
         }
     }

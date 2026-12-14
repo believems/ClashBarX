@@ -129,9 +129,19 @@ def find_impl(elements, locator):
             thits = [e for e in hits if re.sub(r"\s+", " ", (e.get("text") or "").strip()) == wt]
             if thits:
                 hits = thits
+        # box 回退：活数据文案（速率/延迟）跨次取证会变致 text 锚失配；布局跨主题稳定，按盒最近取
+        if "box" in locator and locator["box"] and len(hits) > 1:
+            bb = locator["box"]
+            return min(hits, key=lambda e: _box_dist(bb, e.get("b")))
         idx = locator.get("index", 1)
         return hits[idx - 1] if len(hits) >= idx else None
     return None
+
+
+def _box_dist(a, b):
+    if not a or not b:
+        return 1e9
+    return abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) * 0.5 + abs(a[3] - b[3]) * 0.5
 
 
 # 原型 CSS 声明 margin-left:auto 的类（index.html:342/356）：计算值随平台字体行盒浮动，
