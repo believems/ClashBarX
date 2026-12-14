@@ -479,9 +479,7 @@
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-main > span.line2",
           "impl": {
-            "type": "Border",
-            "classes": "group-head",
-            "index": 2
+            "name": "Bd"
           }
         },
         {
@@ -493,9 +491,7 @@
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > div.usage",
           "impl": {
-            "type": "Border",
-            "classes": "card",
-            "index": 4
+            "name": "Bd"
           }
         },
         {
@@ -507,29 +503,29 @@
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > div.prov-usage > span.quota",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "group-head",
+            "index": 2
           }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > button.icon-btn.prov-hc",
           "impl": {
-            "type": "Border",
-            "classes": "group-head",
-            "index": 4
+            "name": "Bd"
           }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[1] > button.icon-btn.prov-rf",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "card",
+            "index": 4
           }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2]",
           "impl": {
-            "type": "Border",
-            "classes": "card",
-            "index": 6
+            "name": "Bd"
           }
         },
         {
@@ -541,29 +537,29 @@
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "group-head",
+            "index": 4
           }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.sub",
           "impl": {
-            "type": "Border",
-            "classes": "group-head",
-            "index": 6
+            "name": "Bd"
           }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line1 > span.pill.pill-warn",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "card",
+            "index": 6
           }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-main > span.line2",
           "impl": {
-            "type": "Border",
-            "classes": "card",
-            "index": 8
+            "name": "Bd"
           }
         },
         {
@@ -575,11 +571,39 @@
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "group-head",
+            "index": 6
           }
         },
         {
           "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > div.usage.danger > i",
+          "impl": {
+            "name": "Bd"
+          }
+        },
+        {
+          "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > span.quota",
+          "impl": {
+            "type": "Border",
+            "classes": "card",
+            "index": 8
+          }
+        },
+        {
+          "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > button.icon-btn.prov-hc",
+          "impl": {
+            "name": "Bd"
+          }
+        },
+        {
+          "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > button.icon-btn.prov-rf",
+          "impl": {
+            "name": "Bd"
+          }
+        },
+        {
+          "proto": "div.zone[2]",
           "impl": {
             "type": "Border",
             "classes": "group-head",
@@ -587,13 +611,13 @@
           }
         },
         {
-          "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > div.prov-usage > span.quota",
+          "proto": "div.zone[2] > div.zone-head",
           "impl": {
             "name": "Bd"
           }
         },
         {
-          "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > button.icon-btn.prov-hc",
+          "proto": "div.zone[2] > div.zone-head > button.zone-caret",
           "impl": {
             "type": "Grid",
             "classes": "",
@@ -601,7 +625,7 @@
           }
         },
         {
-          "proto": "div.zone[1] > div.zone-body > div.card.prov-card > div.prov-row[2] > button.icon-btn.prov-rf",
+          "proto": "div.zone[2] > div.zone-head > span.zone-title",
           "impl": {
             "type": "Grid",
             "classes": "",
@@ -609,37 +633,9 @@
           }
         },
         {
-          "proto": "div.zone[2]",
-          "impl": {
-            "name": "ProxyPageRoot"
-          }
-        },
-        {
-          "proto": "div.zone[2] > div.zone-head",
-          "impl": {
-            "type": "StackPanel",
-            "classes": "",
-            "index": 3
-          }
-        },
-        {
-          "proto": "div.zone[2] > div.zone-head > button.zone-caret",
-          "impl": {
-            "name": "ProxyToolbarRoot"
-          }
-        },
-        {
-          "proto": "div.zone[2] > div.zone-head > span.zone-title",
-          "impl": {
-            "name": "ProxyProvidersRoot"
-          }
-        },
-        {
           "proto": "div.zone[2] > div.zone-head > span.grow",
           "impl": {
-            "type": "StackPanel",
-            "classes": "",
-            "index": 9
+            "name": "ProxyPageRoot"
           }
         },
         {
@@ -647,23 +643,19 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 11
+            "index": 3
           }
         },
         {
           "proto": "div.zone[2] > div.zone-head > label.mini-ctl[1] > button.switch.mini",
           "impl": {
-            "type": "StackPanel",
-            "classes": "",
-            "index": 13
+            "name": "ProxyToolbarRoot"
           }
         },
         {
           "proto": "div.zone[2] > div.zone-head > label.mini-ctl[2]",
           "impl": {
-            "type": "StackPanel",
-            "classes": "",
-            "index": 15
+            "name": "ProxyProvidersRoot"
           }
         },
         {
@@ -671,13 +663,15 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 17
+            "index": 9
           }
         },
         {
           "proto": "div.zone[2] > div.zone-head > label.mini-ctl[3]",
           "impl": {
-            "name": "ProxyGroupsRoot"
+            "type": "StackPanel",
+            "classes": "",
+            "index": 11
           }
         },
         {
@@ -685,7 +679,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 21
+            "index": 13
           }
         },
         {
@@ -693,7 +687,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 23
+            "index": 15
           }
         },
         {
@@ -701,15 +695,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 25
+            "index": 17
           }
         },
         {
           "proto": "div.zone[2] > div.zone-head > button.btn.btn-sm",
           "impl": {
-            "type": "StackPanel",
-            "classes": "",
-            "index": 27
+            "name": "ProxyGroupsRoot"
           }
         },
         {
@@ -717,7 +709,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 29
+            "index": 21
           }
         },
         {
@@ -725,7 +717,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 31
+            "index": 23
           }
         },
         {
@@ -733,7 +725,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 33
+            "index": 25
           }
         },
         {
@@ -741,7 +733,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 35
+            "index": 27
           }
         },
         {
@@ -749,7 +741,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 37
+            "index": 29
           }
         },
         {
@@ -757,7 +749,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 39
+            "index": 31
           }
         },
         {
@@ -765,7 +757,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 41
+            "index": 33
           }
         },
         {
@@ -773,7 +765,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 43
+            "index": 35
           }
         },
         {
@@ -781,7 +773,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 45
+            "index": 37
           }
         },
         {
@@ -789,7 +781,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 47
+            "index": 39
           }
         },
         {
@@ -797,7 +789,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 49
+            "index": 41
           }
         },
         {
@@ -805,7 +797,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 51
+            "index": 43
           }
         },
         {
@@ -813,7 +805,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 53
+            "index": 45
           }
         },
         {
@@ -821,7 +813,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 55
+            "index": 47
           }
         },
         {
@@ -829,15 +821,15 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 57
+            "index": 49
           }
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[1]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 1
+            "index": 51
           },
           "waive": [
             "state"
@@ -847,9 +839,9 @@
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[2]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 3
+            "index": 53
           },
           "waive": [
             "state"
@@ -859,9 +851,9 @@
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[3]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 5
+            "index": 55
           },
           "waive": [
             "state"
@@ -871,9 +863,9 @@
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[4]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 7
+            "index": 57
           },
           "waive": [
             "state"
@@ -883,9 +875,9 @@
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.selected > span.sig > i.on[5]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 9
+            "index": 59
           },
           "waive": [
             "state"
@@ -897,7 +889,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 11
+            "index": 1
           }
         },
         {
@@ -905,55 +897,55 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 13
+            "index": 3
           }
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.type-badge.fb-badge",
           "impl": {
-            "type": "DockPanel",
-            "classes": "",
-            "index": 1
-          }
-        },
-        {
-          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name",
-          "impl": {
-            "type": "DockPanel",
-            "classes": "",
-            "index": 3
-          }
-        },
-        {
-          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.sg-cur",
-          "impl": {
-            "type": "DockPanel",
+            "type": "Panel",
             "classes": "",
             "index": 5
           }
         },
         {
-          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.lat.pill-ok",
+          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.name",
           "impl": {
-            "type": "DockPanel",
+            "type": "Panel",
             "classes": "",
             "index": 7
           }
         },
         {
-          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > button.icon-btn.n-test",
+          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.sg-cur",
           "impl": {
-            "type": "DockPanel",
+            "type": "Panel",
             "classes": "",
             "index": 9
           }
         },
         {
-          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1]",
+          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > span.pill.lat.pill-ok",
           "impl": {
-            "type": "DockPanel",
+            "type": "Panel",
             "classes": "",
             "index": 11
+          }
+        },
+        {
+          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow.subgroup > button.icon-btn.n-test",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 13
+          }
+        },
+        {
+          "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1]",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 15
           }
         },
         {
@@ -961,7 +953,7 @@
           "impl": {
             "type": "DockPanel",
             "classes": "",
-            "index": 13
+            "index": 1
           }
         },
         {
@@ -969,64 +961,80 @@
           "impl": {
             "type": "DockPanel",
             "classes": "",
-            "index": 15
+            "index": 3
           }
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.lat-txt",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
+          "impl": {
+            "type": "DockPanel",
+            "classes": "",
+            "index": 5
+          }
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
+          "impl": {
+            "type": "DockPanel",
+            "classes": "",
+            "index": 7
+          }
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[1]",
-          "impl": null,
+          "impl": {
+            "type": "DockPanel",
+            "classes": "",
+            "index": 9
+          },
           "waive": [
-            "all"
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
+          "why": "取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[2]",
-          "impl": null,
+          "impl": {
+            "type": "DockPanel",
+            "classes": "",
+            "index": 11
+          },
           "waive": [
-            "all"
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
+          "why": "取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[3]",
-          "impl": null,
+          "impl": {
+            "type": "DockPanel",
+            "classes": "",
+            "index": 13
+          },
           "waive": [
-            "all"
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
+          "why": "取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i.on[4]",
-          "impl": null,
+          "impl": {
+            "type": "DockPanel",
+            "classes": "",
+            "index": 15
+          },
           "waive": [
-            "all"
+            "state"
           ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
+          "why": "取证数据态/演示态差异（§12⑥）"
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > span.sig > i",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
+          "impl": {
+            "type": "DockPanel",
+            "classes": "",
+            "index": 17
+          }
         },
         {
           "proto": "div.zone[2] > div.zone-body > div.card.group-card > div.group-body > div.row.nrow[1] > button.icon-btn.n-test",
@@ -2827,7 +2835,7 @@
           "proto": "div.action-row[1] > div.seg[2]",
           "impl": {
             "type": "Border",
-            "classes": "log-row warning",
+            "classes": "log-row",
             "index": 2
           }
         },
@@ -2847,7 +2855,7 @@
           "proto": "div.action-row[1] > div.seg[2] > button[3]",
           "impl": {
             "type": "Border",
-            "classes": "log-row warning",
+            "classes": "log-row",
             "index": 4
           }
         },
@@ -2867,7 +2875,7 @@
           "proto": "div.action-row[1] > span.grow",
           "impl": {
             "type": "Border",
-            "classes": "log-row warning",
+            "classes": "log-row",
             "index": 6
           }
         },
@@ -2887,7 +2895,7 @@
           "proto": "div.action-row[2] > span.sub",
           "impl": {
             "type": "Border",
-            "classes": "log-row warning",
+            "classes": "log-row",
             "index": 8
           }
         },
@@ -2908,7 +2916,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 2
+            "index": 10
           }
         },
         {
@@ -2928,7 +2936,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 4
+            "index": 12
           }
         },
         {
@@ -2948,7 +2956,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 6
+            "index": 14
           }
         },
         {
@@ -2968,7 +2976,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 8
+            "index": 16
           }
         },
         {
@@ -2988,7 +2996,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 10
+            "index": 18
           }
         },
         {
@@ -3008,7 +3016,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 12
+            "index": 20
           }
         },
         {
@@ -3028,7 +3036,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 14
+            "index": 22
           }
         },
         {
@@ -3048,7 +3056,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 16
+            "index": 24
           }
         },
         {
@@ -3068,7 +3076,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 18
+            "index": 26
           }
         },
         {
@@ -3088,7 +3096,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 20
+            "index": 28
           }
         },
         {
@@ -3108,7 +3116,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 22
+            "index": 30
           }
         },
         {
@@ -3128,7 +3136,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 24
+            "index": 32
           }
         },
         {
@@ -3148,7 +3156,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 26
+            "index": 34
           }
         },
         {
@@ -3168,7 +3176,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 28
+            "index": 36
           }
         },
         {
@@ -3188,7 +3196,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 30
+            "index": 38
           }
         },
         {
@@ -3208,7 +3216,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 32
+            "index": 40
           }
         },
         {
@@ -3228,7 +3236,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 34
+            "index": 42
           }
         },
         {
@@ -3248,7 +3256,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 36
+            "index": 44
           }
         },
         {
@@ -3268,7 +3276,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 38
+            "index": 46
           }
         },
         {
@@ -3288,7 +3296,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 40
+            "index": 48
           }
         },
         {
@@ -3308,7 +3316,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 42
+            "index": 50
           }
         },
         {
@@ -3328,7 +3336,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 44
+            "index": 52
           }
         },
         {
@@ -3348,7 +3356,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 46
+            "index": 54
           }
         },
         {
@@ -3368,7 +3376,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 48
+            "index": 56
           }
         },
         {
@@ -3388,7 +3396,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 50
+            "index": 58
           }
         },
         {
@@ -3408,7 +3416,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 52
+            "index": 60
           }
         },
         {
@@ -3428,7 +3436,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 54
+            "index": 62
           }
         },
         {
@@ -3448,7 +3456,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 56
+            "index": 64
           }
         },
         {
@@ -3468,7 +3476,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 58
+            "index": 66
           }
         },
         {
@@ -3488,7 +3496,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 60
+            "index": 68
           }
         },
         {
@@ -3508,7 +3516,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 62
+            "index": 70
           }
         },
         {
@@ -3528,7 +3536,7 @@
           "impl": {
             "type": "Border",
             "classes": "log-row",
-            "index": 64
+            "index": 72
           }
         },
         {
@@ -3739,41 +3747,39 @@
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[1] > button.icon-btn",
           "impl": {
-            "type": "Grid",
-            "classes": "",
+            "type": "Border",
+            "classes": "svc-row dim-when-disabled",
             "index": 1
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[2]",
           "impl": {
-            "type": "Grid",
-            "classes": "",
-            "index": 3
+            "type": "Border",
+            "classes": "svc-row dim-when-disabled",
+            "index": 2
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[2] > span",
           "impl": {
-            "type": "Grid",
-            "classes": "",
-            "index": 5
+            "type": "Border",
+            "classes": "svc-row dim-when-disabled",
+            "index": 3
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[2] > button.icon-btn",
           "impl": {
-            "type": "Grid",
-            "classes": "",
-            "index": 7
+            "type": "Border",
+            "classes": "svc-row dim-when-disabled",
+            "index": 4
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[3]",
           "impl": {
-            "type": "Grid",
-            "classes": "",
-            "index": 9
+            "name": "Bd"
           }
         },
         {
@@ -3781,7 +3787,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 11
+            "index": 1
           }
         },
         {
@@ -3789,7 +3795,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 13
+            "index": 3
           }
         },
         {
@@ -3797,7 +3803,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 15
+            "index": 5
           }
         },
         {
@@ -3805,7 +3811,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 17
+            "index": 7
           }
         },
         {
@@ -3813,7 +3819,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 19
+            "index": 9
           }
         },
         {
@@ -3821,7 +3827,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 21
+            "index": 11
           }
         },
         {
@@ -3829,69 +3835,69 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 23
+            "index": 13
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[5] > button.icon-btn",
           "impl": {
-            "name": "NetworkPageRoot"
+            "type": "Grid",
+            "classes": "",
+            "index": 15
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[6]",
           "impl": {
-            "type": "StackPanel",
+            "type": "Grid",
             "classes": "",
-            "index": 3
+            "index": 17
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[6] > span",
           "impl": {
-            "type": "StackPanel",
+            "type": "Grid",
             "classes": "",
-            "index": 5
+            "index": 19
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[6] > button.icon-btn",
           "impl": {
-            "type": "StackPanel",
+            "type": "Grid",
             "classes": "",
-            "index": 7
+            "index": 21
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[7]",
           "impl": {
-            "type": "StackPanel",
+            "type": "Grid",
             "classes": "",
-            "index": 9
+            "index": 23
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[7] > span",
           "impl": {
-            "type": "StackPanel",
+            "type": "Grid",
             "classes": "",
-            "index": 11
+            "index": 25
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[7] > button.icon-btn",
           "impl": {
-            "type": "StackPanel",
+            "type": "Grid",
             "classes": "",
-            "index": 13
+            "index": 27
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[8]",
           "impl": {
-            "type": "StackPanel",
-            "classes": "",
-            "index": 15
+            "name": "NetworkPageRoot"
           }
         },
         {
@@ -3899,7 +3905,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 17
+            "index": 3
           }
         },
         {
@@ -3907,7 +3913,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 19
+            "index": 5
           }
         },
         {
@@ -3915,7 +3921,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 20
+            "index": 7
           }
         },
         {
@@ -3923,7 +3929,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 22
+            "index": 9
           }
         },
         {
@@ -3931,7 +3937,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 24
+            "index": 11
           }
         },
         {
@@ -3939,7 +3945,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 26
+            "index": 13
           }
         },
         {
@@ -3947,7 +3953,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 28
+            "index": 15
           }
         },
         {
@@ -3955,7 +3961,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 30
+            "index": 17
           }
         },
         {
@@ -3963,7 +3969,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 32
+            "index": 19
           }
         },
         {
@@ -3971,103 +3977,103 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 34
+            "index": 20
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.mini-row[1] > button.switch",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 1
+            "index": 22
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 3
+            "index": 24
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status > span.dot.dot-ok",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 5
+            "index": 26
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status > span",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 7
+            "index": 28
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status > span > span",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 9
+            "index": 30
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.mini-row[2]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 11
+            "index": 32
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.mini-row[2] > button.btn.btn-sm",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 13
+            "index": 34
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.mini-row[2] > span.grow",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 15
+            "index": 36
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.mini-row[2] > span.pill.pill-ok",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 17
+            "index": 38
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 19
+            "index": 40
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.card-title",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 21
+            "index": 42
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[1]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 23
+            "index": 44
           }
         },
         {
@@ -4075,7 +4081,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 25
+            "index": 1
           }
         },
         {
@@ -4083,7 +4089,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 27
+            "index": 3
           }
         },
         {
@@ -4091,7 +4097,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 29
+            "index": 5
           }
         },
         {
@@ -4099,7 +4105,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 31
+            "index": 7
           }
         },
         {
@@ -4107,7 +4113,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 33
+            "index": 9
           }
         },
         {
@@ -4115,7 +4121,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 35
+            "index": 11
           }
         },
         {
@@ -4123,7 +4129,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 37
+            "index": 13
           }
         },
         {
@@ -4131,7 +4137,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 39
+            "index": 15
           }
         },
         {
@@ -4139,11 +4145,107 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 41
+            "index": 17
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row.selected > div.sub-meta > span.line2",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 19
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 21
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row > div.sub-meta",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 23
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row > div.sub-meta > span.line1",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 25
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row > div.sub-meta > span.line2",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 27
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2]",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 29
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-sm[1]",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 31
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-sm[2]",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 33
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-sm[3]",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 35
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > span.grow",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 37
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-danger.btn-sm",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 39
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[4] > span.sub",
+          "impl": {
+            "type": "Panel",
+            "classes": "",
+            "index": 41
+          }
+        },
+        {
+          "proto": "div.card.card-pad.net-card[5]",
           "impl": {
             "type": "DockPanel",
             "classes": "",
@@ -4151,7 +4253,7 @@
           }
         },
         {
-          "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row",
+          "proto": "div.card.card-pad.net-card[5] > div.card-title",
           "impl": {
             "type": "DockPanel",
             "classes": "",
@@ -4159,7 +4261,7 @@
           }
         },
         {
-          "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row > div.sub-meta",
+          "proto": "div.card.card-pad.net-card[5] > div.list",
           "impl": {
             "type": "DockPanel",
             "classes": "",
@@ -4167,7 +4269,7 @@
           }
         },
         {
-          "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row > div.sub-meta > span.line1",
+          "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1]",
           "impl": {
             "type": "DockPanel",
             "classes": "",
@@ -4175,7 +4277,7 @@
           }
         },
         {
-          "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row > div.sub-meta > span.line2",
+          "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1] > span.dot.dot-ok",
           "impl": {
             "type": "DockPanel",
             "classes": "",
@@ -4183,7 +4285,7 @@
           }
         },
         {
-          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2]",
+          "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1] > span.name",
           "impl": {
             "type": "DockPanel",
             "classes": "",
@@ -4191,7 +4293,7 @@
           }
         },
         {
-          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-sm[1]",
+          "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1] > span.svc-lat",
           "impl": {
             "type": "DockPanel",
             "classes": "",
@@ -4199,7 +4301,7 @@
           }
         },
         {
-          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-sm[2]",
+          "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[2]",
           "impl": {
             "type": "DockPanel",
             "classes": "",
@@ -4207,116 +4309,20 @@
           }
         },
         {
-          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-sm[3]",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
-          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > span.grow",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
-          "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-danger.btn-sm",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
-          "proto": "div.card.card-pad.net-card[4] > span.sub",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
-          "proto": "div.card.card-pad.net-card[5]",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
-          "proto": "div.card.card-pad.net-card[5] > div.card-title",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
-          "proto": "div.card.card-pad.net-card[5] > div.list",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
-          "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1]",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
-          "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1] > span.dot.dot-ok",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
-          "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1] > span.name",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
-          "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[1] > span.svc-lat",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
-          "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[2]",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
-        },
-        {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[2] > span.dot.dot-ok",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
+          "impl": {
+            "type": "DockPanel",
+            "classes": "",
+            "index": 17
+          }
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[2] > span.name",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），C 组自动映射登记"
+          "impl": {
+            "type": "DockPanel",
+            "classes": "",
+            "index": 19
+          }
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[2] > span.svc-lat",
@@ -9174,7 +9180,9 @@
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[5]",
           "impl": {
-            "name": "Bd"
+            "type": "Border",
+            "classes": "",
+            "index": 64
           }
         },
         {
@@ -9186,33 +9194,25 @@
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[5] > button.icon-btn",
           "impl": {
-            "type": "Grid",
-            "classes": "",
-            "index": 1
+            "name": "Bd"
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[6]",
           "impl": {
-            "type": "Grid",
-            "classes": "",
-            "index": 3
+            "name": "Bd"
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[6] > span",
           "impl": {
-            "type": "Grid",
-            "classes": "",
-            "index": 5
+            "name": "Bd"
           }
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[6] > button.icon-btn",
           "impl": {
-            "type": "Grid",
-            "classes": "",
-            "index": 7
+            "name": "PersistentInfoBar"
           }
         },
         {
@@ -9220,7 +9220,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 9
+            "index": 1
           }
         },
         {
@@ -9228,7 +9228,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 11
+            "index": 3
           }
         },
         {
@@ -9236,7 +9236,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 13
+            "index": 5
           }
         },
         {
@@ -9244,7 +9244,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 15
+            "index": 7
           }
         },
         {
@@ -9252,7 +9252,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 17
+            "index": 9
           }
         },
         {
@@ -9260,7 +9260,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 19
+            "index": 11
           }
         },
         {
@@ -9268,7 +9268,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 21
+            "index": 13
           }
         },
         {
@@ -9276,7 +9276,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 23
+            "index": 15
           }
         },
         {
@@ -9284,7 +9284,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 25
+            "index": 17
           }
         },
         {
@@ -9292,7 +9292,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 27
+            "index": 19
           }
         },
         {
@@ -9300,7 +9300,7 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 29
+            "index": 21
           }
         },
         {
@@ -9308,67 +9308,69 @@
           "impl": {
             "type": "Grid",
             "classes": "",
-            "index": 31
+            "index": 23
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.mini-row[1]",
           "impl": {
-            "name": "WinControlsRoot"
+            "type": "Grid",
+            "classes": "",
+            "index": 25
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.mini-row[1] > div.card-title",
           "impl": {
-            "type": "StackPanel",
+            "type": "Grid",
             "classes": "",
-            "index": 3
+            "index": 27
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.mini-row[1] > button.switch",
           "impl": {
-            "type": "StackPanel",
+            "type": "Grid",
             "classes": "",
-            "index": 5
+            "index": 29
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status",
           "impl": {
-            "type": "StackPanel",
+            "type": "Grid",
             "classes": "",
-            "index": 7
+            "index": 31
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status > span.dot.dot-ok",
           "impl": {
-            "type": "StackPanel",
+            "type": "Grid",
             "classes": "",
-            "index": 9
+            "index": 33
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status > span",
           "impl": {
-            "type": "StackPanel",
+            "type": "Grid",
             "classes": "",
-            "index": 11
+            "index": 35
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.guard-status > span > span",
           "impl": {
-            "type": "StackPanel",
-            "classes": "",
-            "index": 13
+            "name": "WinControlsRoot"
           }
         },
         {
           "proto": "div.card.card-pad.net-card[3] > div.mini-row[2]",
           "impl": {
-            "name": "NetworkPageRoot"
+            "type": "StackPanel",
+            "classes": "",
+            "index": 3
           }
         },
         {
@@ -9376,7 +9378,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 17
+            "index": 5
           }
         },
         {
@@ -9384,7 +9386,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 19
+            "index": 7
           }
         },
         {
@@ -9392,7 +9394,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 21
+            "index": 9
           }
         },
         {
@@ -9400,7 +9402,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 23
+            "index": 11
           }
         },
         {
@@ -9408,15 +9410,13 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 25
+            "index": 13
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[1]",
           "impl": {
-            "type": "StackPanel",
-            "classes": "",
-            "index": 27
+            "name": "NetworkPageRoot"
           }
         },
         {
@@ -9424,7 +9424,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 29
+            "index": 17
           }
         },
         {
@@ -9432,7 +9432,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 31
+            "index": 19
           }
         },
         {
@@ -9440,7 +9440,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 33
+            "index": 21
           }
         },
         {
@@ -9448,7 +9448,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 34
+            "index": 23
           }
         },
         {
@@ -9456,7 +9456,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 36
+            "index": 25
           }
         },
         {
@@ -9464,7 +9464,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 38
+            "index": 27
           }
         },
         {
@@ -9472,7 +9472,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 40
+            "index": 29
           }
         },
         {
@@ -9480,7 +9480,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 42
+            "index": 31
           }
         },
         {
@@ -9488,7 +9488,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 44
+            "index": 33
           }
         },
         {
@@ -9496,7 +9496,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 46
+            "index": 34
           }
         },
         {
@@ -9504,95 +9504,95 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 48
+            "index": 36
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row > div.sub-meta",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 1
+            "index": 38
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row > div.sub-meta > span.line1",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 3
+            "index": 40
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.list > div.subm-row > div.sub-meta > span.line2",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 5
+            "index": 42
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[2]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 7
+            "index": 44
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-sm[1]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 9
+            "index": 46
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-sm[2]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 11
+            "index": 48
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-sm[3]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 13
+            "index": 50
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > span.grow",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 15
+            "index": 52
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > div.mini-row[2] > button.btn.btn-danger.btn-sm",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 17
+            "index": 54
           }
         },
         {
           "proto": "div.card.card-pad.net-card[4] > span.sub",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 19
+            "index": 56
           }
         },
         {
           "proto": "div.card.card-pad.net-card[5]",
           "impl": {
-            "type": "Panel",
+            "type": "StackPanel",
             "classes": "",
-            "index": 21
+            "index": 58
           }
         },
         {
@@ -9600,7 +9600,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 23
+            "index": 1
           }
         },
         {
@@ -9608,7 +9608,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 25
+            "index": 3
           }
         },
         {
@@ -9616,7 +9616,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 27
+            "index": 5
           }
         },
         {
@@ -9624,7 +9624,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 29
+            "index": 7
           }
         },
         {
@@ -9632,7 +9632,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 31
+            "index": 9
           }
         },
         {
@@ -9640,7 +9640,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 33
+            "index": 11
           }
         },
         {
@@ -9648,7 +9648,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 35
+            "index": 13
           }
         },
         {
@@ -9656,7 +9656,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 37
+            "index": 15
           }
         },
         {
@@ -9664,7 +9664,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 39
+            "index": 17
           }
         },
         {
@@ -9672,7 +9672,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 41
+            "index": 19
           }
         },
         {
@@ -9680,7 +9680,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 43
+            "index": 21
           }
         },
         {
@@ -9688,7 +9688,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 45
+            "index": 23
           }
         },
         {
@@ -9696,7 +9696,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 47
+            "index": 25
           }
         },
         {
@@ -9704,7 +9704,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 49
+            "index": 27
           }
         },
         {
@@ -9712,7 +9712,7 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 51
+            "index": 29
           }
         },
         {
@@ -9720,39 +9720,39 @@
           "impl": {
             "type": "Panel",
             "classes": "",
-            "index": 53
+            "index": 31
           }
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row.off > span.name",
           "impl": {
-            "type": "DockPanel",
+            "type": "Panel",
             "classes": "",
-            "index": 1
+            "index": 33
           }
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row.off > span.svc-lat",
           "impl": {
-            "type": "DockPanel",
+            "type": "Panel",
             "classes": "",
-            "index": 3
+            "index": 35
           }
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.mini-row",
           "impl": {
-            "type": "DockPanel",
+            "type": "Panel",
             "classes": "",
-            "index": 5
+            "index": 37
           }
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.mini-row > button.btn.btn-sm",
           "impl": {
-            "type": "DockPanel",
+            "type": "Panel",
             "classes": "",
-            "index": 7
+            "index": 39
           }
         }
       ]

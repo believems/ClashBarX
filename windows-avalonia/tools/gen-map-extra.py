@@ -11,7 +11,7 @@ import sys
 sys.stdout.reconfigure(encoding="utf-8")
 MAP = "tools/visual-map.json"
 BASE = "../design-mockup/baseline/prototype-styles.light.json"
-DUMP = "visual-align-assets/runs/r3-1/dump/light.json.gz"
+DUMP = "visual-align-assets/runs/after/dump/light.json.gz"
 
 NEW_FACES = [
     "flyout-nodes", "flyout-hist",
