@@ -197,14 +197,16 @@ def compare_entry(pe, ie, base_e, live_e, waive, proto_root_box):
         p_col, i_col = norm_color(bf.get("color")), norm_color(if_.get("color"))
         if p_col and i_col and p_col != i_col:
             add("font.color", fmt_color(p_col), fmt_color(i_col), None, True, "attr")
-        # 行高：原型 normal=随字体（impl null 等价）；显式 px 零容差
+        # 行高：原型 normal=随字体（impl null 等价）；显式 px 零容差。
+        # §13.6 行高口径：基线显式声明高（eh）且内容垂直居中的元素行高不单独判（避免成片假差异）。
+        lh_judge = not (base_e or {}).get("eh")
         p_lh, i_lh = bf.get("lineHeight"), if_.get("lineHeight")
         p_lh_px = px(p_lh)
         if p_lh_px is not None:
             if i_lh is None or abs(i_lh - p_lh_px) > 1e-6:
-                add("font.lineHeight", p_lh_px, i_lh, None, True, "attr")
+                add("font.lineHeight", p_lh_px, i_lh, None, lh_judge, "attr")
         elif p_lh == "normal" and i_lh is not None:
-            add("font.lineHeight", "normal", i_lh, None, True, "attr")
+            add("font.lineHeight", "normal", i_lh, None, lh_judge, "attr")
         # 圆角/边框/内外边距：±0.5
         p_rad = [px(bb.get(f"border{k}Radius")) for k in ("TopLeft", "TopRight", "BottomRight", "BottomLeft")]
         i_rad = ib.get("radius") or [0, 0, 0, 0]
@@ -457,9 +459,10 @@ def main():
             rows_all = denoised
 
             over = [r for r in rows_all if r["over"]]
-            # 属性级零容差（§13.6③）：字号/字重/颜色超差（行高按口径另计）；豁免行不计。
+            # 属性级零容差（§13.6③ / §14.3 E7）：按差异表实际维度名统计（font.size/weight/color/family/lineHeight）；
+            # 行高已在 add 处按 §13.6 口径对显式高元素置 over=False，故此处天然排除；豁免行不计。
             attr_zero = [r for r in over if r.get("layer") == "attr"
-                         and r.get("dim") in ("fontSize", "fontWeight", "color", "foreground")
+                         and r.get("dim") in ("font.size", "font.weight", "font.color", "font.family", "font.lineHeight")
                          and not r.get("waive")]
             report.setdefault("attrZeroTolerance", {}).setdefault(theme, {})[key] = len(attr_zero)
             total_over += len(over)
@@ -495,30 +498,32 @@ def main():
                     md.append(f'- 豁免 `{w["proto"]}`：{w["why"]}')
             md.append("")
 
-            # 系统性偏差（面×类型×类集合，≥3 实例且 ≥80% 同向偏离 ≥1）
+            # 系统性偏差（§14.3 E8 复审口径）：组键 =（面, 原型侧规范化路径, 维度），实例只取映射对；
+            # 不再用实现侧 (type,classes) 作组键（会把映射到不同原型目标的配对混进同组）。
+            # 判定仍 §5.3：同组 ≥3 且 ≥80% 同向偏离 ≥1。
             groups = {}
             for en in entries:
                 ie = find_impl(ies, en.get("impl"))
                 le = find_proto(les, en["proto"], en.get("nth", 1)) if les else None
                 if ie is None or le is None or "box" in (en.get("waive") or []):
                     continue
-                gk = (ie.get("type"), ie.get("classes") or "")
                 pb = le.get("b") or [0, 0, 0, 0]
                 if proto_root_box:
                     pb = [pb[0] - proto_root_box[0], pb[1] - proto_root_box[1], pb[2], pb[3]]
                 ib = ie.get("b") or [0, 0, 0, 0]
-                groups.setdefault(gk, []).append([ib[i] - pb[i] for i in range(4)])
-            for (typ, cls), deltas in groups.items():
+                for dim_i, dim in enumerate(("x", "y", "w", "h")):
+                    gk = (en["proto"], dim)
+                    groups.setdefault(gk, []).append(ib[dim_i] - pb[dim_i])
+            for (proto_path, dim), deltas in groups.items():
                 if len(deltas) < 3:
                     continue
-                for dim_i, dim in enumerate(("x", "y", "w", "h")):
-                    pos = sum(1 for d in deltas if d[dim_i] >= 1)
-                    neg = sum(1 for d in deltas if d[dim_i] <= -1)
-                    if pos >= 0.8 * len(deltas) or neg >= 0.8 * len(deltas):
-                        systematic.append({"theme": theme, "surface": key, "type": typ, "classes": cls,
-                                           "dim": dim, "n": len(deltas),
-                                           "direction": "+" if pos >= neg else "-",
-                                           "avg": round(sum(d[dim_i] for d in deltas) / len(deltas), 2)})
+                pos = sum(1 for d in deltas if d >= 1)
+                neg = sum(1 for d in deltas if d <= -1)
+                if pos >= 0.8 * len(deltas) or neg >= 0.8 * len(deltas):
+                    systematic.append({"theme": theme, "surface": key, "proto": proto_path,
+                                       "dim": dim, "n": len(deltas),
+                                       "direction": "+" if pos >= neg else "-",
+                                       "avg": round(sum(deltas) / len(deltas), 2)})
         md.append("")
 
     attr_zero_total = sum(sum(s.values()) for s in report.get("attrZeroTolerance", {}).values())
@@ -531,13 +536,13 @@ def main():
     md.append("")
     md.append("\n".join(f"- {v}" for v in static_violations) if static_violations else "通过（0 违规）")
     md.append("")
-    md.append("## 系统性偏差组（面×类型×类集合，≥3 实例且 ≥80% 同向偏离 ≥1）")
+    md.append("## 系统性偏差组（面×原型路径×维度，≥3 实例且 ≥80% 同向偏离 ≥1；§14.3 E8）")
     md.append("")
     if systematic:
-        md.append("| 主题 | 面 | 类型 | 类 | 维度 | 实例数 | 方向 | 平均差 |")
-        md.append("|---|---|---|---|---|---|---|---|")
+        md.append("| 主题 | 面 | 原型路径 | 维度 | 实例数 | 方向 | 平均差 |")
+        md.append("|---|---|---|---|---|---|---|")
         for s in systematic:
-            md.append(f'| {s["theme"]} | {s["surface"]} | {s["type"]} | {s["classes"]} | {s["dim"]} | {s["n"]} | {s["direction"]} | {s["avg"]} |')
+            md.append(f'| {s["theme"]} | {s["surface"]} | {s["proto"]} | {s["dim"]} | {s["n"]} | {s["direction"]} | {s["avg"]} |')
     else:
         md.append("无")
     md.append("")

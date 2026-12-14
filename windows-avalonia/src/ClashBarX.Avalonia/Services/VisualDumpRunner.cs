@@ -1048,7 +1048,53 @@ internal sealed class VisualDumpRunner
                 Math.Max(1, (int)Math.Ceiling(w * _scale)),
                 Math.Max(1, (int)Math.Ceiling(h * _scale)));
             using var rtb = new RenderTargetBitmap(pixelSize, new Vector(96 * _scale, 96 * _scale));
-            rtb.Render(root);
+            // E1：文字在透明底上渲染会成黑块。渲染前给「底仍透明」的根垫主题窗口色（不透明），
+            // 渲染后恢复；已有不透明底的根（标题栏/状态栏/弹层外壳）不动，保持各自底色。
+            IBrush? savedBg = null;
+            bool bgPadded = false;
+            IBrush pad = WindowBrush(theme);
+            if (root is Panel panel && IsTransparent(panel.Background))
+            {
+                savedBg = panel.Background;
+                panel.Background = pad;
+                bgPadded = true;
+            }
+            else if (root is Border border && IsTransparent(border.Background))
+            {
+                savedBg = border.Background;
+                border.Background = pad;
+                bgPadded = true;
+            }
+            else if (root is Window window && IsTransparent(window.Background))
+            {
+                savedBg = window.Background;
+                window.Background = pad;
+                bgPadded = true;
+            }
+
+            try
+            {
+                rtb.Render(root);
+            }
+            finally
+            {
+                if (bgPadded)
+                {
+                    if (root is Panel p2)
+                    {
+                        p2.Background = savedBg;
+                    }
+                    else if (root is Border b2)
+                    {
+                        b2.Background = savedBg;
+                    }
+                    else if (root is Window w2)
+                    {
+                        w2.Background = savedBg;
+                    }
+                }
+            }
+
             string path = Path.Combine(_outDir, "shots", theme, $"{key}.png");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             rtb.Save(path);
@@ -1060,6 +1106,19 @@ internal sealed class VisualDumpRunner
             FatalLog.Report($"VisualDump render {theme}/{key}", ex);
         }
     }
+
+    private IBrush WindowBrush(string theme)
+    {
+        if (_main.TryFindResource("WindowBackgroundBrush", out object? res) && res is IBrush brush)
+        {
+            return brush;
+        }
+
+        return new SolidColorBrush(theme == "dark" ? Color.Parse("#202020") : Colors.White);
+    }
+
+    private static bool IsTransparent(IBrush? brush) =>
+        brush is null || (brush is ISolidColorBrush solid && solid.Color.A == 0);
 
     private void WriteManifest()
     {

@@ -1,16 +1,37 @@
 #!/usr/bin/env python3
-"""取证保真自检（§13.4 E3/E4）：
-E3① 整页面 rootBox 高 ≥ 该面元素最低缘；E3② 实现截图高 = rootBox 高 × 倍率（容差 2px）；
+"""取证保真自检（§13.4 E3/E4，§14.3 D-E3 复审口径）：
+E3① 整页面 rootBox 高 ≥ 独立参照：同一份 dump 里对应普通面（page-*）元素最低缘折算到窗口坐标
+    （page-* 元素最低缘 + 该面 rootBox 原点 y；win-*-full 原点为 0）。不再拿被截断 dump 自身元素自证。
+E3② 实现截图高 = rootBox 高 × 倍率（容差 2px）；
 E4 弹层原型截图宽 = 基线显式宽（modal-about 440 / modal-merge 560，× 倍率）。
 违例打印 FAIL 并非零退出；全过打印 PASS。"""
 import argparse
 import json
 import os
 import sys
-from PIL import Image
+from PIL import Image, ImageChops
 
 FULL_PAGES = ["win-proxy-full", "win-net-full", "win-settings-full"]
+# E3① 独立参照：整页面 → 同 dump 对应普通面（元素最低缘 + 该面 rootBox 原点 y = 窗口坐标最低缘）
+FULL_TO_NORMAL = {
+    "win-proxy-full": "page-proxy",
+    "win-net-full": "page-net",
+    "win-settings-full": "page-settings",
+}
 MODAL_WIDTH = {"modal-about": 440, "modal-merge": 560}
+
+
+def black_stats(path):
+    """E1 自检：纯黑像素（RGB 各 ≤8）占比 + 是否存在 ≥4×4 纯黑块（4×4 网格 BOX 降采样命中）。"""
+    im = Image.open(path).convert("RGB")
+    r, g, b = im.split()
+    thr = lambda v: 255 if v <= 8 else 0
+    mask = ImageChops.multiply(ImageChops.multiply(r.point(thr), g.point(thr)), b.point(thr))
+    total = mask.width * mask.height
+    ratio = mask.histogram()[255] / total if total else 0.0
+    small = mask.resize((max(1, mask.width // 4), max(1, mask.height // 4)), Image.BOX)
+    has_block = small.getextrema()[1] == 255
+    return ratio, has_block
 
 
 def main():
@@ -32,14 +53,35 @@ def main():
             with open(dp, encoding="utf-8") as f:
                 dump = json.load(f)
         surfaces = dump.get("surfaces", {})
+        # E1（§14.3 D-E1）：两面主题每个面实现侧截图纯黑占比 ≤0.01% 且无 ≥4×4 纯黑连通块
+        shot_dir = os.path.join(args.impl_shots, theme)
+        if os.path.isdir(shot_dir):
+            for fn in sorted(os.listdir(shot_dir)):
+                if not fn.endswith(".png"):
+                    continue
+                ratio, has_block = black_stats(os.path.join(shot_dir, fn))
+                if ratio > 0.0001:
+                    fails.append(f"E1 {theme}/{fn}: 纯黑占比 {ratio:.4%} > 0.01%")
+                if has_block:
+                    fails.append(f"E1 {theme}/{fn}: 存在 ≥4×4 纯黑连通块")
         for key in FULL_PAGES:
             s = surfaces.get(key)
             if not s:
                 continue
             rb = s.get("rootBox", [0, 0, 0, 0])
-            max_bottom = max((e["b"][1] + e["b"][3] for e in s.get("elements", []) if e.get("b")), default=0)
-            if rb[3] < max_bottom - 0.5:
-                fails.append(f"E3① {theme}/{key}: rootBox h={rb[3]} < 元素最低缘 {max_bottom}")
+            # E3① 独立参照：取同 dump 普通面元素最低缘 + 其 rootBox 原点 y（折算窗口坐标）
+            normal = surfaces.get(FULL_TO_NORMAL[key])
+            if normal:
+                nrb = normal.get("rootBox", [0, 0, 0, 0])
+                n_bottom = max((e["b"][1] + e["b"][3] for e in normal.get("elements", []) if e.get("b")), default=0)
+                ref_bottom = n_bottom + nrb[1]
+                if rb[3] < ref_bottom - 0.5:
+                    fails.append(
+                        f"E3① {theme}/{key}: rootBox h={rb[3]} < 独立参照 {ref_bottom}"
+                        f"（{FULL_TO_NORMAL[key]} 元素最低缘 {n_bottom} + 原点 y {nrb[1]}）"
+                    )
+            else:
+                fails.append(f"E3① {theme}/{key}: 缺独立参照面 {FULL_TO_NORMAL[key]}")
             shot = os.path.join(args.impl_shots, theme, f"{key}.png")
             if os.path.isfile(shot):
                 ph = Image.open(shot).height
