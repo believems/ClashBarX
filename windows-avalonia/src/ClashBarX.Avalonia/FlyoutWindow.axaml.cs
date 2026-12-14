@@ -62,8 +62,8 @@ public partial class FlyoutWindow : Window
             y = (int)(work.Bottom - (Height + 8) * scale);
         }
 
-        x = Math.Clamp(x, work.Left, Math.Max(work.Left, work.Right - (int)(Width * scale)));
-        y = Math.Clamp(y, work.Top, Math.Max(work.Top, work.Bottom - (int)(Height * scale)));
+        x = Math.Clamp(x, work.X, Math.Max(work.X, work.Right - (int)(Width * scale)));
+        y = Math.Clamp(y, work.Y, Math.Max(work.Y, work.Bottom - (int)(Height * scale)));
         Position = new PixelPoint(x, y);
     }
 
