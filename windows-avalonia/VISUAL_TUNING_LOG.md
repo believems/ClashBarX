@@ -426,3 +426,11 @@
 - 判定：核实·UI 忠实（只读查证：当前选中 ClashBar.yaml 第49-52行 port/socks/redir/mixed 均 0；另一份 127.0.0.1.yaml 有 mixed-port 7890 但非选中）。UI 读 GET /configs 映射正确（ConfigSnapshot JsonPropertyName 核对无误）
 - 处置：向 BOSS 说明+给两选项（切配置 / 授权回填端口）；待 BOSS 指示；另查保存链路防 0 写入（待办）
 - BOSS 是否确认：待指示
+
+## TL-55 TUN 下拉弹层右侧大空白
+- 时间：2026-12-14（BOSS 逐条模式）
+- 面：TUN stack 下拉弹层
+- BOSS 原话：「右边咋这么大空白呀？等我开工你再弄」
+- 判定：BOSS 定值（ComboBox 定宽 92 撑宽弹层致右空白；改 MinWidth=72 自适应贴合内容）。按 BOSS 指示先改代码不出包，等 BOSS 开工再部署
+- 锚点：MainWindow.axaml TUN ComboBox Width92→MinWidth72
+- BOSS 是否确认：待复看（等开工出包）

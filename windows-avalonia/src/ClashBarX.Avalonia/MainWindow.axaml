@@ -237,7 +237,8 @@
                                                       IsEnabled="{Binding IsTunToggleEnabled}"
                                                       AutomationProperties.Name="{DynamicResource ProxyTunMode}" />
                                         <TextBlock Text="TUN" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        <ComboBox Classes="sm" Width="92"
+                                        <!-- TL-55：弃定宽 92（撑宽弹层致右空白），改 MinWidth 自适应贴合内容 -->
+                                        <ComboBox Classes="sm" MinWidth="72"
                                                   ItemsSource="{Binding StackOptions}"
                                                   SelectedItem="{Binding SelectedStackOption}"
                                                   AutomationProperties.Name="{DynamicResource ProxyTunMode}">
