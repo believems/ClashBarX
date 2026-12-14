@@ -657,7 +657,8 @@
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}">
-                        <Panel>
+                        <!-- TL-43：Panel 不认垂直对齐（拉满宿主高致文字顶格），改 Grid 使 Center 生效 -->
+                        <Grid>
                             <TextBlock Name="PART_Watermark"
                                        Text="{TemplateBinding Watermark}"
                                        Foreground="{DynamicResource TertiaryTextBrush}"
@@ -665,7 +666,7 @@
                                        IsHitTestVisible="False"
                                        VerticalAlignment="Center"
                                        IsVisible="{TemplateBinding Text, Converter={x:Static local:StringEmptyToTrueConverter.Instance}}" />
-                            <!-- TL-29：文本宿主垂直居中（原 Stretch 致文字顶格，VerticalContentAlignment 不穿透模板） -->
+                            <!-- TL-29/43：文本宿主垂直居中（Grid 认对齐） -->
                             <ScrollViewer Name="PART_ContentHost"
                                           HorizontalScrollBarVisibility="Hidden"
                                           VerticalScrollBarVisibility="Hidden"
@@ -677,7 +678,7 @@
                                                CaretBrush="{TemplateBinding CaretBrush}"
                                                SelectionBrush="{TemplateBinding SelectionBrush}" />
                             </ScrollViewer>
-                        </Panel>
+                        </Grid>
                     </Border>
                 </Panel>
             </ControlTemplate>

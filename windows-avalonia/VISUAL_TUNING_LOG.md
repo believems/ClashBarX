@@ -329,3 +329,12 @@
 - 判定：BOSS 定值（删只读外部控制列；HTTP/SOCKS/混合/透明代理/Redirect 五端口单行等宽列距 12）
 - 锚点：MainWindow.axaml 端口 Grid 改 9 列单行、删外部控制 StackPanel
 - BOSS 是否确认：待复看（攒批出包）
+
+## TL-43 所有输入框文字都没上下居中（真根因）
+- 时间：2026-12-14（BOSS 在场第十七批）
+- 面：全应用 TextBox
+- BOSS 原话：「我发现了，只要是输入框，你就没有上下居中啊」
+- 判定：差距·真根因修（TL-29 给 PART_ContentHost 设 Center 无效，因外层是 Panel——Panel 排列子级拉满不认垂直对齐；改 Grid 后 Center 生效，全局输入框文字上下居中）
+- 锚点：Themes/Controls.axaml TextBox 模板内层 Panel→Grid（PART_Watermark + PART_ContentHost）
+- 修前：所有输入框文字顶格；修后：全局上下居中
+- BOSS 是否确认：待复看（攒批出包）
