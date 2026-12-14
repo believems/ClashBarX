@@ -56,9 +56,9 @@ Name: "desktopicon"; Description: "创建桌面快捷方式(&D)"; GroupDescripti
 Filename: "{app}\{#ExeName}"; Description: "启动 ClashBarX(&L)"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-; 卸载时关闭运行中的托盘常驻实例。Avalonia 轨无 WPF 的 --exit 参数，用 taskkill 温和结束进程；
-; 单实例互斥名按数据根后缀隔离，仅结束本安装目录对应实例名（进程名唯一）。
-Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM {#ExeName}"; Flags: runhidden; RunOnceId: "CloseApp"
+; 卸载时关闭运行中的托盘常驻实例。Avalonia 轨无 WPF 的 --exit 参数；按「进程路径=本安装目录」过滤结束，
+; 避免 taskkill /IM 按进程名误杀其它目录（绿色版/另安装）的同名实例（并存互不干扰）。
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -Command ""Get-Process ClashBarX.Avalonia -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -like '{app}\*' } | Stop-Process -Force"""; Flags: runhidden; RunOnceId: "CloseApp"
 
 [UninstallDelete]
 ; 只清应用自身；%APPDATA%\ClashBarX（配置/订阅/内核）与安装目录之外的用户数据一律保留（重装可恢复全部状态）
