@@ -1460,6 +1460,8 @@
                                     </DockPanel>
                                 </StackPanel>
                             </Border>
+                            <!-- TL-51：末垫块计入滚动 extent，保证服务连通性卡滚到底完全露出状态栏之上 -->
+                            <Border Height="80" />
                         </StackPanel>
                     </TabItem>
 

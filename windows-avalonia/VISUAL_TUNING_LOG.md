@@ -394,3 +394,11 @@
 - 判定：BOSS 定值（导入行原 Horizontal StackPanel 左簇留右空；改 Grid */8/auto/8/auto，URL 框弹性撑满、导入/导入本地文件随其后）
 - 锚点：MainWindow.axaml 订阅导入行 StackPanel→Grid
 - BOSS 是否确认：待复看（攒批）
+
+## TL-51 网络页底服务连通性卡被盖（extent 少报真根因）
+- 时间：2026-12-14（BOSS 逐条模式，出包前攒批）
+- 面：网络页底
+- BOSS 原话：「被盖住的是什么啊？」（被盖=服务连通性卡）
+- 判定：差距·真根因修（ScrollViewer Padding 在视口外不补滚动 extent，末卡高度少报致滚到底仍露不全；改在页内容末尾加垫块 Border Height=80 计入 extent，末卡滚到底完全露出）
+- 锚点：MainWindow.axaml NetworkPageRoot 末加 <Border Height="80"/>
+- BOSS 是否确认：待复看（攒批）
