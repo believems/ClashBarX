@@ -67,7 +67,7 @@
                                               Foreground="{TemplateBinding Foreground}" />
                             <TextBlock Name="Kbd"
                                        Grid.Column="2"
-                                       Text="{TemplateBinding InputGesture}"
+                                       Text="{Binding InputGesture, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static local:KeyGestureDisplayConverter.Instance}}"
                                        FontSize="11"
                                        Margin="18,0,0,0"
                                        Foreground="{DynamicResource SecondaryTextBrush}"

@@ -150,11 +150,13 @@
             <Border x:Name="StatusBarRoot" Classes="statusbar" DockPanel.Dock="Bottom" Height="32" Padding="14,0">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                        <TextBlock x:Name="StatusStripMisc" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <TextBlock x:Name="StatusStripMisc" FontSize="11.5" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" />
                         <!-- 右下角版本项（源：footerVersionInfo/原型 ver-item）：无更新=纯文本，
                              有更新=accent 半粗 + 下载图标可点（悬停 accent 软面），点击打开发布页 -->
-                        <Grid>
+                        <Grid VerticalAlignment="Center">
                             <TextBlock x:Name="StatusStripVersion" FontSize="11.5" Text="—"
+                                       VerticalAlignment="Center"
                                        FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
                             <Button x:Name="StatusStripVersionUpdate" Classes="ver-item"
                                     IsVisible="False" Click="OnStatusStripVersionUpdateClick">
@@ -1092,7 +1094,6 @@
                         <!-- 批3 B-3 重排：原型五卡纵列（net-card 形态 index.html:1084-1185）；
                              3a 接线名全保（SystemProxySectionRoot/ProxyPortsRoot/GuardSettingsRoot/
                              SubscriptionSectionRoot/ConfigFilesBox/ServiceChecksSectionRoot 等） -->
-                        <ScrollViewer>
                         <StackPanel x:Name="NetworkPageRoot" Spacing="16" Margin="2,0,6,16">
                             <TextBlock Classes="page-title" Text="{DynamicResource TabNetwork}" />
                             <!-- ① 代理端口卡：五端口 4 列（原型 port-grid；必补① TProxy/Redirect 齐按 FR 基线）+ 允许局域网 -->
@@ -1417,7 +1418,6 @@
                                 </StackPanel>
                             </Border>
                         </StackPanel>
-                        </ScrollViewer>
                     </TabItem>
 
                     <!-- ==== 设置页（批3 B-3 重排：六 settings-group srow 行式，原型 index.html:1187-1350） ==== -->
@@ -1432,7 +1432,6 @@
                                                 <!-- 批3 B-3 重排：原型六 settings-group（index.html:1187-1350 srow 行式）；
                              3a 接线名全保（SettingsRoot/SsidStrategyRoot/CorpProxySectionRoot/
                              CorpHostBox 四件/MaintenanceCard）；页级滚动（原型 #content 滚动） -->
-                        <ScrollViewer>
                             <StackPanel x:Name="SettingsRoot" Spacing="20" Margin="2,0,6,16"
                                         x:DataType="vm:SettingsPageViewModel">
                                 <TextBlock Classes="page-title" Text="{DynamicResource TabSettings}" />
@@ -1990,7 +1989,6 @@
                                 </StackPanel>
 
                             </StackPanel>
-                        </ScrollViewer>
                     </TabItem>
                 </TabControl>
             </DockPanel>

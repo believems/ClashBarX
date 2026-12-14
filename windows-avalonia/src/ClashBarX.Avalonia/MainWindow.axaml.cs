@@ -15,6 +15,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using ClashBarX.Avalonia.Services;
 using ClashBarX.Avalonia.ViewModels;
 using ClashBarX.Core.L10n;
@@ -113,6 +114,10 @@ public partial class MainWindow : Window
             if (ReferenceEquals(e.Source, MainTabs))
             {
                 TabSelectionChanged?.Invoke(this, EventArgs.Empty);
+                // TL-01/02/05：TabControl 模板为共享 ScrollViewer，切页偏移残留致「进来不在顶部」；
+                // 切页后归顶（内容换装后再清一次，避免旧 extent 夹取）。
+                ResetPageScroll();
+                Dispatcher.UIThread.Post(ResetPageScroll, DispatcherPriority.Loaded);
             }
         };
         ConfigFilesBox.SelectionChanged += (_, _) => RefreshSubscriptionActionState();
@@ -462,6 +467,15 @@ public partial class MainWindow : Window
     // ---- tab 切换辅助 ----
 
     /// <summary>切换到网络页（订阅区在此页；「去导入」引导的落点）。</summary>
+    /// <summary>TL-01/02/05：切页把共享 ScrollViewer 归顶（六页统一单滚动容器）。</summary>
+    private void ResetPageScroll()
+    {
+        foreach (ScrollViewer sv in MainTabs.GetVisualDescendants().OfType<ScrollViewer>())
+        {
+            sv.Offset = default;
+        }
+    }
+
     public void SelectNetworkTab() => MainTabs.SelectedIndex = 4;
 
     /// <summary>切到设置页并滚动到维护卡（应用菜单「检查更新」的落点——「检查中…」即时可见）。</summary>

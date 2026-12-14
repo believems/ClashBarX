@@ -66,7 +66,8 @@ internal sealed class TrayMenuController
         {
             SystemDecorations = SystemDecorations.None,
             ShowInTaskbar = false,
-            ShowActivated = false,
+            // TL-07：host 须激活，点别处失焦才能触发 Deactivated 关菜单（light-dismiss）
+            ShowActivated = true,
             Background = null,
             Width = 1,
             Height = 1,
@@ -171,6 +172,10 @@ internal sealed class TrayMenuController
         _menu.Items.Add(new Separator());
         _menu.Items.Add(exit);
         _menu.Closed += (_, _) => _host.Hide();
+        // TL-06：任务栏在底，菜单须向上弹、右缘对齐托盘图标（默认向下会弹出屏幕外/错位）
+        _menu.Placement = PlacementMode.TopEdgeAlignedRight;
+        // TL-07：host 失焦（点别处/切窗）即关菜单
+        _host.Deactivated += (_, _) => _menu.Close();
     }
 
     /// <summary>取证入口：托盘菜单本体（真实打开状态下取弹出层根，VISUAL_ALIGN_PLAN §4.1）。</summary>
