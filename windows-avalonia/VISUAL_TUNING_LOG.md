@@ -386,3 +386,11 @@
 - 判定：差距·真根因修（DockPanel 仅最后子级 Fill；列表 Grid 非最后且无 Dock→按 desired 宽排左，右留空。TL-27 改卡片/自适应高未触及此根因。给列表 Grid DockPanel.Dock=Top 撑满宽）
 - 锚点：RemoteMachineManagerWindow.axaml 列表 Grid 加 DockPanel.Dock=Top
 - BOSS 是否确认：待复看（攒批）
+
+## TL-50 订阅导入行占满卡宽
+- 时间：2026-12-14（BOSS 逐条模式，出包前攒批）
+- 面：网络页订阅卡导入行
+- BOSS 原话：「这个占满一样吧，空着不好看」
+- 判定：BOSS 定值（导入行原 Horizontal StackPanel 左簇留右空；改 Grid */8/auto/8/auto，URL 框弹性撑满、导入/导入本地文件随其后）
+- 锚点：MainWindow.axaml 订阅导入行 StackPanel→Grid
+- BOSS 是否确认：待复看（攒批）

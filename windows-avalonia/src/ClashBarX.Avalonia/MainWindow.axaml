@@ -1304,21 +1304,29 @@
                                         <Path Classes="ico" Data="{x:Static local:Geo.Cloud}" />
                                         <TextBlock Classes="card-title" Text="{DynamicResource NetworkSubscriptionTitle}" />
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBox x:Name="SubscriptionUrlBox" MinWidth="260"
+                                    <!-- TL-50（BOSS）：导入行占满卡宽——URL 框弹性撑满、两钮随其后 -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="SubscriptionUrlBox" Grid.Column="0" MinWidth="260"
                                                  Watermark="{DynamicResource NetworkSubscriptionUrlPlaceholder}"
                                                  AutomationProperties.Name="{DynamicResource NetworkSubscriptionUrlPlaceholder}" />
-                                        <Button x:Name="ImportButton" Classes="accent sm" Click="OnImportClick"
+                                        <Button x:Name="ImportButton" Grid.Column="2" Classes="accent sm" Click="OnImportClick"
                                                 ToolTip.Tip="{DynamicResource NetworkSubscriptionImportHint}"
                                                 Content="{DynamicResource NetworkSubscriptionImport}" />
-                                        <Button x:Name="ImportLocalButton" Classes="sm" Click="OnImportLocalClick"
+                                        <Button x:Name="ImportLocalButton" Grid.Column="4" Classes="sm" Click="OnImportLocalClick"
                                                 ToolTip.Tip="{DynamicResource NetworkSubscriptionImportLocalHint}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <Path Classes="ico sm" Data="{x:Static local:Geo.Folder}" />
                                                 <TextBlock Text="{DynamicResource NetworkSubscriptionImportLocal}" />
                                             </StackPanel>
                                         </Button>
-                                    </StackPanel>
+                                    </Grid>
                                     <Grid>
                                         <ListBox x:Name="ConfigFilesBox" AutoScrollToSelectedItem="False">
                                             <ListBox.Styles>
