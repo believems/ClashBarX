@@ -490,3 +490,11 @@
 - 判定：BOSS 定值（原贴屏幕右缘，托盘图标不在屏幕最右致离图标远；改以左键时光标=图标位置锚定：右缘贴图标+8、底在图标上方 8，夹在工作区内；无光标回退工作区右下）
 - 锚点：FlyoutWindow.axaml.cs AnchorToWorkArea 光标锚定+Clamp
 - BOSS 是否确认：待复看（攒批）
+
+## TL-63 飞窗仍偏（二次锚定光标已移开）
+- 时间：2026-12-14（BOSS 逐条模式）
+- 面：快速面板左键弹出位置
+- BOSS 原话：「你自己看...」（截图飞窗在图标右侧一大截）
+- 判定：差距·修（TL-28 Background 二次锚定执行时光标已移开图标→锚到移开位置；撤销二次锚定，首锚在点击瞬间光标=图标、Height 固定已知）
+- 锚点：FlyoutWindow.axaml.cs ShowFlyout 删 Dispatcher.Post(AnchorToWorkArea, Background)
+- BOSS 是否确认：待复看（攒批）

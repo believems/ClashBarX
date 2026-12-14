@@ -91,8 +91,8 @@ public partial class FlyoutWindow : Window
         AnchorToWorkArea();
         Show();
         Activate();
-        // TL-28：首显布局完成后按实际尺寸再锚定一次，避免尺寸未就绪致位置偏出一大块
-        Dispatcher.UIThread.Post(AnchorToWorkArea, DispatcherPriority.Background);
+        // TL-63：撤销 TL-28 的 Background 二次锚定——彼时光标已移开图标致锚偏；
+        // 首锚在点击瞬间（光标=图标）且 Height 固定已知，无需二次锚定
         FatalLog.Info("flyout: shown");
     }
 
