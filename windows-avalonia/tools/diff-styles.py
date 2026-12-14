@@ -439,7 +439,29 @@ def main():
                     gk = f'{e.get("type")}.{e.get("classes") or "-"}'
                     orphan_impl.setdefault(gk, []).append(e.get("id") or e.get("text") or "")
 
+            # 去噪（§13 差异表读法更正）：同一原型元素同时映射到容器与其内文本时，内文本天然无
+            # 圆角/边框/内边距，属映射噪声。每个原型路径只保留超差维度最少的实现匹配。
+            from collections import defaultdict
+            by_proto = defaultdict(lambda: defaultdict(list))
+            for r in rows_all:
+                pp = r.get("proto_path") or r.get("proto", "")
+                by_proto[pp][r.get("impl_id", "")].append(r)
+            denoised = []
+            for pp, matches in by_proto.items():
+                if len(matches) <= 1:
+                    for rs in matches.values():
+                        denoised.extend(rs)
+                else:
+                    best = min(matches.values(), key=lambda rs: sum(1 for r in rs if r.get("over")))
+                    denoised.extend(best)
+            rows_all = denoised
+
             over = [r for r in rows_all if r["over"]]
+            # 属性级零容差（§13.6③）：字号/字重/颜色超差（行高按口径另计）；豁免行不计。
+            attr_zero = [r for r in over if r.get("layer") == "attr"
+                         and r.get("dim") in ("fontSize", "fontWeight", "color", "foreground")
+                         and not r.get("waive")]
+            report.setdefault("attrZeroTolerance", {}).setdefault(theme, {})[key] = len(attr_zero)
             total_over += len(over)
             total_uncovered += len(uncovered)
             total_orphan_proto += len(orphan_proto)
@@ -499,8 +521,10 @@ def main():
                                            "avg": round(sum(d[dim_i] for d in deltas) / len(deltas), 2)})
         md.append("")
 
+    attr_zero_total = sum(sum(s.values()) for s in report.get("attrZeroTolerance", {}).values())
     report["stats"] = {"overTolerance": total_over, "uncovered": total_uncovered,
                        "orphanProto": total_orphan_proto, "orphanImpl": total_orphan_impl,
+                       "attrZeroTolerance": attr_zero_total,
                        "systematicGroups": systematic}
     report["staticCheck"] = {"violations": static_violations}
     md.append("## 静态检查（§13.6①：横向 StackPanel 裸 Panel / Geo 路径当文字）")
@@ -523,7 +547,7 @@ def main():
         f.write("\n".join(md))
     with open(os.path.join(args.run_dir, "diff.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
-    print(f"diff done: over={total_over} uncovered={total_uncovered} orphanProto={total_orphan_proto} orphanImpl={total_orphan_impl} systematic={len(systematic)}")
+    print(f"diff done: over={total_over} uncovered={total_uncovered} orphanProto={total_orphan_proto} orphanImpl={total_orphan_impl} attrZero={attr_zero_total} systematic={len(systematic)}")
     for theme, sc in report["selfCheck"].items():
         if sc["attributeMismatches"]:
             print(f"SELF-CHECK FAIL {theme}: {sc['attributeMismatches']} attribute mismatches (取数环境问题)")
