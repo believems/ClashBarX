@@ -5,7 +5,10 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本管理遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## v1.3.0
+
+> 2026-12-15 · 双平台同 tag：Windows 界面全量切换 Avalonia + NativeAOT 新形态（视觉总体对齐 107 项真机定稿、安装版+绿色版双资产）；macOS 新增生效分组激活标记、崩溃后双内核治理、坐实 macOS 13 支持并合并为 universal 单包；双平台新增服务连通性检查与启动时自动开启系统代理。
+
 
 **✨ 新增功能**
 
