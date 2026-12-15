@@ -1122,7 +1122,25 @@ public partial class MainWindow : Window
     public void SetRuleOverride(RuleOverrideViewModel viewModel) => RuleOverrideRoot.DataContext = viewModel;
 
     /// <summary>注入日志页模型。</summary>
-    public void SetLogsPage(LogsPageViewModel viewModel) => LogsPageRoot.DataContext = viewModel;
+    public void SetLogsPage(LogsPageViewModel viewModel)
+    {
+        LogsPageRoot.DataContext = viewModel;
+        // TL-99：新日志前插后补偿滚动偏移（视口锚住原行）——用户不在顶部时 offset+=前插行高，
+        // 抵消前插下顶致「反向/拉不到顶」；在顶部(offset=0)保持看最新
+        viewModel.LivePrepended += count =>
+        {
+            if (count <= 0)
+            {
+                return;
+            }
+
+            Vector off = LogTableScroll.Offset;
+            if (off.Y > 0)
+            {
+                LogTableScroll.Offset = new Vector(off.X, off.Y + count * 31);
+            }
+        };
+    }
 
     /// <summary>复制全部日志（FR-L06：当前可见行拼接进剪贴板）。</summary>
     private async void OnCopyAllLogsClick(object? sender, RoutedEventArgs e)

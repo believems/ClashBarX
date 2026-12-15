@@ -762,3 +762,11 @@
 - 判定：差距·治根（TL-93 暂停重建只治标；位移源是「新日志前插头部」位移已有行。改 chronological 追加尾部：_entries.AddRange 尾部、裁头部最旧、Rebuild 取末 RenderLimit（最新在下）；追加不位移已有行→拖拽稳定不反向；保留 TL-93 交互暂停）
 - 锚点：LogsPageViewModel 活刷新 AddRange/Trim 头/Rebuild 取末
 - BOSS 是否确认：待复看（需授权拉起新代码）
+
+## TL-99 日志保持新在最上但治反向（回退 TL-98 序+偏移补偿）
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：日志页
+- BOSS 原话：「日志那个，就得新日志在最上面，但是你要解决这个问题」
+- 判定：BOSS 定值+治根（回退 TL-98 chronological 序，恢复 newest-first 前插/裁尾/取首 RenderLimit；反向治法=前插重建后 LivePrepended 事件→MainWindow 偏移补偿：offset.Y>0 时 +=前插条数×31 行高，视口锚住原行；offset=0 保持看最新；保留 TL-93 交互暂停）
+- 锚点：LogsPageViewModel 恢复前插+LivePrepended 事件(重建后)；MainWindow SetLogsPage 订阅补偿
+- BOSS 是否确认：待复看（需授权拉起）
