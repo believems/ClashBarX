@@ -770,3 +770,11 @@
 - 判定：BOSS 定值+治根（回退 TL-98 chronological 序，恢复 newest-first 前插/裁尾/取首 RenderLimit；反向治法=前插重建后 LivePrepended 事件→MainWindow 偏移补偿：offset.Y>0 时 +=前插条数×31 行高，视口锚住原行；offset=0 保持看最新；保留 TL-93 交互暂停）
 - 锚点：LogsPageViewModel 恢复前插+LivePrepended 事件(重建后)；MainWindow SetLogsPage 订阅补偿
 - BOSS 是否确认：待复看（需授权拉起）
+
+## TL-100 配置菜单项图标换文件线稿
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：配置切换 ContextMenu 项图标
+- BOSS 原话：「图标换一下」（圈文件夹图标）
+- 判定：BOSS 定值（配置文件项图标 Geo.Folder→Geo.Log 文件线稿）
+- 锚点：MainWindow.axaml.cs OnConfigBtnClick MenuIcon.Create(Geo.Log)
+- BOSS 是否确认：待复看（需授权拉起）

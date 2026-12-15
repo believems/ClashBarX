@@ -267,7 +267,7 @@ public partial class MainWindow : Window
             var item = new MenuItem
             {
                 Header = file,
-                Icon = MenuIcon.Create(Geo.Folder),
+                Icon = MenuIcon.Create(Geo.Log),   // TL-100（BOSS）：配置文件用文件线稿图标，弃文件夹
                 ToggleType = MenuItemToggleType.Radio,
                 IsChecked = file == _configSelected,
             };
