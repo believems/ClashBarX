@@ -343,8 +343,10 @@
                                                                             <TextBlock DockPanel.Dock="Right" Classes="sub"
                                                                                        VerticalAlignment="Center"
                                                                                        Text="{Binding QuotaText}" />
+                                                                            <!-- TL-90（BOSS）：撤销 TL-86 到期常显——远期过期不该每行都挂；仅临期警示才显 -->
                                                                             <TextBlock Text="{Binding ExpireText}" FontSize="11"
                                                                                        VerticalAlignment="Center"
+                                                                                       IsVisible="{Binding ExpiresSoon}"
                                                                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                                                                        Classes.expsoon="{Binding ExpiresSoon}" />
                                                                         </DockPanel>

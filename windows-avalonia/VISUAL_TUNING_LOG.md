@@ -706,3 +706,11 @@
 - 验证：重采 after 门禁全绿 attrZero0/orphanProto0/uncovered0/systematic0/static PASS/fidelity PASS；verify-shell 4/4（首跑 item3 FAIL＝上轮 verify 残留常驻进程同 DataRoot 被单实例唤醒致 dark 再点无变化，清残留重跑 ALL PASS）、traymenu A/B PASS
 - 锚点：Controls.axaml fly-list scoped 字号
 - BOSS 是否确认：随终包 4b33ae55 待复看（字号微差不影响已 OK 口径）
+
+## TL-90 每个分组/provider 行都挂过期时间徽标
+- 时间：2026-12-15（BOSS 本机复看最新代码）
+- 面：代理页订阅源 provider 行
+- BOSS 原话：「你看看，怎么每个里面都有过期了？昨天我在小Y那边没这问题啊」
+- 判定：差距·修（TL-86「到期常显」致远期过期(2027)也每行挂 pill；撤销常显，改仅临期 ExpiresSoon 才显过期警示）
+- 锚点：MainWindow.axaml provider 行 ExpireText TextBlock 加 IsVisible={Binding ExpiresSoon}
+- BOSS 是否确认：待复看（需退出在跑实例再拉起新代码）
