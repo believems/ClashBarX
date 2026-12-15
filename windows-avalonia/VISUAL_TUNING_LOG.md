@@ -738,3 +738,11 @@
 - 判定：差距·修（活刷新「前插+整表重建」把内容往下顶，与用户拖拽打架致反向/拉不到顶。改：用户交互日志滚动(PointerEntered/Pressed/Wheel)期间 LivePaused 暂停重建，空闲 2.5s 恢复并补重建）
 - 锚点：LogsPageViewModel LivePaused+ForceRebuildVisible+活刷新守卫；MainWindow LogTableScroll 交互钩子+_logsResumeTimer
 - BOSS 是否确认：待复看（攒批）
+
+## TL-96 纠正 TL-90：订阅行过期应常显（误隐修复）
+- 时间：2026-12-15（BOSS 复看）
+- 面：代理页订阅源行
+- BOSS 原话：「过期时间不但没有修复好，反而连上面应该显示的订阅组上面的都没有了」
+- 判定：差距·纠正（TL-90 把订阅行过期也隐了属误伤；订阅行过期本该常显→恢复常显(HasQuota 内)；分组头过期为旧包残留、新代码本无→不需再改）
+- 锚点：MainWindow.axaml provider 行 ExpireText 去 IsVisible=ExpiresSoon 门控（恢复常显），保留 expsoon 警示色
+- BOSS 是否确认：待复看（已本机拉起 PID 3664）
