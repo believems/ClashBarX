@@ -714,3 +714,11 @@
 - 判定：差距·修（TL-86「到期常显」致远期过期(2027)也每行挂 pill；撤销常显，改仅临期 ExpiresSoon 才显过期警示）
 - 锚点：MainWindow.axaml provider 行 ExpireText TextBlock 加 IsVisible={Binding ExpiresSoon}
 - BOSS 是否确认：待复看（需退出在跑实例再拉起新代码）
+
+## TL-91 配置下拉改本机菜单同款样式
+- 时间：2026-12-15（BOSS 逐条模式，出包前只改不打包）
+- 面：标题栏配置切换
+- BOSS 原话：「这个下拉能用管理机器的样式吗？我说打包之前，你就按我说的改，别打包」
+- 判定：BOSS 定值（弃 ComboBox 蓝高亮弹层；改 Button(machine-btn)+ContextMenu：✓选中(Radio)+文件图标，点击即切换，与本机菜单同款）
+- 锚点：MainWindow.axaml ConfigCombo→ConfigBtn+ConfigName+caret；MainWindow.axaml.cs OnConfigBtnClick 建 ContextMenu、SetConfigOptions/SetConfigName 缓存+回显
+- BOSS 是否确认：待复看（攒批，BOSS 说出口才出包）

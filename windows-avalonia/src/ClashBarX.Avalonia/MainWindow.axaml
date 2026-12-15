@@ -79,17 +79,15 @@
                     </Button>
                     <TextBlock x:Name="AppNameText" Text="ClashBarX" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <!-- 配置 pill：当前配置名（AppHost 推送；原为纯展示，切换入口在网络页订阅列表） -->
-                    <!-- TL-19（BOSS 定值）：配置胶囊改下拉——列出全部已配置配置文件，点击即切换 -->
-                    <ComboBox x:Name="ConfigCombo" Classes="config-combo" VerticalAlignment="Center"
-                              MinWidth="120" MaxWidth="220"
-                              SelectionChanged="OnConfigComboSelectionChanged"
-                              AutomationProperties.Name="ConfigPill">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <!-- TL-91（BOSS 定值）：配置切换改本机菜单同款 ContextMenu（✓选中+图标），弃 ComboBox 蓝高亮弹层 -->
+                    <Button x:Name="ConfigBtn" Classes="machine-btn" VerticalAlignment="Center"
+                            Click="OnConfigBtnClick" AutomationProperties.Name="ConfigPill">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock x:Name="ConfigName" Text="—" FontSize="11.5"
+                                       MaxWidth="160" TextTrimming="CharacterEllipsis" />
+                            <Path Classes="ico s12" Data="{x:Static local:Geo.ChevDown}" />
+                        </StackPanel>
+                    </Button>
                     </StackPanel>
                     <!-- TL-65（BOSS 拍板）：TL-34 砍主题钮后 WebUI 钮占原主题钮位（面内 x=750、右缘 776），
                          右簇整体距窗控 10 缝，不空一截 -->

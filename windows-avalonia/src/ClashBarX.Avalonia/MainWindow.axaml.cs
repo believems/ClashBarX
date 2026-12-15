@@ -242,39 +242,42 @@ public partial class MainWindow : Window
         Application.Current?.TryGetResource(key, null, out object? value) == true && value is string text ? text : null;
 
     /// <summary>配置 pill 显示当前配置名（AppHost 在配置启用/切换时推送）。</summary>
-    private bool _suppressConfigCombo;
+    private IReadOnlyList<string> _configFiles = Array.Empty<string>();
+    private string? _configSelected;
 
-    /// <summary>TL-19/33：配置下拉选项（字符串 ItemsSource，收起态显当前配置名）+ 回显选中。</summary>
+    /// <summary>TL-91：配置选项缓存 + 回显当前配置名（按钮文本）。</summary>
     public void SetConfigOptions(IReadOnlyList<string> files, string? selected)
     {
-        _suppressConfigCombo = true;
-        ConfigCombo.ItemsSource = files.ToList();
-        ConfigCombo.SelectedItem = selected is not null && files.Contains(selected) ? selected : files.FirstOrDefault();
-        _suppressConfigCombo = false;
+        _configFiles = files;
+        SetConfigName(selected);
     }
 
-    private void OnConfigComboSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    /// <summary>TL-91：本机菜单同款 ContextMenu——✓选中 + 文件图标，点击即切换。</summary>
+    private void OnConfigBtnClick(object? sender, RoutedEventArgs e)
     {
-        if (_suppressConfigCombo)
+        var menu = new ContextMenu();
+        foreach (string file in _configFiles)
         {
-            return;
+            string captured = file;
+            var item = new MenuItem
+            {
+                Header = file,
+                Icon = MenuIcon.Create(Geo.Folder),
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = file == _configSelected,
+            };
+            item.Click += (_, _) => ConfigActivateRequested?.Invoke(captured);
+            menu.Items.Add(item);
         }
 
-        if (ConfigCombo.SelectedItem is string fileName)
-        {
-            ConfigActivateRequested?.Invoke(fileName);
-        }
+        ConfigBtn.ContextMenu = menu;
+        menu.Open(ConfigBtn);
     }
 
     public void SetConfigName(string? configName)
     {
-        _suppressConfigCombo = true;
-        if (configName is not null && ConfigCombo.ItemsSource is IEnumerable<string> files && files.Contains(configName))
-        {
-            ConfigCombo.SelectedItem = configName;
-        }
-
-        _suppressConfigCombo = false;
+        _configSelected = configName;
+        ConfigName.Text = string.IsNullOrWhiteSpace(configName) ? "—" : configName;
     }
 
     // ---- 应用菜单（左上角 App 图标） ----
