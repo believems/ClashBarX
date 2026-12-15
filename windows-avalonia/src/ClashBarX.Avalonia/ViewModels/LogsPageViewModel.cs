@@ -290,10 +290,9 @@ public sealed class LogsPageViewModel : INotifyPropertyChanged
             return;
         }
 
-        // 最近在前：批量条目先反转再整体插头部（源：appendLogEntries 的 entries.reversed() + 前插）
-        var reversed = new List<AppLogEntry>(entries);
-        reversed.Reverse();
-        _entries.InsertRange(0, reversed);
+        // TL-98：改 chronological 追加尾部（旧→新）——前插会位移已有行致拖拽「反向/拉不到顶」；
+        // 追加尾部不位移已有行，滚动稳定
+        _entries.AddRange(entries);
         TrimInMemoryLogs();
         // TL-93：用户正在拖拽/滚日志时不重建列表（前插+重建会把内容往下顶，与拖拽打架致「反向/拉不到顶」）
         if (!LivePaused)
@@ -313,7 +312,8 @@ public sealed class LogsPageViewModel : INotifyPropertyChanged
         int maxEntries = _isPanelVisible ? MaxInMemoryLogEntries : HiddenPanelMaxInMemoryLogEntries;
         if (_entries.Count > maxEntries)
         {
-            _entries.RemoveRange(maxEntries, _entries.Count - maxEntries);
+            // TL-98：chronological 序裁头部（最旧）
+            _entries.RemoveRange(0, _entries.Count - maxEntries);
         }
     }
 
@@ -321,7 +321,8 @@ public sealed class LogsPageViewModel : INotifyPropertyChanged
     {
         string keyword = _searchText.Trim();
         int matched = 0;
-        var visible = new List<LogEntryViewModel>(Math.Min(RenderLimit, _entries.Count));
+        // TL-98：chronological 序取末 RenderLimit（最新在下）
+        var matchedVMs = new List<LogEntryViewModel>();
 
         foreach (AppLogEntry entry in _entries)
         {
@@ -341,16 +342,14 @@ public sealed class LogsPageViewModel : INotifyPropertyChanged
             }
 
             matched++;
-            if (visible.Count < RenderLimit)
-            {
-                visible.Add(new LogEntryViewModel(
-                    entry.Source == AppLogSource.Mihomo ? "Mihomo" : "ClashBarX",
-                    entry.Level,
-                    entry.Message,
-                    entry.Timestamp.ToString("HH:mm:ss")));
-            }
+            matchedVMs.Add(new LogEntryViewModel(
+                entry.Source == AppLogSource.Mihomo ? "Mihomo" : "ClashBarX",
+                entry.Level,
+                entry.Message,
+                entry.Timestamp.ToString("HH:mm:ss")));
         }
 
+        var visible = matchedVMs.Skip(Math.Max(0, matchedVMs.Count - RenderLimit)).ToList();
         VisibleLogs.Clear();
         foreach (LogEntryViewModel item in visible)
         {

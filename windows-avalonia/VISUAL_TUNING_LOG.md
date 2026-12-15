@@ -754,3 +754,11 @@
 - 判定：BOSS 定值（body StackPanel 加 IsVisible=IsEnabled 未开启隐藏；解释文字 DisabledHint 从 inline 行改挂标题 ToolTip）
 - 锚点：MainWindow.axaml RuleOverrideRoot body IsVisible+标题 ToolTip.Tip=DisabledHint、删 inline DisabledHint 行
 - BOSS 是否确认：待复看（已本机拉起）
+
+## TL-98 日志滚动条仍反向（TL-93 未治根）
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：日志页滚动
+- BOSS 原话：「日志的滚动条没有任何改进，还是老样子；我滚动的时候会反向滚动」
+- 判定：差距·治根（TL-93 暂停重建只治标；位移源是「新日志前插头部」位移已有行。改 chronological 追加尾部：_entries.AddRange 尾部、裁头部最旧、Rebuild 取末 RenderLimit（最新在下）；追加不位移已有行→拖拽稳定不反向；保留 TL-93 交互暂停）
+- 锚点：LogsPageViewModel 活刷新 AddRange/Trim 头/Rebuild 取末
+- BOSS 是否确认：待复看（需授权拉起新代码）
