@@ -746,3 +746,11 @@
 - 判定：差距·纠正（TL-90 把订阅行过期也隐了属误伤；订阅行过期本该常显→恢复常显(HasQuota 内)；分组头过期为旧包残留、新代码本无→不需再改）
 - 锚点：MainWindow.axaml provider 行 ExpireText 去 IsVisible=ExpiresSoon 门控（恢复常显），保留 expsoon 警示色
 - BOSS 是否确认：待复看（已本机拉起 PID 3664）
+
+## TL-97 规则覆写未开启应隐藏下面+解释改 tooltip
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：规则页规则覆写卡
+- BOSS 原话：「未开启状态不是说隐藏下面的吗？只有打开开关才有。还有下面的解释性文字，咱们不是说用TOOLTIP的形式展示吗？」
+- 判定：BOSS 定值（body StackPanel 加 IsVisible=IsEnabled 未开启隐藏；解释文字 DisabledHint 从 inline 行改挂标题 ToolTip）
+- 锚点：MainWindow.axaml RuleOverrideRoot body IsVisible+标题 ToolTip.Tip=DisabledHint、删 inline DisabledHint 行
+- BOSS 是否确认：待复看（已本机拉起）

@@ -748,7 +748,8 @@
                                 <StackPanel Spacing="12">
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
-                                        <TextBlock Classes="card-title" Text="{DynamicResource OverrideTitle}" VerticalAlignment="Center" />
+                                        <TextBlock Classes="card-title" Text="{DynamicResource OverrideTitle}" VerticalAlignment="Center"
+                                                   ToolTip.Tip="{Binding DisabledHint}" />
                                         <ToggleButton Classes="switch" IsChecked="{Binding IsEnabled}" />
                                         </StackPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -756,10 +757,9 @@
                                         </StackPanel>
                                         <Panel />
                                     </DockPanel>
-                                    <!-- 关闭态提示行（FR-R11 必补⑩） -->
-                                    <TextBlock Classes="sub" IsVisible="{Binding !IsEnabled}"
-                                               Text="{Binding DisabledHint}" />
-                                    <StackPanel Spacing="12" Classes="dim-when-disabled" IsEnabled="{Binding IsEnabled}">
+                                    <!-- TL-97（BOSS）：解释文字改 tooltip（挂标题），不再_inline 提示行；未开启隐藏下面内容 -->
+                                    <StackPanel Spacing="12" Classes="dim-when-disabled"
+                                                IsEnabled="{Binding IsEnabled}" IsVisible="{Binding IsEnabled}">
                                         <!-- 三文件区（FR-R12：互斥展开+计数） -->
                                         <Border Classes="seg">
                                             <StackPanel Orientation="Horizontal" Spacing="2">
