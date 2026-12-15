@@ -623,7 +623,7 @@
                                 </StackPanel>
                             </StackPanel>
                         <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
-                        <Border Height="80" />
+                        <Border Height="160" />
                         </StackPanel>
                     </TabItem>
 
@@ -803,7 +803,7 @@
                                 </StackPanel>
                             </Border>
                         <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
-                        <Border Height="80" />
+                        <Border Height="160" />
                         </StackPanel>
                     </TabItem>
 
@@ -994,7 +994,7 @@
                                 </Border>
                             </StackPanel>
                         <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
-                        <Border Height="80" />
+                        <Border Height="160" />
                         </StackPanel>
                     </TabItem>
 
@@ -1184,7 +1184,7 @@
                                 </Grid>
                             </Border>
                         <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
-                        <Border Height="80" />
+                        <Border Height="160" />
                         </StackPanel>
                     </TabItem>
 
@@ -1539,7 +1539,7 @@
                                 </StackPanel>
                             </Border>
                             <!-- TL-51：末垫块计入滚动 extent，保证服务连通性卡滚到底完全露出状态栏之上 -->
-                            <Border Height="80" />
+                            <Border Height="160" />
                         </StackPanel>
                     </TabItem>
 
@@ -2115,7 +2115,7 @@
                                 </StackPanel>
 
                             <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
-                            <Border Height="80" />
+                            <Border Height="160" />
                             </StackPanel>
                     </TabItem>
                 </TabControl>

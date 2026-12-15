@@ -722,3 +722,11 @@
 - 判定：BOSS 定值（弃 ComboBox 蓝高亮弹层；改 Button(machine-btn)+ContextMenu：✓选中(Radio)+文件图标，点击即切换，与本机菜单同款）
 - 锚点：MainWindow.axaml ConfigCombo→ConfigBtn+ConfigName+caret；MainWindow.axaml.cs OnConfigBtnClick 建 ContextMenu、SetConfigOptions/SetConfigName 缓存+回显
 - BOSS 是否确认：待复看（攒批，BOSS 说出口才出包）
+
+## TL-92 规则覆写底仍被盖（垫块 80 不足）
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：规则页规则覆写卡底（覆写输入行）
+- BOSS 原话：「这个还被覆盖了」
+- 判定：差距·修（TL-57 垫块 80 仍不足露出末行；全六页垫块 80→160 计入 extent 保证滚到底末行完全在状态栏之上）
+- 锚点：MainWindow.axaml 六处末垫块 Border Height 80→160
+- BOSS 是否确认：待复看（攒批）
