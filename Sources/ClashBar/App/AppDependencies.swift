@@ -3,6 +3,7 @@ import Foundation
 @MainActor
 struct AppDependencies {
     let processManager: any MihomoControlling
+    let coreOrphanCleaner: CoreOrphanCleaner
     let configService: ConfigService
     let systemProxyService: SystemProxyService
     let tunPermissionService: TunPermissionService
@@ -11,6 +12,7 @@ struct AppDependencies {
     let networkReachabilityMonitor: NetworkReachabilityMonitor
     let ssidMonitorService: SSIDMonitorService
     let remoteMachineStore: RemoteMachineStore
+    let serviceCheckStore: ServiceCheckStore
     let proxyGroupIconCache: ProxyGroupIconCache
     let clashbarLogStore: AppLogStore
     let mihomoLogStore: AppLogStore
@@ -37,6 +39,7 @@ struct AppDependencies {
 
         return AppDependencies(
             processManager: processManager,
+            coreOrphanCleaner: CoreOrphanCleaner(),
             configService: configService,
             systemProxyService: SystemProxyService(),
             tunPermissionService: TunPermissionService(),
@@ -49,6 +52,7 @@ struct AppDependencies {
                 storageURL: workingDirectoryManager.stateDirectoryURL.appendingPathComponent(
                     "remote-machines.json",
                     isDirectory: false)),
+            serviceCheckStore: ServiceCheckStore(prober: ServiceCheckEngine()),
             proxyGroupIconCache: ProxyGroupIconCache(
                 iconDirectory: workingDirectoryManager.iconDirectoryURL,
                 session: sharedSession),

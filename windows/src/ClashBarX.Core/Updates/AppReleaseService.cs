@@ -1,6 +1,7 @@
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using ClashBarX.Core.Json;
 using ClashBarX.Core.Versioning;
 
 namespace ClashBarX.Core.Updates;
@@ -100,7 +101,10 @@ public sealed class AppReleaseService : IDisposable
             throw new HttpRequestException($"GitHub API 返回 {(int)response.StatusCode}");
         }
 
-        return await response.Content.ReadFromJsonAsync<T>(cancellationToken).ConfigureAwait(false);
+        // context 重载走 source-gen（AOT 安全）：模型全字段显式 JsonPropertyName，与原反射默认行为 wire 一致
+        return (T?)await response.Content
+            .ReadFromJsonAsync(typeof(T), ClashBarJsonContext.Default, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>

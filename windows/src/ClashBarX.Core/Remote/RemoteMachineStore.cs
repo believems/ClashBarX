@@ -2,6 +2,7 @@ using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Diagnostics.CodeAnalysis;
 
 namespace ClashBarX.Core.Remote;
 
@@ -28,8 +29,9 @@ public sealed class RemoteMachineStore : IDisposable
     /// <summary>周期检查间隔（源：startPeriodicConnectivityChecks 的 5s）。</summary>
     public static readonly TimeSpan PeriodicCheckInterval = TimeSpan.FromSeconds(5);
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
+        TypeInfoResolver = Json.ClashBarJsonContext.Default,
         WriteIndented = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
@@ -361,6 +363,10 @@ public sealed class RemoteMachineStore : IDisposable
         }
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder/命名策略等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
     private void Load()
     {
         lock (_gate)
@@ -391,6 +397,10 @@ public sealed class RemoteMachineStore : IDisposable
         }
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder/命名策略等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
     private void Persist()
     {
         lock (_gate)

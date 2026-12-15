@@ -1,3 +1,4 @@
+using ClashBarX.Core.Json;
 using System.Collections.Concurrent;
 using ClashBarX.Core.Mihomo;
 using ClashBarX.Core.Models;
@@ -22,7 +23,7 @@ public class ProxyGuardServiceTests
         public void UpdateCredentials(string controller, string? secret) { }
 
         public Task<T> RequestAsync<T>(MihomoEndpoint endpoint, CancellationToken cancellationToken = default)
-            where T : class
+            where T : class, IJsonRoot
         {
             Requests.Enqueue(endpoint);
             if (FailKinds.Contains(endpoint.Kind))

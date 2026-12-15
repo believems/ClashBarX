@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using ClashBarX.Core.Json;
 using ClashBarX.Core.Mihomo;
 using ClashBarX.Core.Models;
 using ClashBarX.Core.Tun;
@@ -24,7 +25,7 @@ public class TunControlServiceTests
         public void UpdateCredentials(string controller, string? secret) { }
 
         public Task<T> RequestAsync<T>(MihomoEndpoint endpoint, CancellationToken cancellationToken = default)
-            where T : class
+            where T : class, IJsonRoot
         {
             Requests.Add(endpoint);
             var snapshot = SnapshotScript.Count > 0

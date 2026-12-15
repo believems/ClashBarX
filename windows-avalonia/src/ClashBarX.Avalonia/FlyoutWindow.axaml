@@ -1,0 +1,240 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ClashBarX.Avalonia.ViewModels"
+        xmlns:local="using:ClashBarX.Avalonia"
+        x:Class="ClashBarX.Avalonia.FlyoutWindow"
+        x:DataType="vm:FlyoutViewModel"
+        Width="360" Height="520"
+        SystemDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent" ShowInTaskbar="False" Topmost="True"
+        CanResize="False" SizeToContent="Manual"
+        Title="{DynamicResource FlyoutName}"
+        AutomationProperties.Name="{DynamicResource FlyoutName}">
+    <!-- 原型 #flyout：右下角锚定 360×520、bg+border 圆角 8、阴影；本层透明窗承载圆角与阴影 -->
+    <Border x:Name="FlyShell" Classes="fly-shell">
+        <!-- 批 A G13：DockPanel 约束列表高度——StackPanel 内 ScrollViewer 无约束会按期望高
+             撑满，把底部通栏钮推出 520 窗外（真机实证底钮「不绘制」的第二根因） -->
+        <DockPanel LastChildFill="True">
+            <Button DockPanel.Dock="Bottom" Margin="0,12,0,0" Classes="accent fly-open-btn"
+                    Command="{Binding OpenMainWindowCommand}"
+                    AutomationProperties.Name="{DynamicResource FlyoutOpenMain}">
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                    <Path Classes="ico sm" Data="{x:Static local:Geo.Max}" />
+                    <TextBlock Text="{DynamicResource FlyoutOpenMain}" />
+                </StackPanel>
+            </Button>
+            <StackPanel DockPanel.Dock="Top" Spacing="12">
+
+            <!-- 头部：logo+应用名+运行状态胶囊+grow+系统代理开关+图钉 -->
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
+                <Border Classes="fly-logo">
+                    <Path Width="13" Height="13" StrokeThickness="1.7"
+                          Stroke="{DynamicResource OnAccentBrush}"
+                          Data="{x:Static local:Geo.Logo}" />
+                </Border>
+                <TextBlock Text="ClashBarX" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                <ContentControl Classes="pill ok" VerticalAlignment="Center" IsVisible="{Binding StateIsOk}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <Ellipse Classes="dot ok" Width="6" Height="6" />
+                        <TextBlock Text="{Binding StateText}" />
+                    </StackPanel>
+                </ContentControl>
+                <ContentControl Classes="pill danger" VerticalAlignment="Center" IsVisible="{Binding !StateIsOk}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <Ellipse Classes="dot danger" Width="6" Height="6" />
+                        <TextBlock Text="{Binding StateText}" />
+                    </StackPanel>
+                </ContentControl>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <ToggleButton Classes="switch big" IsChecked="{Binding IsSystemProxyOn}"
+                              Command="{Binding ToggleSystemProxyCommand}"
+                              AutomationProperties.Name="{DynamicResource FlyoutSystemProxy}" />
+                <Button Classes="icon-btn" Click="OnPinClick"
+                        AutomationProperties.Name="{DynamicResource FlyoutPin}"
+                        ToolTip.Tip="{DynamicResource FlyoutPin}">
+                    <Path Classes="ico" Data="{x:Static local:Geo.Pin}" />
+                </Button>
+                </StackPanel>
+                <Panel />
+            </DockPanel>
+
+            <!-- 当前节点卡：inset accent 左条+状态点+名/当前节点副题+延迟胶囊+切换链接 -->
+            <Border Classes="fly-node" ClipToBounds="True">
+                <Grid>
+                <Border Width="3" CornerRadius="8" Background="{DynamicResource AccentBrush}"
+                        HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="-10,-12,-2,-12" />
+                <DockPanel Margin="6,0,0,0">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Classes="dot ok" IsVisible="{Binding NodeIsOk}" />
+                        <Ellipse Classes="dot danger" IsVisible="{Binding !NodeIsOk}" />
+                    </StackPanel>
+                    <StackPanel Spacing="3" VerticalAlignment="Center" MinWidth="0">
+                        <TextBlock Text="{Binding NodeName}" FontWeight="Bold" FontSize="12.5"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="sub" Text="{DynamicResource FlyoutCurrentNode}" />
+                    </StackPanel>
+                    <ContentControl Classes="pill ok" VerticalAlignment="Center" IsVisible="{Binding NodeIsOk}">
+                        <TextBlock Text="{Binding NodeLatencyText}" />
+                    </ContentControl>
+                    <ContentControl Classes="pill warn" VerticalAlignment="Center" IsVisible="{Binding !NodeIsOk}">
+                        <TextBlock Text="{Binding NodeLatencyText}" />
+                    </ContentControl>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Button Classes="link" VerticalAlignment="Center" Click="OnSwitchListClick"
+                            AutomationProperties.Name="{DynamicResource FlyoutSwitch}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Classes="ico s13" Data="{x:Static local:Geo.Swap}" />
+                            <TextBlock Text="{DynamicResource FlyoutSwitch}" />
+                        </StackPanel>
+                    </Button>
+                    </StackPanel>
+                    <Panel />
+                </DockPanel>
+                </Grid>
+            </Border>
+
+            <!-- 速率双行 + spark 曲线（60 点固定窗）；TL-52 受流量概览开关门控 -->
+            <StackPanel Orientation="Horizontal" Spacing="16" IsVisible="{Binding ShowTrafficOverview}">
+                <!-- B11：行高 23、两行顶边差 25（23+2）；箭头盒 18 顶边 +4、数值盒 23 顶边 +0、
+                     单位盒 13 顶边 +8（贴数值基线），不再让三块 Stretch 撑满整行 -->
+                <StackPanel Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="6" Height="23">
+                        <TextBlock Text="↓" FontSize="15" FontWeight="SemiBold" Height="18"
+                                   VerticalAlignment="Top" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource SuccessBrush}" />
+                        <TextBlock Text="{Binding DownValue}" FontSize="20" FontWeight="SemiBold"
+                                   Height="23" VerticalAlignment="Top" />
+                        <TextBlock Text="{Binding DownUnit}" FontSize="11.5" Height="13"
+                                   VerticalAlignment="Top" Margin="0,8,0,0"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" Height="23">
+                        <TextBlock Text="↑" FontSize="15" FontWeight="SemiBold" Height="18"
+                                   VerticalAlignment="Top" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="{Binding UpValue}" FontSize="20" FontWeight="SemiBold"
+                                   Height="23" VerticalAlignment="Top" />
+                        <TextBlock Text="{Binding UpUnit}" FontSize="11.5" Height="13"
+                                   VerticalAlignment="Top" Margin="0,8,0,0"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+            <!-- 批 A G13：全零窗不预留 46px 空腔（零流量平线沉底会把速率→spark 视觉间距撑到 ≈66）；
+                 有非零采样才展开 spark 视口，节奏归原型 12 -->
+            <Panel Height="46" IsVisible="{Binding ShowTrafficOverview}">
+                <Path Fill="{DynamicResource SparkFillBrush}" Data="{Binding SparkAreaGeometry}" />
+                <Path Classes="spark-line" Data="{Binding SparkLineGeometry}" />
+            </Panel>
+
+            <!-- tab 行分区：左=节点/历史两 tab；右=独立测速动作钮（accent 描边浅底——不进分段） -->
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6">
+                <Border Classes="fly-tabs">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <RadioButton Classes="seg-item" GroupName="flyPane" Content="{DynamicResource FlyoutNodes}"
+                                     IsChecked="{Binding IsNodesPane}" />
+                        <RadioButton Classes="seg-item" GroupName="flyPane" Content="{DynamicResource FlyoutHistory}"
+                                     IsChecked="{Binding IsHistoryPane}" />
+                    </StackPanel>
+                </Border>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Classes="fly-speed" Command="{Binding TestQuickNodesCommand}"
+                        IsEnabled="{Binding !IsTesting}"
+                        AutomationProperties.Name="{DynamicResource FlyoutSpeedTest}"
+                        ToolTip.Tip="{DynamicResource FlyoutSpeedTestTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.Bolt}" />
+                        <TextBlock Text="{DynamicResource FlyoutSpeedTest}" />
+                    </StackPanel>
+                </Button>
+                </StackPanel>
+                <Panel />
+            </DockPanel>
+
+            </StackPanel>
+            <!-- 列表：节点 pane=快切列表；历史 pane=事件行（Fill 剩余高度，内部滚动） -->
+            <ScrollViewer Classes="fly-body" Margin="0,12,0,0">
+                <Panel>
+                <StackPanel IsVisible="{Binding IsNodesPane}">
+                    <ListBox ItemsSource="{Binding QuickNodes}" Classes="fly-list"
+                             SelectionChanged="OnQuickNodeSelectionChanged"
+                             AutoScrollToSelectedItem="False"
+                             AutomationProperties.Name="{DynamicResource FlyoutNodes}">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="vm:QuickNodeViewModel">
+                                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:QuickNodeViewModel">
+                                <DockPanel MinHeight="38">
+                                    <ContentControl DockPanel.Dock="Right" Classes="pill ok lat" VerticalAlignment="Center"
+                                                    IsVisible="{Binding LatencyIsOk}">
+                                        <TextBlock Text="{Binding LatencyText}" />
+                                    </ContentControl>
+                                    <ContentControl DockPanel.Dock="Right" Classes="pill warn lat" VerticalAlignment="Center"
+                                                    IsVisible="{Binding !LatencyIsOk}">
+                                        <TextBlock Text="{Binding LatencyText}" />
+                                    </ContentControl>
+                                    <ContentControl DockPanel.Dock="Left" Classes="pill type-badge fb-badge"
+                                                    VerticalAlignment="Center" IsVisible="{Binding IsSubGroup}">
+                                        <StackPanel Orientation="Horizontal" Spacing="3">
+                                            <Path Classes="ico s10"
+                                                  Data="{x:Static local:Geo.Shield}" />
+                                            <TextBlock Text="{Binding NodeType}" />
+                                        </StackPanel>
+                                    </ContentControl>
+                                    <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" IsVisible="{Binding !IsSubGroup}">
+                                            <Ellipse Classes="dot ok" IsVisible="{Binding LatencyIsOk}" />
+                                            <Ellipse Classes="dot muted" IsVisible="{Binding !LatencyIsOk}" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="12.5"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <TextBlock Classes="sg-cur" Text="{Binding SubGroupCurrent}"
+                                                   IsVisible="{Binding IsSubGroup}" TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+                <StackPanel IsVisible="{Binding IsHistoryPane}" Spacing="2">
+                    <ItemsControl ItemsSource="{Binding HistoryItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FlyHistoryItemViewModel">
+                                <Border Classes="hist-item">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Classes="sub" FontSize="11"
+                                                   Text="{Binding TimeText}" VerticalAlignment="Top" />
+                                        <Path DockPanel.Dock="Left" Classes="ico sm"
+                                              Data="{Binding IconPath}" VerticalAlignment="Top" />
+                                        <StackPanel Spacing="2" Margin="4,0,8,0">
+                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="sub" Text="{Binding Detail}" FontSize="11"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Classes="fly-hist-empty" IsVisible="{Binding HasNoHistory}">
+                        <TextBlock Classes="sub" Text="{DynamicResource FlyoutHistoryEmpty}"
+                                   HorizontalAlignment="Center" />
+                    </Border>
+                </StackPanel>
+                </Panel>
+            </ScrollViewer>
+
+        </DockPanel>
+    </Border>
+</Window>

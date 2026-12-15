@@ -17,6 +17,9 @@ extension AppViewModel {
         self.clearAllLogs()
         self.clearProxyPresentation()
         self.ruleItems = []
+        self.ruleProviders = [:]
+        self.rulesCount = 0
+        self.providerRuleCount = 0
         self.connectionsStore.connections = []
         self.connectionsStore.connectionsCount = 0
 

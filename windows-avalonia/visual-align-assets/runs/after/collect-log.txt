@@ -1,0 +1,6787 @@
+﻿**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214025316
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after
+进程 ID: 5616
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=606855d fixture=cbx-visual-606855d ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8323
+
+app started pid=34056
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 160 short requests)
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+[56520:256:1214/025356.265:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer sho
+uld have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. If
+you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214025437
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214093450
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after
+进程 ID: 13460
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=ff7e94f fixture=cbx-visual-ff7e94f ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8323
+
+app started pid=61604
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 230 short requests + 16 refused)
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+[25400:10432:1214/093540.199:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[25400:10432:1214/093605.490:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+fidelity exit=1
+
+gzip dump/light.json: 14657652 -> 216358 bytes
+
+gzip dump/dark.json: 14584958 -> 214653 bytes
+
+gzip diff.json: 2320415 -> 77252 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214093625
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214094559
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after
+进程 ID: 47504
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=1ec1e67 fixture=cbx-visual-1ec1e67 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8323
+
+app started pid=39500
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 230 short requests + 16 refused)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+[23808:44404:1214/094717.928:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[23808:44404:1214/094742.053:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+fidelity exit=1
+
+gzip dump/light.json: 14668577 -> 216498 bytes
+
+gzip dump/dark.json: 14593113 -> 215058 bytes
+
+gzip diff.json: 2173380 -> 75507 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214094802
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214095301
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after
+进程 ID: 39956
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=ed19eb2 fixture=cbx-visual-ed19eb2 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8323
+
+app started pid=49768
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 230 short requests + 16 refused)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+[67580:36520:1214/095422.145:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[67580:36520:1214/095445.882:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+fidelity exit=1
+
+gzip dump/light.json: 14656415 -> 216437 bytes
+
+gzip dump/dark.json: 14581427 -> 214875 bytes
+
+gzip diff.json: 2172159 -> 75472 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214095506
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214100400
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after
+进程 ID: 45724
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=ed19eb2 fixture=cbx-visual-ed19eb2 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8323
+
+app started pid=39428
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 230 short requests + 16 refused)
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+[34512:9676:1214/100448.667:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer sh
+ould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. If
+ you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[34512:9676:1214/100513.252:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer sh
+ould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. If
+ you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14660168 -> 216350 bytes
+
+gzip dump/dark.json: 14582212 -> 214941 bytes
+
+gzip diff.json: 2173420 -> 75530 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214100532
+**********************
+**********************
+Windows PowerShell transcript start
+Start time: 20261214130957
+Username: XL-CNPC-WIN\XiangLi
+RunAs User: XL-CNPC-WIN\XiangLi
+Configuration Name: 
+Machine: XL-CNPC-WIN (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/collect-visual.ps1 -ExePath D:/workspace/ClashBarX/windows-avalonia/src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after
+Process ID: 30960
+PSVersion: 5.1.26100.9549
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9549
+BuildVersion: 10.0.26100.9549
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=647eecf fixture=cbx-visual-647eecf ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=35260
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+app exited code=0
+impl raw shots (not committed): C:\Users\XiangLi\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+WARN: prototype extract light missing
+WARN: prototype extract dark missing
+[34700:37344:1214/131145.271:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+fidelity exit=1
+
+gzip dump/light.json: 13261810 -> 206793 bytes
+
+gzip dump/dark.json: 13179825 -> 205695 bytes
+
+gzip diff.json: 4473702 -> 150400 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell transcript end
+End time: 20261214131158
+**********************
+**********************
+Windows PowerShell transcript start
+Start time: 20261214131402
+Username: XL-CNPC-WIN\XiangLi
+RunAs User: XL-CNPC-WIN\XiangLi
+Configuration Name: 
+Machine: XL-CNPC-WIN (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/collect-visual.ps1 -ExePath D:/workspace/ClashBarX/windows-avalonia/src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after
+Process ID: 5668
+PSVersion: 5.1.26100.9549
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9549
+BuildVersion: 10.0.26100.9549
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=362b102 fixture=cbx-visual-362b102 ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=35696
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+app exited code=0
+impl raw shots (not committed): C:\Users\XiangLi\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+WARN: prototype extract light missing
+WARN: prototype extract dark missing
+[33904:37628:1214/131555.789:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+fidelity exit=1
+
+gzip dump/light.json: 13276062 -> 206890 bytes
+
+gzip dump/dark.json: 13188100 -> 205689 bytes
+
+gzip diff.json: 4462507 -> 150066 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell transcript end
+End time: 20261214131609
+**********************
+**********************
+Windows PowerShell transcript start
+Start time: 20261214131813
+Username: XL-CNPC-WIN\XiangLi
+RunAs User: XL-CNPC-WIN\XiangLi
+Configuration Name: 
+Machine: XL-CNPC-WIN (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/collect-visual.ps1 -ExePath D:/workspace/ClashBarX/windows-avalonia/src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after
+Process ID: 29804
+PSVersion: 5.1.26100.9549
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9549
+BuildVersion: 10.0.26100.9549
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=5bf7e8f fixture=cbx-visual-5bf7e8f ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=15268
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+PS>TerminatingError(Invoke-RestMethod): "The operation has timed out."
+app exited code=0
+impl raw shots (not committed): C:\Users\XiangLi\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+WARN: prototype extract light missing
+WARN: prototype extract dark missing
+[30436:29152:1214/132002.429:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+fidelity exit=1
+
+gzip dump/light.json: 14933535 -> 240521 bytes
+
+gzip dump/dark.json: 14868127 -> 239371 bytes
+
+gzip diff.json: 4462419 -> 150147 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell transcript end
+End time: 20261214132017
+**********************
+**********************
+Windows PowerShell transcript start
+Start time: 20261214142846
+Username: XL-CNPC-WIN\XiangLi
+RunAs User: XL-CNPC-WIN\XiangLi
+Configuration Name: 
+Machine: XL-CNPC-WIN (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/collect-visual.ps1 -ExePath D:/workspace/ClashBarX/windows-avalonia/src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after
+Process ID: 38876
+PSVersion: 5.1.26100.9549
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9549
+BuildVersion: 10.0.26100.9549
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=1885103 fixture=cbx-visual-1885103 ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=37192
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+app exited code=0
+impl raw shots (not committed): C:\Users\XiangLi\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+WARN: prototype extract light missing
+WARN: prototype extract dark missing
+[23032:36668:1214/142951.504:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[23032:36668:1214/142952.415:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+fidelity exit=1
+
+gzip dump/light.json: 14890347 -> 239306 bytes
+
+gzip dump/dark.json: 14870053 -> 238699 bytes
+
+gzip diff.json: 4555600 -> 153300 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell transcript end
+End time: 20261214143013
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214201812
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/collect-visual.ps1 -ExePath C:\Users\Admin\AppData\Local\Temp\cbx-aot-y\ClashBarX.Avalonia.exe -RunName after
+进程 ID: 9536
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=d61554a fixture=cbx-visual-d61554a ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8323
+
+app started pid=52820
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+[6576:59152:1214/202012.213:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer sh
+ould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. If
+ you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14786941 -> 218773 bytes
+
+gzip dump/dark.json: 14760098 -> 218055 bytes
+
+gzip diff.json: 1417882 -> 56425 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214202110
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214214301
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after -Scale 1 -SkipPrototype
+进程 ID: 30304
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=66cec40 fixture=cbx-visual-66cec40 ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=14148
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14807403 -> 218780 bytes
+
+gzip dump/dark.json: 14869138 -> 219163 bytes
+
+gzip diff.json: 1252768 -> 51377 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214214451
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214215951
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after -Scale 1 -SkipPrototype
+进程 ID: 33504
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=802dea3 fixture=cbx-visual-802dea3 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+app started pid=25040
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214220451
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after -Scale 1 -SkipPrototype
+进程 ID: 6424
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=802dea3 fixture=cbx-visual-802dea3 ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=15428
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14807984 -> 218955 bytes
+
+gzip dump/dark.json: 14869884 -> 218840 bytes
+
+gzip diff.json: 1242911 -> 50326 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214220639
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214222015
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after -Scale 1 -SkipPrototype
+进程 ID: 44956
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=802dea3 fixture=cbx-visual-802dea3 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+app started pid=18276
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14807352 -> 218945 bytes
+
+gzip dump/dark.json: 14869432 -> 218843 bytes
+
+gzip diff.json: 1241728 -> 50374 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214222202
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261214231515
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools/collect-visual.ps1 -ExePath src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe -RunName after -Scale 1 -SkipPrototype
+进程 ID: 22508
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=b24136f fixture=cbx-visual-b24136f ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+app started pid=13980
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14838696 -> 219717 bytes
+
+gzip dump/dark.json: 14902789 -> 219532 bytes
+
+gzip diff.json: 1242968 -> 50414 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261214231704
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261215004031
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/collect-visual.ps1 -ExePath C:\App\ClashBarX\ClashBarX.Avalonia.exe -RunName after
+进程 ID: 63728
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=2623918 fixture=cbx-visual-2623918 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+app started pid=27864
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+[52744:45576:1215/004225.403:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14866183 -> 220378 bytes
+
+gzip dump/dark.json: 14930008 -> 220103 bytes
+
+gzip diff.json: 1243704 -> 50494 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261215004255
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261215005256
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/collect-visual.ps1 -ExePath src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -SkipPrototype
+进程 ID: 48820
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=2623918 fixture=cbx-visual-2623918 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+app started pid=38684
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14866130 -> 220007 bytes
+
+gzip dump/dark.json: 14928966 -> 220686 bytes
+
+gzip diff.json: 1254478 -> 52370 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261215005444
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261215061520
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tools\collect-visual.ps1 -ExePath C:\Users\Admin\workspace\ClashBarX\windows-avalonia\src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after
+进程 ID: 8536
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=6e48684 fixture=cbx-visual-6e48684 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+app started pid=22764
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+[47164:35800:1215/061701.493:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14866146 -> 220140 bytes
+
+gzip dump/dark.json: 14929580 -> 220456 bytes
+
+gzip diff.json: 1254540 -> 52330 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261215061737
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261215105327
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tools\collect-visual.ps1 -ExePath C:\Users\Admin\workspace\ClashBarX\windows-avalonia\src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after
+进程 ID: 19884
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=cfb5543 fixture=cbx-visual-cfb5543 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+app started pid=50184
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+[24512:28384:1215/105506.847:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer s
+hould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. I
+f you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14808650 -> 218120 bytes
+
+gzip dump/dark.json: 14872087 -> 218429 bytes
+
+gzip diff.json: 1258068 -> 52551 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261215105548
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261215110509
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tools\collect-visual.ps1 -ExePath C:\Users\Admin\workspace\ClashBarX\windows-avalonia\src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -SkipApp
+进程 ID: 51312
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=cfb5543 fixture=cbx-visual-cfb5543 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+WARN: prototype extract light missing
+WARN: prototype extract dark missing
+[52352:2120:1215/110513.770:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer sh
+ould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. If
+ you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14808650 -> 218120 bytes
+
+gzip dump/dark.json: 14872087 -> 218429 bytes
+
+gzip diff.json: 1262479 -> 52364 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261215110532
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261215111114
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tools\collect-visual.ps1 -ExePath C:\Users\Admin\workspace\ClashBarX\windows-avalonia\src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -SkipApp
+进程 ID: 4220
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=cfb5543 fixture=cbx-visual-cfb5543 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+[1156:50932:1215/111118.705:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer sh
+ould have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. If
+ you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+
+
+
+fidelity exit=0
+
+gzip dump/light.json: 14808650 -> 218120 bytes
+
+gzip dump/dark.json: 14872087 -> 218429 bytes
+
+gzip diff.json: 1262487 -> 52375 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261215111157
+**********************

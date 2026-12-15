@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ClashBarX.Avalonia"
+        x:Class="ClashBarX.Avalonia.CoreSetupGuideWindow"
+        Width="540" SizeToContent="Height" CanResize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        SystemDecorations="BorderOnly"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Title="ClashBarX">
+    <!-- 无内核安装引导窗（FR-W02 / WPF CoreSetupGuideWindow 平移）：说明+目录只读框+
+         打开发布页/打开内核目录+关闭；行内状态行承载失败反馈（不弹窗） -->
+    <StackPanel>
+        <Border Classes="modal-head">
+            <DockPanel>
+                <Button Classes="icon-btn" DockPanel.Dock="Right" Click="OnCloseClick"
+                        AutomationProperties.Name="{DynamicResource GuideCoreClose}"
+                        ToolTip.Tip="{DynamicResource GuideCoreClose}">
+                    <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
+                </Button>
+                <Path Classes="ico" Data="{x:Static local:Geo.Chip}" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource GuideCoreTitle}" FontWeight="SemiBold"
+                           Margin="9,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+        <StackPanel Margin="16" Spacing="10">
+            <TextBlock Text="{DynamicResource GuideCoreIntro}" TextWrapping="Wrap" />
+            <TextBlock Text="{DynamicResource GuideCoreStep1}" TextWrapping="Wrap" Classes="sub" />
+            <TextBlock Text="{DynamicResource GuideCoreStep2}" TextWrapping="Wrap" Classes="sub" />
+            <TextBox x:Name="CoreDirectoryBox" Classes="field" IsReadOnly="True" />
+            <TextBlock Text="{DynamicResource GuideCoreStep3}" TextWrapping="Wrap" Classes="sub" />
+            <TextBlock x:Name="StatusText" Classes="sub" TextWrapping="Wrap"
+                       Foreground="{DynamicResource CriticalBrush}" IsVisible="False" />
+        </StackPanel>
+        <Border Classes="modal-foot">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="sm" Click="OnOpenReleasePageClick">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Path Classes="ico sm" Data="{x:Static local:Geo.Link}" />
+                            <TextBlock Text="{DynamicResource GuideCoreOpenReleasePage}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="sm" Click="OnOpenCoreDirectoryClick">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Path Classes="ico sm" Data="{x:Static local:Geo.Folder}" />
+                            <TextBlock Text="{DynamicResource GuideCoreOpenDirectory}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Button Classes="accent sm" HorizontalAlignment="Right" Click="OnCloseClick"
+                        Content="{DynamicResource GuideCoreClose}" />
+            </DockPanel>
+        </Border>
+    </StackPanel>
+</Window>

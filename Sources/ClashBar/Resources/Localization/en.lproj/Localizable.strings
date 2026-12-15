@@ -125,6 +125,7 @@
 
 "ui.section.proxy_providers" = "Proxy Providers";
 "ui.section.proxy_groups" = "Proxy Groups";
+"ui.proxy.active_group_help" = "Group containing the active exit node";
 "ui.section.basic_settings" = "Basic Settings";
 "ui.section.proxy_ports" = "Proxy Ports";
 "ui.section.system_proxy_exceptions" = "Proxy Bypass";
@@ -191,6 +192,8 @@
 "ui.network.sort.direction.descending" = "Descending: high to low / newest first";
 "ui.network.sort.direction.ascending" = "Ascending: low to high / oldest first";
 
+"ui.settings.auto_enable_system_proxy" = "Auto Enable System Proxy on Launch";
+"ui.settings.auto_enable_system_proxy.help" = "When enabled, system proxy turns on automatically after the core is ready at app launch; if the core is not ready or fails to start, enable it manually";
 "ui.settings.auto_start_core" = "Auto Start Core";
 "ui.settings.close_connections_on_proxy_switch" = "Close Connections on Proxy Switch";
 "ui.settings.close_connections_on_proxy_switch.help" = "After switching nodes, drop connections still routed via the old node";
@@ -390,6 +393,16 @@
 "log.core_upgrade.latest" = "Core is already on the latest version";
 "log.core_upgrade.latest_version" = "Core is already on the latest version (%@)";
 "log.core_upgrade.failed" = "Core upgrade failed: %@";
+"ui.core.status.starting_handshake" = "Starting…";
+"log.core.orphan.detected" = "Residual core process detected (pid %@); it will be cleaned before starting";
+"log.core.orphan.terminated" = "Residual core process terminated (pid %@)";
+"log.core.orphan.auth_requested" = "Administrator authorization is required to clean the residual core process; requesting it now";
+"ui.core.orphan.auth_prompt" = "ClashBarX needs to clean up core processes left over from a previous crash";
+"log.core.orphan.auth_declined" = "Administrator authorization was cancelled; the residual core process was not cleaned, so the core was not started this time";
+"log.core.orphan.helper_escalated" = "The previous cleanup route did not clear the residual core process; falling back to administrator authorization: %@";
+"log.core.orphan.install_failed" = "Residual core processes were cleaned, but installing the updated helper failed: %@";
+"log.core.handshake.waiting" = "Waiting for the core to become ready…";
+"log.core.handshake.timeout" = "Core readiness handshake timed out (%d s); the external controller port is not responding";
 
 "log.geo_update.updated" = "Geo database updated successfully";
 "log.geo_update.failed" = "Geo database update failed: %@";
@@ -400,6 +413,8 @@
 "log.system_proxy.toggle_failed" = "System proxy toggle failed: %@";
 "log.system_proxy.port_synced" = "System proxy port synced to %d";
 "log.system_proxy.port_sync_failed" = "Failed to sync system proxy port: %@";
+"log.system_proxy.auto_enable_armed" = "Auto-enable system proxy on launch is armed, waiting for the core to be ready";
+"log.system_proxy.auto_enable_skipped" = "Core is not ready; system proxy was not auto-enabled on this launch, enable it manually";
 "log.system_proxy.startup_repaired" = "Startup check fixed system proxy to %@:%d";
 "log.system_proxy.startup_repair_failed" = "Startup system proxy check failed: %@";
 "log.system_proxy.helper_failed" = "System proxy helper unhealthy: %@";
@@ -534,3 +549,20 @@
 "app.proxyguard.notifier.recovered.body.no_switch" = "Outage ~%d min; connectivity restored.";
 "app.proxyguard.notifier.failed.title" = "Automatic proxy recovery failed";
 "app.proxyguard.notifier.failed.body" = "Still unreachable after %d retry rounds; manual action needed.";
+
+"ui.section.service_checks" = "Service Connectivity";
+"ui.service_checks.empty" = "No services yet";
+"ui.service_checks.section_tooltip" = "Add services you use often (intranet systems, GitHub, etc.). Connectivity and latency are probed automatically while the panel is open; disabled services are dimmed and not probed.";
+"ui.service_checks.name_placeholder" = "Service name";
+"ui.service_checks.url_placeholder" = "https://example.com";
+"ui.service_checks.pending" = "Checking…";
+"ui.service_checks.disabled" = "Disabled";
+"ui.service_checks.error_tooltip" = "Probe failed: %@";
+"ui.action.service_check.add" = "Add…";
+"ui.action.service_check.confirm" = "Add";
+"ui.action.service_check.save" = "Save";
+"ui.action.service_check.cancel" = "Cancel";
+"ui.action.service_check.edit" = "Edit…";
+"ui.action.service_check.remove" = "Remove";
+"ui.action.service_check.enable" = "Enable";
+"ui.action.service_check.disable" = "Disable";

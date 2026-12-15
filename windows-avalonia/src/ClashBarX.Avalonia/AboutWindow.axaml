@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ClashBarX.Avalonia"
+        x:Class="ClashBarX.Avalonia.AboutWindow"
+        Width="440" SizeToContent="Height" CanResize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        SystemDecorations="BorderOnly"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Title="ClashBarX">
+    <!-- 关于窗（FR-W01 / 原型 aboutMask，基线 440×244）：头 55（20×20 徽标+标题 13/700）+
+         中段 136（版本标题 15/700 + 副行「内核版本 · 生效配置」11.5 + 数据目录只读框 30）+ 底 51 -->
+    <Border BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel x:Name="RootPanel">
+            <Border Classes="modal-head">
+                <DockPanel>
+                    <Button Classes="icon-btn" DockPanel.Dock="Right" Click="OnCloseClick"
+                            AutomationProperties.Name="{DynamicResource AboutClose}"
+                            ToolTip.Tip="{DynamicResource AboutClose}">
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
+                    </Button>
+                    <!-- TL-22/32（BOSS 定值）：旧版产品图标 app.png（白猫），垫 accent 蓝底圆角方显形 -->
+                    <Border Width="20" Height="20" CornerRadius="5"
+                            Background="{DynamicResource AccentBrush}" VerticalAlignment="Center">
+                        <Image Source="avares://ClashBarX.Avalonia/Assets/app.png"
+                               Width="16" Height="16"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="{DynamicResource AboutWindowTitle}" FontSize="13" FontWeight="Bold"
+                               Margin="9,0,0,0" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+            <StackPanel Margin="16" Spacing="10">
+                <StackPanel Spacing="4">
+                    <TextBlock x:Name="AppVersionText" FontSize="15" FontWeight="Bold" Height="18"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="AboutSubLine" Classes="sub" Height="16"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock Classes="sub" Height="16" Text="{DynamicResource AboutDataDirLabel}" />
+                <TextBox x:Name="DataDirBox" Classes="field" Height="30" IsReadOnly="True"
+                         Padding="12,0" VerticalContentAlignment="Center" />
+            </StackPanel>
+            <Border Classes="modal-foot">
+                <DockPanel>
+                    <Button Classes="sm" DockPanel.Dock="Left" Click="OnOpenReleaseClick"
+                            Content="{DynamicResource AboutOpenRelease}" />
+                    <Button Classes="accent sm" HorizontalAlignment="Right" Click="OnCloseClick"
+                            Content="{DynamicResource AboutClose}" />
+                </DockPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

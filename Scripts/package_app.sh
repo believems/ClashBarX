@@ -25,26 +25,23 @@ BUILD_ARGS=(-c release)
 if [ "$RELEASE_OPTIMIZE_FOR_SIZE" = "1" ]; then
   BUILD_ARGS+=(-Xswiftc -Osize)
 fi
-if [ -n "$TARGET_ARCH" ]; then
+if [ "$TARGET_ARCH" = "universal" ]; then
+  BUILD_ARGS+=(--arch arm64 --arch x86_64)
+elif [ -n "$TARGET_ARCH" ]; then
   BUILD_ARGS+=(--arch "$TARGET_ARCH")
 fi
 swift build "${BUILD_ARGS[@]}"
 
-if [ -n "$TARGET_ARCH" ]; then
-  BIN_CANDIDATE="$ROOT/.build/${TARGET_ARCH}-apple-macosx/release/ClashBar"
-  RESOURCE_BUNDLE_CANDIDATE="$ROOT/.build/${TARGET_ARCH}-apple-macosx/release/ClashBar_ClashBar.bundle"
-  HELPER_BIN_CANDIDATE="$ROOT/.build/${TARGET_ARCH}-apple-macosx/release/ClashBarProxyHelper"
-  BIN_PATTERN="*/${TARGET_ARCH}-apple-macosx/release/ClashBar"
-  RESOURCE_BUNDLE_PATTERN="*/${TARGET_ARCH}-apple-macosx/release/ClashBar_ClashBar.bundle"
-  HELPER_PATTERN="*/${TARGET_ARCH}-apple-macosx/release/ClashBarProxyHelper"
-else
-  BIN_CANDIDATE="$ROOT/.build/release/ClashBar"
-  RESOURCE_BUNDLE_CANDIDATE="$ROOT/.build/release/ClashBar_ClashBar.bundle"
-  HELPER_BIN_CANDIDATE="$ROOT/.build/release/ClashBarProxyHelper"
-  BIN_PATTERN="*/release/ClashBar"
-  RESOURCE_BUNDLE_PATTERN="*/release/ClashBar_ClashBar.bundle"
-  HELPER_PATTERN="*/release/ClashBarProxyHelper"
-fi
+# 产物目录以编译器自报为准（--show-bin-path）：swift-build 新 backend 的目录结构
+# 随版本/架构/交叉编译浮动（.build/release、.build/<arch>-apple-macosx/release、
+# .build/out/Products/Release……），写死候选路径会在干净 CI 环境漏定位。
+BUILD_PRODUCTS_DIR="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)"
+BIN_CANDIDATE="$BUILD_PRODUCTS_DIR/ClashBar"
+RESOURCE_BUNDLE_CANDIDATE="$BUILD_PRODUCTS_DIR/ClashBar_ClashBar.bundle"
+HELPER_BIN_CANDIDATE="$BUILD_PRODUCTS_DIR/ClashBarProxyHelper"
+BIN_PATTERN="*/release/ClashBar"
+RESOURCE_BUNDLE_PATTERN="*/release/ClashBar_ClashBar.bundle"
+HELPER_PATTERN="*/release/ClashBarProxyHelper"
 
 resolve_build_artifact() {
   local candidate="$1"
@@ -202,7 +199,20 @@ if [ ! -f "$HELPER_BIN" ]; then
   echo "Helper build output not found: $HELPER_BIN" >&2
   exit 1
 fi
-if [ -n "$TARGET_ARCH" ]; then
+if [ "$TARGET_ARCH" = "universal" ]; then
+  for built_binary in "$BIN" "$HELPER_BIN"; do
+    local_archs="$(lipo -archs "$built_binary")"
+    for wanted_arch in arm64 x86_64; do
+      case " $local_archs " in
+        *" $wanted_arch "*) ;;
+        *)
+          echo "Universal binary missing $wanted_arch: $built_binary ($local_archs)" >&2
+          exit 1
+          ;;
+      esac
+    done
+  done
+elif [ -n "$TARGET_ARCH" ]; then
   for built_binary in "$BIN" "$HELPER_BIN"; do
     if [ "$(lipo -archs "$built_binary")" != "$TARGET_ARCH" ]; then
       echo "Expected $TARGET_ARCH binary, got $(lipo -archs "$built_binary"): $built_binary" >&2
@@ -292,6 +302,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>${APP_VERSION}</string>
 <key>CFBundleVersion</key><string>${BUILD_NUMBER}</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
 $ICON_PLIST_ENTRY
 <key>ClashBarBundlesMihomoCore</key>${BUNDLES_MIHOMO_CORE_PLIST_VALUE}
 <key>NSLocationWhenInUseUsageDescription</key><string>ClashBarX uses your current Wi-Fi name to switch proxy config profiles automatically.</string>

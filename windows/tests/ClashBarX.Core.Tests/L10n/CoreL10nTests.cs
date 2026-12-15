@@ -19,6 +19,10 @@ public class CoreL10nTests
     [InlineData(CoreLanguage.English, "settings.appearance.system", "Follow system")]
     [InlineData(CoreLanguage.ChineseSimplified, "proxy.empty.core_not_running", "启动内核后此处显示代理分组与订阅源")]
     [InlineData(CoreLanguage.English, "proxy.empty.core_not_running", "Start the core to show proxy groups and providers here")]
+    [InlineData(CoreLanguage.ChineseSimplified, "statusbar.version", "v{0}")]
+    [InlineData(CoreLanguage.English, "statusbar.version", "v{0}")]
+    [InlineData(CoreLanguage.ChineseSimplified, "statusbar.version_update_help", "查看 v{0} 版本说明")]
+    [InlineData(CoreLanguage.English, "statusbar.version_update_help", "Open release notes for v{0}")]
     public void 按指定语言查文案且不改全局语言(CoreLanguage language, string key, string expected)
     {
         CoreLanguage before = CoreL10n.Language;

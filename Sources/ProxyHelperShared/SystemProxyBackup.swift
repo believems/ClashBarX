@@ -24,9 +24,18 @@ public struct SystemProxyBackup: Codable {
     public let configurations: [String: Entry]
 
     private static let entries = [
-        (kSCPropNetProxiesHTTPEnable as String, kSCPropNetProxiesHTTPProxy as String, kSCPropNetProxiesHTTPPort as String),
-        (kSCPropNetProxiesHTTPSEnable as String, kSCPropNetProxiesHTTPSProxy as String, kSCPropNetProxiesHTTPSPort as String),
-        (kSCPropNetProxiesSOCKSEnable as String, kSCPropNetProxiesSOCKSProxy as String, kSCPropNetProxiesSOCKSPort as String),
+        (
+            kSCPropNetProxiesHTTPEnable as String,
+            kSCPropNetProxiesHTTPProxy as String,
+            kSCPropNetProxiesHTTPPort as String),
+        (
+            kSCPropNetProxiesHTTPSEnable as String,
+            kSCPropNetProxiesHTTPSProxy as String,
+            kSCPropNetProxiesHTTPSPort as String),
+        (
+            kSCPropNetProxiesSOCKSEnable as String,
+            kSCPropNetProxiesSOCKSProxy as String,
+            kSCPropNetProxiesSOCKSPort as String),
     ]
     private static let automaticKeys = [
         kSCPropNetProxiesProxyAutoConfigEnable as String,
@@ -49,7 +58,7 @@ public struct SystemProxyBackup: Codable {
             if let existing, matches(configuration, target: existing.target) {
                 saved = existing.configuration
             } else {
-                let values = configuration.filter { savedKeys.contains($0.key) }
+                let values = configuration.filter { self.savedKeys.contains($0.key) }
                 saved = try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
             }
             configurations[identifier] = Entry(target: target, configuration: saved)
@@ -59,7 +68,8 @@ public struct SystemProxyBackup: Codable {
 
     public func restoredConfiguration(identifier: String, current: [String: Any]) throws -> [String: Any]? {
         guard let entry = configurations[identifier], Self.matches(current, target: entry.target),
-              let saved = try PropertyListSerialization.propertyList(from: entry.configuration, format: nil) as? [String: Any]
+              let saved = try PropertyListSerialization
+                .propertyList(from: entry.configuration, format: nil) as? [String: Any]
         else { return nil }
         var restored = current
         for key in Self.savedKeys {
@@ -69,9 +79,10 @@ public struct SystemProxyBackup: Codable {
     }
 
     private static func matches(_ configuration: [String: Any], target: Target) -> Bool {
-        guard automaticKeys.allSatisfy({ (configuration[$0] as? NSNumber)?.boolValue != true }) else { return false }
+        guard self.automaticKeys.allSatisfy({ (configuration[$0] as? NSNumber)?.boolValue != true })
+        else { return false }
         let ports = [target.httpPort, target.httpsPort, target.socksPort]
-        return zip(entries, ports).allSatisfy { entry, port in
+        return zip(self.entries, ports).allSatisfy { entry, port in
             let enabled = (configuration[entry.0] as? NSNumber)?.boolValue == true
             guard port > 0 else { return !enabled }
             let host = (configuration[entry.1] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

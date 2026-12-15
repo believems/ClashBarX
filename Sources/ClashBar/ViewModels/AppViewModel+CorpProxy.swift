@@ -55,8 +55,8 @@ extension AppViewModel {
 
     /// 设置变更后让内核立即重载（配置组装链会重新注入）；内核未运行时下次启动自动生效。
     func reloadForCorpProxyChange() async {
-        guard self.isRuntimeRunning, !self.isRemoteTarget else { return }
-        guard let configPath = await self.resolveSelectedConfigPath() else { return }
+        guard self.isRuntimeRunning, !self.isRemoteTarget,
+              let configPath = await self.resolveSelectedConfigPath() else { return }
         do {
             try await self.putSelectedConfig(configPath: configPath)
         } catch {

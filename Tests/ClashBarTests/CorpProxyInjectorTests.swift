@@ -154,13 +154,18 @@ final class CorpProxyInjectorTests: XCTestCase {
         let dns = try XCTUnwrap(document["dns"]?.mapping)
         // nameserver-policy：既有条目保留 + 企业代理域名导向 system
         let mainPolicy = try XCTUnwrap(dns.first(where: { $0.0.string == "nameserver-policy" })?.1.mapping)
-        XCTAssertEqual(mainPolicy.first(where: { $0.0.string == "internal.corp.example" })?.1.scalar?.string, "10.0.0.1")
+        XCTAssertEqual(
+            mainPolicy.first(where: { $0.0.string == "internal.corp.example" })?.1.scalar?.string,
+            "10.0.0.1")
         XCTAssertEqual(mainPolicy.first(where: { $0.0.string == "proxy.corp.example" })?.1.scalar?.string, "system")
         // proxy-server-nameserver-policy：新建并导向 system（原 proxy-server-nameserver 列表保持原样）
-        let proxyPolicy = try XCTUnwrap(dns.first(where: { $0.0.string == "proxy-server-nameserver-policy" })?.1.mapping)
+        let proxyPolicy = try XCTUnwrap(dns.first(where: { $0.0.string == "proxy-server-nameserver-policy" })?.1
+            .mapping)
         XCTAssertEqual(proxyPolicy.first?.0.string, "proxy.corp.example")
         XCTAssertEqual(proxyPolicy.first?.1.scalar?.string, "system")
-        XCTAssertEqual(dns.first(where: { $0.0.string == "proxy-server-nameserver" })?.1.sequence?.first?.scalar?.string, "dns.google")
+        XCTAssertEqual(
+            dns.first(where: { $0.0.string == "proxy-server-nameserver" })?.1.sequence?.first?.scalar?.string,
+            "dns.google")
     }
 
     func testCorpDnsPolicySkippedForIpHost() throws {
@@ -176,7 +181,8 @@ final class CorpProxyInjectorTests: XCTestCase {
         """
         let injected = try XCTUnwrap(CorpProxyInjector.inject(configYAML: yaml, settings: self.settings))
         let document = try XCTUnwrap(Yams.compose(yaml: injected))
-        let policy = try XCTUnwrap(document["dns"]?.mapping?.first(where: { $0.0.string == "nameserver-policy" })?.1.mapping)
+        let policy = try XCTUnwrap(document["dns"]?.mapping?.first(where: { $0.0.string == "nameserver-policy" })?.1
+            .mapping)
         XCTAssertEqual(policy.count, 1)
         XCTAssertNil(policy.first(where: { $0.0.string == "10.1.2.3" }))
     }
@@ -208,7 +214,8 @@ final class CorpProxyInjectorTests: XCTestCase {
         """
         let injected = try XCTUnwrap(CorpProxyInjector.inject(configYAML: yaml, settings: self.credentialSettings))
         let document = try XCTUnwrap(Yams.compose(yaml: injected))
-        let policy = try XCTUnwrap(document["dns"]?.mapping?.first(where: { $0.0.string == "nameserver-policy" })?.1.mapping)
+        let policy = try XCTUnwrap(document["dns"]?.mapping?.first(where: { $0.0.string == "nameserver-policy" })?.1
+            .mapping)
         XCTAssertEqual(policy.count, 1)
         XCTAssertEqual(policy.first?.1.scalar?.string, "system")
     }

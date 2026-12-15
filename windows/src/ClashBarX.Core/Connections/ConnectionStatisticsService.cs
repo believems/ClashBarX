@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using ClashBarX.Core.Json;
 using ClashBarX.Core.Models;
@@ -40,6 +41,10 @@ public sealed class ConnectionStatisticsService
     /// 为 false 时跳过连接列表（并跳过 start 时间戳解析）以省开销；
     /// <paramref name="statisticsDimension"/> 非空时附带该维度的聚合快照。
     /// </summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder 等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
     public ConnectionStatisticsUpdate Process(
         ReadOnlyMemory<byte> payload,
         bool includeConnections,

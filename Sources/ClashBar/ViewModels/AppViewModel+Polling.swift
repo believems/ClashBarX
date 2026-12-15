@@ -81,6 +81,8 @@ extension AppViewModel {
     func setPanelVisibility(_ presented: Bool) {
         guard isPanelPresented != presented else { return }
         isPanelPresented = presented
+        // 服务连通性检查只在面板打开期间探测（开面板立即刷 + 周期刷，关面板即停）。
+        self.serviceCheckStore.setPanelPresented(presented)
         if !presented {
             // 落盘未保存的端口草稿（内部会取消自动保存任务）。
             self.flushProxyPortsAutoSaveIfNeeded()
@@ -194,9 +196,7 @@ extension AppViewModel {
         case .proxy:
             await self.refreshMediumFrequency()
             guard shouldContinueRefresh() else { return }
-            if proxyProvidersDetail.isEmpty || ruleItems.isEmpty {
-                await refreshProvidersAndRules()
-            }
+            await refreshProvidersAndRules()
         case .rules:
             await refreshProvidersAndRules()
         case .connections:
@@ -242,8 +242,8 @@ extension AppViewModel {
 
         Task { [weak self] in
             let providersResult = await providersTask.value
-            guard let self else { return }
-            guard !Task.isCancelled, generation == self.proxyStore.proxyGroupsRefreshGeneration else { return }
+            guard let self, !Task.isCancelled,
+                  generation == self.proxyStore.proxyGroupsRefreshGeneration else { return }
             self.noteProxyProvidersAPIAvailability(error: providersResult.error)
             if !providersResult.providers.isEmpty {
                 self.applyProxyGroupsResponse(response, proxyProviders: providersResult.providers)
@@ -396,10 +396,9 @@ extension AppViewModel {
         isTestingAllGroupLatencies = false
         proxyLatencyTesting.removeAll(keepingCapacity: false)
 
-        providerRuleCount = 0
-        rulesCount = 0
-        ruleProviders.removeAll(keepingCapacity: false)
-        ruleItems.removeAll(keepingCapacity: false)
+        // 规则数据与 proxyGroups 一样跨面板开关保留：代理页激活标记依赖末条 MATCH/FINAL 规则，
+        // 若关面板即清空，重开时会在补拉完成前丢失标记。新鲜度由代理页激活时的无条件补拉保证。
+        // 常驻内存上限为 /rules 全集（约 20000 条、2-4MB），是有意的取舍而非泄漏。
     }
 
     func updateTrafficTotals(from snapshot: TrafficSnapshot) {
@@ -512,7 +511,8 @@ extension AppViewModel {
         var delaySamples: [String: [Int]] = [:]
         var nodeTypes: [String: String] = [:]
         for proxy in response.proxies.values {
-            if proxy.all.isEmpty, let type = proxy.type.trimmedNonEmpty {
+            // 类型表全量收录（含组）：弹层子组行同样要显示类型徽标，与 Windows 侧 TL-88 口径一致。
+            if let type = proxy.type.trimmedNonEmpty {
                 nodeTypes[proxy.name] = type
             }
             if !proxy.delayHistory.isEmpty {

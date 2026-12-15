@@ -7,8 +7,10 @@ extension AppViewModel {
         let expected = self.systemProxyExpectedTarget.flatMap {
             self.buildSystemProxyDisplayString(host: $0.host, ports: $0.ports)
         } ?? "—"
-        return self.tr("ui.system_proxy.conflict_help", expected,
-                       self.systemProxyActualDisplay ?? self.tr("ui.system_proxy.unavailable"))
+        return self.tr(
+            "ui.system_proxy.conflict_help",
+            expected,
+            self.systemProxyActualDisplay ?? self.tr("ui.system_proxy.unavailable"))
     }
 
     func rememberSystemProxyTarget(host: String, ports: SystemProxyPorts) {
@@ -56,16 +58,16 @@ extension AppViewModel {
             let snapshot = try self.systemProxyService.readSnapshot()
             var displays = snapshot.activeDisplays
             if snapshot.hasAutomaticProxy { displays.append(self.tr("ui.system_proxy.automatic")) }
-            let actual = displays.isEmpty ? self.tr("ui.system_proxy.system_disabled") : displays.joined(separator: ", ")
+            let actual = displays.isEmpty ? self.tr("ui.system_proxy.system_disabled") : displays
+                .joined(separator: ", ")
             if self.systemProxyActualDisplay != actual { self.systemProxyActualDisplay = actual }
             if self.systemProxyActiveDisplay != snapshot.activeDisplays.first {
                 self.systemProxyActiveDisplay = snapshot.activeDisplays.first
             }
-            let status: SystemProxyStatus
-            if let target = self.systemProxyExpectedTarget {
-                status = snapshot.matches(target) ? .active : .overridden
+            let status: SystemProxyStatus = if let target = self.systemProxyExpectedTarget {
+                snapshot.matches(target) ? .active : .overridden
             } else {
-                status = .unknown
+                .unknown
             }
             if self.systemProxyStatus != status { self.systemProxyStatus = status }
         } catch {
@@ -309,8 +311,7 @@ extension AppViewModel {
     }
 
     func ensureSystemProxyConsistencyOnFirstLaunchIfNeeded() async {
-        guard !didCheckSystemProxyConsistencyOnLaunch else { return }
-        guard isRuntimeRunning else { return }
+        guard !didCheckSystemProxyConsistencyOnLaunch, isRuntimeRunning else { return }
         guard self.hasSystemProxyOpenIntent else {
             self.resetSystemProxyObservedState()
             didCheckSystemProxyConsistencyOnLaunch = true
@@ -459,6 +460,47 @@ extension AppViewModel {
         self.normalizedSystemProxyExceptionValues(values).map { EditableSystemProxyException(value: $0) }
     }
 
+    func evaluateSystemProxyLaunchRestore(autoEnableOnLaunch: Bool, quitStateWasEnabled: Bool) {
+        let actions = systemProxyLaunchRestoreMachine.handle(
+            .evaluateAtLaunch(autoEnableOnLaunch: autoEnableOnLaunch, quitStateWasEnabled: quitStateWasEnabled))
+        for action in actions {
+            switch action {
+            case .pendRestore:
+                self.pendSystemProxyLaunchRestoreIfNeeded()
+            case .logArmed:
+                self.appendLog(level: "info", message: self.tr("log.system_proxy.auto_enable_armed"))
+            case .applyRestore, .logSkipped:
+                break
+            }
+        }
+    }
+
+    func noteSystemProxyLaunchRestoreCoreFailure() {
+        let actions = systemProxyLaunchRestoreMachine.handle(.coreStartFailed)
+        if actions.contains(.logSkipped) {
+            self.appendLog(level: "warning", message: self.tr("log.system_proxy.auto_enable_skipped"))
+        }
+    }
+
+    func noteSystemProxyLaunchRestoreCoreTermination() {
+        let actions = systemProxyLaunchRestoreMachine.handle(.coreTerminatedUnexpectedly)
+        if actions.contains(.logSkipped) {
+            self.appendLog(level: "warning", message: self.tr("log.system_proxy.auto_enable_skipped"))
+        }
+    }
+
+    func markSystemProxyLaunchRestoreConsumed() {
+        _ = systemProxyLaunchRestoreMachine.handle(.restoreConsumed)
+    }
+
+    private func pendSystemProxyLaunchRestoreIfNeeded() {
+        guard self.pendingCoreFeatureRecoveryState?.systemProxyEnabled != true else { return }
+        let tunEnabled = self.pendingCoreFeatureRecoveryState?.tunEnabled ?? false
+        self.pendingCoreFeatureRecoveryState = CoreFeatureRecoveryState(
+            systemProxyEnabled: true,
+            tunEnabled: tunEnabled)
+    }
+
     @discardableResult
     private func runSystemProxySettingsOperation(
         syncingKey: String,
@@ -489,6 +531,79 @@ extension AppViewModel {
             self.settingsSavedMessage = nil
             await self.refreshSystemProxyHelperStatus()
             return false
+        }
+    }
+}
+
+/// 启动时自动开启系统代理的求值判定（纯逻辑，供测试）。
+enum SystemProxyLaunchRestorePolicy {
+    static func shouldPendRestore(autoEnableOnLaunch: Bool, quitStateWasEnabled: Bool?) -> Bool {
+        autoEnableOnLaunch || (quitStateWasEnabled ?? false)
+    }
+}
+
+/// 启动恢复意图的事件状态机（纯逻辑，供测试）：只记账挂起来源与跳过提示幂等位，
+/// 动作由调用方执行，系统代理的实际设置走既有恢复链。
+struct SystemProxyLaunchRestoreMachine: Equatable {
+    enum PendingSource: Equatable {
+        case quitMemory
+        case launchAutoEnable
+        case both
+
+        var includesLaunchAutoEnable: Bool {
+            self != .quitMemory
+        }
+
+        static func resolve(autoEnableOnLaunch: Bool, quitStateWasEnabled: Bool) -> PendingSource? {
+            switch (autoEnableOnLaunch, quitStateWasEnabled) {
+            case (true, true): .both
+            case (true, false): .launchAutoEnable
+            case (false, true): .quitMemory
+            case (false, false): nil
+            }
+        }
+    }
+
+    enum Event: Equatable {
+        case evaluateAtLaunch(autoEnableOnLaunch: Bool, quitStateWasEnabled: Bool)
+        case coreBootstrapCompleted
+        case coreStartFailed
+        case coreTerminatedUnexpectedly
+        case restoreConsumed
+    }
+
+    enum Action: Equatable {
+        case pendRestore(source: PendingSource)
+        case logArmed
+        case applyRestore
+        case logSkipped
+    }
+
+    private(set) var pendingSource: PendingSource?
+    private(set) var skipNoticeLogged = false
+
+    mutating func handle(_ event: Event) -> [Action] {
+        switch event {
+        case let .evaluateAtLaunch(autoEnableOnLaunch, quitStateWasEnabled):
+            guard let source = PendingSource.resolve(
+                autoEnableOnLaunch: autoEnableOnLaunch,
+                quitStateWasEnabled: quitStateWasEnabled) else { return [] }
+            self.pendingSource = source
+            var actions: [Action] = [.pendRestore(source: source)]
+            if source.includesLaunchAutoEnable {
+                actions.append(.logArmed)
+            }
+            return actions
+        case .coreBootstrapCompleted:
+            guard self.pendingSource != nil else { return [] }
+            return [.applyRestore]
+        case .coreStartFailed, .coreTerminatedUnexpectedly:
+            guard let source = pendingSource, source.includesLaunchAutoEnable, !skipNoticeLogged else { return [] }
+            self.skipNoticeLogged = true
+            return [.logSkipped]
+        case .restoreConsumed:
+            self.pendingSource = nil
+            return []
         }
     }
 }

@@ -54,7 +54,7 @@ enum CorpProxyInjector {
         let injectedProxies = try injectStaticProxies(&document, settings: settings)
         guard injectedProvider || injectedProxies else { return nil }
 
-        try appendCorpProxyNode(&document, settings: settings)
+        try self.appendCorpProxyNode(&document, settings: settings)
         Self.injectCorpDnsPolicy(&document, settings: settings)
         return try Yams.serialize(node: document)
     }
@@ -69,7 +69,7 @@ enum CorpProxyInjector {
         for var item in sequence {
             if item.mapping != nil {
                 // 产品语义：开关开启即全量接管——已有 dialer-proxy 也覆盖。
-                item["dialer-proxy"] = scalar(Self.proxyName)
+                item["dialer-proxy"] = self.scalar(Self.proxyName)
             }
             nextSequence.append(item)
         }
@@ -88,11 +88,11 @@ enum CorpProxyInjector {
         for (name, var item) in pairs {
             if item.mapping != nil {
                 // provider 自身的订阅拉取走企业代理（内网订阅自愈通道）。
-                item["proxy"] = scalar(Self.proxyName)
+                item["proxy"] = self.scalar(Self.proxyName)
                 // provider 拉取的节点统一注入 dialer-proxy（mihomo override 官方支持）。
                 var override = item["override"] ?? Node([(Node, Node)]())
                 if override.mapping != nil {
-                    override["dialer-proxy"] = scalar(Self.proxyName)
+                    override["dialer-proxy"] = self.scalar(Self.proxyName)
                     item["override"] = override
                 }
             }
@@ -110,13 +110,13 @@ enum CorpProxyInjector {
         if document["proxies"]?.mapping != nil { throw InjectorError.invalidProxies }
 
         var corpNode = Node([(Node, Node)]())
-        corpNode["name"] = scalar(Self.proxyName)
-        corpNode["type"] = scalar("http")
-        corpNode["server"] = scalar(settings.trimmedHost)
+        corpNode["name"] = self.scalar(Self.proxyName)
+        corpNode["type"] = self.scalar("http")
+        corpNode["server"] = self.scalar(settings.trimmedHost)
         corpNode["port"] = Node("\(settings.port)", Tag(.int))
         if settings.hasCredentials {
-            corpNode["username"] = scalar(settings.username)
-            corpNode["password"] = scalar(settings.password)
+            corpNode["username"] = self.scalar(settings.username)
+            corpNode["password"] = self.scalar(settings.password)
         }
         sequence.append(corpNode)
         document["proxies"] = Node(sequence)

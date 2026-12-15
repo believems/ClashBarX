@@ -41,6 +41,8 @@
     <sys:String x:Key="SettingsLanguageTitle">语言</sys:String>
     <sys:String x:Key="SettingsLaunchAtLoginTitle">开机自启</sys:String>
     <sys:String x:Key="SettingsLaunchAtLoginFailed">写入注册表失败，已回滚</sys:String>
+    <sys:String x:Key="SettingsSilentStartupTitle">静默启动</sys:String>
+    <sys:String x:Key="SettingsSilentStartupHint">启动时不显示主窗，仅驻留托盘图标；双击运行或开机自启均生效，再次运行可唤出主窗（默认开启）</sys:String>
     <sys:String x:Key="SettingsTrafficOverviewTitle">流量概览</sys:String>
     <sys:String x:Key="SettingsTrafficOverviewHint">在代理页顶部显示实时速率与连接摘要</sys:String>
     <sys:String x:Key="SettingsBasicSection">基础设置</sys:String>

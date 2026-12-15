@@ -10,7 +10,8 @@ enum AppReleaseService {
     /// Windows 发版（win-v*，含 exe/zip 资产）较新时会被误报为 macOS 的新版本。
     /// 这里按 DMG 资产过滤出 macOS 可用的最新稳定发版。列表按创建时间倒序，beta 通道
     /// 的 prerelease 会占列表位，per_page 拉满 100 防正式发版被挤出首页。
-    private static let releasesURL = URL(string: "https://api.github.com/repos/believems/ClashBarX/releases?per_page=100")!
+    private static let releasesURL =
+        URL(string: "https://api.github.com/repos/believems/ClashBarX/releases?per_page=100")!
 
     static func fetchLatestRelease(currentVersion: String) async throws -> AppReleaseInfo {
         var request = URLRequest(url: Self.releasesURL)
@@ -43,7 +44,7 @@ enum AppReleaseService {
             .filter { !$0.isDraft && !$0.isPrerelease && $0.hasMacInstaller }
             .max { lhs, rhs in
                 guard let left = AppSemanticVersion(lhs.tagName),
-                    let right = AppSemanticVersion(rhs.tagName)
+                      let right = AppSemanticVersion(rhs.tagName)
                 else {
                     return false
                 }

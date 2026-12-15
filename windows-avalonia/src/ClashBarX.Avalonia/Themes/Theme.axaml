@@ -1,0 +1,129 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:ClashBarX.Avalonia">
+    <!-- 语义 token 层（批3 §8 / D2 重构：原批2 38 刷×双 ThemeDictionaries 的硬编码色板重构而来）。
+         值来源：原型 design-mockup/index.html:9-34 的 Win11 Fluent 近似 token（视觉权威，逐字）；
+         语义名按规格 §8（CardBackground/CardStroke/SubtleFill/PrimaryText/...）。
+         变体机制：ThemeDictionaries 随 RequestedThemeVariant 切换整本重解析（浅/深跟随系统+设置三档）。
+         派生面：pill/行选中等 CSS color-mix 换算为带 alpha 的具体色（同原型的合成结果）；
+         危险红族为全工程唯一自定义色族（D2：填充/hover/press/前景四值），状态色全骑语义 token。 -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <!-- 窗/卡/描边 -->
+            <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#FFF3F3F3" />
+            <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="CardStrokeBrush" Color="#FFE5E5E5" />
+            <SolidColorBrush x:Key="RowDividerBrush" Color="#8CE5E5E5" />
+            <!-- 文字三档 -->
+            <SolidColorBrush x:Key="PrimaryTextBrush" Color="#FF1B1B1B" />
+            <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF616161" />
+            <SolidColorBrush x:Key="TertiaryTextBrush" Color="#9E616161" />
+            <!-- 强调族 -->
+            <SolidColorBrush x:Key="AccentBrush" Color="#FF0067C0" />
+            <SolidColorBrush x:Key="AccentSoftBrush" Color="#FFECF4FC" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFFFF" />
+            <!-- 状态色（骑语义 token，非自定义） -->
+            <SolidColorBrush x:Key="SuccessBrush" Color="#FF0F7B0F" />
+            <!-- 托盘快速面板专属 -->
+            <LinearGradientBrush x:Key="SparkFillBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#520F7B0F" Offset="0" />
+                <GradientStop Color="#000F7B0F" Offset="1" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="CautionBrush" Color="#FF9D5D00" />
+            <SolidColorBrush x:Key="CriticalBrush" Color="#FFC42B1C" />
+            <!-- 危险红族（唯一自定义色族：填充/hover/press/前景） -->
+            <SolidColorBrush x:Key="CriticalFillBrush" Color="#FFC42B1C" />
+            <SolidColorBrush x:Key="CriticalFillHoverBrush" Color="#FFD13438" />
+            <SolidColorBrush x:Key="CriticalFillPressedBrush" Color="#FFA4262C" />
+            <SolidColorBrush x:Key="CriticalForegroundBrush" Color="#FFFFFFFF" />
+            <!-- 微表面（hover/active/分段底/输入底） -->
+            <SolidColorBrush x:Key="SubtleFillBrush" Color="#0B000000" />
+            <SolidColorBrush x:Key="SubtleFillActiveBrush" Color="#12000000" />
+            <SolidColorBrush x:Key="SubtleFillSecondaryBrush" Color="#09000000" />
+            <SolidColorBrush x:Key="FieldBackgroundBrush" Color="#FFFBFBFB" />
+            <!-- 标题栏/状态栏（半透叠加于窗底） -->
+            <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="#8CFFFFFF" />
+            <!-- 菜单/浮层 -->
+            <SolidColorBrush x:Key="MenuBackgroundBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="MenuStrokeBrush" Color="#FFC3C9D1" />
+            <SolidColorBrush x:Key="MenuHoverBrush" Color="#FFEEF1F5" />
+            <!-- pill 派生（X% = 基色带 alpha 的合成，5%/16% 同原型 color-mix） -->
+            <SolidColorBrush x:Key="PillNeutralBgBrush" Color="#0D616161" />
+            <SolidColorBrush x:Key="PillNeutralBorderBrush" Color="#29616161" />
+            <SolidColorBrush x:Key="PillAccentBgBrush" Color="#FFECF4FC" />
+            <SolidColorBrush x:Key="PillAccentBorderBrush" Color="#290067C0" />
+            <SolidColorBrush x:Key="PillSuccessBgBrush" Color="#0D0F7B0F" />
+            <SolidColorBrush x:Key="PillSuccessBorderBrush" Color="#290F7B0F" />
+            <SolidColorBrush x:Key="PillCautionBgBrush" Color="#0D9D5D00" />
+            <SolidColorBrush x:Key="PillCautionBorderBrush" Color="#299D5D00" />
+            <SolidColorBrush x:Key="PillCriticalBgBrush" Color="#0DC42B1C" />
+            <SolidColorBrush x:Key="PillCriticalBorderBrush" Color="#29C42B1C" />
+            <!-- 信号条/用量条 -->
+            <SolidColorBrush x:Key="SignalOffBrush" Color="#FFE5E5E5" />
+            <SolidColorBrush x:Key="UsageTrackBrush" Color="#09000000" />
+            <!-- 滚动条 -->
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="#FFC9C9C9" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <!-- 窗/卡/描边 -->
+            <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#FF202020" />
+            <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FF2B2B2B" />
+            <SolidColorBrush x:Key="CardStrokeBrush" Color="#FF383838" />
+            <SolidColorBrush x:Key="RowDividerBrush" Color="#8C383838" />
+            <!-- 文字三档 -->
+            <SolidColorBrush x:Key="PrimaryTextBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FFC8C8C8" />
+            <SolidColorBrush x:Key="TertiaryTextBrush" Color="#9EC8C8C8" />
+            <!-- 强调族 -->
+            <SolidColorBrush x:Key="AccentBrush" Color="#FF4CC2FF" />
+            <SolidColorBrush x:Key="AccentSoftBrush" Color="#1F4CC2FF" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#FF0B2536" />
+            <!-- 状态色 -->
+            <SolidColorBrush x:Key="SuccessBrush" Color="#FF6CCB5F" />
+            <LinearGradientBrush x:Key="SparkFillBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#526CCB5F" Offset="0" />
+                <GradientStop Color="#006CCB5F" Offset="1" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="CautionBrush" Color="#FFFCE100" />
+            <SolidColorBrush x:Key="CriticalBrush" Color="#FFFF99A4" />
+            <!-- 危险红族（原型 dark：close hover 粉底白字，逐字） -->
+            <SolidColorBrush x:Key="CriticalFillBrush" Color="#FFFF99A4" />
+            <SolidColorBrush x:Key="CriticalFillHoverBrush" Color="#FFFFADBA" />
+            <SolidColorBrush x:Key="CriticalFillPressedBrush" Color="#FFFF8A96" />
+            <SolidColorBrush x:Key="CriticalForegroundBrush" Color="#FFFFFFFF" />
+            <!-- 微表面 -->
+            <SolidColorBrush x:Key="SubtleFillBrush" Color="#0FFFFFFF" />
+            <SolidColorBrush x:Key="SubtleFillActiveBrush" Color="#17FFFFFF" />
+            <SolidColorBrush x:Key="SubtleFillSecondaryBrush" Color="#0DFFFFFF" />
+            <SolidColorBrush x:Key="FieldBackgroundBrush" Color="#FF262626" />
+            <!-- 标题栏/状态栏 -->
+            <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="#8C2B2B2B" />
+            <!-- 菜单/浮层 -->
+            <SolidColorBrush x:Key="MenuBackgroundBrush" Color="#FF2B2B2B" />
+            <SolidColorBrush x:Key="MenuStrokeBrush" Color="#FF424242" />
+            <SolidColorBrush x:Key="MenuHoverBrush" Color="#FF333333" />
+            <!-- pill 派生 -->
+            <SolidColorBrush x:Key="PillNeutralBgBrush" Color="#0DC8C8C8" />
+            <SolidColorBrush x:Key="PillNeutralBorderBrush" Color="#29C8C8C8" />
+            <SolidColorBrush x:Key="PillAccentBgBrush" Color="#1F4CC2FF" />
+            <SolidColorBrush x:Key="PillAccentBorderBrush" Color="#294CC2FF" />
+            <SolidColorBrush x:Key="PillSuccessBgBrush" Color="#0D6CCB5F" />
+            <SolidColorBrush x:Key="PillSuccessBorderBrush" Color="#296CCB5F" />
+            <SolidColorBrush x:Key="PillCautionBgBrush" Color="#0DFCE100" />
+            <SolidColorBrush x:Key="PillCautionBorderBrush" Color="#29FCE100" />
+            <SolidColorBrush x:Key="PillCriticalBgBrush" Color="#0DFF99A4" />
+            <SolidColorBrush x:Key="PillCriticalBorderBrush" Color="#29FF99A4" />
+            <!-- 信号条/用量条 -->
+            <SolidColorBrush x:Key="SignalOffBrush" Color="#FF383838" />
+            <SolidColorBrush x:Key="UsageTrackBrush" Color="#0DFFFFFF" />
+            <!-- 滚动条 -->
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="#FF4A4A4A" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- 跨主题通用：字体族与图标字体（Segoe Fluent Icons 为 Win11 原生体系，MDL2 兜底 Win10） -->
+    <!-- G4/A20：body 首选 Segoe UI Variable Text（基线 index.html:38），Win10 无此族时回落 Segoe UI -->
+    <FontFamily x:Key="DefaultFontFamily">Segoe UI Variable Text, Segoe UI, Microsoft YaHei, Inter</FontFamily>
+    <FontFamily x:Key="MonoFontFamily">Cascadia Code, Consolas, Courier New</FontFamily>
+    <FontFamily x:Key="IconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+</ResourceDictionary>

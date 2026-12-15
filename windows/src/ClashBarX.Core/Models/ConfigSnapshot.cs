@@ -22,7 +22,7 @@ public sealed record ConfigSnapshot(
     [property: JsonPropertyName("tun")] ConfigSnapshot.TunConfig? Tun,
     [property: JsonPropertyName("external-controller")] string? ExternalController,
     [property: JsonPropertyName("external-ui-url")] string? ExternalUiUrl,
-    [property: JsonPropertyName("external-ui-name")] string? ExternalUiName)
+    [property: JsonPropertyName("external-ui-name")] string? ExternalUiName) : IJsonRoot
 {
     public bool? TunEnabled => Tun?.Enable;
 

@@ -1,0 +1,23 @@
+# .NET 构建产物（对齐 windows/.gitignore；根仓库 .gitignore 无 bin/obj 规则，POC 期间曾因此积 3422 个 untracked）
+bin/
+obj/
+TestResults/
+artifacts/
+*.binlog
+publish/
+
+# IDE
+.vs/
+.idea/
+*.user
+*.suo
+
+# Python
+__pycache__/
+*.pyc
+
+# 中间取证组（g1..g8 等）留开发机不入库；入库仅 before/after/prototype（方案 §4.4）
+visual-align-assets/runs/*/
+!visual-align-assets/runs/before/
+!visual-align-assets/runs/after/
+!visual-align-assets/runs/prototype/

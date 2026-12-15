@@ -266,12 +266,12 @@ public sealed class ProxyBoardService
             .ThenBy(group => group.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        // 节点类型（all 为空的是节点）与延迟历史（含 provider 节点）
+        // 节点类型（含子组自身 type：子组行 fb-badge 徽章文本源）与延迟历史（含 provider 节点）
         var nodeTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var delaySamples = new Dictionary<string, IReadOnlyList<int>>(StringComparer.OrdinalIgnoreCase);
         foreach (ProxyGroup proxy in response.Proxies.Values)
         {
-            if (proxy.All.Count == 0 && proxy.Type is { } type)
+            if (proxy.Type is { } type)
             {
                 nodeTypes[proxy.Name] = type;
             }

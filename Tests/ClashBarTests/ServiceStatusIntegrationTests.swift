@@ -1,5 +1,5 @@
-import Foundation
 import Darwin
+import Foundation
 import XCTest
 import Yams
 @testable import ClashBar
@@ -12,11 +12,12 @@ final class ServiceStatusIntegrationTests: XCTestCase {
             throw XCTSkip("Set CLASHBAR_SERVICE_LIVE_CONFIG to opt into public service checks")
         }
         let config = try XCTUnwrap(try Yams.load(yaml: String(contentsOfFile: path, encoding: .utf8)) as? [String: Any])
-        let controller = ProcessInfo.processInfo.environment["CLASHBAR_SERVICE_LIVE_CONTROLLER"] ?? config["external-controller"] as? String ?? "127.0.0.1:9090"
+        let controller = ProcessInfo.processInfo
+            .environment["CLASHBAR_SERVICE_LIVE_CONTROLLER"] ?? config["external-controller"] as? String ?? "127.0.0.1:9090"
         let client = MihomoAPIService(controller: controller, secret: config["secret"] as? String)
         let state: ConfigSnapshot = try await client.request(.getConfigs)
         let before = try await ServiceRoutingFingerprint.load(client: client)
-        let checker = ServiceStatusChecker(client: client, binary: try binaryURL(), local: true, running: true)
+        let checker = try ServiceStatusChecker(client: client, binary: binaryURL(), local: true, running: true)
         try await checker.prepare()
         print("Live service check: TUN enabled = \(state.tun?.enable == true)")
         do {
@@ -25,7 +26,8 @@ final class ServiceStatusIntegrationTests: XCTestCase {
                 async let directTask = checker.measure(endpoint, kind: .direct)
                 let (current, direct) = try await (currentTask, directTask)
                 for (kind, result) in [("current", current), ("direct", direct)] {
-                    print("\(endpoint.name) \(kind): \(result.state), HTTP \(result.statusCode.map(String.init) ?? "none"), route \(result.routeDescription ?? "unconfirmed")")
+                    print(
+                        "\(endpoint.name) \(kind): \(result.state), HTTP \(result.statusCode.map(String.init) ?? "none"), route \(result.routeDescription ?? "unconfirmed")")
                     XCTAssertFalse([.pending, .checking, .cancelled].contains(result.state))
                 }
             }
@@ -48,7 +50,10 @@ final class ServiceStatusIntegrationTests: XCTestCase {
             // The ordinary core rejects every request. DIRECT must still reach
             // the origin, with the path and query preserved byte for byte.
             for code in [200, 403, 429] {
-                let endpoint = ServiceEndpoint(id: "test", name: "Fixture", url: "http://127.0.0.1:\(server.port)/\(code)/full/path?q=one%20two&x=3")
+                let endpoint = ServiceEndpoint(
+                    id: "test",
+                    name: "Fixture",
+                    url: "http://127.0.0.1:\(server.port)/\(code)/full/path?q=one%20two&x=3")
                 let current = try await checker.measure(endpoint, kind: .current)
                 XCTAssertNil(current.statusCode, "A proxy-generated failure is not an origin response")
                 XCTAssertEqual(current.state, .connectionFailed)
@@ -59,7 +64,8 @@ final class ServiceStatusIntegrationTests: XCTestCase {
             }
             let after = try await ServiceRoutingFingerprint.load(client: core.client)
             XCTAssertEqual(before, after, "Checks must not mutate the formal core's routing inputs")
-            let requests = try String(contentsOf: server.requests, encoding: .utf8).split(separator: "\n").map(String.init)
+            let requests = try String(contentsOf: server.requests, encoding: .utf8).split(separator: "\n")
+                .map(String.init)
             XCTAssertEqual(requests.count, 3)
             XCTAssertTrue(requests.allSatisfy { $0.hasSuffix("/full/path?q=one%20two&x=3") })
             await checker.close()
@@ -75,7 +81,10 @@ final class ServiceStatusIntegrationTests: XCTestCase {
         let checker = ServiceStatusChecker(client: core.client, binary: binary, local: true, running: true)
         try await checker.prepare()
         do {
-            let endpoint = ServiceEndpoint(id: "test", name: "Fixture", url: "http://127.0.0.1:\(server.port)/200/slow?q=1")
+            let endpoint = ServiceEndpoint(
+                id: "test",
+                name: "Fixture",
+                url: "http://127.0.0.1:\(server.port)/200/slow?q=1")
             let current = try await checker.measure(endpoint, kind: .current)
             let direct = try await checker.measure(endpoint, kind: .direct)
             XCTAssertEqual(current.statusCode, 200)
@@ -86,7 +95,11 @@ final class ServiceStatusIntegrationTests: XCTestCase {
             let requests = try String(contentsOf: server.requests, encoding: .utf8).split(separator: "\n")
             XCTAssertEqual(requests.count, 2, "Even identical DIRECT routes require independent requests")
             // No API attribution means unknown, even though HTTP succeeded.
-            let unknown = try await checker.request(url: URL(string: endpoint.url)!, proxy: "http://127.0.0.1:\(core.port)", client: nil, forcedDirect: false)
+            let unknown = try await checker.request(
+                url: XCTUnwrap(URL(string: endpoint.url)),
+                proxy: "http://127.0.0.1:\(core.port)",
+                client: nil,
+                forcedDirect: false)
             XCTAssertEqual(unknown.statusCode, 200)
             XCTAssertNil(unknown.routeDescription)
             await checker.close()
@@ -105,10 +118,12 @@ final class ServiceStatusIntegrationTests: XCTestCase {
             try await withThrowingTaskGroup(of: (ServiceProbeKind, Int, ServiceProbeResult).self) { group in
                 for index in 1...20 {
                     let code = index.isMultiple(of: 2) ? 200 : 403
-                    let endpoint = ServiceEndpoint(id: "\(index)", name: "Fixture \(index)",
-                                                   url: "http://127.0.0.1:\(server.port)/\(code)/\(index)")
+                    let endpoint = ServiceEndpoint(
+                        id: "\(index)",
+                        name: "Fixture \(index)",
+                        url: "http://127.0.0.1:\(server.port)/\(code)/\(index)")
                     for kind in ServiceProbeKind.allCases {
-                        group.addTask { (kind, code, try await checker.measure(endpoint, kind: kind)) }
+                        group.addTask { try await (kind, code, checker.measure(endpoint, kind: kind)) }
                     }
                 }
                 for try await (kind, code, result) in group {
@@ -131,8 +146,11 @@ final class ServiceStatusIntegrationTests: XCTestCase {
         let direct = try await ServiceDirectSession.start(binary: binary)
         let checker = ServiceStatusChecker(client: nil, binary: binary, local: true, running: false)
         let task = Task {
-            try await checker.request(url: URL(string: "http://127.0.0.1:\(server.port)/200/hang")!,
-                                      proxy: "socks5h://127.0.0.1:\(direct.proxyPort)", client: nil, forcedDirect: true)
+            try await checker.request(
+                url: URL(string: "http://127.0.0.1:\(server.port)/200/hang")!,
+                proxy: "socks5h://127.0.0.1:\(direct.proxyPort)",
+                client: nil,
+                forcedDirect: true)
         }
         for _ in 0..<100 {
             if FileManager.default.fileExists(atPath: server.requests.path) { break }
@@ -166,7 +184,8 @@ private final class ServiceCoreFixture: @unchecked Sendable {
     }
 
     static func start(binary: URL, reject: Bool) async throws -> ServiceCoreFixture {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("clashbar-status-fixture-\(UUID().uuidString)")
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-status-fixture-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let proxyPort = try ServiceDirectSession.unusedLoopbackPort()
         let controllerPort = try ServiceDirectSession.unusedLoopbackPort()
@@ -191,7 +210,12 @@ private final class ServiceCoreFixture: @unchecked Sendable {
         process.arguments = ["-d", directory.path, "-f", config.path]
         process.standardOutput = log; process.standardError = log
         let client = MihomoAPIService(controller: controller, secret: nil)
-        let owned = ServiceCoreFixture(process: process, directory: directory, client: client, port: proxyPort, log: log)
+        let owned = ServiceCoreFixture(
+            process: process,
+            directory: directory,
+            client: client,
+            port: proxyPort,
+            log: log)
         do {
             try process.run()
             for _ in 0..<40 {
@@ -203,9 +227,9 @@ private final class ServiceCoreFixture: @unchecked Sendable {
     }
 
     func stop() {
-        if process.isRunning { kill(process.processIdentifier, SIGTERM) }
-        try? log.close()
-        try? FileManager.default.removeItem(at: directory)
+        if self.process.isRunning { kill(self.process.processIdentifier, SIGTERM) }
+        try? self.log.close()
+        try? FileManager.default.removeItem(at: self.directory)
     }
 }
 
@@ -213,11 +237,14 @@ private final class ServiceHTTPFixture: @unchecked Sendable {
     let process: Process
     let directory: URL
     let port: Int
-    var requests: URL { directory.appendingPathComponent("requests") }
-    private init(process: Process, directory: URL, port: Int) { self.process = process; self.directory = directory; self.port = port }
+    var requests: URL { self.directory.appendingPathComponent("requests") }
+    private init(process: Process, directory: URL, port: Int) {
+        self.process = process; self.directory = directory; self.port = port
+    }
 
     static func start() async throws -> ServiceHTTPFixture {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("clashbar-http-fixture-\(UUID().uuidString)")
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-http-fixture-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let script = directory.appendingPathComponent("server.py")
         try Data("""
@@ -244,7 +271,9 @@ private final class ServiceHTTPFixture: @unchecked Sendable {
         process.standardError = FileHandle.nullDevice
         try process.run()
         for _ in 0..<100 {
-            if let value = try? String(contentsOf: directory.appendingPathComponent("port"), encoding: .utf8), let port = Int(value) {
+            if let value = try? String(contentsOf: directory.appendingPathComponent("port"), encoding: .utf8),
+               let port = Int(value)
+            {
                 return ServiceHTTPFixture(process: process, directory: directory, port: port)
             }
             try await Task.sleep(for: .milliseconds(20))
@@ -255,7 +284,7 @@ private final class ServiceHTTPFixture: @unchecked Sendable {
     }
 
     func stop() {
-        if process.isRunning { kill(process.processIdentifier, SIGTERM) }
-        try? FileManager.default.removeItem(at: directory)
+        if self.process.isRunning { kill(self.process.processIdentifier, SIGTERM) }
+        try? FileManager.default.removeItem(at: self.directory)
     }
 }

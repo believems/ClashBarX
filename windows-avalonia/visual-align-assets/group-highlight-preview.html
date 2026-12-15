@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>分组高亮效果原型 · 三方案对照（含子节点） · TL-77</title>
+<style>
+  :root{
+    --bg:#F5F6F8; --card:#FFFFFF; --stroke:#E3E6EA; --text:#1B1B1B; --sub:#616161;
+    --accent:#0067C0; --accent-soft:#E8F1FB;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei",sans-serif;}
+  body{background:var(--bg);padding:24px;width:880px;}
+  h1{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px;}
+  p.note{font-size:12px;color:var(--sub);margin-bottom:18px;}
+  h2{font-size:13px;font-weight:600;color:var(--text);margin:20px 0 8px 2px;}
+  h2 span{color:var(--sub);font-weight:400;font-size:12px;}
+  .card{background:var(--card);border:1px solid var(--stroke);border-radius:8px;margin-bottom:8px;overflow:hidden;}
+  .head{display:flex;align-items:center;height:44px;padding:0 12px;position:relative;}
+  .caret{width:22px;height:22px;color:var(--sub);flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;}
+  .name{font-size:12.5px;font-weight:600;color:var(--text);margin-left:9px;}
+  .pill{margin-left:9px;font-size:11px;color:var(--accent);background:var(--accent-soft);border:1px solid #BBD4EE;border-radius:999px;padding:2px 10px;}
+  .test{margin-left:auto;font-size:11.5px;color:var(--text);background:var(--card);border:1px solid var(--stroke);border-radius:6px;padding:5px 12px;}
+  .body{border-top:1px solid var(--stroke);padding:4px;}
+  .row{display:flex;align-items:center;height:40px;padding:0 10px;border-radius:6px;font-size:12.5px;color:var(--text);position:relative;}
+  .row .badge{font-size:10.5px;color:var(--sub);border:1px solid var(--stroke);border-radius:999px;padding:1px 8px;margin-right:10px;display:flex;align-items:center;gap:4px;}
+  .row .sg{margin-left:auto;font-size:11px;color:var(--sub);}
+  .row .bolt{margin-left:12px;color:var(--sub);font-size:12px;}
+  /* 子节点当前生效：accent 软底 + 左条（三方案统一） */
+  .row.cur{background:var(--accent-soft);}
+  .row.cur::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;background:var(--accent);border-radius:2px;}
+  .row.cur .nm{font-weight:600;}
+  /* 方案 A：左 accent 竖条 + 组名 accent（背景素色）——已选定实现 */
+  .va .bar{position:absolute;left:0;top:6px;bottom:6px;width:3px;background:var(--accent);border-radius:2px;display:none;}
+  .va .card.hl .bar{display:block;}
+  .va .card.hl .name{color:var(--accent);}
+  /* 方案 B：accent 描边卡框（内部素色） */
+  .vb .card.hl{border:1px solid var(--accent);box-shadow:0 0 0 1px var(--accent);}
+  /* 方案 C：组名前 accent 圆点 + 「当前」徽标（背景素色） */
+  .vc .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:9px;display:none;}
+  .vc .card.hl .dot{display:block;}
+  .vc .cur-tag{margin-left:9px;font-size:10.5px;color:#fff;background:var(--accent);border-radius:4px;padding:1px 6px;display:none;}
+  .vc .card.hl .cur-tag{display:inline-block;}
+  .legend{margin-top:16px;font-size:12px;color:var(--sub);line-height:1.8;}
+  .legend b{color:var(--accent);}
+</style>
+</head>
+<body>
+  <h1>分组高亮效果原型 · 三方案对照（含子节点行）</h1>
+  <p class="note">仅一个组标记＝当前生效组「代理连接」（收起态亦标）；展开态不另标（单标记）。其内子节点行展示当前生效（软底＋左条）与子组「→叶子」；其余组素色。</p>
+
+  <h2>方案 A <span>左 accent 竖条 ＋ 组名 accent（背景素色）—— 候选</span></h2>
+  <div class="va">
+    <div class="card hl">
+      <div class="head"><span class="bar"></span><span class="caret">∧</span><span class="name">代理连接</span><span class="pill">新加坡aw4</span><span class="test">测本组</span></div>
+      <div class="body">
+        <div class="row cur"><span class="badge">🛡 Fallback</span><span class="nm">最低延迟</span><span class="sg">→ 新加坡aw4</span><span class="bolt">⚡</span></div>
+        <div class="row"><span class="badge">🛡 Fallback</span>香港|故障转移<span class="sg">→ 中转线路1-香港…</span><span class="bolt">⚡</span></div>
+        <div class="row"><span class="badge">🛡 Fallback</span>台湾|故障转移<span class="sg">→ 中转线路1-台湾…</span><span class="bolt">⚡</span></div>
+        <div class="row"><span class="badge">🛡 Fallback</span>新加坡|故障转移<span class="sg">→ 新加坡aw3</span><span class="bolt">⚡</span></div>
+      </div>
+    </div>
+    <div class="card"><div class="head"><span class="bar"></span><span class="caret">∨</span><span class="name">直接连接</span><span class="pill">DIRECT</span><span class="test">测本组</span></div></div>
+    <div class="card"><div class="head"><span class="bar"></span><span class="caret">∨</span><span class="name">代理DNS</span><span class="pill">中转线路3-香港02</span><span class="test">测本组</span></div></div>
+  </div>
+
+  <h2>方案 B <span>accent 描边卡框（内部素色）</span></h2>
+  <div class="vb">
+    <div class="card hl">
+      <div class="head"><span class="caret">∧</span><span class="name">代理连接</span><span class="pill">新加坡aw4</span><span class="test">测本组</span></div>
+      <div class="body">
+        <div class="row cur"><span class="badge">🛡 Fallback</span><span class="nm">最低延迟</span><span class="sg">→ 新加坡aw4</span><span class="bolt">⚡</span></div>
+        <div class="row"><span class="badge">🛡 Fallback</span>香港|故障转移<span class="sg">→ 中转线路1-香港…</span><span class="bolt">⚡</span></div>
+        <div class="row"><span class="badge">🛡 Fallback</span>台湾|故障转移<span class="sg">→ 中转线路1-台湾…</span><span class="bolt">⚡</span></div>
+      </div>
+    </div>
+    <div class="card"><div class="head"><span class="caret">∨</span><span class="name">直接连接</span><span class="pill">DIRECT</span><span class="test">测本组</span></div></div>
+    <div class="card"><div class="head"><span class="caret">∨</span><span class="name">代理DNS</span><span class="pill">中转线路3-香港02</span><span class="test">测本组</span></div></div>
+  </div>
+
+  <h2>方案 C <span>组名前 accent 圆点 ＋ 「当前」徽标（背景素色）—— BOSS 定稿 / 已实现</span></h2>
+  <div class="vc">
+    <div class="card hl">
+      <div class="head"><span class="caret">∧</span><span class="dot"></span><span class="name">代理连接</span><span class="cur-tag">当前</span><span class="pill">新加坡aw4</span><span class="test">测本组</span></div>
+      <div class="body">
+        <div class="row cur"><span class="badge">🛡 Fallback</span><span class="nm">最低延迟</span><span class="sg">→ 新加坡aw4</span><span class="bolt">⚡</span></div>
+        <div class="row"><span class="badge">🛡 Fallback</span>香港|故障转移<span class="sg">→ 中转线路1-香港…</span><span class="bolt">⚡</span></div>
+        <div class="row"><span class="badge">🛡 Fallback</span>台湾|故障转移<span class="sg">→ 中转线路1-台湾…</span><span class="bolt">⚡</span></div>
+      </div>
+    </div>
+    <div class="card"><div class="head"><span class="caret">∨</span><span class="dot"></span><span class="name">直接连接</span><span class="cur-tag">当前</span><span class="pill">DIRECT</span><span class="test">测本组</span></div></div>
+    <div class="card"><div class="head"><span class="caret">∨</span><span class="dot"></span><span class="name">代理DNS</span><span class="cur-tag">当前</span><span class="pill">中转线路3-香港02</span><span class="test">测本组</span></div></div>
+  </div>
+
+  <div class="legend">
+    仅<b>一个</b>组高亮（当前生效且展开）；子节点当前生效＝accent 软底＋左条（三方案统一），子组行带「→叶子」。<br>
+    <b>A</b> 左竖条＋组名 accent；<b>B</b> 描边卡框；<b>C</b> 圆点＋「当前」徽标（语义明确）。<b>定稿＝C</b>，单标记＝生效组。
+  </div>
+</body>
+</html>

@@ -12,11 +12,11 @@ fi
 
 APP_VERSION="$1"
 BUILD_NUMBER="${BUILD_NUMBER:-$APP_VERSION}"
-TARGET_ARCH="${TARGET_ARCH:-arm64}"
+TARGET_ARCH="${TARGET_ARCH:-universal}"
 MIHOMO_VERSION="${MIHOMO_VERSION:-}"
 
-if [[ "$TARGET_ARCH" != "arm64" ]]; then
-  echo "Release packaging only supports TARGET_ARCH=arm64" >&2
+if [[ "$TARGET_ARCH" != "universal" ]]; then
+  echo "Release packaging only supports TARGET_ARCH=universal" >&2
   exit 1
 fi
 
@@ -41,7 +41,7 @@ build_variant() {
     "$core_mode"
 }
 
-build_variant with-core apple-silicon 1
-build_variant no-core apple-silicon-no-core 0
+build_variant with-core universal-with-core 1
+build_variant no-core universal 0
 
 echo "Release artifacts are ready under $ROOT/dist"

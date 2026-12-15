@@ -18,8 +18,7 @@ extension AppViewModel {
     }
 
     func startCore(trigger: StartTrigger = .manual) async {
-        guard !self.isRemoteTarget else { return }
-        guard !isCoreActionProcessing else { return }
+        guard !self.isRemoteTarget, !isCoreActionProcessing else { return }
         if trigger == .manual {
             shouldResumeCoreAfterNetworkRecovery = false
         }
@@ -29,6 +28,7 @@ extension AppViewModel {
         settingsOverlay = self.overlayApplyingPendingCoreFeatureRecovery(settingsOverlay)
         preserveLocalSettingsOnNextSync = true
         do {
+            try await self.cleanOrphanedCoreBeforeLaunch()
             guard let configPath = await resolveSelectedConfigPath() else {
                 let message = tr("log.start.no_config")
                 self.reportCoreStartFailure(message: message, trigger: trigger, markFailedOnManual: false)
@@ -60,6 +60,19 @@ extension AppViewModel {
                 controller: launchController)
             self.markRuleOverrideApplied(launch)
 
+            statusText = tr("ui.core.status.starting_handshake")
+            let readiness = await self.waitForCoreReadiness()
+            guard readiness == .ready else {
+                preserveLocalSettingsOnNextSync = false
+                if readiness == .timedOut {
+                    self.reportCoreStartFailure(
+                        message: tr("log.core.handshake.timeout", Int(CoreReadinessHandshake.defaultTimeout)),
+                        trigger: trigger,
+                        markFailedOnManual: true)
+                }
+                return
+            }
+
             await self.completeCoreBootstrap(
                 configPath: configPath,
                 settingsOverlay: settingsOverlay,
@@ -72,13 +85,20 @@ extension AppViewModel {
                     autoTestGroupLatencies: true))
         } catch {
             preserveLocalSettingsOnNextSync = false
-            let message = tr("log.start.failed", self.coreErrorMessage(error))
+            let message = if let cleanupError = error as? CoreOrphanCleanupError,
+                             cleanupError == CoreOrphanCleanupError.authorizationDeclined
+            {
+                tr("log.core.orphan.auth_declined")
+            } else {
+                tr("log.start.failed", self.coreErrorMessage(error))
+            }
             self.reportCoreStartFailure(message: message, trigger: trigger, markFailedOnManual: true)
         }
     }
 
     private func reportCoreStartFailure(message: String, trigger: StartTrigger, markFailedOnManual: Bool) {
         self.appendLog(level: "error", message: message)
+        self.noteSystemProxyLaunchRestoreCoreFailure()
         self.presentCoreFailureAlert(
             title: self.tr("app.core.alert.start_failed.title"),
             message: message,
@@ -94,8 +114,7 @@ extension AppViewModel {
     }
 
     func stopCore(trigger: StopTrigger = .manual) async {
-        guard !self.isRemoteTarget else { return }
-        guard !isCoreActionProcessing else { return }
+        guard !self.isRemoteTarget, !isCoreActionProcessing else { return }
         if trigger == .manual {
             shouldResumeCoreAfterNetworkRecovery = false
         }
@@ -117,8 +136,7 @@ extension AppViewModel {
     }
 
     func restartCore(trigger: ProviderRefreshTrigger = .restart) async {
-        guard !self.isRemoteTarget else { return }
-        guard !isCoreActionProcessing else { return }
+        guard !self.isRemoteTarget, !isCoreActionProcessing else { return }
         coreActionState = .restarting
         defer { coreActionState = .idle }
         preserveLocalSettingsOnNextSync = true
@@ -142,11 +160,24 @@ extension AppViewModel {
                 transitionKind: .restart,
                 disableRuntimeTunBeforeStop: false)
             let settingsOverlay = self.overlayApplyingPendingCoreFeatureRecovery(currentEditableSettingsSnapshot())
-            _ = try await self.processManager.restart(
+            await self.processManager.stop()
+            try await self.cleanOrphanedCoreBeforeLaunch()
+            _ = try await self.processManager.start(
                 configPath: launch.path,
                 workingDirectory: launch.workingDirectory,
                 controller: launchController)
             self.markRuleOverrideApplied(launch)
+
+            statusText = tr("ui.core.status.starting_handshake")
+            let readiness = await self.waitForCoreReadiness()
+            guard readiness == .ready else {
+                if readiness == .timedOut {
+                    self.reportCoreRestartFailure(
+                        message: tr("log.core.handshake.timeout", Int(CoreReadinessHandshake.defaultTimeout)))
+                }
+                return
+            }
+
             await self.completeCoreBootstrap(
                 configPath: configPath,
                 settingsOverlay: settingsOverlay,
@@ -159,7 +190,14 @@ extension AppViewModel {
                     autoTestGroupLatencies: false))
         } catch {
             preserveLocalSettingsOnNextSync = false
-            self.reportCoreRestartFailure(message: tr("log.restart.failed", self.coreErrorMessage(error)))
+            let message = if let cleanupError = error as? CoreOrphanCleanupError,
+                             cleanupError == CoreOrphanCleanupError.authorizationDeclined
+            {
+                tr("log.core.orphan.auth_declined")
+            } else {
+                tr("log.restart.failed", self.coreErrorMessage(error))
+            }
+            self.reportCoreRestartFailure(message: message)
         }
     }
 
@@ -289,9 +327,7 @@ extension AppViewModel {
     }
 
     func restartCoreIfNeededForConfigSwitch(previousPath: String?, nextPath: String?) async {
-        guard let nextPath else { return }
-        guard previousPath != nextPath else { return }
-        guard processManager.isRunning else { return }
+        guard let nextPath, previousPath != nextPath, processManager.isRunning else { return }
 
         pendingConfigSwitchOverlaySettings = currentEditableSettingsSnapshot()
         preserveLocalSettingsOnNextSync = true
@@ -360,11 +396,76 @@ extension AppViewModel {
         }
     }
 
+    private enum CoreReadinessOutcome {
+        case ready
+        case timedOut
+        case interrupted
+    }
+
+    private func cleanOrphanedCoreBeforeLaunch() async throws {
+        guard !self.processManager.isRunning else { return }
+        var protectedPids = ServiceDirectSession.liveSessionProcessIdentifiers()
+        if case let .running(pid) = self.processManager.status {
+            protectedPids.insert(pid)
+        }
+        _ = try await self.coreOrphanCleaner.cleanBeforeLaunch(
+            managedBinaryPath: self.workingDirectoryManager.managedMihomoBinaryURL.path,
+            authorizationPrompt: tr("ui.core.orphan.auth_prompt"),
+            protectedPids: protectedPids)
+        { [weak self] event in
+            Task { @MainActor in
+                self?.logCoreOrphanCleanupEvent(event)
+            }
+        }
+    }
+
+    private func logCoreOrphanCleanupEvent(_ event: CoreOrphanCleaner.Event) {
+        switch event {
+        case let .detected(pids):
+            appendLog(level: "info", message: tr("log.core.orphan.detected", Self.orphanPidLabel(pids)))
+        case .requestingAuthorization:
+            appendLog(level: "info", message: tr("log.core.orphan.auth_requested"))
+        case let .helperEscalatedToAuthorization(reason):
+            appendLog(level: "warning", message: tr("log.core.orphan.helper_escalated", reason))
+        case let .terminated(pids):
+            appendLog(level: "info", message: tr("log.core.orphan.terminated", Self.orphanPidLabel(pids)))
+        case let .helperInstallFailed(reason):
+            appendLog(level: "error", message: tr("log.core.orphan.install_failed", reason))
+        }
+    }
+
+    private static func orphanPidLabel(_ pids: [Int32]) -> String {
+        pids.map(String.init).joined(separator: ", ")
+    }
+
+    private func waitForCoreReadiness() async -> CoreReadinessOutcome {
+        self.ensureAPIClient()
+        guard let client = self.apiClient else { return .timedOut }
+        appendLog(level: "info", message: tr("log.core.handshake.waiting"))
+        let startedAt = Date()
+        while true {
+            let versionInfo: VersionInfo? = try? await client.request(.version)
+            switch CoreReadinessHandshake.nextStep(
+                probeSucceeded: versionInfo != nil,
+                elapsed: Date().timeIntervalSince(startedAt),
+                cancelled: Task.isCancelled)
+            {
+            case .ready:
+                return .ready
+            case .interrupted:
+                return .interrupted
+            case .timedOut:
+                return .timedOut
+            case let .retry(after):
+                try? await Task.sleep(for: .seconds(after))
+            }
+        }
+    }
+
     private func overlayApplyingPendingCoreFeatureRecovery(_ overlay: EditableSettingsSnapshot)
         -> EditableSettingsSnapshot
     {
-        guard let recovery = self.pendingCoreFeatureRecoveryState else { return overlay }
-        guard recovery.tunEnabled else { return overlay }
+        guard let recovery = self.pendingCoreFeatureRecoveryState, recovery.tunEnabled else { return overlay }
         return overlay.withTunEnabled(true)
     }
 
@@ -439,14 +540,16 @@ extension AppViewModel {
         }
     }
 
-    func seedCoreFeatureRecoveryFromPersistedQuitState() {
+    @discardableResult
+    func seedCoreFeatureRecoveryFromPersistedQuitState() -> Bool {
         let wasSystemProxyEnabled = defaults.bool(forKey: systemProxyEnabledOnQuitKey)
         defaults.removeObject(forKey: systemProxyEnabledOnQuitKey)
-        guard wasSystemProxyEnabled else { return }
-        guard pendingCoreFeatureRecoveryState == nil else { return }
-        pendingCoreFeatureRecoveryState = CoreFeatureRecoveryState(
-            systemProxyEnabled: true,
-            tunEnabled: false)
+        if wasSystemProxyEnabled, pendingCoreFeatureRecoveryState == nil {
+            pendingCoreFeatureRecoveryState = CoreFeatureRecoveryState(
+                systemProxyEnabled: true,
+                tunEnabled: false)
+        }
+        return wasSystemProxyEnabled
     }
 
     func restoreCoreFeaturesAfterStartupIfNeeded() async {
@@ -507,6 +610,7 @@ extension AppViewModel {
                     host: target.host,
                     ports: target.ports)
                 remainingSystemProxyRecovery = false
+                self.markSystemProxyLaunchRestoreConsumed()
                 self.appendLog(
                     level: "info",
                     message: self.tr("log.system_proxy.toggled", self.tr("log.system_proxy.enabled")))

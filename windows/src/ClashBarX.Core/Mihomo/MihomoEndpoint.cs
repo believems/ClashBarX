@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ClashBarX.Core.Json;
+using System.Diagnostics.CodeAnalysis;
 
 namespace ClashBarX.Core.Mihomo;
 
@@ -208,13 +209,14 @@ public sealed class MihomoEndpoint
 
     private byte[]? BuildBody() => Kind switch
     {
-        // payload 存在时优先（源：Endpoint.body 的 putConfigs 分支）
+        // payload 存在时优先（源：Endpoint.body 的 putConfigs 分支）；
+        // 匿名类型序列化依赖反射（NativeAOT 死点），统一走 JsonObject DOM
         MihomoEndpointKind.PutConfigs => _arguments.ConfigPayload is not null
-            ? SerializeJson(new { payload = _arguments.ConfigPayload })
-            : SerializeJson(new { path = _arguments.ConfigPath }),
+            ? SerializeJsonNode(new JsonObject { ["payload"] = _arguments.ConfigPayload })
+            : SerializeJsonNode(new JsonObject { ["path"] = _arguments.ConfigPath }),
 
         MihomoEndpointKind.PatchConfigs => SerializeJsonNode(_arguments.PatchBody!),
-        MihomoEndpointKind.SwitchProxy => SerializeJson(new { name = _arguments.Target }),
+        MihomoEndpointKind.SwitchProxy => SerializeJsonNode(new JsonObject { ["name"] = _arguments.Target }),
         MihomoEndpointKind.UpgradeCore or MihomoEndpointKind.UpgradeGeo => CoreUpgradeRequestBody,
         _ => null,
     };
@@ -254,8 +256,10 @@ public sealed class MihomoEndpoint
         return new[] { new KeyValuePair<string, string>(name, value) };
     }
 
-    private static byte[] SerializeJson<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, JsonSharedOptions.Json);
-
+    [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
+        Justification = "JsonSerializerOptions 已配 ClashBarJsonContext source-gen resolver（批1 架构，JIT/AOT 同路径，未登记类型 JIT 即抛）；Encoder/命名策略等行为仅存在于 options，context 重载无法等价表达")]
+    [UnconditionalSuppressMessage("Aot", "IL3050:RequiresDynamicCode",
+        Justification = "同上：resolver 为 source-gen，无运行时代码生成")]
     private static byte[] SerializeJsonNode(JsonObject body) =>
         JsonSerializer.SerializeToUtf8Bytes(body, JsonSharedOptions.Json);
 }

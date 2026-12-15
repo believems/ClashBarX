@@ -61,7 +61,8 @@ actor ConnectionStatisticsService {
         if includeConnections {
             var visibleConnections = Array(snapshot.connections.prefix(ConnectionsSnapshot.retainedConnectionLimit))
             for index in visibleConnections.indices {
-                visibleConnections[index].startTimestamp = ConnectionSummary.parseTimestamp(visibleConnections[index].start)
+                visibleConnections[index].startTimestamp = ConnectionSummary
+                    .parseTimestamp(visibleConnections[index].start)
             }
             connections = visibleConnections
         }

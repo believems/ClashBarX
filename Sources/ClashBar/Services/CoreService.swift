@@ -12,7 +12,7 @@ protocol MihomoControlling: AnyObject, Sendable {
     var status: CoreLifecycleStatus { get }
     var isRunning: Bool { get }
     var detectedBinaryPath: String? { get }
-    // workingDirectory 为 nil 时从 configPath 推导；规则覆写生成的运行时配置不在原目录，需要显式传原配置的工作目录。
+    /// workingDirectory 为 nil 时从 configPath 推导；规则覆写生成的运行时配置不在原目录，需要显式传原配置的工作目录。
     func validateConfigAsync(configPath: String, workingDirectory: URL?) async throws
     @discardableResult
     func startAsync(configPath: String, workingDirectory: URL?, controller: String) async throws
@@ -804,5 +804,25 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
         self.stderrHandle?.closeFile()
         self.stdoutHandle = nil
         self.stderrHandle = nil
+    }
+}
+
+/// 内核就绪握手决策（纯逻辑）：时间与探测结果注入，驱动方在 AppViewModel。
+enum CoreReadinessHandshake {
+    static let defaultInterval: TimeInterval = 0.5
+    static let defaultTimeout: TimeInterval = 10
+
+    enum Step: Equatable {
+        case ready
+        case retry(after: TimeInterval)
+        case timedOut
+        case interrupted
+    }
+
+    static func nextStep(probeSucceeded: Bool, elapsed: TimeInterval, cancelled: Bool) -> Step {
+        if cancelled { return .interrupted }
+        if probeSucceeded { return .ready }
+        if elapsed >= self.defaultTimeout { return .timedOut }
+        return .retry(after: self.defaultInterval)
     }
 }

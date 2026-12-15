@@ -5,7 +5,7 @@ on:
     # 只盯 integration：一次推送常同时推进三分支，多分支匹配会触发三份重复
     # CI；main 的验证归发布流程管。
     branches: [integration]
-    paths: ['windows/**', '.github/workflows/windows-ci.yml']
+    paths: ['windows/**', 'windows-avalonia/**', '.github/workflows/windows-ci.yml']
   workflow_dispatch:
 
 jobs:
@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 8.0.x
 
@@ -34,9 +34,12 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 8.0.x
 
       - name: Run all tests
         run: dotnet test windows/ClashBarX.sln --configuration Debug
+
+      - name: Run Avalonia tests
+        run: dotnet test windows-avalonia/ClashBarX.Avalonia.sln --configuration Debug

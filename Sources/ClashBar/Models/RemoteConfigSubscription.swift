@@ -11,12 +11,17 @@ struct SubscriptionUsage: Codable, Equatable {
         var values: [String: Int64] = [:]
         for part in header.split(separator: ";") {
             let pair = part.split(separator: "=", maxSplits: 1)
-            guard pair.count == 2, let number = Int64(pair[1].trimmingCharacters(in: .whitespaces)), number >= 0 else { continue }
+            guard pair.count == 2, let number = Int64(pair[1].trimmingCharacters(in: .whitespaces)),
+                  number >= 0 else { continue }
             values[pair[0].trimmingCharacters(in: .whitespaces).lowercased()] = number
         }
         guard !values.isEmpty else { return nil }
-        return SubscriptionUsage(upload: values["upload"], download: values["download"], total: values["total"],
-                                 expiresAt: values["expire"].flatMap { $0 > 0 ? Date(timeIntervalSince1970: TimeInterval($0)) : nil })
+        return SubscriptionUsage(
+            upload: values["upload"],
+            download: values["download"],
+            total: values["total"],
+            expiresAt: values["expire"]
+                .flatMap { $0 > 0 ? Date(timeIntervalSince1970: TimeInterval($0)) : nil })
     }
 
     var used: Int64? {
@@ -41,7 +46,7 @@ struct RemoteConfigSubscription: Codable, Equatable {
     var nextRetryAt: Date?
     var usage: SubscriptionUsage?
     var enabled: Bool?
-    var isEnabled: Bool { enabled ?? true }
+    var isEnabled: Bool { self.enabled ?? true }
 
     static let defaultAutoUpdateIntervalHours = 6
     static let minimumAutoUpdateIntervalHours = 1

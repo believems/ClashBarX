@@ -5,7 +5,9 @@ import Yams
 
 final class ConfigRuleMergerTests: XCTestCase {
     func testAddsReplacesAndDeletesRulesWithoutChangingOtherFields() throws {
-        let input = Data("mode: rule\nrules:\n  - DOMAIN,a.example,DIRECT\n  - DOMAIN,b.example,Proxy\n  - MATCH,Proxy\n".utf8)
+        let input = Data(
+            "mode: rule\nrules:\n  - DOMAIN,a.example,DIRECT\n  - DOMAIN,b.example,Proxy\n  - MATCH,Proxy\n"
+                .utf8)
         let changes = [
             CustomRuleChange(operation: .add, original: "", value: "DOMAIN,new.example,DIRECT"),
             CustomRuleChange(operation: .replace, original: "DOMAIN,a.example,DIRECT", value: "DOMAIN,a.example,Proxy"),
@@ -26,7 +28,11 @@ final class ConfigRuleMergerTests: XCTestCase {
             CustomRuleChange(operation: .add, original: "", value: "DOMAIN,first.example,DIRECT"),
             CustomRuleChange(operation: .add, original: "", value: "DOMAIN,second.example,DIRECT", isEnabled: false),
             CustomRuleChange(operation: .add, original: "", value: "DOMAIN,third.example,DIRECT"),
-            CustomRuleChange(operation: .replace, original: "DOMAIN,base.example,DIRECT", value: "DOMAIN,base.example,REJECT", isEnabled: false),
+            CustomRuleChange(
+                operation: .replace,
+                original: "DOMAIN,base.example,DIRECT",
+                value: "DOMAIN,base.example,REJECT",
+                isEnabled: false),
             CustomRuleChange(operation: .delete, original: "DOMAIN,old.example,DIRECT", value: "", isEnabled: false),
         ]
         let merger = ConfigRuleMerger()
@@ -67,7 +73,9 @@ final class ConfigRuleMergerTests: XCTestCase {
     }
 
     func testTestURLPersistsWithoutEnteringGeneratedRulesAndOldRecordsDecode() throws {
-        let old = Data(#"{"operation":"add","original":"","value":"DOMAIN,example.com,DIRECT","id":"00000000-0000-0000-0000-000000000001"}"#.utf8)
+        let old = Data(
+            #"{"operation":"add","original":"","value":"DOMAIN,example.com,DIRECT","id":"00000000-0000-0000-0000-000000000001"}"#
+                .utf8)
         let decoded = try JSONDecoder().decode(CustomRuleChange.self, from: old)
         XCTAssertNil(decoded.testURL)
         XCTAssertTrue(decoded.isEnabled)
@@ -79,8 +87,11 @@ final class ConfigRuleMergerTests: XCTestCase {
     }
 
     func testDisabledRulePersistsAndIsExcludedFromTesting() throws {
-        var change = CustomRuleChange(operation: .add, original: "", value: "DOMAIN,example.com,DIRECT",
-                                      testURL: "https://example.com/path")
+        var change = CustomRuleChange(
+            operation: .add,
+            original: "",
+            value: "DOMAIN,example.com,DIRECT",
+            testURL: "https://example.com/path")
         XCTAssertTrue(RuleTester.canTest(change))
         change.isEnabled = false
         let restored = try JSONDecoder().decode(CustomRuleChange.self, from: JSONEncoder().encode(change))
@@ -92,15 +103,23 @@ final class ConfigRuleMergerTests: XCTestCase {
         XCTAssertNotNil(RuleTester.validURL("https://example.com/test"))
         XCTAssertNil(RuleTester.validURL("example.com"))
         XCTAssertNil(RuleTester.validURL("https://user:pass@example.com"))
-        let json = Data(#"{"id":"abc","rule":"DomainSuffix","rulePayload":"example.com","chains":["node","Proxy"],"metadata":{"sourceIP":"127.0.0.1","sourcePort":"54321","host":"www.example.com"}}"#.utf8)
+        let json = Data(
+            #"{"id":"abc","rule":"DomainSuffix","rulePayload":"example.com","chains":["node","Proxy"],"metadata":{"sourceIP":"127.0.0.1","sourcePort":"54321","host":"www.example.com"}}"#
+                .utf8)
         let connection = try JSONDecoder().decode(ConnectionSummary.self, from: json)
         XCTAssertEqual(connection.metadata?.sourcePort, 54321)
         XCTAssertEqual(RuleTester.match(rule: "DOMAIN-SUFFIX,example.com,Proxy", connection: connection), .matched)
         XCTAssertEqual(RuleTester.match(rule: "DOMAIN-SUFFIX,example.com,DIRECT", connection: connection), .other)
         XCTAssertEqual(RuleTester.match(rule: "DOMAIN,example.com,Proxy", connection: connection), .other)
         XCTAssertEqual(RuleTester.match(rule: "DOMAIN,example.com,Proxy", connection: nil), .unknown)
-        XCTAssertFalse(RuleTester.supports(CustomRuleChange(operation: .add, original: "", value: "PROCESS-NAME,app,DIRECT")))
-        XCTAssertFalse(RuleTester.supports(CustomRuleChange(operation: .delete, original: "DOMAIN,example.com,DIRECT", value: "")))
+        XCTAssertFalse(RuleTester.supports(CustomRuleChange(
+            operation: .add,
+            original: "",
+            value: "PROCESS-NAME,app,DIRECT")))
+        XCTAssertFalse(RuleTester.supports(CustomRuleChange(
+            operation: .delete,
+            original: "DOMAIN,example.com,DIRECT",
+            value: "")))
     }
 
     @MainActor
@@ -115,8 +134,12 @@ final class ConfigRuleMergerTests: XCTestCase {
             await RuleTester.runBatch(rules, measure: { rule in
                 await gate.wait(for: rule.id)
                 if rule.id == rules[0].id { throw RuleTestError.noProxyPort }
-                return RuleTestResult(match: .matched, rule: rule.value, chain: ["DIRECT"], statusCode: 200,
-                                      requestError: nil)
+                return RuleTestResult(
+                    match: .matched,
+                    rule: rule.value,
+                    chain: ["DIRECT"],
+                    statusCode: 200,
+                    requestError: nil)
             }, started: { startedIDs.append($0) }, finished: { results[$0] = $1 })
         }
 
@@ -153,21 +176,21 @@ private actor RuleMeasurementGate {
     private var released: Set<UUID> = []
     private var isOpen = false
 
-    var activeIDs: Set<UUID> { Set(waiting.keys) }
+    var activeIDs: Set<UUID> { Set(self.waiting.keys) }
 
     func wait(for id: UUID) async {
-        guard !isOpen, !released.contains(id) else { return }
-        await withCheckedContinuation { waiting[id] = $0 }
+        guard !self.isOpen, !self.released.contains(id) else { return }
+        await withCheckedContinuation { self.waiting[id] = $0 }
     }
 
     func release(_ id: UUID) {
-        released.insert(id)
-        waiting.removeValue(forKey: id)?.resume()
+        self.released.insert(id)
+        self.waiting.removeValue(forKey: id)?.resume()
     }
 
     func releaseAll() {
-        isOpen = true
-        for continuation in waiting.values { continuation.resume() }
-        waiting.removeAll()
+        self.isOpen = true
+        for continuation in self.waiting.values { continuation.resume() }
+        self.waiting.removeAll()
     }
 }

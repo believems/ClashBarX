@@ -8,7 +8,7 @@ ClashBar 是原生 macOS 菜单栏代理客户端（SwiftUI + AppKit），网络
 
 - 语言与工具链：Swift 6.2（`// swift-tools-version: 6.2`）、SwiftPM、macOS 13+
 - 依赖：无第三方 Swift 包，全部基于系统框架（AppKit、SwiftUI、Network、ServiceManagement）
-- 体积目标：无 Core 的 `.app` 约 3 MB，避免引入重量级依赖
+- 体积目标：无 Core 的单架构 `.app` 约 3 MB（发布为 universal 双架构约 8 MB），避免引入重量级依赖
 
 ## 常用命令
 
@@ -24,8 +24,8 @@ swift build -c release
 ```
 
 - 提交前至少跑 `swift build`；改动涉及格式时跑 `make format`（先 format 再 lint，两者必须都通过）。
+- 仓库已有测试 target（`Tests/ClashBarTests`，纯逻辑单测）。Mac 侧改动四步验证缺一不可：`swiftformat --lint` / `swiftlint`（对照基线计数零恶化）、`swift build`、`swift test`——lint 过≠编译过。
 - 打包链路：`Scripts/build.sh <preprocess|package|dmg|app|all>`，内部串联 `preprocess.sh`（下载 / 校验 mihomo、生成 `.icns`）、`package_app.sh`（组装 `.app`）、`make_dmg.sh`。
-- 仓库没有测试 target，也没有单元测试。验证方式以编译通过 + 手工运行 `.app` 为主，不要假装存在测试套件。
 - 文档站位于 `docs/`（Next.js + Fumadocs，pnpm）：`cd docs && pnpm dev`，校验用 `pnpm types:check`。
 
 ## 代码结构
@@ -54,7 +54,7 @@ docs/               文档站
 - 与 mihomo 的所有 HTTP 调用都走 `MihomoAPIService` 的 `Endpoint` 枚举；新增接口就在枚举里加 case，并补 `method` / `path` / `queryItems` / `body` / `timeoutInterval`。
 - WebSocket 长连接统一由 `StreamCoordinator` 管理重连与去抖，不要在 View 层自己建任务。
 - 系统代理与 TUN 需要特权：App 通过 `AdministratorShell`（osascript 管理员授权）安装 `ProxyHelper` 到 `/Library/PrivilegedHelperTools`，XPC 走 `ProxyHelperShared` 协议。改动 Helper 时同时考虑版本号（`ProxyHelperConstants.helperVersion`）与升级重装路径。
-- 运行时数据目录：`~/Library/Application Support/clashbar`，内置内核复制到该目录下 `core/mihomo`。
+- 运行时数据目录：`~/.config/clashbar`（`~/Library/Application Support/clashbar` 为 legacy 迁移来源），内置内核复制到 `~/.config/clashbar/core/mihomo`。
 
 ## 编码约定
 
@@ -86,9 +86,15 @@ docs/               文档站
 
 - 提交信息沿用仓库风格：`<emoji> <type>: <中文摘要>`，例如 `✨ feat: 更新 v0.3.6，修复系统代理 Helper 安装问题`。
 - 只有在用户明确要求时才提交 git；不要主动 commit、push 或打 tag。
-- 版本发布由 GitHub Actions 驱动：`.github/workflows/release-dmg.yml`（tag 触发，构建 arm64 / x86_64 各含 Core 与不含 Core 的 DMG，并更新 Homebrew cask）与 `release-dmg-beta.yml`（从 `alpha` 分支手动触发，发布 prerelease）。
+- 版本发布由 GitHub Actions 驱动：`.github/workflows/release-dmg.yml`（tag 触发，构建 universal 单包自备内核 DMG）与 `release-dmg-beta.yml`（从 `alpha` 分支手动触发，发布 prerelease）；Mac 侧另有 `release-both.yml` 统一发双平台（Windows 走 `windows-avalonia` 产 setup/portable）。不发布 Homebrew Cask。
 - 每个版本需要在 `CHANGELOG.md` 顶部补一节：版本标题、徽章行、一段 `>` 摘要，再按「✨ 新增功能 / 🚀 优化改进 / 🐞 修复问题」分类，每条前置对应徽章图片。文档站的更新日志页直接解析该文件，格式不一致会导致解析失败。
 - 发版时需要同步更新 `CHANGELOG.md` 与文档站相关内容；`docs/content/docs/changelog.mdx` 为自动生成，不手工维护内容。
+
+## 设计评审闭环（BOSS 2026-12-13 定档，项目纪律）
+
+- 所有设计类产出（SPEC/规格书/实施方案/设计定稿，如 `AVALONIA_UI_DESIGN_SPEC.md` 这类）在完成初版确认后，必须走 superpowers 评审闭环才可定稿发单：`requesting-code-review` 派评审代理过堂（评审员须拿到产出全文+需求基准+抽验权，评审维度=覆盖闭环/内部一致性/可实施性/基线真实性/验收口径可执行性）→ `receiving-code-review` 逐条处置（先验证再改，Critical/Important 即修、反驳须证据）→ 修复复验后才放行。
+- 评审-修复闭环未完成不得进入实施/派工；不因体量小豁免。Bug 修复走常规修复流程，不经本闭环。
+- 本仓先例：Avalonia 设计规格经此闸门抓出 2 Critical（含「原型独有功能核对表盲区」=丢功能机制性入口）+6 Important，修复 @ 626ae6c 后才发批3 单。
 
 ## 常见坑
 

@@ -199,7 +199,7 @@ extension AppViewModel {
             func enqueueNext() {
                 guard let id = pending.next() else { return }
                 taskGroup.addTask {
-                    (try? await client.requestNoResponse(.closeConnection(id: id))) != nil
+                    await (try? client.requestNoResponse(.closeConnection(id: id))) != nil
                 }
             }
 
@@ -380,6 +380,13 @@ extension AppViewModel {
         return []
     }
 
+    /// 生效出口节点的分组链（代理页激活点依据）：规则模式取末条 MATCH/FINAL 规则的目标组、
+    /// 全局模式取 GLOBAL 作为入口，沿各组 `now` 下钻到叶节点；视图取链上最深的可见组画标记。
+    var activeProxyGroupChain: [String] {
+        let entry = ProxyActiveGroupResolver.activeGroupEntry(mode: self.currentMode, ruleItems: self.ruleItems)
+        return ProxyActiveGroupResolver.activeGroupChain(entry: entry, groups: self.proxyGroups)
+    }
+
     private func proxySelectionChain(startingAt start: String) -> [String] {
         var chain: [String] = []
         var current = start
@@ -410,10 +417,7 @@ extension AppViewModel {
         }
 
         let configuredHost = self.controllerHost(from: self.localExternalControllerDisplay) ?? self.controllerHost()
-        guard self.settingsAllowLan else {
-            return configuredHost
-        }
-        guard self.shouldUseCurrentDeviceIPv4ForProxyCommand(host: configuredHost) else {
+        guard self.settingsAllowLan, self.shouldUseCurrentDeviceIPv4ForProxyCommand(host: configuredHost) else {
             return configuredHost
         }
 

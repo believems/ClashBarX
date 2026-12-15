@@ -127,6 +127,7 @@
 
 "ui.section.proxy_providers" = "代理提供者";
 "ui.section.proxy_groups" = "代理组";
+"ui.proxy.active_group_help" = "当前生效节点所在的分组";
 "ui.section.basic_settings" = "基础设置";
 "ui.section.proxy_ports" = "代理端口";
 "ui.section.system_proxy_exceptions" = "代理绕过";
@@ -193,6 +194,8 @@
 "ui.network.sort.direction.descending" = "降序：从高到低 / 从新到旧";
 "ui.network.sort.direction.ascending" = "升序：从低到高 / 从旧到新";
 
+"ui.settings.auto_enable_system_proxy" = "启动时自动开启系统代理";
+"ui.settings.auto_enable_system_proxy.help" = "开启后，App 启动且内核就绪时自动开启系统代理；内核未就绪或启动失败时不自动设置，请手动开启";
 "ui.settings.auto_start_core" = "内核自启";
 "ui.settings.close_connections_on_proxy_switch" = "切换节点时断开旧连接";
 "ui.settings.close_connections_on_proxy_switch.help" = "切换到新节点后，断开仍经旧节点的连接";
@@ -392,6 +395,16 @@
 "log.core_upgrade.latest" = "内核已是最新版本";
 "log.core_upgrade.latest_version" = "内核已是最新版本（%@）";
 "log.core_upgrade.failed" = "内核更新失败: %@";
+"ui.core.status.starting_handshake" = "启动中…";
+"log.core.orphan.detected" = "检测到残留内核进程（pid %@），启动前将先清理";
+"log.core.orphan.terminated" = "残留内核进程已清理（pid %@）";
+"log.core.orphan.auth_requested" = "清理残留内核进程需要管理员授权，即将请求授权";
+"ui.core.orphan.auth_prompt" = "ClashBarX 需要清理上次异常退出的内核进程";
+"log.core.orphan.auth_declined" = "已取消管理员授权，残留内核进程未清理，本次不启动内核";
+"log.core.orphan.helper_escalated" = "常规清理未能清掉残留内核进程，改用管理员授权兜底: %@";
+"log.core.orphan.install_failed" = "残留内核已清理，但安装新版 Helper 失败: %@";
+"log.core.handshake.waiting" = "正在等待内核就绪…";
+"log.core.handshake.timeout" = "内核就绪握手超时（%d 秒），外部控制端口无响应";
 
 "log.geo_update.updated" = "Geo 数据库更新成功";
 "log.geo_update.failed" = "Geo 数据库更新失败: %@";
@@ -402,6 +415,8 @@
 "log.system_proxy.toggle_failed" = "切换系统代理失败: %@";
 "log.system_proxy.port_synced" = "系统代理端口已同步为 %d";
 "log.system_proxy.port_sync_failed" = "同步系统代理端口失败: %@";
+"log.system_proxy.auto_enable_armed" = "已启用启动自动开启系统代理，等待内核就绪";
+"log.system_proxy.auto_enable_skipped" = "内核未就绪，本次启动未自动开启系统代理，请手动开启";
 "log.system_proxy.startup_repaired" = "启动时发现系统代理与目标不一致，已修正为 %@:%d";
 "log.system_proxy.startup_repair_failed" = "启动时校验系统代理失败: %@";
 "log.system_proxy.helper_failed" = "系统代理 helper 状态异常: %@";
@@ -534,3 +549,20 @@
 "app.proxyguard.notifier.recovered.body.no_switch" = "中断约 %d 分钟，链路已恢复。";
 "app.proxyguard.notifier.failed.title" = "代理自动恢复未成功";
 "app.proxyguard.notifier.failed.body" = "已连续重试 %d 轮仍未恢复，请手动处理。";
+
+"ui.section.service_checks" = "服务连通性";
+"ui.service_checks.empty" = "暂无服务";
+"ui.service_checks.section_tooltip" = "添加常用服务（如内网系统、GitHub），面板打开期间自动探测连通性与延迟；停用的服务灰显且不探测。";
+"ui.service_checks.name_placeholder" = "服务名称";
+"ui.service_checks.url_placeholder" = "https://example.com";
+"ui.service_checks.pending" = "检测中…";
+"ui.service_checks.disabled" = "已停用";
+"ui.service_checks.error_tooltip" = "探测失败：%@";
+"ui.action.service_check.add" = "添加…";
+"ui.action.service_check.confirm" = "添加";
+"ui.action.service_check.save" = "保存";
+"ui.action.service_check.cancel" = "取消";
+"ui.action.service_check.edit" = "编辑…";
+"ui.action.service_check.remove" = "删除";
+"ui.action.service_check.enable" = "启用";
+"ui.action.service_check.disable" = "停用";

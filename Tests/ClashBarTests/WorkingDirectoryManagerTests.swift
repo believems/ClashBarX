@@ -43,8 +43,12 @@ final class WorkingDirectoryManagerTests: XCTestCase {
 
         try Data("new".utf8).write(to: currentRoot.appendingPathComponent("config/Keep.yaml"), options: .atomic)
         try Data("previous".utf8).write(to: previousRoot.appendingPathComponent("config/Keep.yaml"), options: .atomic)
-        try Data("from previous".utf8).write(to: previousRoot.appendingPathComponent("config/Previous.yaml"), options: .atomic)
-        try Data("from history".utf8).write(to: historicalRoot.appendingPathComponent("state/history.json"), options: .atomic)
+        try Data("from previous".utf8).write(
+            to: previousRoot.appendingPathComponent("config/Previous.yaml"),
+            options: .atomic)
+        try Data("from history".utf8).write(
+            to: historicalRoot.appendingPathComponent("state/history.json"),
+            options: .atomic)
         try Data("nested".utf8).write(
             to: previousRoot.appendingPathComponent("logs/nested.log"),
             options: .atomic)
@@ -52,16 +56,23 @@ final class WorkingDirectoryManagerTests: XCTestCase {
         try directory.bootstrapDirectories()
 
         XCTAssertEqual(
-            String(decoding: try Data(contentsOf: currentRoot.appendingPathComponent("config/Keep.yaml")), as: UTF8.self),
+            try String(
+                decoding: Data(contentsOf: currentRoot.appendingPathComponent("config/Keep.yaml")),
+                as: UTF8.self),
             "new")
         XCTAssertEqual(
-            String(decoding: try Data(contentsOf: currentRoot.appendingPathComponent("config/Previous.yaml")), as: UTF8.self),
+            try String(
+                decoding: Data(contentsOf: currentRoot.appendingPathComponent("config/Previous.yaml")),
+                as: UTF8.self),
             "from previous")
         XCTAssertEqual(
-            String(decoding: try Data(contentsOf: currentRoot.appendingPathComponent("state/history.json")), as: UTF8.self),
+            try String(
+                decoding: Data(contentsOf: currentRoot.appendingPathComponent("state/history.json")),
+                as: UTF8.self),
             "from history")
         XCTAssertTrue(FileManager.default.fileExists(atPath: currentRoot.appendingPathComponent("logs").path))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: currentRoot.appendingPathComponent("logs/nested.log").path))
+        XCTAssertTrue(FileManager.default
+            .fileExists(atPath: currentRoot.appendingPathComponent("logs/nested.log").path))
     }
 
     func testMapsPersistedLegacyPathsToPrimaryRoot() {

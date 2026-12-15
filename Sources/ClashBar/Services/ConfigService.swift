@@ -128,9 +128,11 @@ struct WorkingDirectoryManager {
                 throw NSError(
                     domain: "ClashBar.PathSecurity",
                     code: 400,
-                    userInfo: [NSLocalizedDescriptionKey: mustBeDirectory
-                        ? "Expected directory path: \(standardized.path)"
-                        : "Expected file path: \(standardized.path)"])
+                    userInfo: [
+                        NSLocalizedDescriptionKey: mustBeDirectory
+                            ? "Expected directory path: \(standardized.path)"
+                            : "Expected file path: \(standardized.path)",
+                    ])
             }
         }
 
@@ -321,7 +323,8 @@ struct ConfigImportService {
     func inferredRemoteConfigDisplayName(from data: Data) -> String? {
         guard let text = String(data: data, encoding: .utf8),
               let document = try? Yams.compose(yaml: text),
-              document.mapping != nil else {
+              document.mapping != nil
+        else {
             return nil
         }
 
@@ -346,10 +349,8 @@ struct ConfigImportService {
     }
 
     private func normalizedRemoteConfigDisplayName(_ raw: String?) -> String? {
-        guard var value = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else {
-            return nil
-        }
-        guard !value.contains("/"), !value.contains("\\"), !value.contains(":") else { return nil }
+        guard var value = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty, !value.contains("/"),
+              !value.contains("\\"), !value.contains(":") else { return nil }
         value = value.unicodeScalars
             .filter { !CharacterSet.controlCharacters.contains($0) }
             .map(String.init)

@@ -21,7 +21,7 @@ enum ProxyHelperInstaller {
     }
 
     static func installedHelperIsCurrent() -> Bool {
-        return FileManager.default.isExecutableFile(atPath: ProxyHelperConstants.installedHelperPath)
+        FileManager.default.isExecutableFile(atPath: ProxyHelperConstants.installedHelperPath)
             && FileManager.default.fileExists(atPath: ProxyHelperConstants.installedPlistPath)
             && self.installedHelperVersion() == ProxyHelperConstants.helperVersion
             && !self.hasQuarantine(atPath: ProxyHelperConstants.installedHelperPath)
@@ -53,7 +53,10 @@ enum ProxyHelperInstaller {
             executableURL: executableURL)?.binaryURL
     }
 
-    static func installBundledHelper() async throws {
+    static func installBundledHelper(
+        prefixCommands: [String] = [],
+        authorizationPrompt: String? = nil) async throws
+    {
         guard let source = self.resolveHelperSource() else {
             throw SystemProxyServiceError.helperNotBundled
         }
@@ -78,12 +81,14 @@ enum ProxyHelperInstaller {
 
         let command = self.installShellCommand(
             sourceBinary: source.binaryURL.path,
-            sourcePlist: plistURL.path)
+            sourcePlist: plistURL.path,
+            prefixCommands: prefixCommands)
 
         try? await SMAppService.daemon(plistName: ProxyHelperConstants.daemonPlistName).unregister()
         try await Task.detached(priority: .userInitiated) {
             try AdministratorShell.run(
                 command,
+                prompt: authorizationPrompt,
                 cancelled: SystemProxyServiceError.helperAuthorizationCancelled,
                 failed: SystemProxyServiceError.helperInstallFailed)
         }.value
@@ -153,16 +158,21 @@ enum ProxyHelperInstaller {
         try plist.write(to: url, atomically: true, encoding: .utf8)
     }
 
-    private static func installShellCommand(sourceBinary: String, sourcePlist: String) -> String {
+    private static func installShellCommand(
+        sourceBinary: String,
+        sourcePlist: String,
+        prefixCommands: [String] = []) -> String
+    {
         let binary = AdministratorShell.shellQuoted(sourceBinary)
         let plist = AdministratorShell.shellQuoted(sourcePlist)
         let destBinary = AdministratorShell.shellQuoted(ProxyHelperConstants.installedHelperPath)
         let destPlist = AdministratorShell.shellQuoted(ProxyHelperConstants.installedPlistPath)
         let versionFile = AdministratorShell.shellQuoted(ProxyHelperConstants.installedVersionPath)
         let label = ProxyHelperConstants.machServiceName
+        let prefixSection = prefixCommands.isEmpty ? "" : prefixCommands.joined(separator: "\n") + "\n"
 
         return """
-        set -e
+        \(prefixSection)set -e
         /bin/mkdir -p /Library/PrivilegedHelperTools /Library/LaunchDaemons
         /bin/rm -f \(versionFile)
         /bin/launchctl bootout system/\(label) >/dev/null 2>&1 || true

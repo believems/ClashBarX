@@ -1,0 +1,143 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
+        xmlns:local="clr-namespace:ClashBarX.Avalonia"
+        x:Class="ClashBarX.Avalonia.RemoteMachineManagerWindow"
+        Width="470" SizeToContent="Height" CanResize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        SystemDecorations="BorderOnly"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Title="ClashBarX">
+    <!-- 远程机器管理窗（FR-W03+W04 / WPF RemoteMachineManagerWindow 平移）：
+         列表视图（本机行+机器行+添加）与编辑表单（名称/主机/端口/密钥/HTTPS/预览/保存/返回）
+         由 IsEditorVisible 互斥切换；增删改与切换目标经事件上抛 App 装配层 -->
+    <DockPanel x:DataType="vm:RemoteMachineManagerViewModel">
+        <Border Classes="modal-head" DockPanel.Dock="Top">
+            <DockPanel>
+                <Button Classes="icon-btn" DockPanel.Dock="Right" Click="OnCloseClick"
+                        AutomationProperties.Name="{DynamicResource MachineManagerTitle}"
+                        ToolTip.Tip="{DynamicResource MachineManagerTitle}"
+                        IsVisible="{Binding !IsEditorVisible}">
+                    <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
+                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Path Classes="ico" Data="{x:Static local:Geo.Devices}" />
+                    <TextBlock Text="{DynamicResource MachineManagerTitle}" FontWeight="SemiBold" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- 列表视图 -->
+        <!-- TL-49：DockPanel 仅最后子级填充，列表 Grid 非最后致按 desired 宽排左留右空；Dock=Top 撑满宽 -->
+        <Grid DockPanel.Dock="Top" IsVisible="{Binding !IsEditorVisible}" Margin="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <!-- 本机行：切换按钮 + 控制器地址 -->
+            <Border Grid.Row="0" Classes="card pad" Margin="0,0,0,10">
+                <DockPanel>
+                    <Button Classes="accent sm" DockPanel.Dock="Right" Click="OnSwitchLocalClick"
+                            Content="{DynamicResource MachineSwitch}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Ellipse Classes="dot muted" Width="8" Height="8" />
+                        <TextBlock Text="{DynamicResource MachineLocal}" FontWeight="Medium" />
+                        <TextBlock x:Name="LocalControllerText" Classes="sub" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <!-- 机器行列表 -->
+            <ScrollViewer Grid.Row="1">
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RemoteMachineRowViewModel">
+                            <!-- TL-27（BOSS：丑）：机器行改卡片形态与本机行一致，去裸行观感 -->
+                            <Border Classes="card pad" Margin="0,0,0,8">
+                                <StackPanel Spacing="6">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                                            <Button Classes="icon-btn" Click="OnRowEditClick"
+                                                    ToolTip.Tip="{DynamicResource MachineEdit}"
+                                                    AutomationProperties.Name="{DynamicResource MachineEdit}">
+                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Edit}" />
+                                            </Button>
+                                            <Button Classes="icon-btn" Click="OnRowDeleteClick"
+                                                    ToolTip.Tip="{DynamicResource MachineDelete}"
+                                                    AutomationProperties.Name="{DynamicResource MachineDelete}">
+                                                <Path Classes="ico sm" Data="{x:Static local:Geo.Trash}" />
+                                            </Button>
+                                            <Button Classes="sm" Click="OnRowSwitchClick"
+                                                    IsEnabled="{Binding CanSwitch}"
+                                                    Content="{DynamicResource MachineSwitch}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                            <Grid Width="8" Height="8">
+                                                <Ellipse Classes="dot muted"
+                                                         IsVisible="{Binding IsChecking}" />
+                                                <Ellipse Classes="dot ok"
+                                                         IsVisible="{Binding IsConnected}" />
+                                                <Ellipse Classes="dot danger"
+                                                         IsVisible="{Binding IsFailed}" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding Name}" FontWeight="Medium" />
+                                            <TextBlock Text="✓" Foreground="{DynamicResource AccentBrush}"
+                                                       IsVisible="{Binding IsActive}" />
+                                            <TextBlock Classes="sub" Text="{Binding DisplayAddress}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock Classes="sub" Text="{Binding StatusText}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <Button Grid.Row="2" Classes="accent sm" HorizontalAlignment="Stretch" Margin="0,10,0,0"
+                    Click="OnAddClick"
+                    Content="{DynamicResource MachineAdd}" />
+        </Grid>
+
+        <!-- 编辑表单（FR-W04） -->
+        <ScrollViewer IsVisible="{Binding IsEditorVisible}" Margin="16">
+            <StackPanel Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="icon-btn" Click="OnBackClick"
+                            AutomationProperties.Name="{DynamicResource MachineEditorBack}"
+                            ToolTip.Tip="{DynamicResource MachineEditorBack}">
+                        <Path Classes="ico sm" Data="{x:Static local:Geo.ChevRight}" />
+                    </Button>
+                    <TextBlock Text="{Binding EditorTitle}" FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Spacing="5">
+                    <TextBlock Classes="sub" Text="{DynamicResource MachineFieldName}" />
+                    <TextBox Classes="field" Text="{Binding NameText, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Spacing="5">
+                    <TextBlock Classes="sub" Text="{DynamicResource MachineFieldHost}" />
+                    <TextBox Classes="field" Text="{Binding HostText, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Spacing="5">
+                    <TextBlock Classes="sub" Text="{DynamicResource MachineFieldPort}" />
+                    <TextBox Classes="field" Text="{Binding PortText, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Spacing="5">
+                    <TextBlock Classes="sub" Text="{DynamicResource MachineFieldSecret}" />
+                    <TextBox Classes="field" PasswordChar="●" Text="{Binding SecretText, Mode=TwoWay}" />
+                    <TextBlock Classes="sub" Foreground="{DynamicResource SecondaryTextBrush}"
+                               Text="{DynamicResource MachineSecretKeepHint}"
+                               IsVisible="{Binding IsEditingExisting}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <ToggleButton Classes="switch" IsChecked="{Binding UseHttps, Mode=TwoWay}" />
+                    <TextBlock Classes="sub" Text="{DynamicResource MachineFieldHttps}" />
+                </StackPanel>
+                <TextBlock Classes="mono sub" Text="{Binding ConnectionPreview}" />
+                <Button Classes="accent sm" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+                        Click="OnSaveClick" IsEnabled="{Binding IsFormValid}"
+                        Content="{DynamicResource MachineSave}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

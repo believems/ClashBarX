@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- v1.3.0 发版统一版本号（安装器/便携/工作流产物名读此值） -->
+    <Version>1.3.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- TrayIconNative 的 delegate* unmanaged 函数指针与 WNDCLASSEXW 结构体需要 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>Assets\tray.ico</ApplicationIcon>
+    <!-- 应用版本（关于窗「ClashBarX v{版本}」与状态栏版本项同源）：协调席定值 1.3.0（CHANGELOG 顶部 Unreleased=v1.3.0 在途，§14.8） -->
+    <Version>1.3.0</Version>
+    <!-- 页面绑定全量编译期解析（批2 弹层 MinWidth 同款 AOT 口径；须配 x:DataType） -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <!-- 分组图标下载回退：Win10 schannel 无 TLS 1.3 客户端，用 BC managed 协议栈（BOSS 定案） -->
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 主线共享内核（与 WPF 版同一 Core 工程，双轨并存） -->
+    <ProjectReference Include="..\..\..\windows\src\ClashBarX.Core\ClashBarX.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- LoadImageW 按磁盘路径加载托盘图标，发布目录直落（POC 同款口径）；
+         四态 = Logo/Running/Sleeping/Tun（资产与 WPF TrayIconService 同源） -->
+    <Content Include="Assets\tray.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\tray-run.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\tray-sleep.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\tray-tun.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 标题栏 App 图标（tray.ico 64px 帧转 PNG；Avalonia Image 不能直载 ico 资源） -->
+    <AvaloniaResource Include="Assets\app.png" />
+  </ItemGroup>
+
+</Project>

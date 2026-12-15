@@ -47,6 +47,24 @@ public static class CoreL10n
         // SSID 策略
         ["ssid.current.none"] = "未连接 Wi-Fi",
 
+        // 服务连通性（IL28TN；源：ui.section.service_checks / ui.service_checks.* / ui.action.service_check.*）
+        ["service_check.section_title"] = "服务连通性",
+        ["service_check.empty"] = "暂无服务",
+        ["service_check.section_tooltip"] = "添加常用服务（如内网系统、GitHub），窗口显示期间自动探测连通性与延迟；停用的服务灰显且不探测。",
+        ["service_check.name_placeholder"] = "服务名称",
+        ["service_check.url_placeholder"] = "https://example.com",
+        ["service_check.pending"] = "检测中…",
+        ["service_check.disabled"] = "已停用",
+        ["service_check.error_tooltip"] = "探测失败：{0}",
+        ["service_check.add"] = "添加…",
+        ["service_check.confirm"] = "添加",
+        ["service_check.save"] = "保存",
+        ["service_check.cancel"] = "取消",
+        ["service_check.edit"] = "编辑…",
+        ["service_check.remove"] = "删除",
+        ["service_check.enable"] = "启用",
+        ["service_check.disable"] = "停用",
+
         // 更新检查
         ["update.latest"] = "已是最新版本",
         ["update.available"] = "有新版本 {0}",
@@ -54,6 +72,9 @@ public static class CoreL10n
         ["update.up_to_date"] = "✓ 已是最新版本",
         ["update.dialog_open_release"] = "是否打开发布页下载更新？",
         ["update.hint_idle"] = "在维护卡点「检查更新」检查应用新版本",
+        // 状态栏右下角版本项（源：ui.footer.version / ui.footer.version_update_help）
+        ["statusbar.version"] = "v{0}",
+        ["statusbar.version_update_help"] = "查看 v{0} 版本说明",
         ["about.kernel_upgrade"] = "升级到 {0}",
         ["about.kernel_found"] = "发现新版本 {0}",
         ["about.active_config.none"] = "未选择",
@@ -67,6 +88,7 @@ public static class CoreL10n
         ["provider.expiry.expired"] = "已过期",
         ["provider.expiry.today"] = "今天到期",
         ["provider.expiry.days"] = "{0} 天后到期",
+        ["provider.node_count"] = "{0} 节点",
 
         // 日志文案（[module] 前缀并入消息正文；源：Localizable.strings 的 log.*）
         // 单实例（Issue IL27V7：二次启动激活既有实例）
@@ -96,6 +118,8 @@ public static class CoreL10n
         ["log.system_proxy.bypass_saved"] = "绕过列表已保存（{0} 条，下次开启时生效）",
         ["log.system_proxy.no_mixed_port"] = "{0}: 内核未开启混合端口，无法设置代理",
         ["log.system_proxy.enabled"] = "系统代理已开启（{0}:{1}）",
+        ["log.system_proxy.auto_enable_armed"] = "已启用启动自动开启系统代理，等待内核就绪",
+        ["log.system_proxy.auto_enable_skipped"] = "内核未就绪，本次启动未自动开启系统代理，请手动开启",
         ["log.stream.disconnected"] = "{0} 流断开：{1}",
         ["log.traffic.handle_failed"] = "流量处理失败：{0}",
         ["log.proxy.board_refresh_failed"] = "代理面板刷新失败：{0}",
@@ -117,6 +141,9 @@ public static class CoreL10n
         ["settings.appearance.system"] = "跟随系统",
         ["settings.appearance.light"] = "浅色",
         ["settings.appearance.dark"] = "深色",
+        // 启动时自动开启系统代理（IL28TQ；源：ui.settings.auto_enable_system_proxy 两键）
+        ["settings.auto_enable_system_proxy"] = "启动时自动开启系统代理",
+        ["settings.auto_enable_system_proxy.help"] = "开启后，App 启动且内核就绪时自动开启系统代理；内核未就绪或启动失败时不自动设置，请手动开启",
         ["maintenance.failed"] = "失败：{0}",
         ["override.disabled_hint"] = "开启后把 overrides/ 下的三份文件拼进运行时配置，原配置不会被修改",
         ["override.file.prepend"] = "前置规则（插在订阅 rules 最前）",
@@ -166,6 +193,7 @@ public static class CoreL10n
         ["machine.tooltip.local_healthy"] = "本机 API 正常",
         ["machine.tooltip.local_unhealthy"] = "本机 API 未就绪",
         ["machine.local_label"] = "本机 · {0}",
+        ["machine.local_only_label"] = "本地",
         ["log.tun.elevation_prompt"] = "开启 TUN 需要管理员权限。\n\n将以管理员身份重启 ClashBarX（当前配置与状态会自动恢复），是否继续？",
         ["log.tun.elevation_prompt_title"] = "TUN 模式",
         ["log.override.runtime_generated"] = "运行时配置已生成：{0}（前置 {1} · 追加 {2} · 规则集 {3}）",
@@ -297,12 +325,32 @@ public static class CoreL10n
 
         ["ssid.current.none"] = "Wi-Fi not connected",
 
+        // Service connectivity (IL28TN; source: ui.section.service_checks / ui.service_checks.* / ui.action.service_check.*)
+        ["service_check.section_title"] = "Service Connectivity",
+        ["service_check.empty"] = "No services yet",
+        ["service_check.section_tooltip"] = "Add services you use often (intranet systems, GitHub, etc.). Connectivity and latency are probed automatically while the window is shown; disabled services are dimmed and not probed.",
+        ["service_check.name_placeholder"] = "Service name",
+        ["service_check.url_placeholder"] = "https://example.com",
+        ["service_check.pending"] = "Checking…",
+        ["service_check.disabled"] = "Disabled",
+        ["service_check.error_tooltip"] = "Probe failed: {0}",
+        ["service_check.add"] = "Add…",
+        ["service_check.confirm"] = "Add",
+        ["service_check.save"] = "Save",
+        ["service_check.cancel"] = "Cancel",
+        ["service_check.edit"] = "Edit…",
+        ["service_check.remove"] = "Remove",
+        ["service_check.enable"] = "Enable",
+        ["service_check.disable"] = "Disable",
+
         ["update.latest"] = "Up to date",
         ["update.available"] = "Update available: {0}",
         ["update.failed"] = "Update check failed: {0}",
         ["update.up_to_date"] = "✓ Up to date",
         ["update.dialog_open_release"] = "Open the releases page to download the update?",
         ["update.hint_idle"] = "Use \"Check for updates\" in the Maintenance card to check for app updates",
+        ["statusbar.version"] = "v{0}",
+        ["statusbar.version_update_help"] = "Open release notes for v{0}",
         ["about.kernel_upgrade"] = "Upgrade to {0}",
         ["about.kernel_found"] = "New version found: {0}",
         ["about.active_config.none"] = "None selected",
@@ -314,6 +362,7 @@ public static class CoreL10n
         ["provider.expiry.long_term"] = "No expiry",
         ["provider.expiry.expired"] = "Expired",
         ["provider.expiry.today"] = "Expires today",
+        ["provider.node_count"] = "{0} nodes",
         ["provider.expiry.days"] = "{0} days left",
 
         ["log.app.single_instance_activated"] = "Existing instance activated",
@@ -342,6 +391,8 @@ public static class CoreL10n
         ["log.system_proxy.bypass_saved"] = "Bypass list saved ({0} entries, applied on next enable)",
         ["log.system_proxy.no_mixed_port"] = "{0}: mixed port not enabled, cannot set proxy",
         ["log.system_proxy.enabled"] = "System proxy enabled ({0}:{1})",
+        ["log.system_proxy.auto_enable_armed"] = "Auto-enable system proxy on launch is armed, waiting for the core to be ready",
+        ["log.system_proxy.auto_enable_skipped"] = "Core is not ready; system proxy was not auto-enabled on this launch, enable it manually",
         ["log.stream.disconnected"] = "{0} stream disconnected: {1}",
         ["log.traffic.handle_failed"] = "Traffic handling failed: {0}",
         ["log.proxy.board_refresh_failed"] = "Proxy board refresh failed: {0}",
@@ -363,6 +414,9 @@ public static class CoreL10n
         ["settings.appearance.system"] = "Follow system",
         ["settings.appearance.light"] = "Light",
         ["settings.appearance.dark"] = "Dark",
+        // Auto-enable system proxy on launch (IL28TQ; source: ui.settings.auto_enable_system_proxy pair)
+        ["settings.auto_enable_system_proxy"] = "Auto-enable system proxy on launch",
+        ["settings.auto_enable_system_proxy.help"] = "When enabled, system proxy turns on automatically after the core is ready at app launch; if the core is not ready or fails to start, enable it manually",
         ["maintenance.failed"] = "Failed: {0}",
         ["override.disabled_hint"] = "When enabled, the three files under overrides/ are merged into the runtime config; the original is never modified",
         ["override.file.prepend"] = "Prepend rules (inserted before subscription rules)",
@@ -412,6 +466,7 @@ public static class CoreL10n
         ["machine.tooltip.local_healthy"] = "Local API healthy",
         ["machine.tooltip.local_unhealthy"] = "Local API not ready",
         ["machine.local_label"] = "Local · {0}",
+        ["machine.local_only_label"] = "Local",
         ["log.tun.elevation_prompt"] = "Enabling TUN requires administrator privileges.\n\nClashBarX will restart as administrator (current config and state are restored automatically). Continue?",
         ["log.tun.elevation_prompt_title"] = "TUN Mode",
         ["log.override.runtime_generated"] = "Runtime config generated: {0} (prepend {1} · append {2} · rule sets {3})",

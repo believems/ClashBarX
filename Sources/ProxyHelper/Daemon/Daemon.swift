@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import ProxyHelperShared
 import Security
@@ -30,7 +31,9 @@ private enum ProxyHelperError: LocalizedError {
 }
 
 private final class SystemProxyConfigurator {
-    private let backupDirectory = URL(fileURLWithPath: "/Library/Application Support/com.clashbar.helper", isDirectory: true)
+    private let backupDirectory = URL(
+        fileURLWithPath: "/Library/Application Support/com.clashbar.helper",
+        isDirectory: true)
     private var backupURL: URL { self.backupDirectory.appendingPathComponent("system-proxy-backup.plist") }
 
     private struct ProxyEntrySpec {
@@ -66,17 +69,23 @@ private final class SystemProxyConfigurator {
             var current: [String: [String: Any]] = [:]
             for service in services {
                 guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
-                      let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies) else { continue }
+                      let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies)
+                else { continue }
                 current[identifier] = self.configuration(for: proxyProtocol)
             }
             let backup = try SystemProxyBackup.prepare(
                 previous: self.readBackup(),
                 current: current,
-                target: .init(host: host, httpPort: ports.httpPort, httpsPort: ports.httpsPort, socksPort: ports.socksPort))
+                target: .init(
+                    host: host,
+                    httpPort: ports.httpPort,
+                    httpsPort: ports.httpsPort,
+                    socksPort: ports.socksPort))
             try self.writeBackup(backup)
 
             for service in services {
-                guard let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies) else { continue }
+                guard let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies)
+                else { continue }
                 var config = self.configuration(for: proxyProtocol)
                 let portValues = [ports.httpPort, ports.httpsPort, ports.socksPort]
                 for (spec, portValue) in zip(Self.proxyEntrySpecs, portValues) {
@@ -96,37 +105,42 @@ private final class SystemProxyConfigurator {
 
     func clearSystemProxy() throws {
         var restoredBackup = false
-        try self.withMutableProxyServices(includeAllServices: true, afterCommit: {
-            if restoredBackup {
-                try FileManager.default.removeItem(at: self.backupURL)
-            }
-        }) { services, currentServiceIDs in
-            if let backup = try self.readBackup() {
-                for service in services {
-                    guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
-                          let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies),
-                          let restored = try backup.restoredConfiguration(
-                              identifier: identifier, current: self.configuration(for: proxyProtocol)) else { continue }
-                    guard SCNetworkProtocolSetConfiguration(proxyProtocol, restored as CFDictionary) else {
-                        throw self.systemConfigurationError(action: "Restore proxy configuration")
+        try self.withMutableProxyServices(
+            includeAllServices: true,
+            afterCommit: {
+                if restoredBackup {
+                    try FileManager.default.removeItem(at: self.backupURL)
+                }
+            },
+            { services, currentServiceIDs in
+                if let backup = try self.readBackup() {
+                    for service in services {
+                        guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
+                              let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies),
+                              let restored = try backup.restoredConfiguration(
+                                  identifier: identifier,
+                                  current: self.configuration(for: proxyProtocol)) else { continue }
+                        guard SCNetworkProtocolSetConfiguration(proxyProtocol, restored as CFDictionary) else {
+                            throw self.systemConfigurationError(action: "Restore proxy configuration")
+                        }
+                    }
+                    restoredBackup = true
+                } else {
+                    for service in services where SCNetworkServiceGetEnabled(service) {
+                        guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
+                              currentServiceIDs.contains(identifier),
+                              let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies)
+                        else { continue }
+                        var config = self.configuration(for: proxyProtocol)
+                        for spec in Self.proxyEntrySpecs {
+                            self.configureProxyEntry(config: &config, spec: spec, host: "", port: 0)
+                        }
+                        guard SCNetworkProtocolSetConfiguration(proxyProtocol, config as CFDictionary) else {
+                            throw self.systemConfigurationError(action: "Clear proxy configuration")
+                        }
                     }
                 }
-                restoredBackup = true
-            } else {
-                for service in services where SCNetworkServiceGetEnabled(service) {
-                    guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
-                          currentServiceIDs.contains(identifier),
-                          let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies) else { continue }
-                    var config = self.configuration(for: proxyProtocol)
-                    for spec in Self.proxyEntrySpecs {
-                        self.configureProxyEntry(config: &config, spec: spec, host: "", port: 0)
-                    }
-                    guard SCNetworkProtocolSetConfiguration(proxyProtocol, config as CFDictionary) else {
-                        throw self.systemConfigurationError(action: "Clear proxy configuration")
-                    }
-                }
-            }
-        }
+            })
     }
 
     private func readBackup() throws -> SystemProxyBackup? {
@@ -136,7 +150,8 @@ private final class SystemProxyConfigurator {
 
     private func writeBackup(_ backup: SystemProxyBackup) throws {
         try FileManager.default.createDirectory(
-            at: self.backupDirectory, withIntermediateDirectories: true,
+            at: self.backupDirectory,
+            withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700])
         let data = try PropertyListEncoder().encode(backup)
         try data.write(to: self.backupURL, options: .atomic)
@@ -197,10 +212,7 @@ private final class SystemProxyConfigurator {
                 }
                 let host = (config[spec.hostKey] as? String)?
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                guard !host.isEmpty else {
-                    continue
-                }
-                guard let port = self.intValue(config[spec.portKey]), port > 0 else {
+                guard !host.isEmpty, let port = self.intValue(config[spec.portKey]), port > 0 else {
                     continue
                 }
                 return (host: host, port: port)
@@ -312,15 +324,17 @@ private final class SystemProxyConfigurator {
         defer { SCPreferencesUnlock(preferences) }
 
         guard let currentSet = SCNetworkSetCopyCurrent(preferences),
-              let currentServices = SCNetworkSetCopyServices(currentSet) as? [SCNetworkService] else {
+              let currentServices = SCNetworkSetCopyServices(currentSet) as? [SCNetworkService]
+        else {
             throw ProxyHelperError.missingCurrentSet
         }
         let currentServiceIDs = Set(currentServices.compactMap { SCNetworkServiceGetServiceID($0) as String? })
-        let services: [SCNetworkService]
-        if includeAllServices {
-            services = (SCNetworkServiceCopyAll(preferences) as? [SCNetworkService]) ?? []
+        let services: [SCNetworkService] = if includeAllServices {
+            (SCNetworkServiceCopyAll(preferences) as? [SCNetworkService]) ?? []
         } else {
-            services = currentServices.filter { SCNetworkServiceGetEnabled($0) && SCNetworkServiceCopyProtocol($0, kSCNetworkProtocolTypeProxies) != nil }
+            currentServices.filter { SCNetworkServiceGetEnabled($0) && SCNetworkServiceCopyProtocol(
+                $0,
+                kSCNetworkProtocolTypeProxies) != nil }
         }
         guard !services.isEmpty else { throw ProxyHelperError.noEnabledNetworkServices }
         try update(services, currentServiceIDs)
@@ -572,6 +586,66 @@ private final class ProxyHelperService: NSObject, ProxyHelperProtocol {
         } catch {
             completion(false, error.localizedDescription)
         }
+    }
+
+    func terminateProcess(pid: Int32, expectedPath: String, completion: @escaping (Bool, String?) -> Void) {
+        // 两段 SIGTERM / SIGKILL 等待最长约 3 秒，转到全局并发队列执行，避免阻塞 XPC 连接队列。
+        // XPC 回执线程安全、可在任意线程调用，nonisolated(unsafe) 向编译器声明该保证。
+        nonisolated(unsafe) let reply = completion
+        DispatchQueue.global(qos: .userInitiated).async {
+            let (success, failure) = Self.terminateValidatedProcess(pid: pid, expectedPath: expectedPath)
+            reply(success, failure)
+        }
+    }
+
+    private static func terminateValidatedProcess(pid: Int32, expectedPath: String) -> (Bool, String?) {
+        let trimmedPath = expectedPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard pid > 0, !trimmedPath.isEmpty else {
+            return (false, "invalid terminate request")
+        }
+
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        let length = proc_pidpath(pid, &buffer, UInt32(MAXPATHLEN))
+        guard length > 0 else { return (true, nil) }
+        let actual = Self.pathString(fromBuffer: buffer, length: length)
+        // root helper 只杀可执行路径校验通过的目标，防滥用。
+        guard Self.pathsMatch(actual, trimmedPath) else {
+            return (false, "process \(pid) path mismatch: \(actual)")
+        }
+
+        kill(pid, SIGTERM)
+        Self.waitUntilNotAlive(pid: pid, expectedPath: trimmedPath, timeout: 2)
+        // SIGTERM 超时后、升级 SIGKILL 前重新校验路径：pid 被复用即按已了结处理，不再杀。
+        guard Self.isTargetAlive(pid: pid, expectedPath: trimmedPath) else { return (true, nil) }
+        kill(pid, SIGKILL)
+        Self.waitUntilNotAlive(pid: pid, expectedPath: trimmedPath, timeout: 1)
+        guard Self.isTargetAlive(pid: pid, expectedPath: trimmedPath) else { return (true, nil) }
+        return (false, "process \(pid) did not exit after SIGTERM and SIGKILL")
+    }
+
+    private static func isTargetAlive(pid: Int32, expectedPath: String) -> Bool {
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        let length = proc_pidpath(pid, &buffer, UInt32(MAXPATHLEN))
+        guard length > 0 else { return false }
+        return Self.pathsMatch(Self.pathString(fromBuffer: buffer, length: length), expectedPath)
+    }
+
+    private static func pathString(fromBuffer buffer: [CChar], length: Int32) -> String {
+        // swiftlint:disable:next optional_data_string_conversion
+        String(decoding: buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) }, as: UTF8.self)
+    }
+
+    private static func waitUntilNotAlive(pid: Int32, expectedPath: String, timeout: TimeInterval) {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline, Self.isTargetAlive(pid: pid, expectedPath: expectedPath) {
+            usleep(50000)
+        }
+    }
+
+    private static func pathsMatch(_ lhs: String, _ rhs: String) -> Bool {
+        if lhs == rhs { return true }
+        return URL(fileURLWithPath: lhs).resolvingSymlinksInPath().path
+            == URL(fileURLWithPath: rhs).resolvingSymlinksInPath().path
     }
 }
 

@@ -49,11 +49,12 @@ extension AppViewModel {
         if candidate.path != lastPath {
             defaults.set(candidate.path, forKey: lastSuccessfulConfigPathKey)
         }
-        guard FileManager.default.fileExists(atPath: candidate.path) else { return }
-        guard let matched = configService.availableConfigs.first(where: {
-            $0.standardizedFileURL.resolvingSymlinksInPath().path == candidate.standardizedFileURL
-                .resolvingSymlinksInPath().path
-        }) else {
+        guard FileManager.default.fileExists(atPath: candidate.path),
+              let matched = configService.availableConfigs.first(where: {
+                  $0.standardizedFileURL.resolvingSymlinksInPath().path == candidate.standardizedFileURL
+                      .resolvingSymlinksInPath().path
+              })
+        else {
             return
         }
         configService.selectConfig(matched)
@@ -81,8 +82,7 @@ extension AppViewModel {
     }
 
     func persistEditableSettingsSnapshot() {
-        guard !suppressSettingsPersistence else { return }
-        guard !self.isRemoteTarget else { return }
+        guard !suppressSettingsPersistence, !self.isRemoteTarget else { return }
         self.encodeToDefaults(currentEditableSettingsSnapshot(), key: editableSettingsSnapshotKey)
     }
 
@@ -195,7 +195,9 @@ extension AppViewModel {
             let data = try JSONEncoder().encode(subscriptions)
             try data.write(to: self.workingDirectoryManager.remoteSubscriptionsURL, options: .atomic)
         } catch {
-            self.appendLog(level: "error", message: "Unable to persist remote subscription metadata: \(error.localizedDescription)")
+            self.appendLog(
+                level: "error",
+                message: "Unable to persist remote subscription metadata: \(error.localizedDescription)")
         }
     }
 
@@ -206,8 +208,8 @@ extension AppViewModel {
 
         var result: [String: String] = [:]
         for (fileName, urlString) in stored {
-            guard let normalizedName = normalizedConfigFileName(fileName), normalizedName == fileName else { continue }
-            guard let url = URL(string: urlString), isSupportedRemoteConfigURL(url) else { continue }
+            guard let normalizedName = normalizedConfigFileName(fileName), normalizedName == fileName,
+                  let url = URL(string: urlString), isSupportedRemoteConfigURL(url) else { continue }
             result[normalizedName] = url.absoluteString
         }
         return result
