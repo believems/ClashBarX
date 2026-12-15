@@ -748,18 +748,20 @@
                             <!-- 规则覆写卡（FR-R10-18） -->
                             <Border x:Name="RuleOverrideRoot" Classes="card pad" x:DataType="vm:RuleOverrideViewModel">
                                 <StackPanel Spacing="12">
+                                    <!-- TL-106：开关右对齐；标题补 ⓘ+换行 tooltip -->
                                     <DockPanel>
-                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
-                                        <!-- TL-103：tooltip 可换行加宽，避免长解释被截断 -->
-                                        <TextBlock Classes="card-title" Text="{DynamicResource OverrideTitle}" VerticalAlignment="Center">
+                                        <ToggleButton DockPanel.Dock="Right" Classes="switch" IsChecked="{Binding IsEnabled}"
+                                                      VerticalAlignment="Center" />
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <TextBlock Classes="sub" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                        <TextBlock Classes="card-title" Text="{DynamicResource OverrideTitle}" VerticalAlignment="Center" />
+                                        <ContentControl Classes="infohint" VerticalAlignment="Center">
                                             <ToolTip.Tip>
                                                 <TextBlock Text="{Binding DisabledHint}" TextWrapping="Wrap" MaxWidth="360" />
                                             </ToolTip.Tip>
-                                        </TextBlock>
-                                        <ToggleButton Classes="switch" IsChecked="{Binding IsEnabled}" />
-                                        </StackPanel>
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                        <TextBlock Classes="sub" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
+                                        </ContentControl>
                                         </StackPanel>
                                         <Panel />
                                     </DockPanel>

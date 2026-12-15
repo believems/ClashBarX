@@ -819,3 +819,11 @@
 - 判定：BOSS 定值·统一（两标题补 ⓘ infohint+换行 tooltip；端口 tooltip=SettingsProxyPortsHint；订阅新增 NetworkSubscriptionHint 中英）
 - 锚点：MainWindow.axaml 两标题加 infohint；Strings NetworkSubscriptionHint 中英
 - BOSS 是否确认：待复看（需授权拉起）
+
+## TL-106 覆写开关右对齐+标题补叹号
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：规则覆写卡头
+- BOSS 原话：「这个开关右对齐，然后左边文字那缺乏tooltip的叹号」
+- 判定：BOSS 定值（switch 改 DockPanel.Dock=Right 右对齐；标题旁补 ⓘ infohint+换行 tooltip=DisabledHint）
+- 锚点：MainWindow.axaml 覆写头 DockPanel 重排
+- BOSS 是否确认：待复看（需授权拉起）
