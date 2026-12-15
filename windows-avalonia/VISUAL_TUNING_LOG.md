@@ -786,3 +786,12 @@
 - 判定：核实·当前源码无分组头过期（全仓搜「过期时间」字符串零命中，过期仅订阅行 ExpireText；BOSS 所见为旧包残留）。按授权结束旧实例+重建+拉起含 TL-90~100 的最终新实例（PID 3188）
 - 锚点：无代码改动（核实）；动作=授权结束/重建/拉起
 - BOSS 是否确认：待复看新实例
+
+## TL-102 分组头「过期时间」真根因=机场信息假节点（BOSS 提示查配置/订阅文件后定位）
+- 时间：2026-12-15（BOSS：「你看看它读取的配置文件啊、订阅文件啊之类的，好好排查一下自己的问题」）
+- 面：代理页分组头/节点列表/快切/托盘/飞窗
+- 根因：机场订阅把「过期时间: 2027-12-21」「剩余流量」等做成假节点混入 proxies；url-test/故障转移组选中它→group.Now/ResolveLeaf 走到它→分组头 CurrentNode 胶囊显示成「过期时间」。非 UI 绑定错、非旧包
+- 判定：差距·治根（IsInfoNode 识别信息假节点：过期时间/剩余流量/下次重置/重置时间/到期时间/官网/域名/剩余/Traffic/Expire 前缀；节点列表+计数过滤、ResolveLeaf 返空→胶囊隐藏、快切 rows 跳过、飞窗 NodeName/托盘 head 过滤）
+- 锚点：ProxyPageViewModel.IsInfoNode+节点 Where+ResolveLeaf；MainWindow 分组胶囊 IsVisible=CurrentNode 非空；AppHost 快切 rows 跳过+flyout.NodeName 过滤
+- 动作：按 BOSS 授权结束旧实例+重建+拉起含 TL-102 最终新实例（PID 15848）
+- BOSS 是否确认：待复看

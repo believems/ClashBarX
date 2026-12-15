@@ -717,7 +717,9 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
             {
                 cur = next;
             }
-            return cur;
+
+            // TL-102：叶子是机场信息假节点（过期时间/剩余流量等）→ 不显示（返空隐藏胶囊）
+            return IsInfoNode(cur) ? string.Empty : cur;
         }
         // TL-75：当前生效节点（首个可见 Selector 的 Now，对齐托盘/快切当前节点口径）所在分组高亮；
         // 生效节点为子组时高亮其父组（如代理连接内含故障转移子组→代理连接亮），收起态亦亮。
@@ -749,6 +751,7 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
                         ? $"→ {ResolveLeaf(now)}"
                         : string.Empty,
                 })
+                .Where(n => !IsInfoNode(n.Name))   // TL-102：机场信息假节点不入节点列表/计数
                 .Where(n => !searching || n.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
                 .ToList();
             if (searching && nodes.Count == 0)
@@ -963,6 +966,23 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         {
             await operation(group);
         }
+    }
+
+    /// <summary>TL-102：机场订阅把「过期时间/剩余流量/重置/官网」等做成假节点混入 proxies；
+    /// 识别后从节点列表/计数/当前节点胶囊/托盘/飞窗过滤，不当真实节点显示。</summary>
+    internal static bool IsInfoNode(string name)
+    {
+        string n = name.Trim();
+        return n.StartsWith("过期时间", StringComparison.Ordinal)
+            || n.StartsWith("剩余流量", StringComparison.Ordinal)
+            || n.StartsWith("下次重置", StringComparison.Ordinal)
+            || n.StartsWith("重置时间", StringComparison.Ordinal)
+            || n.StartsWith("到期时间", StringComparison.Ordinal)
+            || n.StartsWith("官网", StringComparison.Ordinal)
+            || n.StartsWith("域名", StringComparison.Ordinal)
+            || n.StartsWith("剩余", StringComparison.Ordinal)
+            || n.StartsWith("Traffic", StringComparison.OrdinalIgnoreCase)
+            || n.StartsWith("Expire", StringComparison.OrdinalIgnoreCase);
     }
 
     internal static string FormatDelay(IReadOnlyList<int>? samples)

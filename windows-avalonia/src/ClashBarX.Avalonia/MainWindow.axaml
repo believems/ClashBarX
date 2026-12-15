@@ -444,7 +444,9 @@
                                                                 <Border Classes="cur-tag" VerticalAlignment="Center" IsVisible="{Binding IsActive}">
                                                                     <TextBlock Text="{DynamicResource GroupCurrentTag}" />
                                                                 </Border>
-                                                                <ContentControl Classes="pill accent" VerticalAlignment="Center">
+                                                                <!-- TL-102：当前节点为信息假节点时 ResolveLeaf 返空→胶囊隐藏 -->
+                                                                <ContentControl Classes="pill accent" VerticalAlignment="Center"
+                                                                                IsVisible="{Binding CurrentNode, Converter={x:Static local:StringNotEmptyToVisibleConverter.Instance}}">
                                                                     <TextBlock Text="{Binding CurrentNode}" />
                                                                 </ContentControl>
                                                                 <TextBlock Classes="sub" Text="{Binding DelayText}" VerticalAlignment="Center" />
