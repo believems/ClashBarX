@@ -803,3 +803,11 @@
 - 判定：差距·修（ToolTip 字符串内容默认单行截断；改 TextBlock 内容 TextWrapping=Wrap + MaxWidth=360 完整显示）
 - 锚点：MainWindow.axaml 覆写标题 ToolTip.Tip 改属性元素+换行 TextBlock
 - BOSS 是否确认：待复看（需授权拉起）
+
+## TL-104 信息提示统一（ⓘ+换行 tooltip、去 tooltip 与_inline 并存）
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：网络页系统代理/允许局域网 + 全局 tooltip
+- BOSS 原话：「有的有感叹号，有的没有；有的没换行，还有的存在tooltip和下面的文字并存的情况」
+- 判定：BOSS 定值·统一（系统代理标题去 ToolTip 改 ⓘ infohint+换行 tooltip，_inline「绕过列表·以下…」改短标签 NetworkBypassLabel；允许局域网去_inline 解释改 ⓘ+换行 tooltip；全局 ToolTip TextBlock 样式 Wrap+MaxWidth360 治所有截断）
+- 锚点：MainWindow.axaml 系统代理/允许局域网行；Controls.axaml ToolTip TextBlock 全局样式；Strings NetworkBypassLabel 中英
+- BOSS 是否确认：待复看（需授权拉起）

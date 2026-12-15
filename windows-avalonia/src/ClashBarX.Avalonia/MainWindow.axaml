@@ -1253,9 +1253,14 @@
                                         <ToggleButton DockPanel.Dock="Right" Classes="switch" IsChecked="{Binding AllowLan}"
                                                       VerticalAlignment="Center"
                                                       AutomationProperties.Name="{DynamicResource SettingsAllowLan}" />
-                                        <StackPanel Spacing="3" VerticalAlignment="Center">
-                                            <TextBlock FontWeight="Bold" Text="{DynamicResource SettingsAllowLan}" />
-                                            <TextBlock Classes="sub" Text="{DynamicResource SettingsAllowLanHint}" />
+                                        <!-- TL-104：ⓘ+换行 tooltip，解释不_inline -->
+                                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                            <TextBlock FontWeight="Bold" Text="{DynamicResource SettingsAllowLan}" VerticalAlignment="Center" />
+                                            <ContentControl Classes="infohint" VerticalAlignment="Center">
+                                                <ToolTip.Tip>
+                                                    <TextBlock Text="{DynamicResource SettingsAllowLanHint}" TextWrapping="Wrap" MaxWidth="360" />
+                                                </ToolTip.Tip>
+                                            </ContentControl>
                                         </StackPanel>
                                     </DockPanel>
                                 </StackPanel>
@@ -1267,8 +1272,13 @@
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Shield}" />
-                                        <TextBlock Classes="card-title" Text="{DynamicResource NetworkSystemProxyTitle}"
-                                                   ToolTip.Tip="{DynamicResource NetworkBypassHint}" />
+                                        <TextBlock Classes="card-title" Text="{DynamicResource NetworkSystemProxyTitle}" />
+                                        <!-- TL-104：ⓘ+换行 tooltip 统一信息提示；解释不再_inline 重复 -->
+                                        <ContentControl Classes="infohint" Margin="5,0,0,0" VerticalAlignment="Center">
+                                            <ToolTip.Tip>
+                                                <TextBlock Text="{DynamicResource NetworkBypassHint}" TextWrapping="Wrap" MaxWidth="360" />
+                                            </ToolTip.Tip>
+                                        </ContentControl>
                                         </StackPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <ToggleButton Classes="switch" IsChecked="{Binding IsEnabled}"
@@ -1276,7 +1286,7 @@
                                         </StackPanel>
                                         <Panel />
                                     </DockPanel>
-                                    <TextBlock Classes="sub" Text="{DynamicResource NetworkBypassTitle}" />
+                                    <TextBlock Classes="sub" Text="{DynamicResource NetworkBypassLabel}" />
                                     <ItemsControl ItemsSource="{Binding Exceptions}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>

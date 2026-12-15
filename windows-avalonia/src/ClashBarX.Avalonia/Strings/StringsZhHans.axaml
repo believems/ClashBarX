@@ -139,6 +139,7 @@
     <sys:String x:Key="ProxyCopyCmdPrompt">CMD</sys:String>
     <sys:String x:Key="ProxyCopyCmdPowershell">PowerShell</sys:String>
     <sys:String x:Key="ProxyCopyCmdBash">Bash</sys:String>
+    <sys:String x:Key="NetworkBypassLabel">绕过列表</sys:String>
     <sys:String x:Key="NetworkBypassTitle">绕过列表 · 以下地址不经过代理直连</sys:String>
     <sys:String x:Key="NetworkBypassPlaceholder">新增绕过条目，如 *.example.com</sys:String>
     <sys:String x:Key="SettingsAllowLanHint">允许同一局域网内的其他设备通过本机代理上网</sys:String>
