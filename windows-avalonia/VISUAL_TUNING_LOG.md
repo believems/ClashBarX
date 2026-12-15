@@ -811,3 +811,11 @@
 - 判定：BOSS 定值·统一（系统代理标题去 ToolTip 改 ⓘ infohint+换行 tooltip，_inline「绕过列表·以下…」改短标签 NetworkBypassLabel；允许局域网去_inline 解释改 ⓘ+换行 tooltip；全局 ToolTip TextBlock 样式 Wrap+MaxWidth360 治所有截断）
 - 锚点：MainWindow.axaml 系统代理/允许局域网行；Controls.axaml ToolTip TextBlock 全局样式；Strings NetworkBypassLabel 中英
 - BOSS 是否确认：待复看（需授权拉起）
+
+## TL-105 代理端口/订阅标题缺叹号
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：网络页代理端口卡/订阅卡标题
+- BOSS 原话：「缺叹号」
+- 判定：BOSS 定值·统一（两标题补 ⓘ infohint+换行 tooltip；端口 tooltip=SettingsProxyPortsHint；订阅新增 NetworkSubscriptionHint 中英）
+- 锚点：MainWindow.axaml 两标题加 infohint；Strings NetworkSubscriptionHint 中英
+- BOSS 是否确认：待复看（需授权拉起）

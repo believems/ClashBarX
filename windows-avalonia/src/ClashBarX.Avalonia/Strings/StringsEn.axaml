@@ -24,6 +24,7 @@
     <sys:String x:Key="NetworkGuardInterval">Probe interval (seconds)</sys:String>
     <sys:String x:Key="NetworkGuardCheckNow">Check now</sys:String>
     <sys:String x:Key="NetworkGuardChecking">Checking…</sys:String>
+    <sys:String x:Key="NetworkSubscriptionHint">Import a subscription URL or local YAML; click Enable to make it the active config</sys:String>
     <sys:String x:Key="NetworkSubscriptionTitle">Subscriptions</sys:String>
     <sys:String x:Key="NetworkSubscriptionImport">Import</sys:String>
     <sys:String x:Key="NetworkSubscriptionImporting">Importing…</sys:String>

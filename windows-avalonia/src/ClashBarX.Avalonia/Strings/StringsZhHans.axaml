@@ -24,6 +24,7 @@
     <sys:String x:Key="NetworkGuardInterval">探测周期（秒）</sys:String>
     <sys:String x:Key="NetworkGuardCheckNow">立即检查</sys:String>
     <sys:String x:Key="NetworkGuardChecking">检查中…</sys:String>
+    <sys:String x:Key="NetworkSubscriptionHint">导入订阅链接或本地 YAML 配置；点「启用」将其作为生效配置</sys:String>
     <sys:String x:Key="NetworkSubscriptionTitle">订阅</sys:String>
     <sys:String x:Key="NetworkSubscriptionImport">导入</sys:String>
     <sys:String x:Key="NetworkSubscriptionImporting">导入中…</sys:String>

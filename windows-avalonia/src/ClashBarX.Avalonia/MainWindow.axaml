@@ -1212,8 +1212,13 @@
                                 <StackPanel Spacing="12">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Network}" />
-                                        <TextBlock Classes="card-title" Text="{DynamicResource SettingsProxyPorts}"
-                                                   ToolTip.Tip="{DynamicResource SettingsProxyPortsHint}" />
+                                        <TextBlock Classes="card-title" Text="{DynamicResource SettingsProxyPorts}" />
+                                        <!-- TL-105：ⓘ+换行 tooltip 补叹号 -->
+                                        <ContentControl Classes="infohint" Margin="5,0,0,0" VerticalAlignment="Center">
+                                            <ToolTip.Tip>
+                                                <TextBlock Text="{DynamicResource SettingsProxyPortsHint}" TextWrapping="Wrap" MaxWidth="360" />
+                                            </ToolTip.Tip>
+                                        </ContentControl>
                                     </StackPanel>
                                     <!-- TL-42（BOSS 定值）：删外部控制（只读改不了不列）；剩 5 端口一行等宽列距 12 -->
                                     <Grid>
@@ -1395,6 +1400,12 @@
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Cloud}" />
                                         <TextBlock Classes="card-title" Text="{DynamicResource NetworkSubscriptionTitle}" />
+                                        <!-- TL-105：ⓘ+换行 tooltip 补叹号 -->
+                                        <ContentControl Classes="infohint" Margin="5,0,0,0" VerticalAlignment="Center">
+                                            <ToolTip.Tip>
+                                                <TextBlock Text="{DynamicResource NetworkSubscriptionHint}" TextWrapping="Wrap" MaxWidth="360" />
+                                            </ToolTip.Tip>
+                                        </ContentControl>
                                     </StackPanel>
                                     <!-- TL-50（BOSS）：导入行占满卡宽——URL 框弹性撑满、两钮随其后 -->
                                     <Grid>
