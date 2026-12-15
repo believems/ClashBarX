@@ -706,3 +706,138 @@
 - 验证：重采 after 门禁全绿 attrZero0/orphanProto0/uncovered0/systematic0/static PASS/fidelity PASS；verify-shell 4/4（首跑 item3 FAIL＝上轮 verify 残留常驻进程同 DataRoot 被单实例唤醒致 dark 再点无变化，清残留重跑 ALL PASS）、traymenu A/B PASS
 - 锚点：Controls.axaml fly-list scoped 字号
 - BOSS 是否确认：随终包 4b33ae55 待复看（字号微差不影响已 OK 口径）
+
+## TL-90 每个分组/provider 行都挂过期时间徽标
+- 时间：2026-12-15（BOSS 本机复看最新代码）
+- 面：代理页订阅源 provider 行
+- BOSS 原话：「你看看，怎么每个里面都有过期了？昨天我在小Y那边没这问题啊」
+- 判定：差距·修（TL-86「到期常显」致远期过期(2027)也每行挂 pill；撤销常显，改仅临期 ExpiresSoon 才显过期警示）
+- 锚点：MainWindow.axaml provider 行 ExpireText TextBlock 加 IsVisible={Binding ExpiresSoon}
+- BOSS 是否确认：待复看（需退出在跑实例再拉起新代码）
+
+## TL-91 配置下拉改本机菜单同款样式
+- 时间：2026-12-15（BOSS 逐条模式，出包前只改不打包）
+- 面：标题栏配置切换
+- BOSS 原话：「这个下拉能用管理机器的样式吗？我说打包之前，你就按我说的改，别打包」
+- 判定：BOSS 定值（弃 ComboBox 蓝高亮弹层；改 Button(machine-btn)+ContextMenu：✓选中(Radio)+文件图标，点击即切换，与本机菜单同款）
+- 锚点：MainWindow.axaml ConfigCombo→ConfigBtn+ConfigName+caret；MainWindow.axaml.cs OnConfigBtnClick 建 ContextMenu、SetConfigOptions/SetConfigName 缓存+回显
+- BOSS 是否确认：待复看（攒批，BOSS 说出口才出包）
+
+## TL-92 规则覆写底仍被盖（垫块 80 不足）
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：规则页规则覆写卡底（覆写输入行）
+- BOSS 原话：「这个还被覆盖了」
+- 判定：差距·修（TL-57 垫块 80 仍不足露出末行；全六页垫块 80→160 计入 extent 保证滚到底末行完全在状态栏之上）
+- 锚点：MainWindow.axaml 六处末垫块 Border Height 80→160
+- BOSS 是否确认：待复看（攒批）
+
+## TL-93 日志拖拽反向滚动/拉不到顶
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：日志页滚动
+- BOSS 原话：「这个滚动条，怎么我拖拽滚动的时候它反向滚动呢？打死拉不到最上面」
+- 判定：差距·修（活刷新「前插+整表重建」把内容往下顶，与用户拖拽打架致反向/拉不到顶。改：用户交互日志滚动(PointerEntered/Pressed/Wheel)期间 LivePaused 暂停重建，空闲 2.5s 恢复并补重建）
+- 锚点：LogsPageViewModel LivePaused+ForceRebuildVisible+活刷新守卫；MainWindow LogTableScroll 交互钩子+_logsResumeTimer
+- BOSS 是否确认：待复看（攒批）
+
+## TL-96 纠正 TL-90：订阅行过期应常显（误隐修复）
+- 时间：2026-12-15（BOSS 复看）
+- 面：代理页订阅源行
+- BOSS 原话：「过期时间不但没有修复好，反而连上面应该显示的订阅组上面的都没有了」
+- 判定：差距·纠正（TL-90 把订阅行过期也隐了属误伤；订阅行过期本该常显→恢复常显(HasQuota 内)；分组头过期为旧包残留、新代码本无→不需再改）
+- 锚点：MainWindow.axaml provider 行 ExpireText 去 IsVisible=ExpiresSoon 门控（恢复常显），保留 expsoon 警示色
+- BOSS 是否确认：待复看（已本机拉起 PID 3664）
+
+## TL-97 规则覆写未开启应隐藏下面+解释改 tooltip
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：规则页规则覆写卡
+- BOSS 原话：「未开启状态不是说隐藏下面的吗？只有打开开关才有。还有下面的解释性文字，咱们不是说用TOOLTIP的形式展示吗？」
+- 判定：BOSS 定值（body StackPanel 加 IsVisible=IsEnabled 未开启隐藏；解释文字 DisabledHint 从 inline 行改挂标题 ToolTip）
+- 锚点：MainWindow.axaml RuleOverrideRoot body IsVisible+标题 ToolTip.Tip=DisabledHint、删 inline DisabledHint 行
+- BOSS 是否确认：待复看（已本机拉起）
+
+## TL-98 日志滚动条仍反向（TL-93 未治根）
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：日志页滚动
+- BOSS 原话：「日志的滚动条没有任何改进，还是老样子；我滚动的时候会反向滚动」
+- 判定：差距·治根（TL-93 暂停重建只治标；位移源是「新日志前插头部」位移已有行。改 chronological 追加尾部：_entries.AddRange 尾部、裁头部最旧、Rebuild 取末 RenderLimit（最新在下）；追加不位移已有行→拖拽稳定不反向；保留 TL-93 交互暂停）
+- 锚点：LogsPageViewModel 活刷新 AddRange/Trim 头/Rebuild 取末
+- BOSS 是否确认：待复看（需授权拉起新代码）
+
+## TL-99 日志保持新在最上但治反向（回退 TL-98 序+偏移补偿）
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：日志页
+- BOSS 原话：「日志那个，就得新日志在最上面，但是你要解决这个问题」
+- 判定：BOSS 定值+治根（回退 TL-98 chronological 序，恢复 newest-first 前插/裁尾/取首 RenderLimit；反向治法=前插重建后 LivePrepended 事件→MainWindow 偏移补偿：offset.Y>0 时 +=前插条数×31 行高，视口锚住原行；offset=0 保持看最新；保留 TL-93 交互暂停）
+- 锚点：LogsPageViewModel 恢复前插+LivePrepended 事件(重建后)；MainWindow SetLogsPage 订阅补偿
+- BOSS 是否确认：待复看（需授权拉起）
+
+## TL-100 配置菜单项图标换文件线稿
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：配置切换 ContextMenu 项图标
+- BOSS 原话：「图标换一下」（圈文件夹图标）
+- 判定：BOSS 定值（配置文件项图标 Geo.Folder→Geo.Log 文件线稿）
+- 锚点：MainWindow.axaml.cs OnConfigBtnClick MenuIcon.Create(Geo.Log)
+- BOSS 是否确认：待复看（需授权拉起）
+
+## TL-101 分组头过期核实为旧包残留+授权拉起最终新实例
+- 时间：2026-12-15（BOSS 授权「处理了这个给我重启一个修复后的最终新实例」）
+- 面：代理页分组头
+- BOSS 原话：「分组上还有过期时间呀，你这样，你处理了这个给我重启一个你修复后的最终新实例，别总说我看的版本不对」
+- 判定：核实·当前源码无分组头过期（全仓搜「过期时间」字符串零命中，过期仅订阅行 ExpireText；BOSS 所见为旧包残留）。按授权结束旧实例+重建+拉起含 TL-90~100 的最终新实例（PID 3188）
+- 锚点：无代码改动（核实）；动作=授权结束/重建/拉起
+- BOSS 是否确认：待复看新实例
+
+## TL-102 分组头「过期时间」真根因=机场信息假节点（BOSS 提示查配置/订阅文件后定位）
+- 时间：2026-12-15（BOSS：「你看看它读取的配置文件啊、订阅文件啊之类的，好好排查一下自己的问题」）
+- 面：代理页分组头/节点列表/快切/托盘/飞窗
+- 根因：机场订阅把「过期时间: 2027-12-21」「剩余流量」等做成假节点混入 proxies；url-test/故障转移组选中它→group.Now/ResolveLeaf 走到它→分组头 CurrentNode 胶囊显示成「过期时间」。非 UI 绑定错、非旧包
+- 判定：差距·治根（IsInfoNode 识别信息假节点：过期时间/剩余流量/下次重置/重置时间/到期时间/官网/域名/剩余/Traffic/Expire 前缀；节点列表+计数过滤、ResolveLeaf 返空→胶囊隐藏、快切 rows 跳过、飞窗 NodeName/托盘 head 过滤）
+- 锚点：ProxyPageViewModel.IsInfoNode+节点 Where+ResolveLeaf；MainWindow 分组胶囊 IsVisible=CurrentNode 非空；AppHost 快切 rows 跳过+flyout.NodeName 过滤
+- 动作：按 BOSS 授权结束旧实例+重建+拉起含 TL-102 最终新实例（PID 15848）
+- BOSS 是否确认：待复看
+
+## TL-103 覆写标题 tooltip 截断
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：规则覆写标题 tooltip
+- BOSS 原话：「这里的tooltip没有显示全呢」
+- 判定：差距·修（ToolTip 字符串内容默认单行截断；改 TextBlock 内容 TextWrapping=Wrap + MaxWidth=360 完整显示）
+- 锚点：MainWindow.axaml 覆写标题 ToolTip.Tip 改属性元素+换行 TextBlock
+- BOSS 是否确认：待复看（需授权拉起）
+
+## TL-104 信息提示统一（ⓘ+换行 tooltip、去 tooltip 与_inline 并存）
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：网络页系统代理/允许局域网 + 全局 tooltip
+- BOSS 原话：「有的有感叹号，有的没有；有的没换行，还有的存在tooltip和下面的文字并存的情况」
+- 判定：BOSS 定值·统一（系统代理标题去 ToolTip 改 ⓘ infohint+换行 tooltip，_inline「绕过列表·以下…」改短标签 NetworkBypassLabel；允许局域网去_inline 解释改 ⓘ+换行 tooltip；全局 ToolTip TextBlock 样式 Wrap+MaxWidth360 治所有截断）
+- 锚点：MainWindow.axaml 系统代理/允许局域网行；Controls.axaml ToolTip TextBlock 全局样式；Strings NetworkBypassLabel 中英
+- BOSS 是否确认：待复看（需授权拉起）
+
+## TL-105 代理端口/订阅标题缺叹号
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：网络页代理端口卡/订阅卡标题
+- BOSS 原话：「缺叹号」
+- 判定：BOSS 定值·统一（两标题补 ⓘ infohint+换行 tooltip；端口 tooltip=SettingsProxyPortsHint；订阅新增 NetworkSubscriptionHint 中英）
+- 锚点：MainWindow.axaml 两标题加 infohint；Strings NetworkSubscriptionHint 中英
+- BOSS 是否确认：待复看（需授权拉起）
+
+## TL-106 覆写开关右对齐+标题补叹号
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：规则覆写卡头
+- BOSS 原话：「这个开关右对齐，然后左边文字那缺乏tooltip的叹号」
+- 判定：BOSS 定值（switch 改 DockPanel.Dock=Right 右对齐；标题旁补 ⓘ infohint+换行 tooltip=DisabledHint）
+- 锚点：MainWindow.axaml 覆写头 DockPanel 重排
+- BOSS 是否确认：待复看（需授权拉起）
+
+## TL-107 删系统代理「绕过列表」inline 标签
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：网络页系统代理卡
+- BOSS 原话：「圈起来的不要了」（圈「绕过列表」标签）
+- 判定：BOSS 定值·删除（解释已在 ⓘ tooltip，inline 标签冗余删除）
+- 锚点：MainWindow.axaml 删 NetworkBypassLabel TextBlock
+- BOSS 是否确认：待复看（需授权拉起）
+
+## BOSS 终确认（2026-12-15）
+- BOSS 原话：「这次没问题了，你提交代码，出给协调席的回执提示词吧」
+- 范围：TL-90~107（含本机 JIT 实例 PID 37472 复看认可）；TL-01~89 此前各批已随批确认/部署
+- 状态：应用代码终提交 cfb5543 已推 gitee feature/win-visual-align；正式目录 AOT 仍为 65A53ACD（TL-61~63 批），
+  收尾待办=最终 AOT 出包+after 取证对齐 cfb5543+映射重建+门禁+回执更新（需 BOSS 出包授权后执行）

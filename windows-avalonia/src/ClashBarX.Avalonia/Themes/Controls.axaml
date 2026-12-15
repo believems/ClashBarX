@@ -1097,6 +1097,11 @@
     <Style Selector="Border#MaintenanceCard Button">
         <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
+    <!-- TL-104：全局 tooltip 文本换行加宽，统一不截断 -->
+    <Style Selector="ToolTip TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="MaxWidth" Value="360" />
+    </Style>
     <!-- B7：日志行独立行级类（31 高，不借 svc-row 的 40 高）；B9：消息按等级三色 -->
     <Style Selector="Border.log-row">
         <Setter Property="Height" Value="31" />

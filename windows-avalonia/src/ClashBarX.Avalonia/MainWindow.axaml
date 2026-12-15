@@ -79,17 +79,15 @@
                     </Button>
                     <TextBlock x:Name="AppNameText" Text="ClashBarX" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <!-- 配置 pill：当前配置名（AppHost 推送；原为纯展示，切换入口在网络页订阅列表） -->
-                    <!-- TL-19（BOSS 定值）：配置胶囊改下拉——列出全部已配置配置文件，点击即切换 -->
-                    <ComboBox x:Name="ConfigCombo" Classes="config-combo" VerticalAlignment="Center"
-                              MinWidth="120" MaxWidth="220"
-                              SelectionChanged="OnConfigComboSelectionChanged"
-                              AutomationProperties.Name="ConfigPill">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <!-- TL-91（BOSS 定值）：配置切换改本机菜单同款 ContextMenu（✓选中+图标），弃 ComboBox 蓝高亮弹层 -->
+                    <Button x:Name="ConfigBtn" Classes="machine-btn" VerticalAlignment="Center"
+                            Click="OnConfigBtnClick" AutomationProperties.Name="ConfigPill">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock x:Name="ConfigName" Text="—" FontSize="11.5"
+                                       MaxWidth="160" TextTrimming="CharacterEllipsis" />
+                            <Path Classes="ico s12" Data="{x:Static local:Geo.ChevDown}" />
+                        </StackPanel>
+                    </Button>
                     </StackPanel>
                     <!-- TL-65（BOSS 拍板）：TL-34 砍主题钮后 WebUI 钮占原主题钮位（面内 x=750、右缘 776），
                          右簇整体距窗控 10 缝，不空一截 -->
@@ -343,6 +341,7 @@
                                                                             <TextBlock DockPanel.Dock="Right" Classes="sub"
                                                                                        VerticalAlignment="Center"
                                                                                        Text="{Binding QuotaText}" />
+                                                                            <!-- TL-96（纠正 TL-90）：订阅行过期常显（本该显示处）；分组头不挂过期（旧包残留已除） -->
                                                                             <TextBlock Text="{Binding ExpireText}" FontSize="11"
                                                                                        VerticalAlignment="Center"
                                                                                        Foreground="{DynamicResource SecondaryTextBrush}"
@@ -445,7 +444,9 @@
                                                                 <Border Classes="cur-tag" VerticalAlignment="Center" IsVisible="{Binding IsActive}">
                                                                     <TextBlock Text="{DynamicResource GroupCurrentTag}" />
                                                                 </Border>
-                                                                <ContentControl Classes="pill accent" VerticalAlignment="Center">
+                                                                <!-- TL-102：当前节点为信息假节点时 ResolveLeaf 返空→胶囊隐藏 -->
+                                                                <ContentControl Classes="pill accent" VerticalAlignment="Center"
+                                                                                IsVisible="{Binding CurrentNode, Converter={x:Static local:StringNotEmptyToVisibleConverter.Instance}}">
                                                                     <TextBlock Text="{Binding CurrentNode}" />
                                                                 </ContentControl>
                                                                 <TextBlock Classes="sub" Text="{Binding DelayText}" VerticalAlignment="Center" />
@@ -623,7 +624,7 @@
                                 </StackPanel>
                             </StackPanel>
                         <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
-                        <Border Height="80" />
+                        <Border Height="160" />
                         </StackPanel>
                     </TabItem>
 
@@ -747,20 +748,26 @@
                             <!-- 规则覆写卡（FR-R10-18） -->
                             <Border x:Name="RuleOverrideRoot" Classes="card pad" x:DataType="vm:RuleOverrideViewModel">
                                 <StackPanel Spacing="12">
+                                    <!-- TL-106：开关右对齐；标题补 ⓘ+换行 tooltip -->
                                     <DockPanel>
-                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
-                                        <TextBlock Classes="card-title" Text="{DynamicResource OverrideTitle}" VerticalAlignment="Center" />
-                                        <ToggleButton Classes="switch" IsChecked="{Binding IsEnabled}" />
-                                        </StackPanel>
+                                        <ToggleButton DockPanel.Dock="Right" Classes="switch" IsChecked="{Binding IsEnabled}"
+                                                      VerticalAlignment="Center" />
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <TextBlock Classes="sub" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
                                         </StackPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                        <TextBlock Classes="card-title" Text="{DynamicResource OverrideTitle}" VerticalAlignment="Center" />
+                                        <ContentControl Classes="infohint" VerticalAlignment="Center">
+                                            <ToolTip.Tip>
+                                                <TextBlock Text="{Binding DisabledHint}" TextWrapping="Wrap" MaxWidth="360" />
+                                            </ToolTip.Tip>
+                                        </ContentControl>
+                                        </StackPanel>
                                         <Panel />
                                     </DockPanel>
-                                    <!-- 关闭态提示行（FR-R11 必补⑩） -->
-                                    <TextBlock Classes="sub" IsVisible="{Binding !IsEnabled}"
-                                               Text="{Binding DisabledHint}" />
-                                    <StackPanel Spacing="12" Classes="dim-when-disabled" IsEnabled="{Binding IsEnabled}">
+                                    <!-- TL-97（BOSS）：解释文字改 tooltip（挂标题），不再_inline 提示行；未开启隐藏下面内容 -->
+                                    <StackPanel Spacing="12" Classes="dim-when-disabled"
+                                                IsEnabled="{Binding IsEnabled}" IsVisible="{Binding IsEnabled}">
                                         <!-- 三文件区（FR-R12：互斥展开+计数） -->
                                         <Border Classes="seg">
                                             <StackPanel Orientation="Horizontal" Spacing="2">
@@ -803,7 +810,7 @@
                                 </StackPanel>
                             </Border>
                         <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
-                        <Border Height="80" />
+                        <Border Height="160" />
                         </StackPanel>
                     </TabItem>
 
@@ -994,7 +1001,7 @@
                                 </Border>
                             </StackPanel>
                         <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
-                        <Border Height="80" />
+                        <Border Height="160" />
                         </StackPanel>
                     </TabItem>
 
@@ -1184,7 +1191,7 @@
                                 </Grid>
                             </Border>
                         <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
-                        <Border Height="80" />
+                        <Border Height="160" />
                         </StackPanel>
                     </TabItem>
 
@@ -1207,8 +1214,13 @@
                                 <StackPanel Spacing="12">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Network}" />
-                                        <TextBlock Classes="card-title" Text="{DynamicResource SettingsProxyPorts}"
-                                                   ToolTip.Tip="{DynamicResource SettingsProxyPortsHint}" />
+                                        <TextBlock Classes="card-title" Text="{DynamicResource SettingsProxyPorts}" />
+                                        <!-- TL-105：ⓘ+换行 tooltip 补叹号 -->
+                                        <ContentControl Classes="infohint" Margin="5,0,0,0" VerticalAlignment="Center">
+                                            <ToolTip.Tip>
+                                                <TextBlock Text="{DynamicResource SettingsProxyPortsHint}" TextWrapping="Wrap" MaxWidth="360" />
+                                            </ToolTip.Tip>
+                                        </ContentControl>
                                     </StackPanel>
                                     <!-- TL-42（BOSS 定值）：删外部控制（只读改不了不列）；剩 5 端口一行等宽列距 12 -->
                                     <Grid>
@@ -1248,9 +1260,14 @@
                                         <ToggleButton DockPanel.Dock="Right" Classes="switch" IsChecked="{Binding AllowLan}"
                                                       VerticalAlignment="Center"
                                                       AutomationProperties.Name="{DynamicResource SettingsAllowLan}" />
-                                        <StackPanel Spacing="3" VerticalAlignment="Center">
-                                            <TextBlock FontWeight="Bold" Text="{DynamicResource SettingsAllowLan}" />
-                                            <TextBlock Classes="sub" Text="{DynamicResource SettingsAllowLanHint}" />
+                                        <!-- TL-104：ⓘ+换行 tooltip，解释不_inline -->
+                                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                            <TextBlock FontWeight="Bold" Text="{DynamicResource SettingsAllowLan}" VerticalAlignment="Center" />
+                                            <ContentControl Classes="infohint" VerticalAlignment="Center">
+                                                <ToolTip.Tip>
+                                                    <TextBlock Text="{DynamicResource SettingsAllowLanHint}" TextWrapping="Wrap" MaxWidth="360" />
+                                                </ToolTip.Tip>
+                                            </ContentControl>
                                         </StackPanel>
                                     </DockPanel>
                                 </StackPanel>
@@ -1262,8 +1279,13 @@
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Shield}" />
-                                        <TextBlock Classes="card-title" Text="{DynamicResource NetworkSystemProxyTitle}"
-                                                   ToolTip.Tip="{DynamicResource NetworkBypassHint}" />
+                                        <TextBlock Classes="card-title" Text="{DynamicResource NetworkSystemProxyTitle}" />
+                                        <!-- TL-104：ⓘ+换行 tooltip 统一信息提示；解释不再_inline 重复 -->
+                                        <ContentControl Classes="infohint" Margin="5,0,0,0" VerticalAlignment="Center">
+                                            <ToolTip.Tip>
+                                                <TextBlock Text="{DynamicResource NetworkBypassHint}" TextWrapping="Wrap" MaxWidth="360" />
+                                            </ToolTip.Tip>
+                                        </ContentControl>
                                         </StackPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <ToggleButton Classes="switch" IsChecked="{Binding IsEnabled}"
@@ -1271,7 +1293,7 @@
                                         </StackPanel>
                                         <Panel />
                                     </DockPanel>
-                                    <TextBlock Classes="sub" Text="{DynamicResource NetworkBypassTitle}" />
+                                    <!-- TL-107（BOSS）：删「绕过列表」inline 标签（解释已在 ⓘ tooltip） -->
                                     <ItemsControl ItemsSource="{Binding Exceptions}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -1380,6 +1402,12 @@
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Cloud}" />
                                         <TextBlock Classes="card-title" Text="{DynamicResource NetworkSubscriptionTitle}" />
+                                        <!-- TL-105：ⓘ+换行 tooltip 补叹号 -->
+                                        <ContentControl Classes="infohint" Margin="5,0,0,0" VerticalAlignment="Center">
+                                            <ToolTip.Tip>
+                                                <TextBlock Text="{DynamicResource NetworkSubscriptionHint}" TextWrapping="Wrap" MaxWidth="360" />
+                                            </ToolTip.Tip>
+                                        </ContentControl>
                                     </StackPanel>
                                     <!-- TL-50（BOSS）：导入行占满卡宽——URL 框弹性撑满、两钮随其后 -->
                                     <Grid>
@@ -1539,7 +1567,7 @@
                                 </StackPanel>
                             </Border>
                             <!-- TL-51：末垫块计入滚动 extent，保证服务连通性卡滚到底完全露出状态栏之上 -->
-                            <Border Height="80" />
+                            <Border Height="160" />
                         </StackPanel>
                     </TabItem>
 
@@ -2115,7 +2143,7 @@
                                 </StackPanel>
 
                             <!-- TL-57：末垫块计入滚动 extent，防末行被状态栏盖 -->
-                            <Border Height="80" />
+                            <Border Height="160" />
                             </StackPanel>
                     </TabItem>
                 </TabControl>

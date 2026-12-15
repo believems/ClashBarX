@@ -24,6 +24,7 @@
     <sys:String x:Key="NetworkGuardInterval">Probe interval (seconds)</sys:String>
     <sys:String x:Key="NetworkGuardCheckNow">Check now</sys:String>
     <sys:String x:Key="NetworkGuardChecking">Checking…</sys:String>
+    <sys:String x:Key="NetworkSubscriptionHint">Import a subscription URL or local YAML; click Enable to make it the active config</sys:String>
     <sys:String x:Key="NetworkSubscriptionTitle">Subscriptions</sys:String>
     <sys:String x:Key="NetworkSubscriptionImport">Import</sys:String>
     <sys:String x:Key="NetworkSubscriptionImporting">Importing…</sys:String>
@@ -139,6 +140,7 @@
     <sys:String x:Key="ProxyCopyCmdPrompt">CMD</sys:String>
     <sys:String x:Key="ProxyCopyCmdPowershell">PowerShell</sys:String>
     <sys:String x:Key="ProxyCopyCmdBash">Bash</sys:String>
+    <sys:String x:Key="NetworkBypassLabel">Bypass list</sys:String>
     <sys:String x:Key="NetworkBypassTitle">Bypass list · addresses that connect directly without proxy</sys:String>
     <sys:String x:Key="NetworkBypassPlaceholder">New bypass entry, e.g. *.example.com</sys:String>
     <sys:String x:Key="SettingsAllowLanHint">Allow other devices on the LAN to use this machine as proxy</sys:String>

@@ -290,19 +290,35 @@ public sealed class LogsPageViewModel : INotifyPropertyChanged
             return;
         }
 
-        // 最近在前：批量条目先反转再整体插头部（源：appendLogEntries 的 entries.reversed() + 前插）
+        // TL-99（BOSS：新日志必须在最上）：恢复前插；反向由 MainWindow 偏移补偿治（视口锚住原行）
         var reversed = new List<AppLogEntry>(entries);
         reversed.Reverse();
         _entries.InsertRange(0, reversed);
         TrimInMemoryLogs();
-        RebuildVisibleLogs();
+        // TL-93：用户正在拖拽/滚日志时不重建列表（前插+重建会把内容往下顶，与拖拽打架致「反向/拉不到顶」）
+        if (!LivePaused)
+        {
+            RebuildVisibleLogs();
+            // TL-99：重建后通知前插条数，MainWindow 补偿偏移锚住原行
+            LivePrepended?.Invoke(reversed.Count);
+        }
     }
+
+    /// <summary>TL-93：用户交互日志滚动期间暂停活刷新重建（MainWindow 置位/_idle 恢复）。</summary>
+    public bool LivePaused { get; set; }
+
+    /// <summary>TL-99：前插新日志条数事件（MainWindow 据此做滚动偏移补偿，视口锚住原行治反向）。</summary>
+    public event Action<int>? LivePrepended;
+
+    /// <summary>TL-93：恢复活刷新时补一次重建（MainWindow 空闲定时器调用）。</summary>
+    public void ForceRebuildVisible() => RebuildVisibleLogs();
 
     private void TrimInMemoryLogs()
     {
         int maxEntries = _isPanelVisible ? MaxInMemoryLogEntries : HiddenPanelMaxInMemoryLogEntries;
         if (_entries.Count > maxEntries)
         {
+            // TL-99： newest-first 裁尾部（最旧）
             _entries.RemoveRange(maxEntries, _entries.Count - maxEntries);
         }
     }
@@ -311,6 +327,7 @@ public sealed class LogsPageViewModel : INotifyPropertyChanged
     {
         string keyword = _searchText.Trim();
         int matched = 0;
+        // TL-99：newest-first 取首 RenderLimit（最新在上）
         var visible = new List<LogEntryViewModel>(Math.Min(RenderLimit, _entries.Count));
 
         foreach (AppLogEntry entry in _entries)

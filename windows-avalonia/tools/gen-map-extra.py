@@ -61,6 +61,12 @@ DATA_RE = re.compile(
 #   TL-62/TL-63/TL-78 飞窗锚定＝飞窗在屏幕上的位置（FlyoutWindow.axaml.cs AnchorToWorkArea
 #   只写窗口 Position，不触任何面内样式/元素）；映射比对维度 attr/box/text/state 的元素坐标
 #   均相对各面 origin（§5.2），窗口屏幕位置不入 dump → 零差值项、零孤儿，故不产生可挂 waive 条目。
+#   TL-100 配置菜单项图标 Geo.Folder→Geo.Log：配置切换 ContextMenu（TL-91）弹层非独立 dump 面
+#   （SURFACES 无 config-menu），图标差不入映射 → 无可挂条目；配置钮本体差已在 titlebar span.pill 引 TL-91。
+#   TL-102 机场信息假节点过滤+胶囊空值隐藏：取证夹具各组 CurrentNode 非空（真实节点）→胶囊可见，
+#   未触发空值隐藏 → 本轮零孤儿（「若产生孤儿引 TL-102」条件未成立）；IsInfoNode 过滤属节点数据态（§12⑦）。
+#   TL-105 代理端口/订阅标题补 ⓘ infohint：ⓘ 为新增实现元素（orphanImpl，§12 不计门禁），标题文本盒已照基线；
+#   系统代理/覆写标题的 ⓘ+头行重排差已在 page-net/page-rules card-title 引 TL-104/TL-106。
 TL_WAIVES = [
     # 标题栏右簇重排：TL-34 砍主题钮 + TL-65 WebUI 占原主题钮位 → 右簇 x 整体平移
     ("titlebar", "span.dot.dot-ok", ["box"], "TL-34/TL-65 BOSS 定值：砍主题钮后右簇重排，x 平移"),
@@ -68,7 +74,7 @@ TL_WAIVES = [
     ("titlebar", "button.machine-btn", ["box"], "TL-34/TL-65 BOSS 定值：右簇重排 x 平移（宽 60 已照基线 gap5）"),
     ("titlebar", "button.icon-btn[1]", ["box"], "TL-65 BOSS 定值：WebUI 钮占原主题钮位 x=750"),
     ("titlebar", "button.app-logo", ["box", "attr"], "TL-32 BOSS 定值：徽标改旧版 app.png（Image 替线稿 Path，前景/盒随之）"),
-    ("titlebar", "span.pill", ["box", "attr", "text"], "TL-19/TL-44 BOSS 定值：配置胶囊改下拉本机钮形态（字/色/圆角/边框/内距随样式）；文案为配置名数据值"),
+    ("titlebar", "span.pill", ["box", "attr", "text"], "TL-19/TL-44/TL-91 BOSS 定值：配置胶囊改下拉本机钮形态（TL-91 再改 Button+ContextMenu ✓选中+文件图标，字/色/圆角/边框/内距随样式）；文案为配置名数据值"),
     # 弹层头降高（TL-20 BOSS：标题行太高）→ 头高 55→43、整窗高随之
     ("modal-about", "div.modal-head", ["box"], "TL-20 BOSS 定值：弹层标题行降高（55→43）"),
     ("modal-about", "div.modal", ["box"], "TL-20 BOSS 定值：标题行降高致整窗高 244→232"),
@@ -94,6 +100,10 @@ TL_WAIVES = [
     ("page-rules", "div.row.rule-row", ["box"], "TL-46 BOSS 定值：规则行列序改类型第一列内容第二列"),
     # 设置页维护卡右钮右对齐（TL-53）
     ("page-settings", "div.maint", ["box"], "TL-53 BOSS 定值：维护卡右钮统一右对齐"),
+    # TL-90~107 收尾新定值（cfb5543）：ⓘ infohint 统一/开关右对齐引起的盒/属性差引 TL-xx
+    ("page-net", "div.card-title", ["box", "attr"], "TL-105/TL-104 BOSS 定值：代理端口/订阅/系统代理标题补 ⓘ infohint+换行 tooltip（标题盒随图标）"),
+    ("win-net-full", "div.card-title", ["box", "attr"], "TL-105/TL-104 BOSS 定值：标题补 ⓘ infohint+换行 tooltip（标题盒随图标）"),
+    ("page-rules", "ov-card > div.mini-row[1]", ["box", "attr"], "TL-106/TL-103 BOSS 定值：覆写开关右对齐 Dock=Right+标题补 ⓘ infohint+换行 tooltip（头行重排）"),
 ]
 
 # 映射噪声豁免（§13.7 I6 / §13 去噪口径）：容器/控件本体的字体为继承值，非自身呈现，
@@ -126,6 +136,12 @@ NO_IMPL = [
     ("titlebar", "button.icon-btn[2]", "TL-34 BOSS 定值：标题栏主题切换控件砍除（主题经设置页外观三选）"),
     ("menu-tray", "kbd", "TL-09 BOSS 定值：托盘统一不带快捷键提示（设置项 InputGesture 去除）"),
     ("page-net", "div.port-field[6]", "TL-42 BOSS 定值：删只读外部控制列"),
+    # TL-90~107 收尾新定值（cfb5543）：删除/隐藏类孤儿引 TL-xx（§14.8 豁免链）
+    ("page-net", "div.mini-row > div.txt > span.sub", "TL-104 BOSS 定值：允许局域网 inline 解释删除，改 ⓘ infohint+换行 tooltip"),
+    ("win-net-full", "div.mini-row > div.txt > span.sub", "TL-104 BOSS 定值：允许局域网 inline 解释删除，改 ⓘ infohint+换行 tooltip"),
+    ("page-net", "net-card[2] > span.sub", "TL-107/TL-104 BOSS 定值：系统代理「绕过列表」inline 标签删除（解释已在 ⓘ tooltip）"),
+    ("win-net-full", "net-card[2] > span.sub", "TL-107/TL-104 BOSS 定值：系统代理「绕过列表」inline 标签删除（解释已在 ⓘ tooltip）"),
+    ("page-rules", "ov-card > div.mini-row[2]", "TL-97 BOSS 定值：规则覆写未开启隐藏 body（IsVisible=IsEnabled），操作行按钮随之隐"),
 ]
 
 

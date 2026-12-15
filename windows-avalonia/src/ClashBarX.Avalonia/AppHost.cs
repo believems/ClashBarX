@@ -493,6 +493,12 @@ internal sealed class AppHost : IDisposable
             var rows = new List<(string, string, bool, string, string, bool)>();
             foreach (string member in group.All.Where(name => name.Length > 0).Distinct())
             {
+                // TL-102：机场信息假节点不入快切列表
+                if (ProxyPageViewModel.IsInfoNode(member))
+                {
+                    continue;
+                }
+
                 string latency = ProxyPageViewModel.FormatDelay(
                     board.DelaySamples.GetValueOrDefault(member));
                 int? ms = board.DelaySamples.GetValueOrDefault(member) is { Count: > 0 } samples
@@ -511,7 +517,9 @@ internal sealed class AppHost : IDisposable
                 _flyout?.ApplyQuickNodes(group.Name, rows, group.Now);
                 if (_flyout is { } flyout)
                 {
-                    flyout.NodeName = group.Now ?? "—";
+                    // TL-102：信息假节点（过期时间等）不当当前节点名显示
+                    string rawNow = group.Now ?? "—";
+                    flyout.NodeName = ProxyPageViewModel.IsInfoNode(rawNow) ? "—" : rawNow;
                     var currentRow = rows.FirstOrDefault(r => r.Item1 == group.Now);
                     flyout.NodeLatencyText = currentRow.Item5 ?? string.Empty;   // B3：无延迟留空
                     flyout.NodeIsOk = currentRow.Item6;

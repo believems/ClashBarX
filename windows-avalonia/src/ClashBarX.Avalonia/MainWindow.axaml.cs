@@ -109,6 +109,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // TL-93：用户交互日志滚动期间暂停活刷新重建，空闲 2.5s 恢复（修拖拽反向/拉不到顶）
+        LogTableScroll.PointerEntered += (_, _) => PauseLogsLive();
+        LogTableScroll.PointerPressed += (_, _) => PauseLogsLive();
+        LogTableScroll.PointerWheelChanged += (_, _) => PauseLogsLive();
+        LogTableScroll.PointerExited += (_, _) => ScheduleLogsResume();
 
         // TL-83：容器挂 ContextMenu 后 ContextRequested 被标记 Handled，普通冒泡订阅收不到→
         // 窗级 handledEventsToo 订阅（行 VM 判定在 handler 内，非节点行自然落空）
@@ -242,39 +247,42 @@ public partial class MainWindow : Window
         Application.Current?.TryGetResource(key, null, out object? value) == true && value is string text ? text : null;
 
     /// <summary>配置 pill 显示当前配置名（AppHost 在配置启用/切换时推送）。</summary>
-    private bool _suppressConfigCombo;
+    private IReadOnlyList<string> _configFiles = Array.Empty<string>();
+    private string? _configSelected;
 
-    /// <summary>TL-19/33：配置下拉选项（字符串 ItemsSource，收起态显当前配置名）+ 回显选中。</summary>
+    /// <summary>TL-91：配置选项缓存 + 回显当前配置名（按钮文本）。</summary>
     public void SetConfigOptions(IReadOnlyList<string> files, string? selected)
     {
-        _suppressConfigCombo = true;
-        ConfigCombo.ItemsSource = files.ToList();
-        ConfigCombo.SelectedItem = selected is not null && files.Contains(selected) ? selected : files.FirstOrDefault();
-        _suppressConfigCombo = false;
+        _configFiles = files;
+        SetConfigName(selected);
     }
 
-    private void OnConfigComboSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    /// <summary>TL-91：本机菜单同款 ContextMenu——✓选中 + 文件图标，点击即切换。</summary>
+    private void OnConfigBtnClick(object? sender, RoutedEventArgs e)
     {
-        if (_suppressConfigCombo)
+        var menu = new ContextMenu();
+        foreach (string file in _configFiles)
         {
-            return;
+            string captured = file;
+            var item = new MenuItem
+            {
+                Header = file,
+                Icon = MenuIcon.Create(Geo.Log),   // TL-100（BOSS）：配置文件用文件线稿图标，弃文件夹
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = file == _configSelected,
+            };
+            item.Click += (_, _) => ConfigActivateRequested?.Invoke(captured);
+            menu.Items.Add(item);
         }
 
-        if (ConfigCombo.SelectedItem is string fileName)
-        {
-            ConfigActivateRequested?.Invoke(fileName);
-        }
+        ConfigBtn.ContextMenu = menu;
+        menu.Open(ConfigBtn);
     }
 
     public void SetConfigName(string? configName)
     {
-        _suppressConfigCombo = true;
-        if (configName is not null && ConfigCombo.ItemsSource is IEnumerable<string> files && files.Contains(configName))
-        {
-            ConfigCombo.SelectedItem = configName;
-        }
-
-        _suppressConfigCombo = false;
+        _configSelected = configName;
+        ConfigName.Text = string.IsNullOrWhiteSpace(configName) ? "—" : configName;
     }
 
     // ---- 应用菜单（左上角 App 图标） ----
@@ -519,6 +527,39 @@ public partial class MainWindow : Window
     // ---- tab 切换辅助 ----
 
     /// <summary>切换到网络页（订阅区在此页；「去导入」引导的落点）。</summary>
+    private DispatcherTimer? _logsResumeTimer;
+
+    /// <summary>TL-93：交互日志滚动→暂停活刷新重建。</summary>
+    private void PauseLogsLive()
+    {
+        if (LogsPageRoot.DataContext is LogsPageViewModel vm)
+        {
+            vm.LivePaused = true;
+        }
+
+        ScheduleLogsResume();
+    }
+
+    /// <summary>TL-93：空闲 2.5s 恢复活刷新并补一次重建。</summary>
+    private void ScheduleLogsResume()
+    {
+        _logsResumeTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2500) };
+        _logsResumeTimer.Stop();
+        _logsResumeTimer.Tick -= OnLogsResumeTick;
+        _logsResumeTimer.Tick += OnLogsResumeTick;
+        _logsResumeTimer.Start();
+    }
+
+    private void OnLogsResumeTick(object? sender, EventArgs e)
+    {
+        _logsResumeTimer?.Stop();
+        if (LogsPageRoot.DataContext is LogsPageViewModel vm)
+        {
+            vm.LivePaused = false;
+            vm.ForceRebuildVisible();
+        }
+    }
+
     /// <summary>TL-01/02/05：切页把共享 ScrollViewer 归顶（六页统一单滚动容器）。</summary>
     private void ResetPageScroll()
     {
@@ -1081,7 +1122,25 @@ public partial class MainWindow : Window
     public void SetRuleOverride(RuleOverrideViewModel viewModel) => RuleOverrideRoot.DataContext = viewModel;
 
     /// <summary>注入日志页模型。</summary>
-    public void SetLogsPage(LogsPageViewModel viewModel) => LogsPageRoot.DataContext = viewModel;
+    public void SetLogsPage(LogsPageViewModel viewModel)
+    {
+        LogsPageRoot.DataContext = viewModel;
+        // TL-99：新日志前插后补偿滚动偏移（视口锚住原行）——用户不在顶部时 offset+=前插行高，
+        // 抵消前插下顶致「反向/拉不到顶」；在顶部(offset=0)保持看最新
+        viewModel.LivePrepended += count =>
+        {
+            if (count <= 0)
+            {
+                return;
+            }
+
+            Vector off = LogTableScroll.Offset;
+            if (off.Y > 0)
+            {
+                LogTableScroll.Offset = new Vector(off.X, off.Y + count * 31);
+            }
+        };
+    }
 
     /// <summary>复制全部日志（FR-L06：当前可见行拼接进剪贴板）。</summary>
     private async void OnCopyAllLogsClick(object? sender, RoutedEventArgs e)
