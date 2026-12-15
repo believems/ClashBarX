@@ -795,3 +795,11 @@
 - 锚点：ProxyPageViewModel.IsInfoNode+节点 Where+ResolveLeaf；MainWindow 分组胶囊 IsVisible=CurrentNode 非空；AppHost 快切 rows 跳过+flyout.NodeName 过滤
 - 动作：按 BOSS 授权结束旧实例+重建+拉起含 TL-102 最终新实例（PID 15848）
 - BOSS 是否确认：待复看
+
+## TL-103 覆写标题 tooltip 截断
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：规则覆写标题 tooltip
+- BOSS 原话：「这里的tooltip没有显示全呢」
+- 判定：差距·修（ToolTip 字符串内容默认单行截断；改 TextBlock 内容 TextWrapping=Wrap + MaxWidth=360 完整显示）
+- 锚点：MainWindow.axaml 覆写标题 ToolTip.Tip 改属性元素+换行 TextBlock
+- BOSS 是否确认：待复看（需授权拉起）
