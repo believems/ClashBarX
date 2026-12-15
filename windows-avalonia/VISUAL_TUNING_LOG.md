@@ -835,3 +835,9 @@
 - 判定：BOSS 定值·删除（解释已在 ⓘ tooltip，inline 标签冗余删除）
 - 锚点：MainWindow.axaml 删 NetworkBypassLabel TextBlock
 - BOSS 是否确认：待复看（需授权拉起）
+
+## BOSS 终确认（2026-12-15）
+- BOSS 原话：「这次没问题了，你提交代码，出给协调席的回执提示词吧」
+- 范围：TL-90~107（含本机 JIT 实例 PID 37472 复看认可）；TL-01~89 此前各批已随批确认/部署
+- 状态：应用代码终提交 cfb5543 已推 gitee feature/win-visual-align；正式目录 AOT 仍为 65A53ACD（TL-61~63 批），
+  收尾待办=最终 AOT 出包+after 取证对齐 cfb5543+映射重建+门禁+回执更新（需 BOSS 出包授权后执行）
