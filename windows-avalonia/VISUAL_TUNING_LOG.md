@@ -827,3 +827,11 @@
 - 判定：BOSS 定值（switch 改 DockPanel.Dock=Right 右对齐；标题旁补 ⓘ infohint+换行 tooltip=DisabledHint）
 - 锚点：MainWindow.axaml 覆写头 DockPanel 重排
 - BOSS 是否确认：待复看（需授权拉起）
+
+## TL-107 删系统代理「绕过列表」inline 标签
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：网络页系统代理卡
+- BOSS 原话：「圈起来的不要了」（圈「绕过列表」标签）
+- 判定：BOSS 定值·删除（解释已在 ⓘ tooltip，inline 标签冗余删除）
+- 锚点：MainWindow.axaml 删 NetworkBypassLabel TextBlock
+- BOSS 是否确认：待复看（需授权拉起）

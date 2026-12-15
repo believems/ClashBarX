@@ -1293,7 +1293,7 @@
                                         </StackPanel>
                                         <Panel />
                                     </DockPanel>
-                                    <TextBlock Classes="sub" Text="{DynamicResource NetworkBypassLabel}" />
+                                    <!-- TL-107（BOSS）：删「绕过列表」inline 标签（解释已在 ⓘ tooltip） -->
                                     <ItemsControl ItemsSource="{Binding Exceptions}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
