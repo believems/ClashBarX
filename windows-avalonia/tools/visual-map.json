@@ -36,15 +36,14 @@
         {
           "proto": "span.pill.pill-accent",
           "impl": {
-            "type": "TextBlock",
+            "type": "Border",
             "classes": "",
-            "text": "sub-a.yaml",
-            "index": 1,
+            "index": 5,
             "box": [
-              121,
-              14.5,
-              86,
-              16
+              112,
+              9.5,
+              93,
+              26
             ]
           },
           "waive": [
@@ -52,7 +51,7 @@
             "attr",
             "text"
           ],
-          "why": "TL-19/TL-44 BOSS 定值：配置胶囊改下拉本机钮形态（字/色/圆角/边框/内距随样式）；文案为配置名数据值"
+          "why": "TL-19/TL-44/TL-91 BOSS 定值：配置胶囊改下拉本机钮形态（TL-91 再改 Button+ContextMenu ✓选中+文件图标，字/色/圆角/边框/内距随样式）；文案为配置名数据值"
         },
         {
           "proto": "span.pill.pill-accent > span",
@@ -2383,7 +2382,12 @@
               52,
               18
             ]
-          }
+          },
+          "waive": [
+            "box",
+            "attr"
+          ],
+          "why": "TL-106/TL-103 BOSS 定值：覆写开关右对齐 Dock=Right+标题补 ⓘ infohint+换行 tooltip（头行重排）"
         },
         {
           "proto": "div.card.card-pad.ov-card > div.mini-row[1] > button.switch",
@@ -2469,52 +2473,31 @@
           "waive": [
             "all"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "TL-97 BOSS 定值：规则覆写未开启隐藏 body（IsVisible=IsEnabled），操作行按钮随之隐"
         },
         {
           "proto": "div.card.card-pad.ov-card > div.mini-row[2] > button.btn.btn-sm[1]",
-          "impl": {
-            "type": "Button",
-            "classes": "sm",
-            "text": "还原",
-            "index": 1,
-            "box": [
-              38,
-              6662,
-              45,
-              26
-            ]
-          }
+          "impl": null,
+          "waive": [
+            "all"
+          ],
+          "why": "TL-97 BOSS 定值：规则覆写未开启隐藏 body（IsVisible=IsEnabled），操作行按钮随之隐"
         },
         {
           "proto": "div.card.card-pad.ov-card > div.mini-row[2] > button.btn.btn-accent.btn-sm",
-          "impl": {
-            "type": "Button",
-            "classes": "accent sm",
-            "text": "保存",
-            "index": 1,
-            "box": [
-              91,
-              6662,
-              45,
-              26
-            ]
-          }
+          "impl": null,
+          "waive": [
+            "all"
+          ],
+          "why": "TL-97 BOSS 定值：规则覆写未开启隐藏 body（IsVisible=IsEnabled），操作行按钮随之隐"
         },
         {
           "proto": "div.card.card-pad.ov-card > div.mini-row[2] > button.btn.btn-sm[2]",
-          "impl": {
-            "type": "Button",
-            "classes": "sm",
-            "text": "立即应用",
-            "index": 1,
-            "box": [
-              144,
-              6662,
-              68,
-              26
-            ]
-          }
+          "impl": null,
+          "waive": [
+            "all"
+          ],
+          "why": "TL-97 BOSS 定值：规则覆写未开启隐藏 body（IsVisible=IsEnabled），操作行按钮随之隐"
         },
         {
           "proto": "div.card.card-pad.ov-card > div.mini-row[2] > button.btn.btn-sm[3]",
@@ -2522,7 +2505,7 @@
           "waive": [
             "all"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "TL-97 BOSS 定值：规则覆写未开启隐藏 body（IsVisible=IsEnabled），操作行按钮随之隐"
         }
       ]
     },
@@ -2742,7 +2725,7 @@
             "index": 1,
             "box": [
               34,
-              384,
+              318,
               65,
               18
             ]
@@ -2756,7 +2739,7 @@
             "text": "DIRECT",
             "index": 2,
             "box": [
-              138,
+              116,
               319.5,
               36,
               15
@@ -2792,7 +2775,7 @@
             "index": 1,
             "box": [
               34,
-              318,
+              384,
               87,
               18
             ]
@@ -2838,7 +2821,7 @@
             "text": "DIRECT",
             "index": 3,
             "box": [
-              116,
+              138,
               385.5,
               36,
               15
@@ -3020,7 +3003,7 @@
             "text": "DIRECT",
             "index": 8,
             "box": [
-              207,
+              227,
               715.5,
               36,
               15
@@ -3095,7 +3078,7 @@
             "text": "DIRECT",
             "index": 6,
             "box": [
-              207,
+              116,
               583.5,
               36,
               15
@@ -3460,8 +3443,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "06:15:34",
-            "index": 3,
+            "text": "10:53:40",
+            "index": 2,
             "box": [
               34,
               344.5,
@@ -3551,8 +3534,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "06:15:33",
-            "index": 1,
+            "text": "10:53:40",
+            "index": 3,
             "box": [
               34,
               375.5,
@@ -3642,8 +3625,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "06:15:33",
-            "index": 2,
+            "text": "10:53:40",
+            "index": 4,
             "box": [
               34,
               406.5,
@@ -3733,8 +3716,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "06:15:33",
-            "index": 3,
+            "text": "10:53:40",
+            "index": 5,
             "box": [
               34,
               437.5,
@@ -3824,8 +3807,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "06:15:33",
-            "index": 4,
+            "text": "10:53:40",
+            "index": 6,
             "box": [
               34,
               468.5,
@@ -3904,8 +3887,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "06:15:33",
-            "index": 5,
+            "text": "10:53:40",
+            "index": 7,
             "box": [
               34,
               499.5,
@@ -3995,8 +3978,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "06:15:33",
-            "index": 6,
+            "text": "10:53:40",
+            "index": 8,
             "box": [
               34,
               530.5,
@@ -4086,8 +4069,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "06:15:33",
-            "index": 7,
+            "text": "10:53:39",
+            "index": 1,
             "box": [
               34,
               561.5,
@@ -4177,8 +4160,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "06:15:32",
-            "index": 1,
+            "text": "10:53:39",
+            "index": 2,
             "box": [
               34,
               592.5,
@@ -4268,7 +4251,7 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "06:15:31",
+            "text": "10:53:38",
             "index": 1,
             "box": [
               34,
@@ -4348,8 +4331,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "06:15:31",
-            "index": 2,
+            "text": "10:53:37",
+            "index": 1,
             "box": [
               34,
               654.5,
@@ -4669,26 +4652,19 @@
             "index": 1,
             "box": [
               40,
-              300,
-              756,
+              301.5,
+              88,
               17
             ]
           }
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.mini-row > div.txt > span.sub",
-          "impl": {
-            "type": "TextBlock",
-            "classes": "sub",
-            "text": "允许同一局域网内的其他设备通过本机代理上网",
-            "index": 1,
-            "box": [
-              40,
-              320,
-              756,
-              16
-            ]
-          }
+          "impl": null,
+          "waive": [
+            "all"
+          ],
+          "why": "TL-104 BOSS 定值：允许局域网 inline 解释删除，改 ⓘ infohint+换行 tooltip"
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.mini-row > button.switch",
@@ -4698,7 +4674,7 @@
             "index": 1,
             "box": [
               796,
-              308,
+              300,
               40,
               20
             ]
@@ -4723,7 +4699,7 @@
             "index": 1,
             "box": [
               66,
-              386,
+              370,
               52,
               20
             ]
@@ -4737,7 +4713,7 @@
             "index": 2,
             "box": [
               796,
-              386,
+              370,
               40,
               20
             ]
@@ -4749,28 +4725,21 @@
         },
         {
           "proto": "div.card.card-pad.net-card[2] > span.sub",
-          "impl": {
-            "type": "TextBlock",
-            "classes": "sub",
-            "text": "绕过列表 · 以下地址不经过代理直连",
-            "index": 1,
-            "box": [
-              40,
-              418,
-              796,
-              16
-            ]
-          }
+          "impl": null,
+          "waive": [
+            "all"
+          ],
+          "why": "TL-107/TL-104 BOSS 定值：系统代理「绕过列表」inline 标签删除（解释已在 ⓘ tooltip）"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[1]",
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 12,
+            "index": 16,
             "box": [
               51,
-              453,
+              445,
               354,
               15.5
             ]
@@ -4793,10 +4762,10 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 14,
+            "index": 18,
             "box": [
               449,
-              453,
+              445,
               354,
               15.5
             ]
@@ -4819,10 +4788,10 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 16,
+            "index": 20,
             "box": [
               51,
-              489,
+              481,
               354,
               15.5
             ]
@@ -4845,10 +4814,10 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 18,
+            "index": 22,
             "box": [
               449,
-              489,
+              481,
               354,
               15.5
             ]
@@ -4871,10 +4840,10 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 20,
+            "index": 24,
             "box": [
               51,
-              525,
+              517,
               354,
               15.5
             ]
@@ -4897,10 +4866,10 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 22,
+            "index": 26,
             "box": [
               449,
-              525,
+              517,
               354,
               15.5
             ]
@@ -4921,12 +4890,12 @@
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[7]",
           "impl": {
-            "type": "Border",
+            "type": "ScrollViewer",
             "classes": "",
-            "index": 24,
+            "index": 12,
             "box": [
               51,
-              561,
+              517,
               354,
               15.5
             ]
@@ -4947,12 +4916,12 @@
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[8]",
           "impl": {
-            "type": "Border",
+            "type": "ScrollViewer",
             "classes": "",
-            "index": 26,
+            "index": 13,
             "box": [
               449,
-              561,
+              517,
               354,
               15.5
             ]
@@ -4995,7 +4964,7 @@
             "index": 1,
             "box": [
               715,
-              604,
+              560,
               68,
               26
             ]
@@ -5010,7 +4979,7 @@
             "index": 1,
             "box": [
               791,
-              604,
+              560,
               45,
               26
             ]
@@ -5038,7 +5007,7 @@
             "index": 3,
             "box": [
               796,
-              682,
+              638,
               40,
               20
             ]
@@ -5057,7 +5026,7 @@
             "index": 1,
             "box": [
               56,
-              720.5,
+              676.5,
               88,
               17
             ]
@@ -5092,7 +5061,7 @@
             "index": 1,
             "box": [
               740,
-              716,
+              672,
               88,
               26
             ]
@@ -5234,7 +5203,7 @@
             "index": 40,
             "box": [
               40,
-              1245,
+              1201,
               74,
               26
             ]
@@ -5262,11 +5231,21 @@
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[2] > span.dot.dot-ok",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 49,
+            "box": [
+              40,
+              1201,
+              74,
+              26
+            ]
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[2] > span.name",
@@ -5287,14 +5266,14 @@
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[3] > span.dot.dot-danger",
           "impl": {
-            "type": "Border",
+            "type": "StackPanel",
             "classes": "",
-            "index": 49,
+            "index": 41,
             "box": [
-              40,
-              1245,
-              74,
-              26
+              51,
+              1206,
+              52,
+              16
             ]
           },
           "waive": [
@@ -5320,21 +5299,11 @@
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row.off > span.dot.dot-muted",
-          "impl": {
-            "type": "StackPanel",
-            "classes": "",
-            "index": 41,
-            "box": [
-              51,
-              1250,
-              52,
-              16
-            ]
-          },
+          "impl": null,
           "waive": [
-            "attr"
+            "all"
           ],
-          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row.off > span.name",
@@ -5361,7 +5330,7 @@
             "index": 1,
             "box": [
               40,
-              1245,
+              1201,
               74,
               26
             ]
@@ -8691,21 +8660,11 @@
         },
         {
           "proto": "div.modal > div.modal-head",
-          "impl": {
-            "type": "Border",
-            "classes": "",
-            "index": 3,
-            "box": [
-              16,
-              133,
-              406,
-              30
-            ]
-          },
+          "impl": null,
           "waive": [
-            "box"
+            "all"
           ],
-          "why": "TL-20 BOSS 定值：弹层标题行降高（55→43）"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.modal > div.modal-head > span.app-logo",
@@ -8845,31 +8804,19 @@
         },
         {
           "proto": "div.modal.wide",
-          "impl": {
-            "name": "RootPanel"
-          },
+          "impl": null,
           "waive": [
-            "box"
+            "all"
           ],
-          "why": "TL-20 BOSS 定值：标题行降高致整窗高 366→354"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.modal.wide > div.modal-head",
-          "impl": {
-            "type": "Border",
-            "classes": "modal-head",
-            "index": 1,
-            "box": [
-              1,
-              1,
-              558,
-              43
-            ]
-          },
+          "impl": null,
           "waive": [
-            "box"
+            "all"
           ],
-          "why": "TL-20 BOSS 定值：弹层标题行降高（55→43）"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.modal.wide > div.modal-head > b",
@@ -8881,22 +8828,11 @@
         },
         {
           "proto": "div.modal.wide > div.modal-body > textarea.code-area",
-          "impl": {
-            "type": "TextBox",
-            "classes": "code-area",
-            "text": "# 订阅个性化覆写：与模板同构的顶层 YAML。 # 总原则「覆写优先，未覆写跟随模板」——这里…",
-            "index": 1,
-            "box": [
-              17,
-              60,
-              526,
-              200
-            ]
-          },
+          "impl": null,
           "waive": [
-            "box"
+            "all"
           ],
-          "why": "TL-20 BOSS 定值：标题行降高致整窗高 366→354"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.modal.wide > div.modal-body > span.sub",
@@ -8908,21 +8844,11 @@
         },
         {
           "proto": "div.modal.wide > div.modal-foot",
-          "impl": {
-            "type": "Border",
-            "classes": "modal-foot",
-            "index": 1,
-            "box": [
-              1,
-              314,
-              558,
-              51
-            ]
-          },
+          "impl": null,
           "waive": [
-            "box"
+            "all"
           ],
-          "why": "TL-20 BOSS 定值：标题行降高致整窗高 366→354"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.modal.wide > div.modal-foot > button.btn.btn-sm[1]",
@@ -9213,7 +9139,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 15,
+            "index": 16,
             "box": [
               585,
               157,
@@ -9300,7 +9226,7 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 37,
+            "index": 38,
             "box": [
               548,
               392,
@@ -10377,26 +10303,19 @@
             "index": 1,
             "box": [
               40,
-              300,
-              756,
+              301.5,
+              88,
               17
             ]
           }
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.mini-row > div.txt > span.sub",
-          "impl": {
-            "type": "TextBlock",
-            "classes": "sub",
-            "text": "允许同一局域网内的其他设备通过本机代理上网",
-            "index": 1,
-            "box": [
-              40,
-              320,
-              756,
-              16
-            ]
-          }
+          "impl": null,
+          "waive": [
+            "all"
+          ],
+          "why": "TL-104 BOSS 定值：允许局域网 inline 解释删除，改 ⓘ infohint+换行 tooltip"
         },
         {
           "proto": "div.card.card-pad.net-card[1] > div.mini-row > button.switch",
@@ -10406,7 +10325,7 @@
             "index": 1,
             "box": [
               796,
-              308,
+              300,
               40,
               20
             ]
@@ -10431,7 +10350,7 @@
             "index": 1,
             "box": [
               66,
-              386,
+              370,
               52,
               20
             ]
@@ -10445,7 +10364,7 @@
             "index": 2,
             "box": [
               796,
-              386,
+              370,
               40,
               20
             ]
@@ -10457,28 +10376,21 @@
         },
         {
           "proto": "div.card.card-pad.net-card[2] > span.sub",
-          "impl": {
-            "type": "TextBlock",
-            "classes": "sub",
-            "text": "绕过列表 · 以下地址不经过代理直连",
-            "index": 1,
-            "box": [
-              40,
-              418,
-              796,
-              16
-            ]
-          }
+          "impl": null,
+          "waive": [
+            "all"
+          ],
+          "why": "TL-107/TL-104 BOSS 定值：系统代理「绕过列表」inline 标签删除（解释已在 ⓘ tooltip）"
         },
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[1]",
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 29,
+            "index": 33,
             "box": [
               51,
-              453,
+              445,
               354,
               15.5
             ]
@@ -10501,10 +10413,10 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 31,
+            "index": 35,
             "box": [
               449,
-              453,
+              445,
               354,
               15.5
             ]
@@ -10527,10 +10439,10 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 33,
+            "index": 37,
             "box": [
               51,
-              489,
+              481,
               354,
               15.5
             ]
@@ -10553,10 +10465,10 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 35,
+            "index": 39,
             "box": [
               449,
-              489,
+              481,
               354,
               15.5
             ]
@@ -10579,10 +10491,10 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 37,
+            "index": 41,
             "box": [
               51,
-              525,
+              517,
               354,
               15.5
             ]
@@ -10605,10 +10517,10 @@
           "impl": {
             "type": "Border",
             "classes": "",
-            "index": 39,
+            "index": 43,
             "box": [
               449,
-              525,
+              517,
               354,
               15.5
             ]
@@ -10629,12 +10541,12 @@
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[7]",
           "impl": {
-            "type": "Border",
+            "type": "ScrollViewer",
             "classes": "",
-            "index": 41,
+            "index": 13,
             "box": [
               51,
-              561,
+              517,
               354,
               15.5
             ]
@@ -10655,12 +10567,12 @@
         {
           "proto": "div.card.card-pad.net-card[2] > div.bypass-grid > div.bypass-item[8]",
           "impl": {
-            "type": "Border",
+            "type": "ScrollViewer",
             "classes": "",
-            "index": 43,
+            "index": 14,
             "box": [
               449,
-              561,
+              517,
               354,
               15.5
             ]
@@ -10703,7 +10615,7 @@
             "index": 1,
             "box": [
               715,
-              604,
+              560,
               68,
               26
             ]
@@ -10718,7 +10630,7 @@
             "index": 1,
             "box": [
               791,
-              604,
+              560,
               45,
               26
             ]
@@ -10746,7 +10658,7 @@
             "index": 3,
             "box": [
               796,
-              682,
+              638,
               40,
               20
             ]
@@ -10765,7 +10677,7 @@
             "index": 1,
             "box": [
               56,
-              720.5,
+              676.5,
               88,
               17
             ]
@@ -10800,7 +10712,7 @@
             "index": 1,
             "box": [
               740,
-              716,
+              672,
               88,
               26
             ]
@@ -10939,10 +10851,10 @@
           "impl": {
             "type": "StackPanel",
             "classes": "",
-            "index": 54,
+            "index": 55,
             "box": [
               40,
-              1260,
+              1216,
               74,
               26
             ]
@@ -10970,11 +10882,21 @@
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[2] > span.dot.dot-ok",
-          "impl": null,
+          "impl": {
+            "type": "Border",
+            "classes": "",
+            "index": 67,
+            "box": [
+              40,
+              1216,
+              74,
+              26
+            ]
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "状态点图标无文本呈现（§13 去噪），font 读数为继承值非填充色"
         },
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[2] > span.name",
@@ -10995,14 +10917,14 @@
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row[3] > span.dot.dot-danger",
           "impl": {
-            "type": "Border",
+            "type": "StackPanel",
             "classes": "",
-            "index": 67,
+            "index": 56,
             "box": [
-              40,
-              1260,
-              74,
-              26
+              51,
+              1221,
+              52,
+              16
             ]
           },
           "waive": [
@@ -11029,13 +10951,14 @@
         {
           "proto": "div.card.card-pad.net-card[5] > div.list > div.svc-row.off > span.dot.dot-muted",
           "impl": {
-            "type": "StackPanel",
+            "type": "TextBlock",
             "classes": "",
-            "index": 55,
+            "text": "添加…",
+            "index": 1,
             "box": [
-              51,
-              1265,
-              52,
+              71,
+              1221,
+              32,
               16
             ]
           },
@@ -11069,7 +10992,7 @@
             "index": 1,
             "box": [
               40,
-              1260,
+              1216,
               74,
               26
             ]

@@ -1,8 +1,8 @@
 {
-  "commit": "6e48684",
-  "fixture": "cbx-visual-6e48684",
-  "startedUtc": "2026-12-14 22:15:22",
-  "finishedUtc": "2026-12-14 22:15:54",
+  "commit": "cfb5543",
+  "fixture": "cbx-visual-cfb5543",
+  "startedUtc": "2026-12-15 02:53:29",
+  "finishedUtc": "2026-12-15 02:54:00",
   "scale": 1,
   "themes": [
     "light",
@@ -14,13 +14,13 @@
     "socks": 17892,
     "controller": "127.0.0.1:19090"
   },
-  "mutexSuffix": "cd2b1d30",
+  "mutexSuffix": "156a9ca1",
   "dataState": {
     "core": "running",
     "groups": 8,
     "rules": 157,
     "connectionsPeak": 8,
-    "logsPeak": 215,
+    "logsPeak": 219,
     "quickNodes": 5,
     "gates": "groups=True rules=True conn=True logs=True quick=True"
   },
@@ -32,7 +32,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 13,
+      "elapsedMs": 9,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -56,7 +56,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 6,
+      "elapsedMs": 13,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -80,7 +80,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 2,
+      "elapsedMs": 3,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -104,7 +104,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 509,
+      "elapsedMs": 523,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -128,7 +128,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 51,
+      "elapsedMs": 64,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -152,7 +152,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 509,
+      "elapsedMs": 521,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -171,7 +171,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 79,
+      "elapsedMs": 57,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -190,7 +190,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 648,
+      "elapsedMs": 679,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -214,7 +214,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 128,
+      "elapsedMs": 162,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -313,7 +313,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 127,
+      "elapsedMs": 146,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -327,7 +327,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 67,
+      "elapsedMs": 66,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -351,7 +351,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 145,
+      "elapsedMs": 161,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -370,7 +370,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 52,
+      "elapsedMs": 79,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -389,7 +389,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 215,
+      "elapsedMs": 179,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -413,7 +413,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 58,
+      "elapsedMs": 97,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -512,7 +512,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 43,
+      "elapsedMs": 49,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -526,7 +526,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 103,
+      "elapsedMs": 133,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -550,7 +550,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 110,
+      "elapsedMs": 123,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -649,7 +649,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 168,
+      "elapsedMs": 194,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -663,7 +663,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 317,
+      "elapsedMs": 313,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -682,7 +682,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 286,
+      "elapsedMs": 285,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -701,7 +701,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 344,
+      "elapsedMs": 326,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -715,7 +715,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 582,
+      "elapsedMs": 580,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -729,7 +729,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 592,
+      "elapsedMs": 589,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -757,7 +757,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 296,
+      "elapsedMs": 295,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -771,7 +771,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 278,
+      "elapsedMs": 280,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -799,7 +799,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 299,
+      "elapsedMs": 292,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -813,7 +813,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 278,
+      "elapsedMs": 296,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -827,7 +827,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 295,
+      "elapsedMs": 296,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -841,7 +841,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 296,
+      "elapsedMs": 278,
       "scrolls": [
         {
           "name": "PART_ContentHost",
@@ -855,7 +855,7 @@
       "theme": "light",
       "ok": true,
       "error": null,
-      "elapsedMs": 311,
+      "elapsedMs": 297,
       "scrolls": [
         {
           "name": "PART_ContentHost",
@@ -869,7 +869,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 12,
+      "elapsedMs": 11,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -893,7 +893,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 7,
+      "elapsedMs": 6,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -917,7 +917,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 2,
+      "elapsedMs": 3,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -965,7 +965,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 45,
+      "elapsedMs": 51,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -989,7 +989,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 528,
+      "elapsedMs": 483,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1008,7 +1008,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 83,
+      "elapsedMs": 54,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1027,7 +1027,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 383,
+      "elapsedMs": 357,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1051,7 +1051,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 67,
+      "elapsedMs": 97,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1150,7 +1150,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 107,
+      "elapsedMs": 141,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1164,7 +1164,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 51,
+      "elapsedMs": 75,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1188,7 +1188,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 152,
+      "elapsedMs": 168,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1207,7 +1207,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 76,
+      "elapsedMs": 59,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1226,7 +1226,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 376,
+      "elapsedMs": 369,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1250,7 +1250,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 81,
+      "elapsedMs": 64,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1349,7 +1349,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 38,
+      "elapsedMs": 50,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1363,7 +1363,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 126,
+      "elapsedMs": 214,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1387,7 +1387,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 170,
+      "elapsedMs": 95,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1486,7 +1486,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 176,
+      "elapsedMs": 135,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1519,7 +1519,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 290,
+      "elapsedMs": 282,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1538,7 +1538,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 377,
+      "elapsedMs": 321,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1552,7 +1552,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 609,
+      "elapsedMs": 604,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1566,7 +1566,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 599,
+      "elapsedMs": 604,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1580,7 +1580,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 286,
+      "elapsedMs": 293,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1594,7 +1594,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 295,
+      "elapsedMs": 297,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1608,7 +1608,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 1802,
+      "elapsedMs": 1819,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1622,7 +1622,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 1897,
+      "elapsedMs": 1878,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1664,7 +1664,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 281,
+      "elapsedMs": 280,
       "scrolls": [
         {
           "name": "ScrollViewer",
@@ -1678,7 +1678,7 @@
       "theme": "dark",
       "ok": true,
       "error": null,
-      "elapsedMs": 309,
+      "elapsedMs": 280,
       "scrolls": [
         {
           "name": "PART_ContentHost",

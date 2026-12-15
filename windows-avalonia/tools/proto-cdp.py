@@ -76,6 +76,11 @@ class Page:
 
 def cmd_extract(args):
     p = Page(args.port)
+    # 取数视口显式对齐入库基线 1320×900：此前不设视口用浏览器默认（非确定性），
+    # 默认偏小（实证 500×320）时 modal-merge 显式宽 560 被视口挤成 452 → ew 漏读、
+    # 自检「现场取数 vs 入库基线」FAIL。固定基线视口使取数可复现（shot_one 弹层宽另按显式宽强制）。
+    p.send("Emulation.setDeviceMetricsOverride", width=1320, height=900,
+           deviceScaleFactor=args.scale, mobile=False)
     url = f"{args.base}/index.html?extract={args.save}"
     v = p.navigate(url, "data-extract-done", timeout=120)
     print(f"extract: {v}")
