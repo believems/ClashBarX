@@ -295,8 +295,18 @@ public sealed class LogsPageViewModel : INotifyPropertyChanged
         reversed.Reverse();
         _entries.InsertRange(0, reversed);
         TrimInMemoryLogs();
-        RebuildVisibleLogs();
+        // TL-93：用户正在拖拽/滚日志时不重建列表（前插+重建会把内容往下顶，与拖拽打架致「反向/拉不到顶」）
+        if (!LivePaused)
+        {
+            RebuildVisibleLogs();
+        }
     }
+
+    /// <summary>TL-93：用户交互日志滚动期间暂停活刷新重建（MainWindow 置位/_idle 恢复）。</summary>
+    public bool LivePaused { get; set; }
+
+    /// <summary>TL-93：恢复活刷新时补一次重建（MainWindow 空闲定时器调用）。</summary>
+    public void ForceRebuildVisible() => RebuildVisibleLogs();
 
     private void TrimInMemoryLogs()
     {

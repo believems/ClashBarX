@@ -109,6 +109,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // TL-93：用户交互日志滚动期间暂停活刷新重建，空闲 2.5s 恢复（修拖拽反向/拉不到顶）
+        LogTableScroll.PointerEntered += (_, _) => PauseLogsLive();
+        LogTableScroll.PointerPressed += (_, _) => PauseLogsLive();
+        LogTableScroll.PointerWheelChanged += (_, _) => PauseLogsLive();
+        LogTableScroll.PointerExited += (_, _) => ScheduleLogsResume();
 
         // TL-83：容器挂 ContextMenu 后 ContextRequested 被标记 Handled，普通冒泡订阅收不到→
         // 窗级 handledEventsToo 订阅（行 VM 判定在 handler 内，非节点行自然落空）
@@ -522,6 +527,39 @@ public partial class MainWindow : Window
     // ---- tab 切换辅助 ----
 
     /// <summary>切换到网络页（订阅区在此页；「去导入」引导的落点）。</summary>
+    private DispatcherTimer? _logsResumeTimer;
+
+    /// <summary>TL-93：交互日志滚动→暂停活刷新重建。</summary>
+    private void PauseLogsLive()
+    {
+        if (LogsPageRoot.DataContext is LogsPageViewModel vm)
+        {
+            vm.LivePaused = true;
+        }
+
+        ScheduleLogsResume();
+    }
+
+    /// <summary>TL-93：空闲 2.5s 恢复活刷新并补一次重建。</summary>
+    private void ScheduleLogsResume()
+    {
+        _logsResumeTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2500) };
+        _logsResumeTimer.Stop();
+        _logsResumeTimer.Tick -= OnLogsResumeTick;
+        _logsResumeTimer.Tick += OnLogsResumeTick;
+        _logsResumeTimer.Start();
+    }
+
+    private void OnLogsResumeTick(object? sender, EventArgs e)
+    {
+        _logsResumeTimer?.Stop();
+        if (LogsPageRoot.DataContext is LogsPageViewModel vm)
+        {
+            vm.LivePaused = false;
+            vm.ForceRebuildVisible();
+        }
+    }
+
     /// <summary>TL-01/02/05：切页把共享 ScrollViewer 归顶（六页统一单滚动容器）。</summary>
     private void ResetPageScroll()
     {

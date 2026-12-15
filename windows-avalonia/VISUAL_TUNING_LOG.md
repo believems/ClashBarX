@@ -730,3 +730,11 @@
 - 判定：差距·修（TL-57 垫块 80 仍不足露出末行；全六页垫块 80→160 计入 extent 保证滚到底末行完全在状态栏之上）
 - 锚点：MainWindow.axaml 六处末垫块 Border Height 80→160
 - BOSS 是否确认：待复看（攒批）
+
+## TL-93 日志拖拽反向滚动/拉不到顶
+- 时间：2026-12-15（BOSS 逐条模式）
+- 面：日志页滚动
+- BOSS 原话：「这个滚动条，怎么我拖拽滚动的时候它反向滚动呢？打死拉不到最上面」
+- 判定：差距·修（活刷新「前插+整表重建」把内容往下顶，与用户拖拽打架致反向/拉不到顶。改：用户交互日志滚动(PointerEntered/Pressed/Wheel)期间 LivePaused 暂停重建，空闲 2.5s 恢复并补重建）
+- 锚点：LogsPageViewModel LivePaused+ForceRebuildVisible+活刷新守卫；MainWindow LogTableScroll 交互钩子+_logsResumeTimer
+- BOSS 是否确认：待复看（攒批）
