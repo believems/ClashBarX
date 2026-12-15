@@ -32,21 +32,16 @@ elif [ -n "$TARGET_ARCH" ]; then
 fi
 swift build "${BUILD_ARGS[@]}"
 
-if [ -n "$TARGET_ARCH" ] && [ "$TARGET_ARCH" != "universal" ]; then
-  BIN_CANDIDATE="$ROOT/.build/${TARGET_ARCH}-apple-macosx/release/ClashBar"
-  RESOURCE_BUNDLE_CANDIDATE="$ROOT/.build/${TARGET_ARCH}-apple-macosx/release/ClashBar_ClashBar.bundle"
-  HELPER_BIN_CANDIDATE="$ROOT/.build/${TARGET_ARCH}-apple-macosx/release/ClashBarProxyHelper"
-  BIN_PATTERN="*/${TARGET_ARCH}-apple-macosx/release/ClashBar"
-  RESOURCE_BUNDLE_PATTERN="*/${TARGET_ARCH}-apple-macosx/release/ClashBar_ClashBar.bundle"
-  HELPER_PATTERN="*/${TARGET_ARCH}-apple-macosx/release/ClashBarProxyHelper"
-else
-  BIN_CANDIDATE="$ROOT/.build/release/ClashBar"
-  RESOURCE_BUNDLE_CANDIDATE="$ROOT/.build/release/ClashBar_ClashBar.bundle"
-  HELPER_BIN_CANDIDATE="$ROOT/.build/release/ClashBarProxyHelper"
-  BIN_PATTERN="*/release/ClashBar"
-  RESOURCE_BUNDLE_PATTERN="*/release/ClashBar_ClashBar.bundle"
-  HELPER_PATTERN="*/release/ClashBarProxyHelper"
-fi
+# 产物目录以编译器自报为准（--show-bin-path）：swift-build 新 backend 的目录结构
+# 随版本/架构/交叉编译浮动（.build/release、.build/<arch>-apple-macosx/release、
+# .build/out/Products/Release……），写死候选路径会在干净 CI 环境漏定位。
+BUILD_PRODUCTS_DIR="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)"
+BIN_CANDIDATE="$BUILD_PRODUCTS_DIR/ClashBar"
+RESOURCE_BUNDLE_CANDIDATE="$BUILD_PRODUCTS_DIR/ClashBar_ClashBar.bundle"
+HELPER_BIN_CANDIDATE="$BUILD_PRODUCTS_DIR/ClashBarProxyHelper"
+BIN_PATTERN="*/release/ClashBar"
+RESOURCE_BUNDLE_PATTERN="*/release/ClashBar_ClashBar.bundle"
+HELPER_PATTERN="*/release/ClashBarProxyHelper"
 
 resolve_build_artifact() {
   local candidate="$1"
