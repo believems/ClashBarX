@@ -6,7 +6,7 @@
          （Theme.axaml 语义层，值源原型 index.html:9-599 逐字）。组件族补齐原型 CSS 清单：
          btn 族/accent/danger/sm/link/danger-text、pill 族、dot、seg、switch 三尺寸、
          field/focus-ring、tabs 下划线、row 选中左条、srow/prov-row/svc-row/conn-row2/
-         stat-row/subm-row/hist-item、infobar 四档、usage、win-btn、machine-btn、zone-caret。
+         stat-row/subm-row/hist-item、toast 统一提醒（TL-108 退役 infobar）、usage、win-btn、machine-btn、zone-caret。
          砖石规则（README 坑索引）：类样式必须排在其基样式之后（后者覆盖同名 setter）；
          伪类+类选择器特异性高于裸类型选择器。动效 D5：hover 走 BrushTransition 120ms，
          switch 旋钮走 Thickness/DoubleTransition 150ms/100ms（轻量，无 Lottie）。 -->
@@ -1311,7 +1311,7 @@
     <Style Selector="Ellipse.dot.muted">
         <Setter Property="Opacity" Value="0.55" />
     </Style>
-    <!-- ico 配色类（替代 CSS 容器作用域：infobar/状态点旁的图标按档显式配色；
+    <!-- ico 配色类（替代 CSS 容器作用域：toast/状态点旁的图标按档显式配色；
          TextBlock 与 Path 属性面不同（Foreground vs Stroke），选择器必须分型写） -->
     <Style Selector="TextBlock.ico.acc">
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
