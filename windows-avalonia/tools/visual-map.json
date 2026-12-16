@@ -2668,7 +2668,7 @@
             "index": 1,
             "box": [
               34,
-              204,
+              270,
               65,
               18
             ]
@@ -2682,7 +2682,7 @@
             "text": "DIRECT",
             "index": 2,
             "box": [
-              138,
+              116,
               271.5,
               36,
               15
@@ -2718,7 +2718,7 @@
             "index": 1,
             "box": [
               34,
-              270,
+              402,
               87,
               18
             ]
@@ -2764,7 +2764,7 @@
             "text": "DIRECT",
             "index": 4,
             "box": [
-              207,
+              138,
               403.5,
               36,
               15
@@ -2903,7 +2903,7 @@
             "text": "DIRECT",
             "index": 8,
             "box": [
-              227,
+              207,
               667.5,
               36,
               15
@@ -2946,7 +2946,7 @@
             "text": "DIRECT",
             "index": 7,
             "box": [
-              227,
+              207,
               601.5,
               36,
               15
@@ -3386,8 +3386,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:49:39",
-            "index": 2,
+            "text": "23:30:09",
+            "index": 5,
             "box": [
               34,
               358.5,
@@ -3406,7 +3406,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 5,
+            "index": 6,
             "box": [
               115,
               358.5,
@@ -3443,10 +3443,10 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 2,
+            "index": 8,
             "box": [
               211,
-              265.5,
+              575.5,
               24,
               14
             ]
@@ -3477,8 +3477,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:49:39",
-            "index": 3,
+            "text": "23:30:09",
+            "index": 6,
             "box": [
               34,
               389.5,
@@ -3497,7 +3497,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 6,
+            "index": 7,
             "box": [
               115,
               389.5,
@@ -3519,7 +3519,7 @@
             "box": [
               202,
               387.5,
-              67,
+              42,
               18
             ]
           },
@@ -3534,12 +3534,12 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 1,
+            "index": 2,
             "box": [
-              258,
-              114,
-              28,
-              16
+              211,
+              389.5,
+              24,
+              14
             ]
           },
           "waive": [
@@ -3568,8 +3568,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:49:39",
-            "index": 4,
+            "text": "23:30:09",
+            "index": 7,
             "box": [
               34,
               420.5,
@@ -3588,7 +3588,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 7,
+            "index": 8,
             "box": [
               115,
               420.5,
@@ -3610,7 +3610,7 @@
             "box": [
               202,
               418.5,
-              67,
+              42,
               18
             ]
           },
@@ -3625,10 +3625,10 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 10,
+            "index": 3,
             "box": [
               211,
-              792.5,
+              420.5,
               24,
               14
             ]
@@ -3659,8 +3659,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:49:39",
-            "index": 5,
+            "text": "23:30:09",
+            "index": 8,
             "box": [
               34,
               451.5,
@@ -3679,12 +3679,12 @@
             "type": "TextBlock",
             "classes": "",
             "text": "ClashBarX",
-            "index": 2,
+            "index": 1,
             "box": [
-              115,
-              265.5,
-              46,
-              14
+              157,
+              114,
+              53,
+              16
             ]
           },
           "waive": [
@@ -3701,7 +3701,7 @@
             "box": [
               202,
               449.5,
-              67,
+              42,
               18
             ]
           },
@@ -3716,10 +3716,10 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 9,
+            "index": 4,
             "box": [
               211,
-              761.5,
+              451.5,
               24,
               14
             ]
@@ -3750,8 +3750,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:49:39",
-            "index": 6,
+            "text": "23:30:09",
+            "index": 9,
             "box": [
               34,
               482.5,
@@ -3766,22 +3766,11 @@
         },
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[1] > span.pill.pill-muted.src-b",
-          "impl": {
-            "type": "TextBlock",
-            "classes": "",
-            "text": "ClashBarX",
-            "index": 1,
-            "box": [
-              157,
-              114,
-              53,
-              16
-            ]
-          },
+          "impl": null,
           "waive": [
-            "attr"
+            "all"
           ],
-          "why": "日志行容器字体继承自单元格（§13 去噪），来源/等级/消息已另映射"
+          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
         },
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[5] > td[2]",
@@ -3792,7 +3781,7 @@
             "box": [
               202,
               480.5,
-              67,
+              42,
               18
             ]
           },
@@ -3807,10 +3796,10 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 8,
+            "index": 5,
             "box": [
               211,
-              730.5,
+              482.5,
               24,
               14
             ]
@@ -3841,8 +3830,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:49:39",
-            "index": 7,
+            "text": "23:30:09",
+            "index": 10,
             "box": [
               34,
               513.5,
@@ -3872,7 +3861,7 @@
             "box": [
               202,
               511.5,
-              67,
+              42,
               18
             ]
           },
@@ -3890,7 +3879,7 @@
             "index": 6,
             "box": [
               211,
-              668.5,
+              513.5,
               24,
               14
             ]
@@ -3921,8 +3910,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:49:39",
-            "index": 8,
+            "text": "23:30:09",
+            "index": 11,
             "box": [
               34,
               544.5,
@@ -3941,7 +3930,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 11,
+            "index": 12,
             "box": [
               115,
               544.5,
@@ -3963,7 +3952,7 @@
             "box": [
               202,
               542.5,
-              67,
+              42,
               18
             ]
           },
@@ -3978,10 +3967,10 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 3,
+            "index": 7,
             "box": [
               211,
-              575.5,
+              544.5,
               24,
               14
             ]
@@ -4012,8 +4001,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:49:39",
-            "index": 9,
+            "text": "23:30:09",
+            "index": 12,
             "box": [
               34,
               575.5,
@@ -4032,7 +4021,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 12,
+            "index": 13,
             "box": [
               115,
               575.5,
@@ -4069,10 +4058,10 @@
             "type": "TextBlock",
             "classes": "",
             "text": "WARNING",
-            "index": 11,
+            "index": 6,
             "box": [
               211,
-              544.5,
+              358.5,
               49,
               14
             ]
@@ -4103,8 +4092,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:49:39",
-            "index": 10,
+            "text": "23:30:09",
+            "index": 13,
             "box": [
               34,
               606.5,
@@ -4123,7 +4112,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 13,
+            "index": 14,
             "box": [
               115,
               606.5,
@@ -4160,7 +4149,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 4,
+            "index": 9,
             "box": [
               211,
               606.5,
@@ -4194,8 +4183,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:49:39",
-            "index": 11,
+            "text": "23:30:09",
+            "index": 14,
             "box": [
               34,
               637.5,
@@ -4240,7 +4229,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 5,
+            "index": 10,
             "box": [
               211,
               637.5,
@@ -4274,8 +4263,8 @@
           "impl": {
             "type": "TextBlock",
             "classes": "mono sub",
-            "text": "21:49:39",
-            "index": 12,
+            "text": "23:30:09",
+            "index": 15,
             "box": [
               34,
               668.5,
@@ -4294,7 +4283,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "Mihomo",
-            "index": 15,
+            "index": 16,
             "box": [
               115,
               668.5,
@@ -4362,11 +4351,22 @@
         },
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[12] > td[1] > span.pill.pill-muted.src-b",
-          "impl": null,
+          "impl": {
+            "type": "TextBlock",
+            "classes": "",
+            "text": "ClashBarX",
+            "index": 2,
+            "box": [
+              115,
+              885.5,
+              46,
+              14
+            ]
+          },
           "waive": [
-            "all"
+            "attr"
           ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "why": "日志行容器字体继承自单元格（§13 去噪），来源/等级/消息已另映射"
         },
         {
           "proto": "div.card.log-table-wrap > table.log-table > tbody > tr.log-line[12] > td[2] > span.pill.pill-muted.src-b",
@@ -4374,7 +4374,7 @@
             "type": "TextBlock",
             "classes": "",
             "text": "INFO",
-            "index": 7,
+            "index": 12,
             "box": [
               211,
               699.5,
@@ -4465,7 +4465,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "17891",
+            "text": "7891",
             "index": 1,
             "box": [
               40,
@@ -4504,7 +4504,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "17892",
+            "text": "7892",
             "index": 1,
             "box": [
               202,
@@ -4543,7 +4543,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "17890",
+            "text": "7890",
             "index": 1,
             "box": [
               363.5,
@@ -6907,11 +6907,18 @@
         },
         {
           "proto": "div.fly-rates > div.line.down > span.rate-down-v",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "type": "TextBlock",
+            "classes": "",
+            "text": "1.5",
+            "index": 1,
+            "box": [
+              31,
+              129,
+              24,
+              23
+            ]
+          }
         },
         {
           "proto": "div.fly-rates > div.line.down > span.unit",
@@ -6921,7 +6928,7 @@
             "text": "MB/s",
             "index": 1,
             "box": [
-              62,
+              61,
               137,
               27,
               13
@@ -7526,11 +7533,18 @@
         },
         {
           "proto": "div.fly-rates > div.line.down > span.rate-down-v",
-          "impl": null,
-          "waive": [
-            "all"
-          ],
-          "why": "实现无对应元素（结构差异/未取证），收尾映射登记"
+          "impl": {
+            "type": "TextBlock",
+            "classes": "",
+            "text": "1.5",
+            "index": 1,
+            "box": [
+              31,
+              129,
+              24,
+              23
+            ]
+          }
         },
         {
           "proto": "div.fly-rates > div.line.down > span.unit",
@@ -7540,7 +7554,7 @@
             "text": "MB/s",
             "index": 1,
             "box": [
-              62,
+              61,
               137,
               27,
               13
@@ -10108,7 +10122,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "17891",
+            "text": "7891",
             "index": 1,
             "box": [
               40,
@@ -10142,7 +10156,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "17892",
+            "text": "7892",
             "index": 1,
             "box": [
               202,
@@ -10176,7 +10190,7 @@
           "impl": {
             "type": "TextBox",
             "classes": "",
-            "text": "17890",
+            "text": "7890",
             "index": 1,
             "box": [
               363.5,
