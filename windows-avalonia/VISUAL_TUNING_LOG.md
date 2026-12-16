@@ -864,3 +864,13 @@
 - 锚点：MainWindow.axaml ToastStack；MainWindow.axaml.cs ShowInfoToast 注释＋Controls.axaml toast 节注释同步
 - 取证影响：无 toast 取证面（瞬态提醒不采集），空 ToastStack 容器对齐变更不入 dump，基线零影响
 - BOSS 是否确认：指令即定值；UI 待复看（换包）
+
+## TL-110 merge 编辑区离屏渲染文字纯黑（E1）settling 修复
+- 时间：2026-12-16（TL-109 收尾门禁暴露）
+- 面：modal-merge（个性化合并编辑器）
+- 现象：E1 light/modal-merge 纯黑 0.9046%（编辑区文字回落纯黑）；TL-108 同逻辑曾 PASS（当时负载下资源恰好解析）
+- 根因：新 merge 窗离屏渲染时 DynamicResource（PrimaryTextBrush）尚未解析→TextBox 文字回落纯黑；基线 code-area 文字=rgb(27,27,27) 灰
+- 判定：取证路径修复（不动真实 UI）——PrepareMergeAsync WaitFrames 3→8＋Delay 250→600，资源充分 settling 后渲染
+- 锚点：VisualDumpRunner.cs PrepareMergeAsync
+- 验证：重跑 collect fidelity PASS（E1 消解，E3①②/E4 同过）
+- BOSS 是否确认：门禁自证；真实 UI 无变化（仅取证 dump 路径）

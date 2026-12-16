@@ -724,8 +724,10 @@ internal sealed class VisualDumpRunner
         var window = new SubscriptionMergeEditorWindow();
         window.Closed += (_, _) => editor.Close();
         window.OpenFor(editor, configName);   // OpenFor 内含 Show+Activate
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        // TL-110：新窗 DynamicResource（PrimaryTextBrush 等）离屏渲染前须充分 settling，
+        // 否则编辑区文字回落纯黑触 E1（TL-108 负载下恰好解析、TL-109 暴露）；加帧+延时等待资源解析。
+        await WaitFramesAsync(8);
+        await Task.Delay(600);
         _dumpMergeWindow = window;
         return (window.DumpRoot, window);
     }
