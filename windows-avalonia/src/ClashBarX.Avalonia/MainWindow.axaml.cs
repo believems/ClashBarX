@@ -386,10 +386,10 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---- 统一瞬态提醒（TL-108：右上常驻浮条退役，全部应用内提醒走左下 toast；四档 severity） ----
+    // ---- 统一瞬态提醒（TL-108：右上常驻浮条退役；TL-109：右下 toast；四档 severity） ----
 
     /// <summary>
-    /// 瞬态栈：应用内提醒（复制成功/模式切换/测速完成/守护自愈/订阅失败等）左下入栈，4s 寿命淡出；
+    /// 瞬态栈：应用内提醒（复制成功/模式切换/测速完成/守护自愈/订阅失败等）右下入栈，4s 寿命淡出；
     /// 栈深封顶 3（超出丢最旧），不可交互（原型 #toast pointer-events:none）。
     /// </summary>
     public void ShowInfoToast(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)

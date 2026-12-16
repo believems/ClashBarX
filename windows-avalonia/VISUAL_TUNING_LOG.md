@@ -855,3 +855,12 @@
 - 取证影响：面数 66→64（infobar-guard 独立面退役，32 面×2 主题）；原型 #guardInfobar 仍在 HTML（设计基准未改），
   win-* shotOnly 截图仍含浮条但无数据比对、不触门禁；page-* 数据面不含浮条（原型 absolute 不入页根），impl guard 类删后内容顶距恒 20 与原型更贴近
 - BOSS 是否确认：问答已拍板退役；UI 待复看（换包新实例 67072，SHA 56A1A3110CE2C3E9…）
+
+## TL-109 瞬态 toast 位置左下→右下
+- 时间：2026-12-16（BOSS 顺便指令）
+- 面：全局瞬态 toast（ToastStack）
+- BOSS 原话：「toast你这次顺便放在右下而不是左下」
+- 判定：BOSS 定值·位置——ToastStack HorizontalAlignment Left→Right、Margin 20,0,0,52→0,0,20,52（状态栏上方右距 20）；覆盖 TL-13 左下定值
+- 锚点：MainWindow.axaml ToastStack；MainWindow.axaml.cs ShowInfoToast 注释＋Controls.axaml toast 节注释同步
+- 取证影响：无 toast 取证面（瞬态提醒不采集），空 ToastStack 容器对齐变更不入 dump，基线零影响
+- BOSS 是否确认：指令即定值；UI 待复看（换包）
