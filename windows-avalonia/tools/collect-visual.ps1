@@ -112,6 +112,7 @@ try {
         $psi.EnvironmentVariables['CLASHBARX_VISUAL_DUMP'] = $implDir
         $psi.EnvironmentVariables['CLASHBARX_VISUAL_SCALE'] = "$Scale"
         $psi.EnvironmentVariables['CLASHBARX_VISUAL_COMMIT'] = $sha
+        $psi.EnvironmentVariables['CLASHBARX_SETTLE_SELFTEST'] = '1'
         $psi.EnvironmentVariables['CLASHBARX_CONTROLLER'] = "127.0.0.1:$ctl"
         $app = [System.Diagnostics.Process]::Start($psi)
         Write-Host "app started pid=$($app.Id)"
@@ -191,6 +192,15 @@ if (Test-Path (Join-Path $implDir 'dump')) {
 if (Test-Path (Join-Path $implDir 'manifest.json')) {
     Copy-Item (Join-Path $implDir 'manifest.json') (Join-Path $runDir 'manifest.json') -Force
 }
+# TL-112 项1：settle 遥测入库——summary 复制入 runs/after＋逐事件 Write-Host（transcript→collect-log）
+if (Test-Path (Join-Path $implDir 'settle-summary.json')) {
+    Copy-Item (Join-Path $implDir 'settle-summary.json') (Join-Path $runDir 'settle-summary.json') -Force
+    & $PyExe -I -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); [print('settle %s: initial=%s ms=%s timeout=%s'%(e['what'],e['initial'],e['ms'],e['timeout'])) for e in d['events']]" (Join-Path $implDir 'settle-summary.json')
+}
+$fatalLog = Join-Path $dataRoot 'logs\shell-fatal.log'
+if (Test-Path $fatalLog) {
+    Get-Content $fatalLog | Where-Object { $_ -like '*settle-selftest*' } | ForEach-Object { Write-Host $_ }
+}
 Write-Host "impl raw shots (not committed): $implDir\shots"
 
 # --- 3. 原型侧（Windows 现场产出，只存一份；CDP 通道，--dump-dom 在本机 Edge 159 静默失效） ---
@@ -237,8 +247,12 @@ $envAfter | ConvertTo-Json | Set-Content (Join-Path $runDir 'environment-after.j
 & $PyExe -I (Join-Path $toolsDir 'fidelity-check.py') --run-dir $runDir --impl-shots (Join-Path $implDir 'shots') --proto-dir $protoDir --scale $Scale
 Write-Host "fidelity exit=$LASTEXITCODE"
 
+# --- 4c. TL-112 锚点自检（文件+符号存在性，缺失即 FAIL）---
+& $PyExe -I (Join-Path $toolsDir 'check-anchors.py') --repo $repoRoot
+Write-Host "anchor-check exit=$LASTEXITCODE"
+
 # --- 4c. §4.4 自第二轮起 dump/ 与 diff.json gzip 入库（diff.md/manifest/compare 明文）---
-foreach ($f in @('dump/light.json', 'dump/dark.json', 'diff.json')) {
+foreach ($f in @('dump/light.json', 'dump/dark.json')) {
     $p = Join-Path $runDir $f
     if (Test-Path $p) {
         $before = (Get-Item $p).Length

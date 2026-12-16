@@ -34,6 +34,7 @@ internal sealed class VisualDumpRunner
     private readonly HashSet<string>? _filter;
     private readonly List<JsonObject> _surfaceRecords = new();
     private readonly List<string> _errors = new();
+    private readonly List<JsonObject> _settleEvents = new();
     private DispatcherTimer? _readyTimer;
     private int _warmTick;
     private int _warmPhase = 5;   // 首个 tick 进 0（代理页）
@@ -174,6 +175,11 @@ internal sealed class VisualDumpRunner
             // E1/取证保真：采集期冻结 UI 数据刷新——连接/代理/规则轮询重建会回收行容器，
             // 把已打开的行右键菜单顶关（menu-conn/menu-log 整幅透明根因），亦破坏滚动/数据态稳定。
             _host.DumpFreezeUiRefresh = true;
+            if (Environment.GetEnvironmentVariable("CLASHBARX_SETTLE_SELFTEST") == "1")
+            {
+                SelfTestPredicates();
+            }
+
             foreach (string theme in _themes)
             {
                 await CaptureThemeAsync(theme);
@@ -188,6 +194,7 @@ internal sealed class VisualDumpRunner
         {
             _host.DumpFreezeUiRefresh = false;
             WriteManifest();
+            WriteSettleSummary();
             FatalLog.Info($"visual-dump done errors={_errors.Count}");
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
@@ -808,9 +815,9 @@ internal sealed class VisualDumpRunner
         }
     }
 
-    /// <summary>TL-111 治本：条件等待——轮询可观测终值判据直到成立，超时上限 3s；超时显式记错
-    /// （_errors→ExitCode1→门禁 FAIL），不得静默继续、不得以加大固定延时为唯一手段。
-    /// 遥测 initial/ms 落 collect-log，供抗 flaky 与真实 UI 风险判定取证。</summary>
+    /// <summary>TL-111 治本／TL-112 遥测入库：条件等待——轮询可观测终值判据直到成立，超时上限 3s；
+    /// 超时显式记错（_errors→ExitCode1→门禁 FAIL），不得静默继续、不得以加大固定延时为唯一手段。
+    /// 每次等待（含超时）记入 _settleEvents→settle-summary.json 入库＋console→collect-log，供离线复核。</summary>
     private async Task SettleAsync(string what, Func<bool> ready, int timeoutMs = 3000)
     {
         var sw = Stopwatch.StartNew();
@@ -819,6 +826,7 @@ internal sealed class VisualDumpRunner
         {
             if (sw.ElapsedMilliseconds >= timeoutMs)
             {
+                RecordSettle(what, initial, timeoutMs, true);
                 _errors.Add($"{what}: settle-timeout {timeoutMs}ms (observable terminal value not reached)");
                 FatalLog.Report($"VisualDump settle {what}", new TimeoutException($"{what} not settled within {timeoutMs}ms"));
                 return;
@@ -828,17 +836,115 @@ internal sealed class VisualDumpRunner
             await Task.Delay(25);
         }
 
-        FatalLog.Info($"settle {what}: initial={initial} ms={sw.ElapsedMilliseconds}");
+        RecordSettle(what, initial, sw.ElapsedMilliseconds, false);
     }
 
-    /// <summary>TL-111 判据：根内全部可见文本控件（TextBlock/TextBox/MenuItem）Foreground 已解析为
-    /// 非纯黑 SolidColorBrush（未解析回落=null/纯黑）；至少一个文本控件存在。离屏 VisualBrush 在窗
-    /// 首次 layout/style pass 前采样会读到未解析态，此判据即「资源/样式已附着」的可观测终值。</summary>
+    private void RecordSettle(string what, bool initial, long ms, bool timeout)
+    {
+        _settleEvents.Add(new JsonObject
+        {
+            ["what"] = what,
+            ["initial"] = initial,
+            ["ms"] = ms,
+            ["timeout"] = timeout,
+        });
+        string line = $"settle {what}: initial={initial} ms={ms} timeout={timeout}";
+        FatalLog.Info(line);
+        Console.WriteLine(line);
+    }
+
+    /// <summary>TL-112 遥测入库：每等待点汇总（count/initialFalse/maxMs/timeouts）＋原始事件，
+    /// 写 _outDir/settle-summary.json（collect 复制入 runs/after）。</summary>
+    private void WriteSettleSummary()
+    {
+        var byWhat = new JsonObject();
+        foreach (JsonObject e in _settleEvents)
+        {
+            string what = e["what"]!.GetValue<string>();
+            if (byWhat[what] is not JsonObject agg)
+            {
+                agg = new JsonObject { ["count"] = 0, ["initialFalse"] = 0, ["maxMs"] = 0, ["timeouts"] = 0 };
+                byWhat[what] = agg;
+            }
+
+            agg["count"] = agg["count"]!.GetValue<int>() + 1;
+            if (!e["initial"]!.GetValue<bool>())
+            {
+                agg["initialFalse"] = agg["initialFalse"]!.GetValue<int>() + 1;
+            }
+
+            long ms = e["ms"]!.GetValue<long>();
+            if (ms > agg["maxMs"]!.GetValue<long>())
+            {
+                agg["maxMs"] = ms;
+            }
+
+            if (e["timeout"]!.GetValue<bool>())
+            {
+                agg["timeouts"] = agg["timeouts"]!.GetValue<int>() + 1;
+            }
+        }
+
+        var events = new JsonArray();
+        foreach (JsonObject e in _settleEvents)
+        {
+            events.Add(e);
+        }
+
+        var summary = new JsonObject { ["byWhat"] = byWhat, ["events"] = events };
+        File.WriteAllText(Path.Combine(_outDir, "settle-summary.json"), summary.ToJsonString());
+    }
+
+    /// <summary>TL-112 边界①：有效可见性沿祖先链（局部 IsVisible 不含折叠祖先）；折叠子树不计入判据。</summary>
+    private static bool IsEffectivelyVisible(Visual v)
+    {
+        for (Visual? cur = v; cur is not null; cur = cur.GetVisualParent())
+        {
+            if (cur is Control c && !c.IsVisible)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>TL-112 边界④：未解析回落值语义判定（可配置例外 LegitimatePureBlack），非绝对 Colors.Black。</summary>
+    private static readonly Color UnresolvedFallbackColor = Colors.Black;
+    private static readonly HashSet<Color> LegitimatePureBlack = new();
+
+    /// <summary>TL-112 边界③：判「已解析」而非「必须 Solid」——非 Solid 合法画刷（渐变/图刷）放行。</summary>
+    private static bool BrushResolved(IBrush? brush)
+    {
+        if (brush is null)
+        {
+            return false;
+        }
+
+        if (brush is SolidColorBrush sb && sb.Color == UnresolvedFallbackColor && !LegitimatePureBlack.Contains(sb.Color))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>TL-112 边界②：可见文本控件 Foreground 全部已解析即真；无可见文本控件亦真
+    /// （无文本面由 OpenAndResolved 的 Bounds+附着 等价终值兜底，不因 n==0 超时）。</summary>
     private static bool TextBrushesResolved(Visual root)
     {
-        int n = 0;
         foreach (Visual v in root.GetVisualDescendants())
         {
+            if (v is not (TextBlock or TextBox or MenuItem))
+            {
+                continue;
+            }
+
+            if (!IsEffectivelyVisible(v))
+            {
+                continue;
+            }
+
             IBrush? fg = v switch
             {
                 TextBlock tb => tb.Foreground,
@@ -846,36 +952,68 @@ internal sealed class VisualDumpRunner
                 MenuItem mi => mi.Foreground,
                 _ => null,
             };
-            if (fg is null && v is not (TextBlock or TextBox or MenuItem))
-            {
-                continue;
-            }
-
-            if (!v.IsVisible)
-            {
-                continue;
-            }
-
-            n++;
-            if (fg is not SolidColorBrush sb || sb.Color == Colors.Black)
+            if (!BrushResolved(fg))
             {
                 return false;
             }
         }
 
-        return n > 0;
+        return true;
     }
 
-    /// <summary>TL-111：弹出层/窗开成且文本资源解析（Bounds 非空 + TextBrushesResolved）。</summary>
+    /// <summary>TL-112：开成＝Bounds 非空＋视觉树已附着/模板就绪；有文本面再要求文本资源解析，
+    /// 无文本面以 Bounds+附着 为等价可观测终值（边界②）。</summary>
     private static bool OpenAndResolved(Control root) =>
-        root.Bounds.Width > 0 && root.Bounds.Height > 0 && TextBrushesResolved(root);
+        root.Bounds.Width > 0 && root.Bounds.Height > 0
+        && root.GetVisualDescendants().Any()
+        && TextBrushesResolved(root);
 
-    /// <summary>TL-111：代表文本色（首个可见 TextBlock 解析色），供主题刷过渡收敛判据。</summary>
+    /// <summary>TL-112 边界证据自测（CLASHBARX_SETTLE_SELFTEST=1）：折叠容器内文本/无文本面/非 Solid 画刷
+    /// 三边界＋未解析对照，构造真实控件验证判据不误超时；结果 console→collect-log 入库。</summary>
+    private void SelfTestPredicates()
+    {
+        var collapsedChild = new TextBlock { Foreground = new SolidColorBrush(Colors.Black) };
+        var collapsedParent = new StackPanel { IsVisible = false, Children = { collapsedChild } };
+        var visibleOk = new TextBlock { Foreground = new SolidColorBrush(Color.FromRgb(27, 27, 27)) };
+        var root1 = new StackPanel { Children = { collapsedParent, visibleOk } };
+        bool collapsedIgnored = TextBrushesResolved(root1);
+
+        var root2 = new Border { Width = 10, Height = 10, Child = new global::Avalonia.Controls.Shapes.Path() };
+        root2.Measure(new Size(10, 10));
+        root2.Arrange(new Rect(0, 0, 10, 10));
+        bool textlessOk = OpenAndResolved(root2);
+
+        var grad = new TextBlock
+        {
+            Foreground = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Colors.Red, 0), new GradientStop(Colors.Blue, 1) },
+            },
+        };
+        var root3 = new StackPanel { Children = { grad } };
+        bool nonsolidOk = TextBrushesResolved(root3);
+
+        var root4 = new StackPanel { Children = { new TextBlock { Foreground = new SolidColorBrush(Colors.Black) } } };
+        bool unresolvedDetected = !TextBrushesResolved(root4);
+
+        bool pass = collapsedIgnored && textlessOk && nonsolidOk && unresolvedDetected;
+        string line = $"settle-selftest collapsed-ignored={collapsedIgnored} textless-ok={textlessOk} nonsolid-ok={nonsolidOk} unresolved-detected={unresolvedDetected} => {(pass ? "PASS" : "FAIL")}";
+        Console.WriteLine(line);
+        FatalLog.Info(line);
+        if (!pass)
+        {
+            _errors.Add("settle-selftest: boundary predicate FAIL");
+        }
+    }
+
+    /// <summary>TL-111：代表文本色（首个有效可见 TextBlock 解析色），供主题刷过渡收敛判据。</summary>
     private static Color RepresentativeTextColor(Visual root)
     {
         foreach (Visual v in root.GetVisualDescendants())
         {
-            if (v is TextBlock tb && tb.IsVisible && tb.Foreground is SolidColorBrush sb)
+            if (v is TextBlock tb && IsEffectivelyVisible(v) && tb.Foreground is SolidColorBrush sb)
             {
                 return sb.Color;
             }
@@ -1179,6 +1317,7 @@ internal sealed class VisualDumpRunner
             var manifest = new JsonObject
             {
                 ["commit"] = commit,
+                ["commitSemantics"] = "代码末提交（产物提交前）",
                 ["fixture"] = fixture,
                 ["startedUtc"] = _startedUtc.ToString("yyyy-MM-dd HH:mm:ss"),
                 ["finishedUtc"] = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
