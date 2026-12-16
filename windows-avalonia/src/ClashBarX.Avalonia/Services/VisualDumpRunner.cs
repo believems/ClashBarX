@@ -888,7 +888,7 @@ internal sealed class VisualDumpRunner
         var events = new JsonArray();
         foreach (JsonObject e in _settleEvents)
         {
-            events.Add(e);
+            events.Add((JsonNode)e);   // 非泛型重载，避 IL3050/IL2026（AOT/trim）
         }
 
         var summary = new JsonObject { ["byWhat"] = byWhat, ["events"] = events };
