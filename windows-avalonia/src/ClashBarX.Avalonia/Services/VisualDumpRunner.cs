@@ -26,8 +26,6 @@ namespace ClashBarX.Avalonia.Services;
 /// </summary>
 internal sealed class VisualDumpRunner
 {
-    private const string GuardInfobarText = "代理守护已自动切换到「日本东京 IPLC」· 52 秒恢复";
-
     private readonly AppHost _host;
     private readonly MainWindow _main;
     private readonly string _outDir;
@@ -44,7 +42,6 @@ internal sealed class VisualDumpRunner
     private DateTimeOffset _startedUtc;
     private int _readyWaitMs;
     private bool _historySeeded;
-    private bool _infobarShown;
     private ContextMenu? _openMenu;
     private MenuItem? _openSubmenu;
     private AboutWindow? _dumpAboutWindow;
@@ -64,7 +61,7 @@ internal sealed class VisualDumpRunner
     /// <summary>面清单（与原型 extract-styles.js 的 SURFACES 同名同原点口径；win-*-full 为整页长图）。</summary>
     private static readonly string[] AllSurfaces =
     {
-        "titlebar", "tabs", "statusbar", "infobar-guard",
+        "titlebar", "tabs", "statusbar",
         "page-proxy", "page-rules", "page-conn", "page-logs", "page-net", "page-settings",
         "win-proxy", "win-rules", "win-conn", "win-logs", "win-net", "win-settings",
         "win-proxy-full", "win-net-full", "win-settings-full",
@@ -218,7 +215,15 @@ internal sealed class VisualDumpRunner
     private async Task CaptureThemeAsync(string theme)
     {
         AppearanceManager.ApplyTheme(theme == "dark" ? AppAppearanceMode.Dark : AppAppearanceMode.Light);
-        await Task.Delay(450);   // 主题刷过渡（120ms）收敛后取终值
+        // TL-111：主题刷过渡（120ms）收敛改条件等待——代表文本色连续两拍稳定且非纯黑，替代固定 450ms。
+        Color last = Colors.Black;
+        await SettleAsync("theme", () =>
+        {
+            Color cur = RepresentativeTextColor(_main);
+            bool stable = cur == last && cur != Colors.Black;
+            last = cur;
+            return stable;
+        });
         await WaitFramesAsync(2);
 
         var surfaces = new JsonObject();
@@ -388,33 +393,23 @@ internal sealed class VisualDumpRunner
             case "statusbar":
                 await ShowPageAsync(0);
                 return (_main.DumpStatusBar, _main);
-            case "infobar-guard":
-                await ShowPageAsync(0);
-                await EnsureInfobarAsync();
-                return (_main.DumpPersistentInfoBar, _main);
             case "page-proxy":
                 await ShowPageAsync(0);
-                await EnsureInfobarAsync();
                 return (_main.DumpProxyPageRoot, _main);
             case "page-rules":
                 await ShowPageAsync(1);
-                await EnsureInfobarAsync();
                 return (_main.DumpRulesPageRoot, _main);
             case "page-conn":
                 await ShowPageAsync(2);
-                await EnsureInfobarAsync();
                 return (_main.DumpConnectionsPageRoot, _main);
             case "page-logs":
                 await ShowPageAsync(3);
-                await EnsureInfobarAsync();
                 return (_main.DumpLogsPageRoot, _main);
             case "page-net":
                 await ShowPageAsync(4);
-                await EnsureInfobarAsync();
                 return (_main.DumpNetworkPageRoot, _main);
             case "page-settings":
                 await ShowPageAsync(5);
-                await EnsureInfobarAsync();
                 return (_main.DumpSettingsRoot, _main);
             case "win-proxy":
             case "win-rules":
@@ -423,7 +418,6 @@ internal sealed class VisualDumpRunner
             case "win-net":
             case "win-settings":
                 await ShowPageAsync(PageIndex(key["win-".Length..]));
-                await EnsureInfobarAsync();
                 return (_main.DumpWindowFrame, _main);
             case "win-proxy-full":
             case "win-net-full":
@@ -479,7 +473,7 @@ internal sealed class VisualDumpRunner
     /// <summary>主窗内各面原点=主窗（原型 origin=#mainWin）；独立弹层/窗原点=自身根。</summary>
     private Visual OriginFor(string key, Control root) =>
         key.StartsWith("page-", StringComparison.Ordinal)
-        || key is "titlebar" or "tabs" or "statusbar" or "infobar-guard"
+        || key is "titlebar" or "tabs" or "statusbar"
         || (key.StartsWith("win-", StringComparison.Ordinal) && !key.EndsWith("-full", StringComparison.Ordinal))
             ? _main
             : root;
@@ -492,16 +486,6 @@ internal sealed class VisualDumpRunner
         }
 
         await WaitFramesAsync(2);
-    }
-
-    private async Task EnsureInfobarAsync()
-    {
-        if (!_infobarShown)
-        {
-            _infobarShown = true;
-            _main.ShowPersistentInfo(GuardInfobarText);
-            await Task.Delay(500);   // 淡入过渡 400ms 收敛
-        }
     }
 
     private Border? FindTabStrip()
@@ -523,7 +507,6 @@ internal sealed class VisualDumpRunner
     {
         string page = key["win-".Length..^"-full".Length];
         await ShowPageAsync(PageIndex(page));
-        await EnsureInfobarAsync();
         Control pageRoot = page switch
         {
             "proxy" => _main.DumpProxyPageRoot,
@@ -609,8 +592,7 @@ internal sealed class VisualDumpRunner
 
         vm.IsNodesPane = nodesPane;
         window.ShowFlyout();
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        await SettleAsync("flyout", () => OpenAndResolved(window.DumpShell));
         return (window.DumpShell, window);
     }
 
@@ -622,8 +604,7 @@ internal sealed class VisualDumpRunner
         }
 
         tray.ShowAt(300, 300);
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        await SettleAsync("tray-menu", () => OpenAndResolved(tray.DumpMenu));
         _openMenu = tray.DumpMenu;
         if (submenu is not { } index)
         {
@@ -638,8 +619,11 @@ internal sealed class VisualDumpRunner
 
         parent.IsSubMenuOpen = true;
         _openSubmenu = parent;
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        await SettleAsync("tray-submenu", () =>
+        {
+            Popup? p = parent.GetVisualDescendants().OfType<Popup>().FirstOrDefault(x => x.Name == "PART_Popup");
+            return p?.Child is Control c && OpenAndResolved(c);
+        });
         Popup? popup = parent.GetVisualDescendants().OfType<Popup>().FirstOrDefault(p => p.Name == "PART_Popup");
         Control? subRoot = popup?.Child as Control;
         return (subRoot, subRoot);
@@ -648,7 +632,6 @@ internal sealed class VisualDumpRunner
     private async Task<(Control? Root, Visual? Scope)> PrepareRowMenuAsync(int pageIndex)
     {
         await ShowPageAsync(pageIndex);
-        await EnsureInfobarAsync();
         await WaitFramesAsync(2);
         Control? container = pageIndex switch
         {
@@ -705,14 +688,7 @@ internal sealed class VisualDumpRunner
     {
         for (int attempt = 0; attempt < 2; attempt++)
         {
-            await WaitFramesAsync(3);
-            await Task.Delay(250);
-            for (int i = 0; i < 8 && menu.Bounds.Width <= 0; i++)
-            {
-                await Task.Delay(150);
-                await WaitFramesAsync(1);
-            }
-
+            await SettleAsync($"menu-bounds#{attempt}", () => OpenAndResolved(menu));
             if (menu.Bounds.Width > 0)
             {
                 return;
@@ -732,8 +708,7 @@ internal sealed class VisualDumpRunner
             _host.DumpSelectedConfigName ?? string.Empty,
             Persistence.ClashBarXPaths.AppDataRoot());
         window.Show(_main);
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        await SettleAsync("about", () => OpenAndResolved(window.DumpRoot));
         _dumpAboutWindow = window;
         return (window.DumpRoot, window);
     }
@@ -750,8 +725,8 @@ internal sealed class VisualDumpRunner
         var window = new SubscriptionMergeEditorWindow();
         window.Closed += (_, _) => editor.Close();
         window.OpenFor(editor, configName);   // OpenFor 内含 Show+Activate
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        // TL-111：条件等待编辑区文本资源解析（治本，替代 TL-110 固定加大延时）；超时显式记错→门禁 FAIL。
+        await SettleAsync("merge", () => OpenAndResolved(window.DumpRoot));
         _dumpMergeWindow = window;
         return (window.DumpRoot, window);
     }
@@ -831,6 +806,82 @@ internal sealed class VisualDumpRunner
         {
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
         }
+    }
+
+    /// <summary>TL-111 治本：条件等待——轮询可观测终值判据直到成立，超时上限 3s；超时显式记错
+    /// （_errors→ExitCode1→门禁 FAIL），不得静默继续、不得以加大固定延时为唯一手段。
+    /// 遥测 initial/ms 落 collect-log，供抗 flaky 与真实 UI 风险判定取证。</summary>
+    private async Task SettleAsync(string what, Func<bool> ready, int timeoutMs = 3000)
+    {
+        var sw = Stopwatch.StartNew();
+        bool initial = ready();
+        while (!ready())
+        {
+            if (sw.ElapsedMilliseconds >= timeoutMs)
+            {
+                _errors.Add($"{what}: settle-timeout {timeoutMs}ms (observable terminal value not reached)");
+                FatalLog.Report($"VisualDump settle {what}", new TimeoutException($"{what} not settled within {timeoutMs}ms"));
+                return;
+            }
+
+            await WaitFramesAsync(1);
+            await Task.Delay(25);
+        }
+
+        FatalLog.Info($"settle {what}: initial={initial} ms={sw.ElapsedMilliseconds}");
+    }
+
+    /// <summary>TL-111 判据：根内全部可见文本控件（TextBlock/TextBox/MenuItem）Foreground 已解析为
+    /// 非纯黑 SolidColorBrush（未解析回落=null/纯黑）；至少一个文本控件存在。离屏 VisualBrush 在窗
+    /// 首次 layout/style pass 前采样会读到未解析态，此判据即「资源/样式已附着」的可观测终值。</summary>
+    private static bool TextBrushesResolved(Visual root)
+    {
+        int n = 0;
+        foreach (Visual v in root.GetVisualDescendants())
+        {
+            IBrush? fg = v switch
+            {
+                TextBlock tb => tb.Foreground,
+                TextBox tx => tx.Foreground,
+                MenuItem mi => mi.Foreground,
+                _ => null,
+            };
+            if (fg is null && v is not (TextBlock or TextBox or MenuItem))
+            {
+                continue;
+            }
+
+            if (!v.IsVisible)
+            {
+                continue;
+            }
+
+            n++;
+            if (fg is not SolidColorBrush sb || sb.Color == Colors.Black)
+            {
+                return false;
+            }
+        }
+
+        return n > 0;
+    }
+
+    /// <summary>TL-111：弹出层/窗开成且文本资源解析（Bounds 非空 + TextBrushesResolved）。</summary>
+    private static bool OpenAndResolved(Control root) =>
+        root.Bounds.Width > 0 && root.Bounds.Height > 0 && TextBrushesResolved(root);
+
+    /// <summary>TL-111：代表文本色（首个可见 TextBlock 解析色），供主题刷过渡收敛判据。</summary>
+    private static Color RepresentativeTextColor(Visual root)
+    {
+        foreach (Visual v in root.GetVisualDescendants())
+        {
+            if (v is TextBlock tb && tb.IsVisible && tb.Foreground is SolidColorBrush sb)
+            {
+                return sb.Color;
+            }
+        }
+
+        return Colors.Black;
     }
 
     // ---- 有效值采集 ----

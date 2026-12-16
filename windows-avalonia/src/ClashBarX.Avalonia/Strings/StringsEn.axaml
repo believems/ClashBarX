@@ -329,8 +329,7 @@
     <sys:String x:Key="tray.menu.copy_proxy_command">Proxy Command</sys:String>
     <sys:String x:Key="tray.menu.show_window">Open Main Window</sys:String>
     <sys:String x:Key="tray.menu.exit">Exit</sys:String>
-    <!-- batch3 sub-batch F+G: InfoBar dual-carrier texts + machine editor back -->
-    <sys:String x:Key="InfoBarClose">Close hint</sys:String>
+    <!-- batch3 sub-batch F+G: machine editor back + toast texts (TL-108: InfoBarClose retired with persistent infobar) -->
     <sys:String x:Key="MachineEditorBack">Back</sys:String>
     <sys:String x:Key="ToastCopiedNodeName">Node name copied</sys:String>
     <sys:String x:Key="ToastCopiedHost">Host copied</sys:String>

@@ -119,12 +119,6 @@ public partial class MainWindow : Window
         // 窗级 handledEventsToo 订阅（行 VM 判定在 handler 内，非节点行自然落空）
         AddHandler(Control.ContextRequestedEvent, OnNodeListContextRequested, RoutingStrategies.Bubble, true);
 
-        // InfoBar 常驻浮条淡入淡出（0.4s；原型 .infobar 过渡；瞬态 toast 的过渡逐条挂在元素上）
-        PersistentInfoBar.Transitions = new Transitions
-        {
-            new DoubleTransition { Duration = TimeSpan.FromMilliseconds(400), Property = Visual.OpacityProperty },
-        };
-
         // 只认 TabControl 自身的选择变化：ComboBox/ListBox 的 SelectionChanged 是路由事件，
         // 会沿视觉树冒泡到这里的订阅者——若一并视作切页，会与规则页刷新形成自续回环（WPF 真机
         // 实测每秒约 120 次、调度队列积压致 UI 假死；Avalonia 同为冒泡路由，过滤必须保留）。
@@ -392,59 +386,10 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---- InfoBar 双载体（规格 §7 D4：常驻浮条右上+瞬态栈顶中；四档 severity） ----
+    // ---- 统一瞬态提醒（TL-108：右上常驻浮条退役；TL-109：右下 toast；四档 severity） ----
 
     /// <summary>
-    /// 常驻浮条：持续态（守护恢复/覆写错误/订阅失败等）常驻右上，替换式更新，可手动关闭。
-    /// </summary>
-    public void ShowPersistentInfo(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
-    {
-        (string iconClass, string geoData) = SeverityVisual(severity);
-        PersistentInfoBarIcon.Classes.Clear();
-        PersistentInfoBarIcon.Classes.Add("ico");
-        PersistentInfoBarIcon.Classes.Add(iconClass);
-        PersistentInfoBarIcon.Data = Geometry.Parse(geoData);
-        PersistentInfoBar.Classes.Clear();
-        PersistentInfoBar.Classes.Add("infobar");
-        if (severity != InfoBarSeverity.Informational)
-        {
-            PersistentInfoBar.Classes.Add(severity.ToString().ToLowerInvariant());
-        }
-
-        PersistentInfoBarText.Text = message;
-        PersistentInfoBar.IsVisible = true;
-        if (!MainTabs.Classes.Contains("guard"))
-        {
-            MainTabs.Classes.Add("guard");   // G8/A18：内容区顶部让位 68
-        }
-
-        PersistentInfoBar.Opacity = 0;
-        Dispatcher.UIThread.Post(() => PersistentInfoBar.Opacity = 1, DispatcherPriority.Render);
-    }
-
-    /// <summary>常驻浮条隐藏（淡出 0.4s 后摘除可见性；Show 时复位）。</summary>
-    public void HidePersistentInfo()
-    {
-        if (!PersistentInfoBar.IsVisible)
-        {
-            return;
-        }
-
-        PersistentInfoBar.Opacity = 0;
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
-        timer.Tick += (_, _) =>
-        {
-            timer.Stop();
-            PersistentInfoBar.IsVisible = false;
-            MainTabs.Classes.Remove("guard");   // G8/A18：恢复内容区顶部 20
-        };
-        timer.Start();
-    }
-
-    private void OnPersistentInfoBarCloseClick(object? sender, RoutedEventArgs e) => HidePersistentInfo();
-
-    /// <summary>
-    /// 瞬态栈：瞬态反馈（复制成功/模式切换/测速完成等）顶中入栈，4s 寿命淡出；
+    /// 瞬态栈：应用内提醒（复制成功/模式切换/测速完成/守护自愈/订阅失败等）右下入栈，4s 寿命淡出；
     /// 栈深封顶 3（超出丢最旧），不可交互（原型 #toast pointer-events:none）。
     /// </summary>
     public void ShowInfoToast(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
@@ -518,7 +463,6 @@ public partial class MainWindow : Window
     internal StackPanel DumpLogsPageRoot => LogsPageRoot;
     internal StackPanel DumpNetworkPageRoot => NetworkPageRoot;
     internal StackPanel DumpSettingsRoot => SettingsRoot;
-    internal Border DumpPersistentInfoBar => PersistentInfoBar;
     internal Button DumpCopyCommandButton => CopyCommandButton;
     internal Button DumpMachineBtn => MachineBtn;
     internal Button DumpAppMenuButton => AppMenuButton;

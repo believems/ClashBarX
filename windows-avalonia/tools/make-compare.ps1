@@ -42,7 +42,7 @@ if (-not (Test-Cdp $CdpPort)) {
 if ($LASTEXITCODE -ne 0) { Write-Host 'WARN: shot-all reported failures (see output above)' }
 
 $surfaces = @(
-    'titlebar', 'tabs', 'statusbar', 'infobar-guard',
+    'titlebar', 'tabs', 'statusbar',
     'page-proxy', 'page-rules', 'page-conn', 'page-logs', 'page-net', 'page-settings',
     'win-proxy', 'win-rules', 'win-conn', 'win-logs', 'win-net', 'win-settings',
     'win-proxy-full', 'win-net-full', 'win-settings-full',

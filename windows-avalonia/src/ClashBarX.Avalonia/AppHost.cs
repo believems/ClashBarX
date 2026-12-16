@@ -1694,8 +1694,8 @@ internal sealed class AppHost : IDisposable
                     : CoreL10n.T("guard.notify.recovered_plain", notice.OutageMinutes)
                 : CoreL10n.T("guard.notify.exhausted", notice.RetryRounds);
             ShowTransientMessage(message);
-            // InfoBar 常驻浮条（§7 持续态示例：守护自愈结果常驻可关闭）
-            _mainWindow.ShowPersistentInfo(
+            // TL-108：统一瞬态 toast（左下 4s 自动隐藏；右上常驻浮条已退役）
+            _mainWindow.ShowInfoToast(
                 message,
                 notice.Succeeded ? InfoBarSeverity.Success : InfoBarSeverity.Error);
             // flyout 历史：守护自愈行（目标节点 ← 守护候选；分钟+恢复语义）
@@ -2097,8 +2097,8 @@ internal sealed class AppHost : IDisposable
         {
             string message = L("log.subscription.import_failed", error.Message);
             AppendLog(message);
-            // InfoBar 常驻错误条（§7 持续态示例：订阅失败常驻可关闭）+ 首导入失败模态（FR-W09）
-            _mainWindow.ShowPersistentInfo(message, InfoBarSeverity.Error);
+            // TL-108：统一瞬态 toast + 首导入失败模态（FR-W09）
+            _mainWindow.ShowInfoToast(message, InfoBarSeverity.Error);
             await ShowMessageAsync(L("guide.import_failed.title"), message);
         }
         finally
@@ -2269,8 +2269,8 @@ internal sealed class AppHost : IDisposable
         catch (Exception error)
         {
             AppendLog(L("log.subscription.update_failed", info.FileName, error.Message));
-            // InfoBar 常驻错误条（§7 持续态：订阅更新失败常驻可关闭）
-            _mainWindow.ShowPersistentInfo(
+            // TL-108：统一瞬态 toast
+            _mainWindow.ShowInfoToast(
                 L("log.subscription.update_failed", info.FileName, error.Message), InfoBarSeverity.Error);
         }
     }
