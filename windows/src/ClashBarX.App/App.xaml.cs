@@ -25,7 +25,6 @@ using ClashBarX.Core.Runtime;
 using ClashBarX.Core.Streams;
 using ClashBarX.Core.Subscriptions;
 using ClashBarX.Core.SystemProxy;
-using ClashBarX.Core.Tun;
 using ClashBarX.Core.Updates;
 using ClashBarX.Core.WebUI;
 
@@ -191,11 +190,11 @@ public partial class App : Application
             .Contains(MinimizedArgument, StringComparer.OrdinalIgnoreCase);
 
         _processManager = new MihomoProcessManager();
-        _processManager.OnLog += line => Dispatcher.BeginInvoke(() =>
+        _processManager.OnLog += line => PostUi(() =>
             _logsPage?.QueueMihomoLog(MihomoLogDecoder.NormalizeLevel(line), line));
         // Windows 侧无 mihomo -t 前置校验（Mac 的 handleConfigValidationFailure 归因点）：
         // 非预期退出时若最近一次启动用过合并产物，归因提示指向订阅合并管道
-        _processManager.OnTermination += exitCode => Dispatcher.BeginInvoke(() =>
+        _processManager.OnTermination += exitCode => PostUi(() =>
         {
             if (_lastLaunchMergePipelined)
             {
@@ -232,21 +231,21 @@ public partial class App : Application
         _mainWindow.LocalImportRequested += OnLocalImportRequested;
         _mainWindow.ConfigActivateRequested += OnConfigActivateRequested;
         _mainWindow.ConfigRemoveRequested += OnConfigRemoveRequested;
-        _mainWindow.CoreStartRequested += () => _ = StartCoreManualAsync();
-        _mainWindow.CoreStopRequested += () => _ = StopCoreManualAsync();
-        _mainWindow.CoreRestartRequested += () => _ = RestartCoreManualAsync();
+        _mainWindow.CoreStartRequested += () => RunFireAndForget(() => StartCoreManualAsync(), "StartCoreManualAsync");
+        _mainWindow.CoreStopRequested += () => RunFireAndForget(() => StopCoreManualAsync(), "StopCoreManualAsync");
+        _mainWindow.CoreRestartRequested += () => RunFireAndForget(() => RestartCoreManualAsync(), "RestartCoreManualAsync");
         _mainWindow.SubscriptionRefreshRequested += OnSubscriptionRefreshRequested;
         _mainWindow.SubscriptionRefreshAllRequested += OnSubscriptionRefreshAllRequested;
-        _mainWindow.ConfigPersonalizeRequested += name => Dispatcher.BeginInvoke(
+        _mainWindow.ConfigPersonalizeRequested += name => PostUi(
             new Action(() => OpenSubscriptionMergeEditor(name)));
-        _mainWindow.CopyProxyCommandRequested += shell => _ = OnCopyProxyCommandRequestedAsync(shell);
-        _mainWindow.MachineTargetSwitchRequested += machineId => _ = SwitchMachineTargetAsync(machineId);
+        _mainWindow.CopyProxyCommandRequested += shell => RunFireAndForget(() => OnCopyProxyCommandRequestedAsync(shell), "OnCopyProxyCommandRequestedAsync");
+        _mainWindow.MachineTargetSwitchRequested += machineId => RunFireAndForget(() => SwitchMachineTargetAsync(machineId), "SwitchMachineTargetAsync");
         _mainWindow.ManageMachinesRequested += OpenRemoteMachineManager;
         _mainWindow.OpenWebUIRequested += OpenControllerWebUI;
         // 应用菜单（左上角 App 图标）：关于=弹关于对话框（关于卡已随 1.0.0 定稿从设置页移除，
         // 旧落点成了无效果入口）；检查更新=设置页滚到维护卡（让「检查中…」按钮即时可见）再执行检查命令
-        _mainWindow.AppAboutRequested += () => Dispatcher.BeginInvoke(() => ShowAboutDialog());
-        _mainWindow.AppCheckUpdateRequested += () => Dispatcher.BeginInvoke(() =>
+        _mainWindow.AppAboutRequested += () => PostUi(() => ShowAboutDialog());
+        _mainWindow.AppCheckUpdateRequested += () => PostUi(() =>
         {
             _mainWindow.SelectSettingsTabAtMaintenance();
             _settingsPage?.CheckUpdateCommand.Execute(null);
@@ -258,16 +257,16 @@ public partial class App : Application
         _tray.ShowMainWindowRequested += ShowMainWindow;
         _tray.ExitRequested += ExitFromTray;
         _tray.SystemProxyToggled += OnSystemProxyToggled;
-        _tray.CopyProxyCommandRequested += shell => _ = OnCopyProxyCommandRequestedAsync(shell);
+        _tray.CopyProxyCommandRequested += shell => RunFireAndForget(() => OnCopyProxyCommandRequestedAsync(shell), "OnCopyProxyCommandRequestedAsync");
         // 托盘内核操作组（定稿：与主窗互斥按钮同链路）
-        _tray.CoreStartRequested += () => _ = StartCoreManualAsync();
-        _tray.CoreStopRequested += () => _ = StopCoreManualAsync();
-        _tray.CoreRestartRequested += () => _ = RestartCoreManualAsync();
+        _tray.CoreStartRequested += () => RunFireAndForget(() => StartCoreManualAsync(), "StartCoreManualAsync");
+        _tray.CoreStopRequested += () => RunFireAndForget(() => StopCoreManualAsync(), "StopCoreManualAsync");
+        _tray.CoreRestartRequested += () => RunFireAndForget(() => RestartCoreManualAsync(), "RestartCoreManualAsync");
         // 托盘 TUN 二级菜单（定稿：关 TUN / 选 stack=开启并切换，走与主窗同链路含 UAC 引导）
-        _tray.TunOffRequested += () => Dispatcher.BeginInvoke(() => _ = OnTunToggleRequestedAsync(false));
-        _tray.TunStackSelected += stack => Dispatcher.BeginInvoke(() => _ = OnTunStackSelectedAsync(stack));
+        _tray.TunOffRequested += () => PostUiAsync(() => OnTunToggleRequestedAsync(false));
+        _tray.TunStackSelected += stack => PostUiAsync(() => OnTunStackSelectedAsync(stack));
         // 托盘分流模式子菜单：经代理页 VM 走统一 PATCH 链路（UI radio 同步）
-        _tray.ModeChanged += mode => Dispatcher.BeginInvoke(() =>
+        _tray.ModeChanged += mode => PostUi(() =>
         {
             if (_proxyPage != null)
             {
@@ -287,18 +286,18 @@ public partial class App : Application
         // 远程机器仓库（源：RemoteMachineStore——启动恢复激活目标，远程目标下
         // 不拉本机内核（源：Initialization 的 isRemoteTarget guard）且 API 指向远程）
         _remoteStore = new RemoteMachineStore();
-        _remoteStore.MachinesChanged += () => Dispatcher.BeginInvoke(() =>
+        _remoteStore.MachinesChanged += () => PostUi(() =>
         {
             RefreshMachineSelector();
             ApplyRemoteReadonlyState();
         });
-        _remoteStore.StatusChanged += machineId => Dispatcher.BeginInvoke(() => UpdateMachineStatusDot(machineId));
+        _remoteStore.StatusChanged += machineId => PostUi(() => UpdateMachineStatusDot(machineId));
         RefreshMachineSelector();
         ApplyRemoteReadonlyState();
 
         // 启动自动开启系统代理求值（IL28TQ）：先于自动拉起挂起意图（失败记账看来源）
         EvaluateLaunchRestoreAtStartup();
-        _ = StartCoreAtStartupAsync();
+       RunFireAndForget(() => StartCoreAtStartupAsync(), "StartCoreAtStartupAsync");
         StartApiPolling();
         SetupSystemProxy();
         SetupProxyPage();
@@ -421,7 +420,7 @@ public partial class App : Application
         {
             AppReleaseInfo? update = AppReleaseService.ResolveAvailableUpdate(
                 await _releaseService!.FetchLatestWindowsReleaseAsync(currentVersion), currentVersion);
-            Dispatcher.BeginInvoke(() => ApplyStatusStripRelease(update));   // 手动查同步喂状态栏版本项
+            PostUi(() => ApplyStatusStripRelease(update));   // 手动查同步喂状态栏版本项
             return update;
         };
         // 内核块更新检查（定稿：mihomo releases latest 对比当前内核版本；发现新版后才显示升级按钮）
@@ -434,7 +433,7 @@ public partial class App : Application
                 await _mihomoReleaseService.FetchLatestReleaseAsync(kernelVersion), kernelVersion);
         };
         _settingsPage.OpenReleasePageRequested += OpenReleasePageUrl;
-        _ = CheckUpdateAtStartupAsync();
+       RunFireAndForget(() => CheckUpdateAtStartupAsync(), "CheckUpdateAtStartupAsync");
         _settingsPage.TrafficOverviewChanged += visible =>
         {
             if (_proxyPage != null)
@@ -504,7 +503,7 @@ public partial class App : Application
                 _tray?.SetModeChecked(snapshot.Mode ?? "rule");
                 _logsPage?.SyncLogLevel(snapshot.LogLevel ?? "info");
                 _tunSection?.ApplySnapshot(snapshot.TunEnabled ?? false, snapshot.Tun?.Stack);   // 运行态显示同步（源：AppViewModel+Polling 的 tunStack 同步）
-                _ = RestoreTunAtStartupAsync();   // API 就绪后的 TUN 恢复链路（源：validate/verify/align 三连）
+               RunFireAndForget(() => RestoreTunAtStartupAsync(), "RestoreTunAtStartupAsync");   // API 就绪后的 TUN 恢复链路（源：validate/verify/align 三连）
                 ApplyControllerUiUrl(snapshot);   // WebUI 入口随配置刷新（源：applyExternalUIConfiguration + controllerUIURL）
             });
         }
@@ -566,8 +565,8 @@ public partial class App : Application
         {
             _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory(), ClashBarXPaths.DefaultConfigPath()));
             NoteLaunchRestoreCoreFailure();   // 内核就绪无望：挂起意图记账一条「请手动开启」（开关开才记）
-            // 延后到启动流程收尾再弹：模态对话框的嵌套消息循环不能卡在 OnStartup 中间（显式丢弃返回值，不发 CS4014）
-            _ = Dispatcher.BeginInvoke(
+            // 延后到启动流程收尾再弹：模态对话框的嵌套消息循环不能卡在 OnStartup 中间（PostUi 显式 fire-and-forget 封装）
+            PostUi(
                 DispatcherPriority.ApplicationIdle,
                 new Action(() => ShowCoreSetupGuide(CoreSetupGuideTrigger.Startup)));
             return;
@@ -608,7 +607,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
         finally
         {
-            Dispatcher.BeginInvoke(RefreshPresentationState);
+            PostUi(RefreshPresentationState);
         }
     }
 
@@ -627,18 +626,18 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             intervalProvider: () => _mainWindow is { IsVisible: true } ? ForegroundPollInterval : BackgroundPollInterval);
         _poller.StatusChanged += status =>
         {
-            Dispatcher.BeginInvoke(RefreshPresentationState);
-            Dispatcher.BeginInvoke(() => UpdateMachineStatusDot(null));   // 本机目标时头部点跟随 API 健康
+            PostUi(RefreshPresentationState);
+            PostUi(() => UpdateMachineStatusDot(null));   // 本机目标时头部点跟随 API 健康
             if (status == ApiHealth.Healthy && !_coreSettingsLoaded)
             {
-                Dispatcher.BeginInvoke(() => _ = LoadCoreSettingsSnapshotAsync());
+                PostUiAsync(() => LoadCoreSettingsSnapshotAsync());
             }
 
             // 内核就绪信号消费（源：coreBootstrapCompleted→applyRestore，复用「就绪即拉」先例）：
             // 挂起意图未消费时走既有恢复链开系统代理（含切回本机补拉内核后的就绪；状态迁移才触发非轮询）
             if (status == ApiHealth.Healthy)
             {
-                Dispatcher.BeginInvoke(() => _ = ConsumeLaunchRestoreOnCoreReadyAsync());
+                PostUiAsync(() => ConsumeLaunchRestoreOnCoreReadyAsync());
             }
 
             // API 转健康即刷规则页（源：就绪即拉）：启动后首轮数据不再等 20s 定时器第二跳
@@ -646,15 +645,15 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             // 刷新内部自判可见性，规则页不在前台时零开销
             if (status == ApiHealth.Healthy && _rulesBoard is not null)
             {
-                Dispatcher.BeginInvoke(() => _ = RefreshRulesAsync(useProvidersRefresh: false));
+                PostUiAsync(() => RefreshRulesAsync(useProvidersRefresh: false));
             }
         };
-        _poller.VersionChanged += _ => Dispatcher.BeginInvoke(() =>
+        _poller.VersionChanged += _ => PostUi(() =>
         {
             RefreshPresentationState();
             RefreshTunMipsSupport();   // 内核版本就绪后刷新 mips 门槛（源：isMipsStackSupported）
         });
-        _poller.ErrorLogged += message => Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog($"[api] {message}"));
+        _poller.ErrorLogged += message => PostUi(() => _mainWindow?.AppendLog($"[api] {message}"));
         _poller.Start();
     }
 
@@ -664,8 +663,8 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
     {
         var controller = new WindowsSystemProxyController();
         _systemProxy = new SystemProxyService(controller);
-        _systemProxy.Logged += message => Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(message));
-        _systemProxy.EnabledChanged += enabled => Dispatcher.BeginInvoke(() =>
+        _systemProxy.Logged += message => PostUi(() => _mainWindow?.AppendLog(message));
+        _systemProxy.EnabledChanged += enabled => PostUi(() =>
         {
             _tray?.SetSystemProxyChecked(enabled);
             _systemProxySection?.SetEnabled(enabled);   // 网络页开关镜像
@@ -673,9 +672,9 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
 
         _proxyWatcher = new RegistryWatcher(
             WindowsSystemProxyController.InternetSettingsRegistryPath,
-            () => Dispatcher.BeginInvoke(() => _systemProxy?.NotifyRegistryChanged()))
+            () => PostUi(() => _systemProxy?.NotifyRegistryChanged()))
         {
-            Logged = message => Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(message)),
+            Logged = message => PostUi(() => _mainWindow?.AppendLog(message)),
         };
         _proxyWatcher.Start();
 
@@ -693,7 +692,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         AppSettings saved = _settingsStore.Load();
         if (saved.SystemProxyEnabled && !saved.AutoEnableSystemProxyOnLaunch)
         {
-            _ = EnableSystemProxyFromCoreConfigAsync(reason: "startup restore");
+           RunFireAndForget(() => EnableSystemProxyFromCoreConfigAsync(reason: "startup restore"), "EnableSystemProxyFromCoreConfigAsync");
         }
     }
 
@@ -712,7 +711,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         {
             if (action == SystemProxyLaunchRestoreAction.LogArmed)
             {
-                Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_armed")));
+                PostUi(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_armed")));
             }
         }
     }
@@ -747,7 +746,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
     {
         if (_launchRestore.NoteCoreStartFailed().Contains(SystemProxyLaunchRestoreAction.LogSkipped))
         {
-            Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_skipped")));
+            PostUi(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_skipped")));
         }
     }
 
@@ -756,7 +755,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
     {
         if (_launchRestore.NoteCoreTerminatedUnexpectedly().Contains(SystemProxyLaunchRestoreAction.LogSkipped))
         {
-            Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_skipped")));
+            PostUi(() => _mainWindow?.AppendLog(L("log.system_proxy.auto_enable_skipped")));
         }
     }
 
@@ -769,7 +768,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         {
             if (enable)
             {
-                _ = EnableSystemProxyFromCoreConfigAsync(reason: "user toggle");
+               RunFireAndForget(() => EnableSystemProxyFromCoreConfigAsync(reason: "user toggle"), "EnableSystemProxyFromCoreConfigAsync");
             }
             else
             {
@@ -814,7 +813,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
     {
         if (enable)
         {
-            _ = EnableSystemProxyFromCoreConfigAsync(reason: "user toggle");
+           RunFireAndForget(() => EnableSystemProxyFromCoreConfigAsync(reason: "user toggle"), "EnableSystemProxyFromCoreConfigAsync");
         }
         else
         {
@@ -833,7 +832,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             if (mixedPort <= 0)
             {
                 _mainWindow?.AppendLog(L("log.system_proxy.no_mixed_port", reason));
-                Dispatcher.BeginInvoke(() =>
+                PostUi(() =>
                 {
                     _tray?.SetSystemProxyChecked(false);
                 });
@@ -865,37 +864,37 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         _proxyBoard = new ProxyBoardService(_apiClient!);
         _proxyPage = new ProxyPageViewModel(
             _proxyBoard,
-            message => Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(message)),
+            message => PostUi(() => _mainWindow?.AppendLog(message)),
             () => _processManager?.IsRunning == true);
         _proxyPage.ModeChanged += mode =>
         {
             _tray?.SetModeChecked(mode);   // 托盘子菜单勾选同步（抑制回环）
-            _ = PatchModeAsync(mode);
+           RunFireAndForget(() => PatchModeAsync(mode), "PatchModeAsync");
         };
         _mainWindow!.DataContext = _proxyPage;
 
         // Provider 区（M5-5：源 proxyProvidersSection——更新全部/单刷/healthcheck）
         _proxyProviders = new ProxyProvidersSectionViewModel();
-        _proxyProviders.UpdateAllRequested += () => _ = UpdateAllProvidersAsync();
-        _proxyProviders.UpdateProviderRequested += name => _ = UpdateProviderAsync(name);
-        _proxyProviders.HealthcheckProviderRequested += name => _ = HealthcheckProviderAsync(name);
+        _proxyProviders.UpdateAllRequested += () => RunFireAndForget(() => UpdateAllProvidersAsync(), "UpdateAllProvidersAsync");
+        _proxyProviders.UpdateProviderRequested += name => RunFireAndForget(() => UpdateProviderAsync(name), "UpdateProviderAsync");
+        _proxyProviders.HealthcheckProviderRequested += name => RunFireAndForget(() => HealthcheckProviderAsync(name), "HealthcheckProviderAsync");
         _mainWindow.SetProxyProvidersSection(_proxyProviders);
 
         // 一键测全部分组（M5-6：源 refreshAllGroupLatencies——hidden 视开关、并发组测速）
-        _proxyPage.TestAllGroupsRequested += () => _ = TestAllGroupsAsync();
+        _proxyPage.TestAllGroupsRequested += () => RunFireAndForget(() => TestAllGroupsAsync(), "TestAllGroupsAsync");
 
         // traffic WS 流（M1 的 StreamCoordinator：重连去抖复用）
         _streams = new StreamCoordinator
         {
             ShouldReconnect = () => _processManager?.IsRunning == true,
             OnDisconnect = (key, message) =>
-                Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.stream.disconnected", key, message))),
+                PostUi(() => _mainWindow?.AppendLog(L("log.stream.disconnected", key, message))),
         };
         StartTrafficStream();
 
         // 代理 tab 前台时的分组刷新（源：medium 频率 4s 随 tab 激活）
         _proxyRefreshTimer = new System.Threading.Timer(
-            _ => Dispatcher.BeginInvoke(() => _ = RefreshProxyBoardAsync()),
+            _ => PostUiAsync(() => RefreshProxyBoardAsync()),
             null,
             TimeSpan.FromSeconds(2),
             TimeSpan.FromSeconds(4));
@@ -932,7 +931,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 {
                     // 解码侧意外异常必须编组到 UI 线程记录，绝不能在线程池直调 UI 控件
                     //（否则异常会循环触发断线重连，流量摘要永远归零）
-                    Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.traffic.handle_failed", error.Message)));
+                    PostUi(() => _mainWindow?.AppendLog(L("log.traffic.handle_failed", error.Message)));
                 }
             });
     }
@@ -1082,7 +1081,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                     machine.Name,
                     machine.DisplayAddress,
                     status.Reason ?? L("machine.tooltip.unknown")));
-                Dispatcher.BeginInvoke(RefreshMachineSelector);   // 下拉回滚到当前目标
+                PostUi(RefreshMachineSelector);   // 下拉回滚到当前目标
                 return;
             }
         }
@@ -1102,7 +1101,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 _mainWindow?.AppendLog(L("log.remote.switched_local"));
                 if (_processManager?.IsRunning != true)
                 {
-                    _ = StartCoreAtStartupAsync();   // 本机内核未跑则补拉（源：local 分支的启动恢复）
+                   RunFireAndForget(() => StartCoreAtStartupAsync(), "StartCoreAtStartupAsync");   // 本机内核未跑则补拉（源：local 分支的启动恢复）
                 }
             }
             else
@@ -1110,7 +1109,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 _mainWindow?.AppendLog(L("log.remote.switched_remote", machine.Name, machine.DisplayAddress));
             }
 
-            Dispatcher.BeginInvoke(() =>
+            PostUi(() =>
             {
                 RefreshMachineSelector();
                 ApplyRemoteReadonlyState();
@@ -1156,7 +1155,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         {
             Owner = _mainWindow,
         };
-        window.SwitchTargetRequested += machineId => _ = SwitchMachineTargetAsync(machineId);
+        window.SwitchTargetRequested += machineId => RunFireAndForget(() => SwitchMachineTargetAsync(machineId), "SwitchMachineTargetAsync");
         window.MachineSaved += machine =>
         {
             // 新增或更新（编辑既有 id 时走 update；源：save 分支）
@@ -1176,7 +1175,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             string? name = _remoteStore!.Machines.FirstOrDefault(item => item.Id == id)?.Name;
             _remoteStore.RemoveMachine(id);
             _mainWindow?.AppendLog(L("log.remote.machine_deleted", name ?? id.ToString()));
-            Dispatcher.BeginInvoke(RefreshMachineSelector);
+            PostUi(RefreshMachineSelector);
         };
         window.ShowDialog();
     }
@@ -1226,7 +1225,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 .FetchLatestWindowsReleaseAsync(CurrentAppVersionText())
                 .ConfigureAwait(true);
             AppReleaseInfo? update = AppReleaseService.ResolveAvailableUpdate(latest, CurrentAppVersionText());
-            Dispatcher.BeginInvoke(() =>
+            PostUi(() =>
             {
                 _settingsPage?.ApplyLatestRelease(latest);
                 ApplyStatusStripRelease(update);   // 状态栏右下角版本项同源喂数（footerVersionInfo）
@@ -1235,7 +1234,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         catch (Exception error) when (error is not OperationCanceledException)
         {
             // 源：f74e257——失败仅在未取消时记日志（无 UI 打断）
-            Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.update_check.fetch_failed", error.Message)));
+            PostUi(() => _mainWindow?.AppendLog(L("log.update_check.fetch_failed", error.Message)));
         }
     }
 
@@ -1268,7 +1267,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         AppSettings saved = _settingsStore.Load();
         _ssidMonitor = new WlanSsidMonitor();
         _ssidMonitor.SsidChanged += ssid =>
-            Dispatcher.BeginInvoke(() => OnSsidChanged(ssid));
+            PostUi(() => OnSsidChanged(ssid));
 
         _ssidStrategy = new SsidStrategySectionViewModel();
         _ssidStrategy.RestoreEnabled(saved.SsidStrategyEnabled);
@@ -1280,7 +1279,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             if (enabled)
             {
                 _ssidMonitor?.Start();
-                _ = ApplySsidStrategyForCurrentSsidAsync();
+               RunFireAndForget(() => ApplySsidStrategyForCurrentSsidAsync(), "ApplySsidStrategyForCurrentSsidAsync");
             }
             else
             {
@@ -1295,7 +1294,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             IReadOnlyList<SsidStrategyRule> next = SsidStrategyRule.Remove(ssid, LoadSsidStrategyRules());
             SaveSsidStrategyRules(next);
             _mainWindow?.AppendLog(L("log.ssid.unbound", ssid));
-            _ = ApplySsidStrategyForCurrentSsidAsync();
+           RunFireAndForget(() => ApplySsidStrategyForCurrentSsidAsync(), "ApplySsidStrategyForCurrentSsidAsync");
         };
         _mainWindow!.SetSsidStrategySection(_ssidStrategy);
 
@@ -1337,9 +1336,9 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
 
         // 状态回填编组到 UI 线程（StatusChanged 可能从探测线程发出，对齐 RemoteMachineStore 口径）
         _serviceCheckStore.EntriesChanged += () =>
-            Dispatcher.BeginInvoke(() => _serviceChecks?.ApplyEntries(_serviceCheckStore!.Entries));
+            PostUi(() => _serviceChecks?.ApplyEntries(_serviceCheckStore!.Entries));
         _serviceCheckStore.StatusChanged += id =>
-            Dispatcher.BeginInvoke(() => _serviceChecks?.ApplyStatus(id, _serviceCheckStore!.StatusOf(id)));
+            PostUi(() => _serviceChecks?.ApplyStatus(id, _serviceCheckStore!.StatusOf(id)));
 
         // 面板可见性（口径对齐日志页先例：最小化时 IsVisible 不变，联动 StateChanged——
         // 面板关闭即停的语义）
@@ -1361,7 +1360,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         _ssidStrategy?.ApplyCurrentSsid(ssid);
         if (_ssidStrategy?.IsEnabled == true && _remoteStore?.IsRemoteTarget != true)
         {
-            _ = ApplySsidStrategyForCurrentSsidAsync();
+           RunFireAndForget(() => ApplySsidStrategyForCurrentSsidAsync(), "ApplySsidStrategyForCurrentSsidAsync");
         }
     }
 
@@ -1407,7 +1406,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         IReadOnlyList<SsidStrategyRule> upserted = SsidStrategyRule.Upsert(currentSsid, selectedConfig, rules);
         SaveSsidStrategyRules(upserted);
         _mainWindow?.AppendLog(L("log.ssid.bound", currentSsid, selectedConfig));
-        _ = ApplySsidStrategyForCurrentSsidAsync();
+       RunFireAndForget(() => ApplySsidStrategyForCurrentSsidAsync(), "ApplySsidStrategyForCurrentSsidAsync");
     }
 
     /// <summary>
@@ -1506,11 +1505,11 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             () => _remoteStore?.IsRemoteTarget == true || _processManager?.IsRunning == true);
         // 启动初值来自持久化快照（源：overlay）；运行态待 API 就绪后校验（restore 链路）
         _tunSection.ApplySnapshot(saved.TunEnabled, saved.TunStack);
-        _tunSection.ToggleRequested += enable => _ = OnTunToggleRequestedAsync(enable);
-        _tunSection.StackSelected += stack => _ = OnTunStackSelectedAsync(stack);
+        _tunSection.ToggleRequested += enable => RunFireAndForget(() => OnTunToggleRequestedAsync(enable), "OnTunToggleRequestedAsync");
+        _tunSection.StackSelected += stack => RunFireAndForget(() => OnTunStackSelectedAsync(stack), "OnTunStackSelectedAsync");
         _mainWindow!.SetTunSection(_tunSection);
         // 托盘 TUN 二级菜单随开关/stack 变化同步（勾选态 + 当前项 + mips 门槛）
-        _tunSection.PropertyChanged += (_, _) => Dispatcher.BeginInvoke(SyncTrayTunState);
+        _tunSection.PropertyChanged += (_, _) => PostUi(SyncTrayTunState);
         SyncTrayTunState();
         RefreshTunMipsSupport();
     }
@@ -1672,7 +1671,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         finally
         {
             _tunSection.SetSyncing(false);
-            Dispatcher.BeginInvoke(RefreshPresentationState);
+            PostUi(RefreshPresentationState);
         }
     }
 
@@ -1731,7 +1730,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             _tunSection?.ApplySnapshot(enabled: false, saved.TunStack);
             _mainWindow?.AppendLog(
                 L("log.tun.needs_admin"));
-            Dispatcher.BeginInvoke(RefreshPresentationState);
+            PostUi(RefreshPresentationState);
             return;
         }
 
@@ -1759,7 +1758,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             await RefreshTunFromRuntimeAsync().ConfigureAwait(true);
         }
 
-        Dispatcher.BeginInvoke(RefreshPresentationState);
+        PostUi(RefreshPresentationState);
     }
 
     /// <summary>启动 stack 对齐（源：ensureTunStackOnStartupIfNeeded；失败仅记日志）。</summary>
@@ -1810,7 +1809,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
 
         AppSettings saved = _settingsStore.Load();
         _tunSection.ApplySnapshot(saved.TunEnabled, saved.TunStack);
-        Dispatcher.BeginInvoke(RefreshPresentationState);
+        PostUi(RefreshPresentationState);
     }
 
     /// <summary>持久化 TUN 实际态（源：persistEditableSettingsSnapshot 的 tun 字段对）。</summary>
@@ -1945,7 +1944,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
 
         // 规则 tab 激活时的低频轮询（源：refreshLowFrequency 的 rules 前台 20s 间隔）
         _rulesRefreshTimer = new System.Threading.Timer(
-            _ => Dispatcher.BeginInvoke(() => _ = RefreshRulesAsync(useProvidersRefresh: false)),
+            _ => PostUiAsync(() => RefreshRulesAsync(useProvidersRefresh: false)),
             null,
             TimeSpan.FromSeconds(3),
             TimeSpan.FromSeconds(20));
@@ -1953,7 +1952,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         // tab 激活即刷（源：RulesTabView onAppear——切到规则页立即拉取，不等下一个 20s 周期；
         // 刷新内部自判「窗口可见 + 规则页选中 + 内核在跑」，其余 tab 上零开销）
         _mainWindow.TabSelectionChanged += (_, _) =>
-            Dispatcher.BeginInvoke(() => _ = RefreshRulesAsync(useProvidersRefresh: false));
+            PostUiAsync(() => RefreshRulesAsync(useProvidersRefresh: false));
 
         SetupRuleOverride();
     }
@@ -1968,7 +1967,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             _ruleOverride,
             ApplyRuleOverridesAsync,
             () => _processManager?.IsRunning == true,
-            message => Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(message)),
+            message => PostUi(() => _mainWindow?.AppendLog(message)),
             OpenOverridesFolder)
         {
             // 初始化需要读文件，放在 UI 线程同步段（文件小，开销可忽略）
@@ -1980,7 +1979,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             SaveCurrentSettings();
             if (enabled)
             {
-                _ = Dispatcher.InvokeAsync(() => _ = ApplyRuleOverridesAsync());
+                PostUiAsync(() => ApplyRuleOverridesAsync());
             }
         };
         _mainWindow!.SetRuleOverridePage(_ruleOverridePage);
@@ -2010,12 +2009,12 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             ConfigPathForName,
             () => _processManager?.IsRunning == true && _remoteStore?.IsRemoteTarget != true,
             ApplySelectedConfigAsync,
-            message => Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(message)))
+            message => PostUi(() => _mainWindow?.AppendLog(message)))
         {
             IsRemote = _remoteStore?.IsRemoteTarget == true,
         };
         // 覆写文件落盘后刷新订阅列表个性化徽标
-        _mergeEditor.OverrideFileChanged += () => Dispatcher.BeginInvoke(RefreshConfigList);
+        _mergeEditor.OverrideFileChanged += () => PostUi(RefreshConfigList);
     }
 
     /// <summary>配置名 → 配置文件路径（configs 目录内查找，源：configPath(forConfigName:)）。</summary>
@@ -2046,7 +2045,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
     }
 
     /// <summary>合并失败归因：状态行 + 错误日志（源：markSubscriptionMergeFailed）。</summary>
-    private void MarkSubscriptionMergeFailed(string message) => Dispatcher.BeginInvoke(() =>
+    private void MarkSubscriptionMergeFailed(string message) => PostUi(() =>
         _mergeEditor?.MarkFailed(message));
 
     /// <summary>
@@ -2078,7 +2077,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                     _lastLaunchMergePipelined = true;
                     string configName = Path.GetFileName(configPath);
                     string runtimeName = Path.GetFileName(mergedPath);
-                    Dispatcher.BeginInvoke(() =>
+                    PostUi(() =>
                     {
                         _mergeEditor?.MarkApplied(configName);
                         _mainWindow?.AppendLog(L("log.merge.applied", runtimeName));
@@ -2106,7 +2105,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 launchPath = _ruleOverride.WriteRuntimeConfig(launchPath, content);
                 workingDirectory ??= Path.GetDirectoryName(Path.GetFullPath(configPath));
                 RuleOverrideCounts counts = content.Counts;
-                Dispatcher.BeginInvoke(() =>
+                PostUi(() =>
                 {
                     _ruleOverridePage?.MarkApplied(Path.GetFileName(configPath), counts);
                     _mainWindow?.AppendLog(L(
@@ -2230,7 +2229,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         _connectionsPage = new ConnectionsPageViewModel(
             CloseConnectionAsync,
             CloseAllConnectionsAsync,
-            message => Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(message)));
+            message => PostUi(() => _mainWindow?.AppendLog(message)));
         _mainWindow!.SetConnectionsPage(_connectionsPage);
 
         // UI 可见性在 UI 线程上缓存成快照（WS 回调线程直接读 WPF 属性会抛跨线程异常）；
@@ -2314,7 +2313,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                         }
                         catch (Exception error) when (error is not OperationCanceledException)
                         {
-                            Dispatcher.BeginInvoke(() =>
+                            PostUi(() =>
                                 _mainWindow?.AppendLog(L("log.connections.process_matching_failed", error.Message)));
                         }
                     }
@@ -2342,7 +2341,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 catch (Exception error)
                 {
                     // 解码侧意外异常编组到 UI 线程记录，避免在线程池直调 UI 控件后循环触发重连
-                    Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.connections.handle_failed", error.Message)));
+                    PostUi(() => _mainWindow?.AppendLog(L("log.connections.handle_failed", error.Message)));
                 }
             });
     }
@@ -2361,7 +2360,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         _logsPage.LogLevelChanged += level =>
         {
             _settingsPage?.CoreSettings.SyncLogLevel(level);   // 设置页同步显示（不重复 PATCH）
-            _ = PatchLogLevelAsync(level);
+           RunFireAndForget(() => PatchLogLevelAsync(level), "PatchLogLevelAsync");
         };
         _mainWindow!.SetLogsPage(_logsPage);
 
@@ -2399,7 +2398,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 catch (Exception error)
                 {
                     // 解码侧意外异常编组到 UI 线程记录，避免在线程池直调 UI 后循环触发重连
-                    Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog(L("log.logs.handle_failed", error.Message)));
+                    PostUi(() => _mainWindow?.AppendLog(L("log.logs.handle_failed", error.Message)));
                 }
             });
     }
@@ -2442,12 +2441,12 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                 && _poller?.Status == ApiHealth.Healthy);
         // Logged 与 ProbeCompleted 来自后台线程，统一编组到 UI
         _proxyGuard.Logged += (level, message) =>
-            Dispatcher.BeginInvoke(() => _mainWindow?.AppendLog($"[guard] {message}"));
+            PostUi(() => _mainWindow?.AppendLog($"[guard] {message}"));
         _proxyGuard.ProbeCompleted += state =>
-            Dispatcher.BeginInvoke(() => _guardSettings?.ApplyProbeState(state));
+            PostUi(() => _guardSettings?.ApplyProbeState(state));
         // 恢复结果托盘通知（源：ProxyGuardNotifier——H.NotifyIcon 无气泡 API，沿用 tooltip 闪现
         // 通道，挂机回来可见；守护关闭时事件不来，行为与现状一致）
-        _proxyGuard.RecoveryCompleted += notice => Dispatcher.BeginInvoke(
+        _proxyGuard.RecoveryCompleted += notice => PostUi(
             new Action(() => ShowGuardRecoveryNotification(notice)));
 
         _guardSettings = new ProxyGuardSettingsViewModel(CheckGuardNowAsync, () => _processManager?.IsRunning == true);
@@ -2524,7 +2523,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                     return;
                 }
 
-                Dispatcher.BeginInvoke(Shutdown);
+                PostUi(Shutdown);
             }
         });
     }
@@ -2590,7 +2589,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
                     return;
                 }
 
-                Dispatcher.BeginInvoke(() =>
+                PostUi(() =>
                 {
                     _mainWindow?.AppendLog(L("log.app.single_instance_activated"));
                     ShowMainWindow();
@@ -2905,7 +2904,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
             RefreshConfigList();
             if (_subscriptions.GetSelectedConfigPath() == null)
             {
-                _ = ApplySelectedConfigAsync();   // 删除的是当前配置 → 回默认配置热重载
+               RunFireAndForget(() => ApplySelectedConfigAsync(), "ApplySelectedConfigAsync");   // 删除的是当前配置 → 回默认配置热重载
             }
         }
         catch (Exception error)
@@ -3061,7 +3060,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         {
             _configDebounceTimer?.Dispose();
             _configDebounceTimer = new System.Threading.Timer(
-                _ => Dispatcher.BeginInvoke(() => _ = ApplyPendingConfigChangeAsync()),
+                _ => PostUiAsync(() => ApplyPendingConfigChangeAsync()),
                 null,
                 TimeSpan.FromMilliseconds(350),
                 Timeout.InfiniteTimeSpan);
@@ -3070,7 +3069,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
 
     /// <summary>监视器异常（事件缓冲区溢出等）记日志；溢出漏掉的事件由后续事件重新触发判定自愈。</summary>
     private void OnConfigWatcherError(object sender, ErrorEventArgs e) =>
-        Dispatcher.BeginInvoke(() =>
+        PostUi(() =>
             _mainWindow?.AppendLog(L("log.config.watcher_error", e.GetException().Message)));
 
     private async Task ApplyPendingConfigChangeAsync()
@@ -3237,7 +3236,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
         finally
         {
-            Dispatcher.BeginInvoke(RefreshPresentationState);
+            PostUi(RefreshPresentationState);
         }
     }
 
@@ -3260,7 +3259,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
         finally
         {
-            Dispatcher.BeginInvoke(RefreshPresentationState);
+            PostUi(RefreshPresentationState);
         }
     }
 
@@ -3298,7 +3297,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
         finally
         {
-            Dispatcher.BeginInvoke(RefreshPresentationState);
+            PostUi(RefreshPresentationState);
         }
     }
 
@@ -3318,7 +3317,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         _corpProxy = new CorpProxySectionViewModel();
         _corpProxy.Restore(restored);
         _corpProxy.Changed += SaveCurrentSettings;
-        _corpProxy.Committed += () => _ = ReloadForCorpProxyChangeAsync();
+        _corpProxy.Committed += () => RunFireAndForget(() => ReloadForCorpProxyChangeAsync(), "ReloadForCorpProxyChangeAsync");
         _mainWindow!.SetCorpProxySection(_corpProxy);
     }
 
@@ -3520,7 +3519,7 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
         finally
         {
-            Dispatcher.BeginInvoke(RefreshPresentationState);
+            PostUi(RefreshPresentationState);
         }
     }
 
@@ -3633,4 +3632,138 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
     {
         Shutdown();
     }
+
+    // ---- IL3HFP：fire-and-forget 显式封装（异常捕获+日志，不静默吞；替代未 await CS4014 与丢弃式 _=） ----
+
+    /// <summary>IL3HFP 返工：永不抛日志——catch 内日志自身可抛（AppendLog 满批直刷/关停重入），
+    /// 再包一层确保异常绝不逃出 async void/async lambda；日志路径自身失败时兜底静默（仅此一處）。</summary>
+    internal static void SafeLogCore(Action<string> log, string message)
+    {
+        try
+        {
+            log(message);
+        }
+        catch
+        {
+            // 日志自身失败兜底：绝不逃逸（不压制编译警告，仅运行时兜底）
+        }
+    }
+
+    private void SafeLog(string message) => SafeLogCore(m => _mainWindow?.AppendLog(m), message);
+
+    /// <summary>UI 编组 fire-and-forget 核心（可测）：关停期不投递；BeginInvoke 自身可抛亦捕获；
+    /// 委托内异常经 SafeLogCore 记日志（永不抛）。返回 void 消除 CS4014。</summary>
+    internal static void PostUiCore(System.Windows.Threading.Dispatcher dispatcher, Action<string> log, Action action)
+    {
+        if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
+        try
+        {
+            dispatcher.BeginInvoke(() =>
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception error)
+                {
+                    SafeLogCore(log, $"[ui-post] {error.Message}");
+                }
+            });
+        }
+        catch (Exception error)
+        {
+            SafeLogCore(log, $"[ui-post-dispatch] {error.Message}");
+        }
+    }
+
+    internal static void PostUiCore(System.Windows.Threading.Dispatcher dispatcher, Action<string> log,
+        System.Windows.Threading.DispatcherPriority priority, Action action)
+    {
+        if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
+        try
+        {
+            dispatcher.BeginInvoke(priority, new Action(() =>
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception error)
+                {
+                    SafeLogCore(log, $"[ui-post] {error.Message}");
+                }
+            }));
+        }
+        catch (Exception error)
+        {
+            SafeLogCore(log, $"[ui-post-dispatch] {error.Message}");
+        }
+    }
+
+    /// <summary>UI 编组异步 fire-and-forget 核心（可测）：关停期不投递；委托内 await 异常经 SafeLogCore（永不抛）。</summary>
+    internal static void PostUiAsyncCore(System.Windows.Threading.Dispatcher dispatcher, Action<string> log, Func<Task> work)
+    {
+        if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
+        try
+        {
+            dispatcher.BeginInvoke(async () =>
+            {
+                try
+                {
+                    await work();
+                }
+                catch (Exception error)
+                {
+                    SafeLogCore(log, $"[ui-post] {error.Message}");
+                }
+            });
+        }
+        catch (Exception error)
+        {
+            SafeLogCore(log, $"[ui-post-dispatch] {error.Message}");
+        }
+    }
+
+    /// <summary>后台 fire-and-forget 核心（可测 async void）：内部全捕获；catch 经 PostUiCore（关停判+永不抛日志）
+    /// 编组记日志，异常绝不逃出 async void。</summary>
+    internal static async void RunFireAndForgetCore(Func<Task> work, string name,
+        System.Windows.Threading.Dispatcher dispatcher, Action<string> log)
+    {
+        try
+        {
+            await work();
+        }
+        catch (Exception error)
+        {
+            PostUiCore(dispatcher, log, () => log($"[bg:{name}] {error.Message}"));
+        }
+    }
+
+    /// <summary>UI 编组 fire-and-forget：BeginInvoke 不等待（避免阻塞调用线程/跨线程死锁），
+    /// 委托内异常捕获并记日志；返回 void 消除 CS4014。技术理由：调用方多为同步事件/finally，不应等待 UI 动作。</summary>
+    private void PostUi(Action action) => PostUiCore(Dispatcher, SafeLog, action);
+
+    /// <summary>UI 编组 fire-and-forget（指定调度优先级，如 ApplicationIdle 延后弹窗）；异常捕获+日志同 PostUi。</summary>
+    private void PostUi(System.Windows.Threading.DispatcherPriority priority, Action action) =>
+        PostUiCore(Dispatcher, SafeLog, priority, action);
+
+    /// <summary>UI 编组异步 fire-and-forget：委托内 await 并捕获异常记日志（异常不外泄）；
+    /// 替代「BeginInvoke(() => _ = XxxAsync())」丢弃式掩盖。</summary>
+    private void PostUiAsync(Func<Task> work) => PostUiAsyncCore(Dispatcher, SafeLog, work);
+
+    /// <summary>后台 fire-and-forget：调用方为同步事件/setter/启动链无法 await；内部全捕获异常记日志，
+    /// 不静默吞；替代丢弃式 _= XxxAsync()。work 在调用线程启动至首个 await（与原 _= 语义同）。</summary>
+    private void RunFireAndForget(Func<Task> work, string name) => RunFireAndForgetCore(work, name, Dispatcher, SafeLog);
 }
