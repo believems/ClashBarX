@@ -3635,59 +3635,111 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
 
     // ---- IL3HFP：fire-and-forget 显式封装（异常捕获+日志，不静默吞；替代未 await CS4014 与丢弃式 _=） ----
 
-    /// <summary>UI 编组 fire-and-forget：BeginInvoke 不等待（避免阻塞调用线程/跨线程死锁），
-    /// 委托内异常捕获并记日志；返回 void 消除 CS4014。技术理由：调用方多为同步事件/finally，不应等待 UI 动作。</summary>
-    private void PostUi(Action action)
+    /// <summary>IL3HFP 返工：永不抛日志——catch 内日志自身可抛（AppendLog 满批直刷/关停重入），
+    /// 再包一层确保异常绝不逃出 async void/async lambda；日志路径自身失败时兜底静默（仅此一處）。</summary>
+    internal static void SafeLogCore(Action<string> log, string message)
     {
-        Dispatcher.BeginInvoke(() =>
+        try
         {
-            try
-            {
-                action();
-            }
-            catch (Exception error)
-            {
-                _mainWindow?.AppendLog($"[ui-post] {error.Message}");
-            }
-        });
+            log(message);
+        }
+        catch
+        {
+            // 日志自身失败兜底：绝不逃逸（不压制编译警告，仅运行时兜底）
+        }
     }
 
-    /// <summary>UI 编组 fire-and-forget（指定调度优先级，如 ApplicationIdle 延后弹窗）；异常捕获+日志同 PostUi。</summary>
-    private void PostUi(System.Windows.Threading.DispatcherPriority priority, Action action)
+    private void SafeLog(string message) => SafeLogCore(m => _mainWindow?.AppendLog(m), message);
+
+    /// <summary>UI 编组 fire-and-forget 核心（可测）：关停期不投递；BeginInvoke 自身可抛亦捕获；
+    /// 委托内异常经 SafeLogCore 记日志（永不抛）。返回 void 消除 CS4014。</summary>
+    internal static void PostUiCore(System.Windows.Threading.Dispatcher dispatcher, Action<string> log, Action action)
     {
-        Dispatcher.BeginInvoke(priority, new Action(() =>
+        if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
         {
-            try
+            return;
+        }
+
+        try
+        {
+            dispatcher.BeginInvoke(() =>
             {
-                action();
-            }
-            catch (Exception error)
-            {
-                _mainWindow?.AppendLog($"[ui-post] {error.Message}");
-            }
-        }));
+                try
+                {
+                    action();
+                }
+                catch (Exception error)
+                {
+                    SafeLogCore(log, $"[ui-post] {error.Message}");
+                }
+            });
+        }
+        catch (Exception error)
+        {
+            SafeLogCore(log, $"[ui-post-dispatch] {error.Message}");
+        }
     }
 
-    /// <summary>UI 编组异步 fire-and-forget：委托内 await 并捕获异常记日志（异常不外泄）；
-    /// 替代「BeginInvoke(() => _ = XxxAsync())」丢弃式掩盖。</summary>
-    private void PostUiAsync(Func<Task> work)
+    internal static void PostUiCore(System.Windows.Threading.Dispatcher dispatcher, Action<string> log,
+        System.Windows.Threading.DispatcherPriority priority, Action action)
     {
-        Dispatcher.BeginInvoke(async () =>
+        if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
         {
-            try
+            return;
+        }
+
+        try
+        {
+            dispatcher.BeginInvoke(priority, new Action(() =>
             {
-                await work();
-            }
-            catch (Exception error)
-            {
-                _mainWindow?.AppendLog($"[ui-post] {error.Message}");
-            }
-        });
+                try
+                {
+                    action();
+                }
+                catch (Exception error)
+                {
+                    SafeLogCore(log, $"[ui-post] {error.Message}");
+                }
+            }));
+        }
+        catch (Exception error)
+        {
+            SafeLogCore(log, $"[ui-post-dispatch] {error.Message}");
+        }
     }
 
-    /// <summary>后台 fire-and-forget：调用方为同步事件/setter/启动链无法 await；内部全捕获异常记日志，
-    /// 不静默吞；替代丢弃式 _= XxxAsync()。work 在调用线程启动至首个 await（与原 _= 语义同）。</summary>
-    private async void RunFireAndForget(Func<Task> work, string name)
+    /// <summary>UI 编组异步 fire-and-forget 核心（可测）：关停期不投递；委托内 await 异常经 SafeLogCore（永不抛）。</summary>
+    internal static void PostUiAsyncCore(System.Windows.Threading.Dispatcher dispatcher, Action<string> log, Func<Task> work)
+    {
+        if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
+        try
+        {
+            dispatcher.BeginInvoke(async () =>
+            {
+                try
+                {
+                    await work();
+                }
+                catch (Exception error)
+                {
+                    SafeLogCore(log, $"[ui-post] {error.Message}");
+                }
+            });
+        }
+        catch (Exception error)
+        {
+            SafeLogCore(log, $"[ui-post-dispatch] {error.Message}");
+        }
+    }
+
+    /// <summary>后台 fire-and-forget 核心（可测 async void）：内部全捕获；catch 经 PostUiCore（关停判+永不抛日志）
+    /// 编组记日志，异常绝不逃出 async void。</summary>
+    internal static async void RunFireAndForgetCore(Func<Task> work, string name,
+        System.Windows.Threading.Dispatcher dispatcher, Action<string> log)
     {
         try
         {
@@ -3695,7 +3747,23 @@ _mainWindow?.AppendLog(L("log.core.startup_hint", ClashBarXPaths.CoreDirectory()
         }
         catch (Exception error)
         {
-            PostUi(() => _mainWindow?.AppendLog($"[bg:{name}] {error.Message}"));
+            PostUiCore(dispatcher, log, () => log($"[bg:{name}] {error.Message}"));
         }
     }
+
+    /// <summary>UI 编组 fire-and-forget：BeginInvoke 不等待（避免阻塞调用线程/跨线程死锁），
+    /// 委托内异常捕获并记日志；返回 void 消除 CS4014。技术理由：调用方多为同步事件/finally，不应等待 UI 动作。</summary>
+    private void PostUi(Action action) => PostUiCore(Dispatcher, SafeLog, action);
+
+    /// <summary>UI 编组 fire-and-forget（指定调度优先级，如 ApplicationIdle 延后弹窗）；异常捕获+日志同 PostUi。</summary>
+    private void PostUi(System.Windows.Threading.DispatcherPriority priority, Action action) =>
+        PostUiCore(Dispatcher, SafeLog, priority, action);
+
+    /// <summary>UI 编组异步 fire-and-forget：委托内 await 并捕获异常记日志（异常不外泄）；
+    /// 替代「BeginInvoke(() => _ = XxxAsync())」丢弃式掩盖。</summary>
+    private void PostUiAsync(Func<Task> work) => PostUiAsyncCore(Dispatcher, SafeLog, work);
+
+    /// <summary>后台 fire-and-forget：调用方为同步事件/setter/启动链无法 await；内部全捕获异常记日志，
+    /// 不静默吞；替代丢弃式 _= XxxAsync()。work 在调用线程启动至首个 await（与原 _= 语义同）。</summary>
+    private void RunFireAndForget(Func<Task> work, string name) => RunFireAndForgetCore(work, name, Dispatcher, SafeLog);
 }
