@@ -10,6 +10,7 @@ import gzip
 import json
 import os
 import re
+import shutil
 import sys
 
 WEIGHTS = {"Thin": 100, "ExtraLight": 200, "Light": 300, "SemiLight": 350, "Normal": 400,
@@ -328,14 +329,49 @@ def static_xaml_check(src_dir):
     return violations
 
 
+def check_diff_consistency(run_dir):
+    """TL-112 自检断言：diff.md 总计 == diff.json(.gz) stats（单一权威来源跨产物一致），不等 FAIL。
+    可独立 --check-only 调用，对已入库产物复核（故意造不一致须 FAIL）。"""
+    md_path = os.path.join(run_dir, "diff.md")
+    gz_path = os.path.join(run_dir, "diff.json.gz")
+    jp = os.path.join(run_dir, "diff.json")
+    if os.path.isfile(gz_path):
+        with gzip.open(gz_path, "rt", encoding="utf-8") as f:
+            stats = json.load(f)["stats"]
+    elif os.path.isfile(jp):
+        with open(jp, encoding="utf-8") as f:
+            stats = json.load(f)["stats"]
+    else:
+        print("DIFF-CONSISTENCY FAIL: no diff.json/.gz")
+        return 1
+    with open(md_path, encoding="utf-8") as f:
+        m = re.search(r"## 总计：超差 (\d+)；未覆盖 (\d+)；原型孤儿 (\d+)；实现孤儿 (\d+)", f.read())
+    if not m:
+        print("DIFF-CONSISTENCY FAIL: md total line missing")
+        return 1
+    md_vals = tuple(int(x) for x in m.groups())
+    js_vals = (stats["overTolerance"], stats["uncovered"], stats["orphanProto"], stats["orphanImpl"])
+    if md_vals != js_vals:
+        print(f"DIFF-CONSISTENCY FAIL: md={md_vals} json={js_vals}")
+        return 1
+    print(f"diff-consistency: PASS (md==json stats over={js_vals[0]})")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--baseline-dir", required=True)
-    ap.add_argument("--proto-dir", required=True)
+    ap.add_argument("--baseline-dir", default=None)
+    ap.add_argument("--proto-dir", default=None)
     ap.add_argument("--run-dir", required=True)
-    ap.add_argument("--map", required=True)
+    ap.add_argument("--map", default=None)
     ap.add_argument("--src-dir", default=None)
+    ap.add_argument("--check-only", action="store_true")
     args = ap.parse_args()
+
+    if args.check_only:
+        sys.exit(check_diff_consistency(args.run_dir))
+    if not (args.baseline_dir and args.proto_dir and args.map):
+        ap.error("--baseline-dir/--proto-dir/--map required unless --check-only")
 
     static_violations = static_xaml_check(args.src_dir) if args.src_dir else []
 
@@ -566,12 +602,22 @@ def main():
     else:
         md.append("无")
     md.append("")
-    md.append(f"## 总计：超差 {total_over}；未覆盖 {total_uncovered}；原型孤儿 {total_orphan_proto}；实现孤儿 {total_orphan_impl}")
+    # TL-112 单一权威来源：md 总计直接读 json stats，不再自行累加（杜绝 md/json 双源漂移）
+    st = report["stats"]
+    md.append(f"## 总计：超差 {st['overTolerance']}；未覆盖 {st['uncovered']}；原型孤儿 {st['orphanProto']}；实现孤儿 {st['orphanImpl']}")
 
-    with open(os.path.join(args.run_dir, "diff.md"), "w", encoding="utf-8") as f:
+    md_path = os.path.join(args.run_dir, "diff.md")
+    json_path = os.path.join(args.run_dir, "diff.json")
+    with open(md_path, "w", encoding="utf-8") as f:
         f.write("\n".join(md))
-    with open(os.path.join(args.run_dir, "diff.json"), "w", encoding="utf-8") as f:
+    with open(json_path, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
+    # TL-112 原子入库：gz 与 md 同运行产出并删明文，杜绝跨运行 md/gz 失同步（3172 vs 3162 根因）
+    with open(json_path, "rb") as fi, gzip.open(json_path + ".gz", "wb", compresslevel=9) as fo:
+        shutil.copyfileobj(fi, fo)
+    os.remove(json_path)
+    if check_diff_consistency(args.run_dir):
+        sys.exit(1)
     print(f"diff done: over={total_over} uncovered={total_uncovered} orphanProto={total_orphan_proto} orphanImpl={total_orphan_impl} attrZero={attr_zero_total} systematic={len(systematic)}")
     for theme, sc in report["selfCheck"].items():
         if sc["attributeMismatches"]:

@@ -278,8 +278,8 @@ public class RuleOverrideServiceTests : IDisposable
         service.Write("DOMAIN,a.com,DIRECT\n", RuleOverrideFile.Prepend);
 
         Assert.Equal("DOMAIN,a.com,DIRECT\n", File.ReadAllText(service.FilePath(RuleOverrideFile.Prepend)));
-        Assert.False(Directory.GetFiles(Path.GetDirectoryName(service.FilePath(RuleOverrideFile.Prepend))!)
-            .Any(path => path.EndsWith(".tmp")));
+        Assert.DoesNotContain(Directory.GetFiles(Path.GetDirectoryName(service.FilePath(RuleOverrideFile.Prepend))!),
+            path => path.EndsWith(".tmp"));
     }
 
     public void Dispose()

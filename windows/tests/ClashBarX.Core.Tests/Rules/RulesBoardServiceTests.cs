@@ -45,7 +45,7 @@ public class RulesBoardServiceTests
         public void Dispose() { }
     }
 
-    private static RulesSummary Rules(params (string Type, string Payload, string Proxy)[] items) =>
+    private static RulesSummary Rules(params (string Type, string? Payload, string Proxy)[] items) =>
         new(items.Length, items.Select(item => new RuleItem(item.Type, item.Payload, item.Proxy)).ToList());
 
     private static ProviderSummary Providers(params (string Name, int RuleCount)[] items) => new(

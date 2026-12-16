@@ -485,6 +485,9 @@ windows-avalonia/visual-align-assets/
   **不得按「空窗口标题」判取证**——BOSS 日常实例 close-to-tray 时标题亦空。TL-109/110 收尾曾据此误停日常实例
   31876（2026-12-16，已随换包重启并披露）；教训详见 VISUAL_TUNING_LOG TL-111；
 - 回执写明 exe 路径、启动方式、提交号。
+- **锚点登记规范（TL-112）**：文档/回执引用以「文件 + 符号名（方法/类/选择器）」为主、行号为辅；
+  行号仅辅助定位、漂移以符号为准；manifest.commit 语义统一「代码末提交（产物提交前）」（manifest.commitSemantics）；
+  取证门禁跑 `tools/check-anchors.py` 校验登记的文件+符号存在，缺失即 FAIL。
 
 ## 10. 验收口径（总体阶段）
 

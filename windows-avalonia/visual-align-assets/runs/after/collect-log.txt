@@ -10223,3 +10223,3498 @@ gzip diff.json: 1280978 -> 52968 bytes
 Windows PowerShell 脚本结束
 结束时间: 20261216215205
 **********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261216223303
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools\collect-visual.ps1 -ExePath src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -Scale 1
+进程 ID: 18220
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=76cb2b9 fixture=cbx-visual-76cb2b9 ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=32048
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+WARN: app did not exit in 600s; stopping forensic instance
+app exited code=-1
+[2026-12-16 22:33:18.786] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261216224545
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools\collect-visual.ps1 -ExePath src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -Scale 1
+进程 ID: 33988
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=8879167 fixture=cbx-visual-8879167 ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=5864
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+app exited code=-1
+[2026-12-16 22:46:00.125] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261216225638
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools\collect-visual.ps1 -ExePath src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -Scale 1
+进程 ID: 52920
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=8879167 fixture=cbx-visual-8879167 ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=42780
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+WARN: app did not exit in 600s; stopping forensic instance
+app exited code=-1
+[2026-12-16 22:56:53.134] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+
+
+
+fidelity exit=0
+
+anchor-check exit=0
+
+gzip dump/light.json: 14721118 -> 214949 bytes
+
+gzip dump/dark.json: 14783941 -> 215717 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261216230804
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261216231555
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools\collect-visual.ps1 -ExePath src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -Scale 1 -SkipPrototype
+进程 ID: 380
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=8879167 fixture=cbx-visual-8879167 ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=38444
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261216231941
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools\collect-visual.ps1 -ExePath src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -Scale 1
+进程 ID: 50816
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=dd738ef fixture=cbx-visual-dd738ef ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=49500
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+
+[2026-12-16 23:19:56.428] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+
+
+
+fidelity exit=0
+
+anchor-check exit=0
+
+gzip dump/light.json: 14721118 -> 214939 bytes
+
+gzip dump/dark.json: 14783945 -> 215724 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261216232157
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261216232222
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools\collect-visual.ps1 -ExePath src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -Scale 1
+进程 ID: 42620
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=137834b fixture=cbx-visual-137834b ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=30256
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+settle theme: initial=False ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle about: initial=True ms=0 timeout=False
+settle merge: initial=True ms=0 timeout=False
+settle theme: initial=False ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=False ms=3000 timeout=True
+settle menu-bounds#1: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=False ms=3000 timeout=True
+settle menu-bounds#1: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle about: initial=True ms=0 timeout=False
+settle merge: initial=True ms=0 timeout=False
+[2026-12-16 23:22:37.758] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+
+
+
+fidelity exit=0
+
+anchor-check exit=0
+
+gzip dump/light.json: 14721096 -> 214926 bytes
+
+gzip dump/dark.json: 14783923 -> 215710 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261216232438
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261216232448
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools\collect-visual.ps1 -ExePath src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -Scale 1
+进程 ID: 30388
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=137834b fixture=cbx-visual-137834b ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=38692
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+settle theme: initial=False ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle about: initial=True ms=0 timeout=False
+settle merge: initial=True ms=0 timeout=False
+settle theme: initial=False ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=False ms=3000 timeout=True
+settle menu-bounds#1: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=False ms=3000 timeout=True
+settle menu-bounds#1: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle about: initial=True ms=0 timeout=False
+settle merge: initial=True ms=0 timeout=False
+[2026-12-16 23:25:03.802] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+
+
+
+fidelity exit=0
+
+anchor-check exit=0
+
+gzip dump/light.json: 14721118 -> 214935 bytes
+
+gzip dump/dark.json: 14783945 -> 215713 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261216232706
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261216232707
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools\collect-visual.ps1 -ExePath src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -Scale 1
+进程 ID: 39160
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=137834b fixture=cbx-visual-137834b ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=8296
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+settle theme: initial=False ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle about: initial=True ms=0 timeout=False
+settle merge: initial=True ms=0 timeout=False
+settle theme: initial=False ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=False ms=3000 timeout=True
+settle menu-bounds#1: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=False ms=3000 timeout=True
+settle menu-bounds#1: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle about: initial=True ms=0 timeout=False
+settle merge: initial=True ms=0 timeout=False
+[2026-12-16 23:27:22.993] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+
+
+
+fidelity exit=0
+
+anchor-check exit=0
+
+gzip dump/light.json: 14721042 -> 215010 bytes
+
+gzip dump/dark.json: 14783869 -> 215793 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261216232924
+**********************
+**********************
+Windows PowerShell 脚本开始
+开始时间: 20261216232947
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File tools\collect-visual.ps1 -ExePath src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\ClashBarX.Avalonia.exe -RunName after -Scale 1
+进程 ID: 30960
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=after sha=137834b fixture=cbx-visual-137834b ===
+ports offset=0 mixed=7890 ctl=9090 slow=8321 save=8322
+
+app started pid=65880
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+settle theme: initial=False ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle about: initial=True ms=0 timeout=False
+settle merge: initial=True ms=0 timeout=False
+settle theme: initial=False ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=False ms=3000 timeout=True
+settle menu-bounds#1: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=False ms=3000 timeout=True
+settle menu-bounds#1: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle about: initial=True ms=0 timeout=False
+settle merge: initial=True ms=0 timeout=False
+[2026-12-16 23:30:09.993] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-after\impl\shots
+
+
+
+
+fidelity exit=0
+
+anchor-check exit=0
+
+gzip dump/light.json: 14720639 -> 215249 bytes
+
+gzip dump/dark.json: 14783453 -> 216036 bytes
+=== collect-visual done run=after ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261216233241
+**********************

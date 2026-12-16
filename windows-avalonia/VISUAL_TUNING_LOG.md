@@ -886,7 +886,7 @@
 - 同族逐点改造：PrepareMergeAsync(原729-730)、PrepareAboutAsync(原709-710)、PrepareFlyoutAsync(原587-588)、
   PrepareTrayMenuAsync(原600-601 主菜单/616-617 子菜单)、WaitMenuBoundsAsync(原682-687)、
   CaptureThemeAsync(原218-219 主题过渡) 全转 SettleAsync；自查其余 WaitFrames+Delay 组合仅余
-  helper 自身轮询(828)与 app-ready 条件轮询(153)/warmup(157，非新窗/菜单/flyout 族)
+  helper SettleAsync 自身轮询与 Run app-ready 条件轮询/warmup（非新窗/菜单/flyout 族；符号为准不记裸行号）
 - 真实 UI 风险结论：**不存在**。机制＝DynamicResource 于窗首次 layout/style pass 解析、平台首帧呈现于其后；
   冷启动主题资源先于任何用户开窗加载、主题切换在 UI 线程原子换字典无「缺失」中间窗；实测＝settle 遥测
   initial=false→首个轮询拍即 resolved（ms≈单轮询间隔），证明首 layout pass 已解析、真实呈现帧必为基线灰；
@@ -898,3 +898,29 @@
 - 验证：dotnet build 0warn 0error＋test 12/12；collect 连续≥3 次全绿（抗 flaky，见 collect-log settle 遥测）＋
   门禁全套（64面 missing0/gen-map 26面/diff 全0/static/fidelity 含E1/shell 4/4/traymenu A/B）
 - BOSS 是否确认：返工单即指令；出包部署待 BOSS 授权（本次仅 publish exe 取证，未动 BOSS 实例）
+
+## TL-112 收尾清尾五项（含 IL3H6P）（协调席小M 清尾单，BOSS「把已知问题处理掉别留尾巴」）
+- 时间：2026-12-16
+- 项1 遥测入库：SettleAsync/RecordSettle 记 _settleEvents（含超时事件）→WriteSettleSummary 写 settle-summary.json
+  （byWhat 七等待点 count/initialFalse/maxMs/timeouts＋events 原始）；collect 复制入 runs/after＋逐事件 Write-Host→collect-log；
+  SelfTestPredicates 边界自测 console＋FatalLog→collect-log（git grep "settle " 命中入库资产）
+- 项2 超差同源：根因＝collect 后手动重跑 diff 刷新 diff.md 但 diff.json.gz 未重压→跨运行产物失同步（md 3172 vs gz 3162）；
+  单运行内 md/json 本同用 total_over（非算法双源）。修＝md 总计直读 report["stats"]＋diff-styles 原子写 gz 并删明文＋
+  check_diff_consistency 断言（md 总计==json stats，--check-only 可独立复核入库产物）；collect gzip 环去除 diff.json。
+  断言生效证据＝对失同步入库产物跑 --check-only → DIFF-CONSISTENCY FAIL exit1
+- 项3 锚点治理：tools/check-anchors.py 26 锚点（文件+符号）校验表 PASS 并纳入 collect 门禁；VISUAL_ALIGN_PLAN 收尾节
+  规范「文件+符号名为主、行号为辅」；manifest.commitSemantics＝代码末提交（产物提交前）；TL-111 裸行号引用改符号
+- 项4 判据加固：IsEffectivelyVisible 沿祖先链判有效可见（折叠子树不计入）；TextBrushesResolved 去除 n>0 硬要求
+  （无文本面由 OpenAndResolved 的 Bounds 非空＋视觉树子节点就绪 等价终值兜底，不因 n==0 超时）；BrushResolved 判「已解析」
+  而非「必须 Solid」（渐变/图刷合法放行）；纯黑改 UnresolvedFallbackColor 语义判定＋LegitimatePureBlack 可配置例外；
+  SelfTestPredicates 构造折叠容器内文本/无文本面/非 Solid 画刷三边界＋未解析对照，实测 PASS（不误超时）
+- 项5 IL3H6P：windows/tests 阻塞 3 处→async Task＋await（ApiStatusPollerTests.非成功状态码也会进入降级 2 处、
+  SubscriptionServiceTests.移除订阅删除文件与记录并清选择 1 处）；顺清既有 CS8620（RulesBoardServiceTests.Rules helper
+  Payload 改 string?）与 xUnit2012（RuleOverrideServiceTests 改 Assert.DoesNotContain）达 build 0warn；用例数 539 不减；
+  xUnit1031 注解归零；未动 windows/src 与 Avalonia 产品代码
+- 锚点（符号为主）：VisualDumpRunner SettleAsync/RecordSettle/WriteSettleSummary/IsEffectivelyVisible/BrushResolved/
+  TextBrushesResolved/OpenAndResolved/SelfTestPredicates/WriteManifest；diff-styles check_diff_consistency；
+  collect-visual（settle-summary/CLASHBARX_SETTLE_SELFTEST/check-anchors）；check-anchors.py；windows/tests 四文件方法
+- 验证：Core build 0warn 0error＋test 539 全绿；Avalonia build 0warn 0error＋test 12；collect≥3 连绿＋门禁全套
+  （64面 missing0/gen-map 26面/diff 全0/static/fidelity 含E1/shell 4/4/traymenu A/B）＋anchor-check PASS＋diff-consistency PASS
+- BOSS 是否确认：清尾单即指令；出包部署待 BOSS 授权（本次仅 publish exe 取证，未动 BOSS 实例）
