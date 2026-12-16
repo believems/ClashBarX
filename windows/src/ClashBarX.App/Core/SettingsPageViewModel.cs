@@ -98,7 +98,7 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
                 return;
             }
 
-            ApplyLaunchAtLoginAsync(value);
+            ApplyLaunchAtLogin(value);
         }
     }
 
@@ -588,7 +588,9 @@ public sealed class SettingsPageViewModel : INotifyPropertyChanged
         new EnumOption<AppLanguage>("English", AppLanguage.English),
     };
 
-    private async Task ApplyLaunchAtLoginAsync(bool enabled)
+    /// <summary>IL3HFP：同步属性 setter 桥接异步自启写入（setter 无法 async，故 async void）；
+    /// 内部全捕获异常（回滚开关+置错误横幅），异常不外泄、不静默吞。</summary>
+    private async void ApplyLaunchAtLogin(bool enabled)
     {
         LaunchAtLoginFailed = false;
         try

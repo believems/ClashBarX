@@ -61,7 +61,6 @@ public sealed class TunSectionViewModel : INotifyPropertyChanged
     private readonly Func<bool> _canToggle;
     private bool _isTunEnabled;
     private bool _isTunSyncing;
-    private string? _selectedStack;
     private bool _isMipsSupported;
 
     public TunSectionViewModel(Func<bool> canToggle)
