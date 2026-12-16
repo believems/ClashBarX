@@ -193,13 +193,17 @@ internal sealed class VisualDumpRunner
         finally
         {
             _host.DumpFreezeUiRefresh = false;
+            FatalLog.Info("dump-finalize begin");
             WriteManifest();
+            FatalLog.Info("dump-finalize manifest written");
             WriteSettleSummary();
+            FatalLog.Info("dump-finalize settle-summary written");
             FatalLog.Info($"visual-dump done errors={_errors.Count}");
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 Environment.ExitCode = _errors.Count > 0 ? 1 : 0;
                 desktop.Shutdown();
+                FatalLog.Info("dump-finalize shutdown called");
             }
         }
     }
@@ -864,42 +868,53 @@ internal sealed class VisualDumpRunner
     /// 写 _outDir/settle-summary.json（collect 复制入 runs/after）。</summary>
     private void WriteSettleSummary()
     {
-        var byWhat = new JsonObject();
-        foreach (JsonObject e in _settleEvents)
+        try
         {
-            string what = e["what"]!.GetValue<string>();
-            if (byWhat[what] is not JsonObject agg)
+            var byWhat = new JsonObject();
+            foreach (JsonObject e in _settleEvents)
             {
-                agg = new JsonObject { ["count"] = 0, ["initialFalse"] = 0, ["maxMs"] = 0, ["timeouts"] = 0 };
-                byWhat[what] = agg;
+                string what = e["what"]!.GetValue<string>();
+                if (byWhat[what] is not JsonObject agg)
+                {
+                    // TL-112 根因修：maxMs 须 0L（long）——JsonValue<int>.GetValue<long>() 抛
+                    // InvalidOperationException 曾中断 finally 致 Shutdown 未执行、app 不退出。
+                    agg = new JsonObject { ["count"] = 0, ["initialFalse"] = 0, ["maxMs"] = 0L, ["timeouts"] = 0 };
+                    byWhat[what] = agg;
+                }
+
+                agg["count"] = agg["count"]!.GetValue<int>() + 1;
+                if (!e["initial"]!.GetValue<bool>())
+                {
+                    agg["initialFalse"] = agg["initialFalse"]!.GetValue<int>() + 1;
+                }
+
+                long ms = e["ms"]!.GetValue<long>();
+                if (ms > agg["maxMs"]!.GetValue<long>())
+                {
+                    agg["maxMs"] = ms;
+                }
+
+                if (e["timeout"]!.GetValue<bool>())
+                {
+                    agg["timeouts"] = agg["timeouts"]!.GetValue<int>() + 1;
+                }
             }
 
-            agg["count"] = agg["count"]!.GetValue<int>() + 1;
-            if (!e["initial"]!.GetValue<bool>())
+            var events = new JsonArray();
+            foreach (JsonObject e in _settleEvents)
             {
-                agg["initialFalse"] = agg["initialFalse"]!.GetValue<int>() + 1;
+                events.Add((JsonNode)e);   // 非泛型重载，避 IL3050/IL2026（AOT/trim）
             }
 
-            long ms = e["ms"]!.GetValue<long>();
-            if (ms > agg["maxMs"]!.GetValue<long>())
-            {
-                agg["maxMs"] = ms;
-            }
-
-            if (e["timeout"]!.GetValue<bool>())
-            {
-                agg["timeouts"] = agg["timeouts"]!.GetValue<int>() + 1;
-            }
+            var summary = new JsonObject { ["byWhat"] = byWhat, ["events"] = events };
+            File.WriteAllText(Path.Combine(_outDir, "settle-summary.json"), summary.ToJsonString());
         }
-
-        var events = new JsonArray();
-        foreach (JsonObject e in _settleEvents)
+        catch (Exception ex)
         {
-            events.Add((JsonNode)e);   // 非泛型重载，避 IL3050/IL2026（AOT/trim）
+            // 遥测失败不阻断 dump 退出（记错→门禁 FAIL），避免 finally 中断致 app 滞留
+            _errors.Add("settle-summary: " + ex.Message);
+            FatalLog.Report("VisualDump settle-summary", ex);
         }
-
-        var summary = new JsonObject { ["byWhat"] = byWhat, ["events"] = events };
-        File.WriteAllText(Path.Combine(_outDir, "settle-summary.json"), summary.ToJsonString());
     }
 
     /// <summary>TL-112 边界①：有效可见性沿祖先链（局部 IsVisible 不含折叠祖先）；折叠子树不计入判据。</summary>
