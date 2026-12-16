@@ -278,7 +278,7 @@ public class ApiStatusPollerTests
     }
 
     [Fact]
-    public void 非成功状态码也会进入降级()
+    public async Task 非成功状态码也会进入降级()
     {
         var handler = new StubHttpMessageHandler(new StubHttpMessageHandler.ScriptStep(
             Response: StubHttpMessageHandler.Text("secret required", HttpStatusCode.Unauthorized)));
@@ -289,9 +289,9 @@ public class ApiStatusPollerTests
         poller.ErrorLogged += errors.Add;
 
         poller.Start();
-        harness.WaitForDelayRequestAsync(1).GetAwaiter().GetResult();
+        await harness.WaitForDelayRequestAsync(1);
         harness.CompleteOneDelay();
-        TestAsyncHelper.WaitUntilAsync(() => poller.Status == ApiHealth.Degraded, "401 进入降级").GetAwaiter().GetResult();
+        await TestAsyncHelper.WaitUntilAsync(() => poller.Status == ApiHealth.Degraded, "401 进入降级");
 
         Assert.Single(errors);
     }
