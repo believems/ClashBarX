@@ -191,33 +191,6 @@
         }
       ]
     },
-    "infobar-guard": {
-      "origin": {
-        "impl": "MainWindow"
-      },
-      "map": [
-        {
-          "proto": "",
-          "impl": {
-            "name": "PersistentInfoBar"
-          },
-          "waive": [
-            "attr"
-          ],
-          "why": "面根容器字体继承自子级（§13 去噪）"
-        },
-        {
-          "proto": "span.grow",
-          "impl": {
-            "name": "PersistentInfoBarText"
-          },
-          "waive": [
-            "text"
-          ],
-          "why": "数据值（§12⑦）"
-        }
-      ]
-    },
     "tabs": {
       "origin": {
         "impl": "MainWindow"

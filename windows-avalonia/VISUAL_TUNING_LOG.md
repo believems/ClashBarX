@@ -841,3 +841,17 @@
 - 范围：TL-90~107（含本机 JIT 实例 PID 37472 复看认可）；TL-01~89 此前各批已随批确认/部署
 - 状态：应用代码终提交 cfb5543 已推 gitee feature/win-visual-align；正式目录 AOT 仍为 65A53ACD（TL-61~63 批），
   收尾待办=最终 AOT 出包+after 取证对齐 cfb5543+映射重建+门禁+回执更新（需 BOSS 出包授权后执行）
+
+## TL-108 退役右上常驻浮条·应用内提醒全量统一 toast
+- 时间：2026-12-15（BOSS 问答拍板）
+- 面：全局应用内提醒（守护自愈/订阅导入失败/订阅更新失败）
+- BOSS 原话：「为什么还有这个样式的？我们的提示不是都统一了吗？」「也关不掉，也不自动隐藏，点叉号也没用」→ 问答选「全并入统一 toast」＋「彻底退役（含取证面）」
+- 判定：BOSS 定值·退役——三处 ShowPersistentInfo 改 ShowInfoToast（左下 4s 自动隐藏，与检查更新 TL-20/246 完全统一）；
+  删 PersistentInfoBar UI＋Show/HidePersistentInfo＋OnPersistentInfoBarCloseClick＋guard 让位类＋Border.infobar 样式＋InfoBarClose key；
+  VisualDumpRunner 删 infobar-guard 面＋EnsureInfobarAsync＋全部调用；取证三处面清单去该面（extract-styles.js/proto-cdp.py/make-compare.ps1）；
+  BASE light/dark json＋visual-map＋render-tables ORDER/TITLES 去面并重生成 MD；删 infobar-guard png 产物（before 历史快照保留）
+- 根因：常驻浮条是规格 §7 D4「双载体」遗留载体，TL-13/20/246 统一提醒时未迁移；守护轮询反复触发 ShowPersistentInfo 致叉号关闭即被重弹（似关不掉）
+- 锚点：AppHost.cs 1698/2101/2273；MainWindow.axaml/.cs；Controls.axaml；VisualDumpRunner.cs
+- 取证影响：面数 66→64（infobar-guard 独立面退役，32 面×2 主题）；原型 #guardInfobar 仍在 HTML（设计基准未改），
+  win-* shotOnly 截图仍含浮条但无数据比对、不触门禁；page-* 数据面不含浮条（原型 absolute 不入页根），impl guard 类删后内容顶距恒 20 与原型更贴近
+- BOSS 是否确认：问答已拍板退役；UI 待复看（换包新实例 67072，SHA 56A1A3110CE2C3E9…）

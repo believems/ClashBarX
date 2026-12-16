@@ -127,7 +127,7 @@ def shot_one(p, base, surface, theme, full, out, scale=1):
 SURFACES_WIN = ["win-proxy", "win-net", "win-rules", "win-conn", "win-logs", "win-settings"]
 SURFACES_WIN_FULL = ["win-proxy", "win-net", "win-settings"]
 SURFACES_OTHER = ["page-proxy", "page-rules", "page-conn", "page-logs", "page-net", "page-settings",
-                  "titlebar", "tabs", "statusbar", "infobar-guard", "flyout-nodes", "flyout-hist",
+                  "titlebar", "tabs", "statusbar", "flyout-nodes", "flyout-hist",
                   "menu-tray", "menu-tray-tun", "menu-tray-copy", "menu-node", "menu-sub",
                   "menu-conn", "menu-log", "menu-copycmd", "menu-machine", "menu-app",
                   "modal-about", "modal-merge"]

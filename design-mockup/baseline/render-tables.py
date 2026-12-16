@@ -11,12 +11,12 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "PROTOTYPE_STYLE_BASELINE.md")
-ORDER = ["titlebar", "tabs", "infobar-guard", "statusbar", "page-proxy", "page-rules", "page-conn", "page-logs",
+ORDER = ["titlebar", "tabs", "statusbar", "page-proxy", "page-rules", "page-conn", "page-logs",
          "page-net", "page-settings", "flyout-nodes", "flyout-hist", "menu-tray", "menu-tray-tun", "menu-tray-copy",
          "menu-node", "menu-copycmd", "menu-sub", "menu-conn", "menu-log", "menu-machine", "menu-app",
          "modal-about", "modal-merge"]
 TITLES = {
-    "titlebar": "标题栏", "tabs": "页签栏", "infobar-guard": "守护提示条（主窗级浮条）", "statusbar": "状态栏",
+    "titlebar": "标题栏", "tabs": "页签栏", "statusbar": "状态栏",
     "page-proxy": "代理页", "page-rules": "规则页", "page-conn": "连接页", "page-logs": "日志页",
     "page-net": "网络页", "page-settings": "设置页", "flyout-nodes": "快速面板·节点页签",
     "flyout-hist": "快速面板·历史页签", "menu-tray": "托盘菜单", "menu-tray-tun": "托盘菜单 › TUN 子菜单",

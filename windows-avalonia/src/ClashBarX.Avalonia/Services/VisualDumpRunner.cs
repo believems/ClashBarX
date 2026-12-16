@@ -26,8 +26,6 @@ namespace ClashBarX.Avalonia.Services;
 /// </summary>
 internal sealed class VisualDumpRunner
 {
-    private const string GuardInfobarText = "代理守护已自动切换到「日本东京 IPLC」· 52 秒恢复";
-
     private readonly AppHost _host;
     private readonly MainWindow _main;
     private readonly string _outDir;
@@ -44,7 +42,6 @@ internal sealed class VisualDumpRunner
     private DateTimeOffset _startedUtc;
     private int _readyWaitMs;
     private bool _historySeeded;
-    private bool _infobarShown;
     private ContextMenu? _openMenu;
     private MenuItem? _openSubmenu;
     private AboutWindow? _dumpAboutWindow;
@@ -64,7 +61,7 @@ internal sealed class VisualDumpRunner
     /// <summary>面清单（与原型 extract-styles.js 的 SURFACES 同名同原点口径；win-*-full 为整页长图）。</summary>
     private static readonly string[] AllSurfaces =
     {
-        "titlebar", "tabs", "statusbar", "infobar-guard",
+        "titlebar", "tabs", "statusbar",
         "page-proxy", "page-rules", "page-conn", "page-logs", "page-net", "page-settings",
         "win-proxy", "win-rules", "win-conn", "win-logs", "win-net", "win-settings",
         "win-proxy-full", "win-net-full", "win-settings-full",
@@ -388,33 +385,23 @@ internal sealed class VisualDumpRunner
             case "statusbar":
                 await ShowPageAsync(0);
                 return (_main.DumpStatusBar, _main);
-            case "infobar-guard":
-                await ShowPageAsync(0);
-                await EnsureInfobarAsync();
-                return (_main.DumpPersistentInfoBar, _main);
             case "page-proxy":
                 await ShowPageAsync(0);
-                await EnsureInfobarAsync();
                 return (_main.DumpProxyPageRoot, _main);
             case "page-rules":
                 await ShowPageAsync(1);
-                await EnsureInfobarAsync();
                 return (_main.DumpRulesPageRoot, _main);
             case "page-conn":
                 await ShowPageAsync(2);
-                await EnsureInfobarAsync();
                 return (_main.DumpConnectionsPageRoot, _main);
             case "page-logs":
                 await ShowPageAsync(3);
-                await EnsureInfobarAsync();
                 return (_main.DumpLogsPageRoot, _main);
             case "page-net":
                 await ShowPageAsync(4);
-                await EnsureInfobarAsync();
                 return (_main.DumpNetworkPageRoot, _main);
             case "page-settings":
                 await ShowPageAsync(5);
-                await EnsureInfobarAsync();
                 return (_main.DumpSettingsRoot, _main);
             case "win-proxy":
             case "win-rules":
@@ -423,7 +410,6 @@ internal sealed class VisualDumpRunner
             case "win-net":
             case "win-settings":
                 await ShowPageAsync(PageIndex(key["win-".Length..]));
-                await EnsureInfobarAsync();
                 return (_main.DumpWindowFrame, _main);
             case "win-proxy-full":
             case "win-net-full":
@@ -479,7 +465,7 @@ internal sealed class VisualDumpRunner
     /// <summary>主窗内各面原点=主窗（原型 origin=#mainWin）；独立弹层/窗原点=自身根。</summary>
     private Visual OriginFor(string key, Control root) =>
         key.StartsWith("page-", StringComparison.Ordinal)
-        || key is "titlebar" or "tabs" or "statusbar" or "infobar-guard"
+        || key is "titlebar" or "tabs" or "statusbar"
         || (key.StartsWith("win-", StringComparison.Ordinal) && !key.EndsWith("-full", StringComparison.Ordinal))
             ? _main
             : root;
@@ -492,16 +478,6 @@ internal sealed class VisualDumpRunner
         }
 
         await WaitFramesAsync(2);
-    }
-
-    private async Task EnsureInfobarAsync()
-    {
-        if (!_infobarShown)
-        {
-            _infobarShown = true;
-            _main.ShowPersistentInfo(GuardInfobarText);
-            await Task.Delay(500);   // 淡入过渡 400ms 收敛
-        }
     }
 
     private Border? FindTabStrip()
@@ -523,7 +499,6 @@ internal sealed class VisualDumpRunner
     {
         string page = key["win-".Length..^"-full".Length];
         await ShowPageAsync(PageIndex(page));
-        await EnsureInfobarAsync();
         Control pageRoot = page switch
         {
             "proxy" => _main.DumpProxyPageRoot,
@@ -648,7 +623,6 @@ internal sealed class VisualDumpRunner
     private async Task<(Control? Root, Visual? Scope)> PrepareRowMenuAsync(int pageIndex)
     {
         await ShowPageAsync(pageIndex);
-        await EnsureInfobarAsync();
         await WaitFramesAsync(2);
         Control? container = pageIndex switch
         {

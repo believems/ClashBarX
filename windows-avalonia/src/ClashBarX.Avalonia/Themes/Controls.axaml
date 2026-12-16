@@ -875,13 +875,10 @@
             </ControlTemplate>
         </Setter>
     </Style>
-    <!-- 内容区统一 20 边距（原模板本地值移入样式，供 guard 让位覆盖）；G8/A18：守护条显示时顶部留 68 -->
+    <!-- 内容区统一 20 边距（TL-108：guard 让位样式随常驻浮条退役删除，顶部恒 20） -->
     <!-- TL-18/36/69：底部滚动余量 20→40→80→112，垫高末元素使其最大滚动时完全露出状态栏之上（BOSS 多次「被盖住」） -->
     <Style Selector="TabControl /template/ ScrollViewer">
         <Setter Property="Padding" Value="20,20,20,112" />
-    </Style>
-    <Style Selector="TabControl.guard /template/ ScrollViewer">
-        <Setter Property="Padding" Value="20,68,20,112" />
     </Style>
     <Style Selector="TabItem">
         <!-- G1：Fluent 默认 TabItemHeaderFontSize=24/SemiLight/MinHeight=48 必须显式覆盖（R3）；
@@ -1148,31 +1145,8 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
-    <!-- ==== ⑬ InfoBar（D4 双载体共用的视觉基：默认 Informational＝accent 软面；
-         .success/.warning/.error 三档换色） ==== -->
-    <Style Selector="Border.infobar">
-        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PillAccentBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Padding" Value="12,9" />
-    </Style>
-    <Style Selector="Border.infobar.success">
-        <Setter Property="Background" Value="{DynamicResource PillSuccessBgBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PillSuccessBorderBrush}" />
-    </Style>
-    <Style Selector="Border.infobar.warning">
-        <Setter Property="Background" Value="{DynamicResource PillCautionBgBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PillCautionBorderBrush}" />
-    </Style>
-    <Style Selector="Border.infobar.error">
-        <Setter Property="Background" Value="{DynamicResource PillCriticalBgBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PillCriticalBorderBrush}" />
-    </Style>
-    <!-- infobar 图标配色走 ico 配色类（.acc/.succ/.warn/.err，见 ⑯ dot 节后） -->
-
-    <!-- ==== ⑬b 瞬态 toast（D4 顶中栈：原型 #toast——卡面+边框+浮影，图标按档配色；
-         不可交互（pointer-events:none 对应 IsHitTestVisible=False 由宿主管理）） ==== -->
+    <!-- ==== ⑬ 统一瞬态 toast（TL-108：常驻浮条退役，应用内提醒唯一载体；TL-13 左下栈：
+         原型 #toast——卡面+边框+浮影，图标按档配色；不可交互（IsHitTestVisible=False 由宿主管理）） ==== -->
     <Style Selector="Border.toast">
         <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
