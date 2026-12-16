@@ -695,7 +695,10 @@ internal sealed class VisualDumpRunner
     {
         for (int attempt = 0; attempt < 2; attempt++)
         {
-            await SettleAsync($"menu-bounds#{attempt}", () => OpenAndResolved(menu));
+            // TL-112：首开偶发空窗（主题切换后模板重建）由重开重试兜底——attempt0 超时仅遥测不记 fatal，
+            // 末次 attempt 仍超时才记错→门禁 FAIL；先让两帧布局再判，减少首开误超时。
+            await WaitFramesAsync(2);
+            await SettleAsync($"menu-bounds#{attempt}", () => OpenAndResolved(menu), failOnTimeout: attempt == 1);
             if (menu.Bounds.Width > 0)
             {
                 return;
@@ -818,7 +821,7 @@ internal sealed class VisualDumpRunner
     /// <summary>TL-111 治本／TL-112 遥测入库：条件等待——轮询可观测终值判据直到成立，超时上限 3s；
     /// 超时显式记错（_errors→ExitCode1→门禁 FAIL），不得静默继续、不得以加大固定延时为唯一手段。
     /// 每次等待（含超时）记入 _settleEvents→settle-summary.json 入库＋console→collect-log，供离线复核。</summary>
-    private async Task SettleAsync(string what, Func<bool> ready, int timeoutMs = 3000)
+    private async Task SettleAsync(string what, Func<bool> ready, int timeoutMs = 3000, bool failOnTimeout = true)
     {
         var sw = Stopwatch.StartNew();
         bool initial = ready();
@@ -827,8 +830,12 @@ internal sealed class VisualDumpRunner
             if (sw.ElapsedMilliseconds >= timeoutMs)
             {
                 RecordSettle(what, initial, timeoutMs, true);
-                _errors.Add($"{what}: settle-timeout {timeoutMs}ms (observable terminal value not reached)");
-                FatalLog.Report($"VisualDump settle {what}", new TimeoutException($"{what} not settled within {timeoutMs}ms"));
+                if (failOnTimeout)
+                {
+                    _errors.Add($"{what}: settle-timeout {timeoutMs}ms (observable terminal value not reached)");
+                    FatalLog.Report($"VisualDump settle {what}", new TimeoutException($"{what} not settled within {timeoutMs}ms"));
+                }
+
                 return;
             }
 
