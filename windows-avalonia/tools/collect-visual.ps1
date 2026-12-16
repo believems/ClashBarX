@@ -195,7 +195,11 @@ if (Test-Path (Join-Path $implDir 'manifest.json')) {
 # TL-112 项1：settle 遥测入库——summary 复制入 runs/after＋逐事件 Write-Host（transcript→collect-log）
 if (Test-Path (Join-Path $implDir 'settle-summary.json')) {
     Copy-Item (Join-Path $implDir 'settle-summary.json') (Join-Path $runDir 'settle-summary.json') -Force
-    & $PyExe -I -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); [print('settle %s: initial=%s ms=%s timeout=%s'%(e['what'],e['initial'],e['ms'],e['timeout'])) for e in d['events']]" (Join-Path $implDir 'settle-summary.json')
+    # TL-112：逐事件 Write-Host（transcript→collect-log；native python stdout 不被 transcript 收录）
+    $sum = Get-Content (Join-Path $implDir 'settle-summary.json') -Raw | ConvertFrom-Json
+    foreach ($e in $sum.events) {
+        Write-Host ("settle {0}: initial={1} ms={2} timeout={3}" -f $e.what, $e.initial, $e.ms, $e.timeout)
+    }
 }
 $fatalLog = Join-Path $dataRoot 'logs\shell-fatal.log'
 if (Test-Path $fatalLog) {
