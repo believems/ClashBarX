@@ -5,6 +5,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- NU1701 知情接受（BOSS 2026-12-17 拍板，Gitee IL3HUY）：2.4.1 的 lib 只有 net10.0-windows7.0
+         与 net462，无 net8 资产，还原到 net8.0-windows 时走 net462 兼容回退。2.4.1 已是最新稳定版，
+         prerelease 同样无 net8；换 Hardcodet 2.0.1 虽有 net8 资产但缺本仓在用的 ForceCreate（无窗应用
+         注册托盘必需）。裁定代价对比与复核触发条件见 windows/MIGRATION-GUIDE.md §9.1。
+         禁止用 NoWarn 压掉此告警——信号须保持可见。 -->
     <PackageReference Include="H.NotifyIcon.Wpf" Version="2.4.1" />
   </ItemGroup>
 

@@ -125,3 +125,37 @@ payload 为空串 / "null" / "{}" 时视为噪声丢弃（不重置计数、不�
 3. GPL-3.0：参考 Clash Verge Rev（同为 GPL）的 wintun/服务方案合法，但**代码自写**；
 4. 勿动 `Sources/`（Swift 线）、`Scripts/`、`.github/workflows/release-dmg*.yml`；
 5. 版本号跟主仓库统一线（v1.1.0 起双平台同 tag）。
+
+## 9. 已知接受项（知情裁定，不是压制）
+
+本节记录**经勘察后明确接受、暂不修**的告警。每条都要有根因、代价对比、影响面与复核触发条件。
+**禁止用 `NoWarn` / `.editorconfig` / ruleset / `SuppressMessage` / 丢弃式 `_=` 把这里的告警消掉**——
+信号必须保持可见，本节是「知道并接受」，不是「让它闭嘴」。新增接受项须经 BOSS 拍板。
+
+### 9.1 NU1701：`H.NotifyIcon.Wpf` 2.4.1 在 net8 上走 .NETFramework 兼容回退
+
+- **议题**：Gitee `IL3HUY`（chore / v1.3.0）。**裁定**：BOSS 2026-12-17 拍板「接受并记录」（选项 B）。
+- **现象**：`dotnet restore` 报 NU1701——包用 `.NETFramework,Version=v4.6.2` 资产还原到
+  `net8.0-windows` 目标。是告警不是错误，restore / build / test 均正常通过。
+- **根因**（NuGet flatcontainer 解包实证，2026-12-17）：`H.NotifyIcon.Wpf` 2.4.1 的 `lib/` 只有
+  `net10.0-windows7.0` 与 `net462` 两个目标，**没有 net8 资产**；NuGet 取最近的兼容目标 `net462`
+  回退，于是发出 NU1701。本仓 WPF 轨目标框架是 `net8.0-windows`。
+- **三条修路的勘察代价**（都不划算，故接受）：
+
+  | 路线 | 勘察结论 | 代价 |
+  |---|---|---|
+  | A1 升级包版本 | 2.4.1 **已是最新稳定版**（94 个稳定版，2025-12-01）；最新 prerelease `2.5.0-beta.3`（2026-09-12）`lib/` 同样只有 net10 + net462 | 升级不解决，无 net8 资产可选 |
+  | A2 换 `Hardcodet.NotifyIcon.Wpf` 2.0.1 | 该包（2024-10-16）**有** `net8.0-windows7.0` 资产，但 XML 文档里**没有 `ForceCreate`**（H fork 专有 API，本仓 `Core/TrayIconService.cs:182` 在用，无窗应用注册托盘必需）；命名空间也不同（`Hardcodet.Wpf.TaskbarNotification` vs `H.NotifyIcon`）；上游两年未更新 | 要改托盘创建链并丢掉 `ForceCreate` 语义，风险大于收益 |
+  | A3 WPF 轨升 `net10.0-windows` | 包原生资产直接命中，告警自然消失 | 全 sln 目标框架 + CI runner SDK + 安装器 + 与 Avalonia 轨对齐，面远超本件范围 |
+
+- **影响面**：仅 **WPF 保底轨**。Avalonia 轨用自己的托盘实现，不引用该包，不受影响。
+  net462 资产经兼容垫片在 net8 上运行，托盘功能已随 v1.3.0 真机验证正常。
+- **仓内触点**（将来换包/升级的改动面）：`windows/src/ClashBarX.App/Core/TrayIconService.cs`
+  共 9 处（`:29` 字段、`:171` 构造、`:176` `TrayLeftMouseUp`、`:177`/`:236` `Icon`、
+  `:182` `ForceCreate`、`:198` `ToolTipText`、`:358`/`:359` `Dispose`）；`App.xaml.cs` 仅注释提及。
+  **零 XAML 引用**，故换包不涉及视图层。
+- **复核触发条件**（任一成立即重开评估，勿让本记录变成永久豁免）：
+  1. WPF 轨目标框架升到 `net10.0-windows`（A3 落地，告警应随之消失，届时删掉本节）；
+  2. `H.NotifyIcon.Wpf` 发布了含 net8/net9 资产的版本（稳定或 prerelease 都算）；
+  3. 托盘出现疑似兼容垫片引起的运行时故障——**先怀疑本项**再排查其它；
+  4. 决定弃用 `ForceCreate` 语义或整体更换托盘方案（A2 的前提变化）。
