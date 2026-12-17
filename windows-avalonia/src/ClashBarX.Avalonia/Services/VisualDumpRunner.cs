@@ -180,6 +180,23 @@ internal sealed class VisualDumpRunner
                 SelfTestPredicates();
             }
 
+            // IL3K8F 真机判据（门内：ForensicMode 且 CLASHBARX_ASYNC_FAULT 含 mode-bind）：
+            // 在跑 app 内走真实绑定回写路径——RadioButton TwoWay 写的就是 IsModeGlobal（经 Mode
+            // setter），随后 dump 面看代理列表是否即时出现 GLOBAL。产品路径零改动。
+            if (ForensicMode.IsVisualDump
+                && (Environment.GetEnvironmentVariable("CLASHBARX_ASYNC_FAULT") ?? string.Empty)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Contains("mode-bind", StringComparer.Ordinal)
+                && _host.DumpProxyPage is { } modePage)
+            {
+                modePage.IsModeGlobal = true;
+                await Task.Delay(300);
+                // 触发当下即渲染＋留痕：轮询每 4s 以核心快照 ApplyMode 可能刷回，故不等主题采集时点
+                FatalLog.Info($"[mode-bind] mode={modePage.Mode} groups={modePage.Groups.Count} "
+                    + $"global={modePage.Groups.Any(g => g.Name == "GLOBAL")}");
+                TryRender(_main, _themes[0], "mode-bind-proxy");
+            }
+
             foreach (string theme in _themes)
             {
                 await CaptureThemeAsync(theme);
