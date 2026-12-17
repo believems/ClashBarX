@@ -76,9 +76,12 @@ WPF 保底轨已正式退役（IL3HVD 阶段 1 @ `9394af8`）。`windows-ci.yml`
 >
 > **纠正 2（勘察表漏行）**：勘察「26 行逐文件表」把 `SettingsPageViewModelTests` 拆成两行
 > （主类 17＋LaunchAtLogin 4），却**漏了 `WindowsSystemProxyControllerTests`（4 用例）**，
-> 实际只覆盖 24 个测试文件。本稿 §2.2 补全为 **26 行覆盖 25 个测试文件＋1 基建**。
+> 实际只覆盖 24 个测试文件。本稿 §2.2 补全为 **26 项＝25 个测试文件＋1 基建**。
+> **计数口径澄清（协调席 2026-12-17 复核对照表时统一）**：「26」指**项数**不是物理行数——
+> `SettingsPageViewModelTests.cs` 整文件 21 例分两类（主类 17＋`LaunchAtLoginServiceTests` 4）占两行，
+> 故本表**物理 27 行**（26 编号项含 SettingsPage 两行 ＋ 基建行行号为 `—`）。两稿同口径。
 
-### 2.2 逐文件映射表（26 行，一个不漏）
+### 2.2 逐文件映射表（**26 项＝25 测试文件＋1 基建，物理 27 行**，一个不漏）
 
 WPF 侧路径统一为 `windows/tests/ClashBarX.App.Tests/`；Avalonia 被测物路径统一为
 `windows-avalonia/src/ClashBarX.Avalonia/`。「identical」＝协调席/勘察亲 diff 仅 1 行 namespace。
@@ -374,7 +377,7 @@ G3/G4/G5 的测试执行一律 Windows 席或 CI。
 ## 14. 第 1 轮评审意见逐条处置表（2026-12-17，review-worker）
 
 verdict **With fixes**（2 Critical＋6 Important＋7 Minor）。评审员独立重算确认本稿核心骨架真实：
-26 行表覆盖 25 文件＋1 基建无遗漏、逐文件展开数 26/26 全对、A234/B5/C4/E4＝247 成立、
+映射表覆盖 **26 项**（25 文件＋1 基建，物理 27 行）无遗漏、逐文件展开数 26/26 全对、A234/B5/C4/E4＝247 成立、
 B/C 类 13 例断言映射全部实测命中、纠正 1 算术成立、275＝32＋(247−4) 自洽。
 
 | # | 级别 | 意见 | 处置 | 落点 |

@@ -16,7 +16,7 @@ IL3K8F 修产品后原 B 类两例（ProxyGroupViewOptions:80 GlobalGroup／Prox
 
 ---
 
-## 1. 26 行逐文件映射（25 测试文件＋1 基建，一个不漏）
+## 1. 逐文件映射（**26 项＝25 测试文件＋1 基建，物理 27 行**，一个不漏）
 
 展开数口径＝CI 实跑 `[Fact]＋[InlineData]`（`dotnet test --list-tests` 逐类点数，证据 `test-evidence/il3hvn/per-class-counts.txt`）。
 
@@ -40,7 +40,7 @@ IL3K8F 修产品后原 B 类两例（ProxyGroupViewOptions:80 GlobalGroup／Prox
 | 16 | RemoteMachineManagerViewModelTests.cs | 15 | Core/RemoteMachineManagerViewModelTests.cs | 15 | A | 逐字 |
 | 17 | RuleOverrideViewModelTests.cs | 7 | Core/RuleOverrideViewModelTests.cs | 7 | A | 逐字 |
 | 18 | RulesPageViewModelTests.cs | 8 | Core/RulesPageViewModelTests.cs | 8 | A5＋B3 | **B-3/B-4/B-5**：页级 StatsText 删→双 int；行级「名 · N 条」（§4） |
-| 19 | SettingsPageViewModelTests.cs | 21 | Core/SettingsPageViewModelTests.cs（主类） | 17 | A17 | 主类逐字；自启两例走注入委托不触注册表照移 |
+| 19 | SettingsPageViewModelTests.cs（主类） | 17 | Core/SettingsPageViewModelTests.cs（主类） | 17 | A | 主类逐字；自启两例走注入委托不触注册表照移。**整文件 21＝主 17＋C 4，C 4 见 19b，本列只计主类以免重复** |
 | 19b | ↳ 同文件第二类 LaunchAtLoginServiceTests | 4 | Core/AutostartServiceTests.cs | 4 | C | 注入化后平移（§6）；随机值名＋finally 清理 |
 | 20 | SettingsUpdateSectionTests.cs | 6 | Core/SettingsUpdateSectionTests.cs | 6 | A | 逐字 |
 | 21 | SsidStrategySectionViewModelTests.cs | 10 | Core/SsidStrategySectionViewModelTests.cs | 10 | A | 逐字 |
@@ -50,7 +50,12 @@ IL3K8F 修产品后原 B 类两例（ProxyGroupViewOptions:80 GlobalGroup／Prox
 | 25 | WindowsSystemProxyControllerTests.cs | 4 | Core/WindowsSystemProxyControllerTests.cs | 4 | A | 逐字；随机子键＋broadcast:false 隔离 |
 | 26 | TestInfrastructure/AppTestHelper.cs | 0 | TestInfrastructure/AppTestHelper.cs | 0 | 基建 | 152 行整文件平移，仅改 namespace（纯 BCL＋.bat 假内核工厂） |
 
-> 行 19/19b 合计 WPF 21＝主 17＋C4，对应 Avalonia 两文件 17＋4。26 行覆盖 25 测试文件＋1 基建。
+> **行语义（协调席 2026-12-17 复核后澄清）**：`SettingsPageViewModelTests.cs` 整文件 **21** 个 `[Fact]`
+> ＝主类 `SettingsPageViewModelTests` **17**（源文件 :46–:301）＋第二类 `LaunchAtLoginServiceTests` **4**（:343–:377），
+> 分列 **19（主类 17）／19b（C 类 4）**，对应 Avalonia 两文件 17＋4。
+> **原表 19 行「展开」列写整文件 21、19b 另写 4，直接加总该列会重复计 4 得 251≠247**——已改 19 为 17（主类），
+> 现**该列可直接加总＝247**（分类账 A234＋B5＋C4＋E4）。数据未变，只修行语义。
+> **计数口径**：覆盖 **26 项＝25 测试文件＋1 基建**，因 SettingsPage 占两行故**物理 27 行**（原表述「26 行」指项数非行数，已澄清）。
 
 ---
 
@@ -74,8 +79,12 @@ IL3K8F 修产品后原 B 类两例（ProxyGroupViewOptions:80 GlobalGroup／Prox
   AppSettingsStore（harness 加 ScopedEnv）、SettingsPage（C 类第二类移出＋尾注更新）、
   ProxyGroupViewOptions（B-2 ScopedEnv 包裹，断言不变）、Connections/Rules（B 类重写）、
   MihomoProcessManager（using 映射 Interop/Persistence/Services 三行）。
-- 勘察终稿「9 identical」是平移前对 WPF↔Avalonia 源码兼容度的预估（仅差 1 行 namespace 口径）；
-  平移后实测以本表两层脚本数为准，差异全部落在 ns/using 映射与 B/C 闭集内，无超范围断言改动。
+- **「9 identical」是第三个对象，且是实测不是预估**（协调席 2026-12-17 复核纠正原表述）：规格书 §2.3 的 **9**
+  指**被测物产品源文件**（WPF↔Avalonia 的 ViewModel/Service 源码）中纯差 1 行 namespace 的个数，
+  由评审员**逐对 diff 实测**核定（并纠正原稿「7 个」与表标签实标「10 个」两处错），用途是判定测试能否照搬；
+  与本表两层的**测试文件**口径**不是同一对象**，故三个数并不矛盾——
+  **9＝产品源文件纯 ns 差／19＝测试文件整文件零差异／22＝测试文件断言行逐字一致**。
+  平移后验收以本表两层脚本数为准，差异全部落在 ns/using 映射与 B/C 闭集内，无超范围断言改动。
 
 ---
 
