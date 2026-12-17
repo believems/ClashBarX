@@ -1,0 +1,42 @@
+name: Frozen Guard
+
+# WPF 保底轨冻结门禁（IL3HVD 正式退役，BOSS 2026-12-17 拍板）。
+# 只在有人真碰冻结路径时才触发，日常零成本。解冻流程与冻结清单见 windows/FROZEN.md。
+#
+# 设计要点：
+# - 用事件层 paths 过滤判定「是否碰了冻结物」，job 内只判有无授权标记，不自己算 diff
+#   （github.event.before→sha 在 force-push / 首推多提交下不可靠，且需 fetch-depth 配合）。
+# - 不 checkout：github.event 是 push 的 webhook 载荷，与是否 checkout 无关。
+# - commit message 经 env 变量传入并加引号，不把 ${{ }} 直接插进 run 脚本（防注入）。
+# - 覆盖边界：本门禁只在 GitHub Actions 生效；Gitee 镜像侧无强制，靠流程约束
+#   （推 Gitee 前须经 GitHub CI 或协调席核改动面）。
+# - 授权真伪本 workflow 无法验证，靠 Gitee 议题记明 BOSS 明示授权约束。
+
+on:
+  push:
+    branches: [integration, main]
+    paths:
+      - 'windows/src/ClashBarX.App/**'
+      - 'windows/installer/**'
+      - 'windows/prototypes/**'
+      - 'windows/scripts/**'
+      # 阶段 2（IL3HVN 平移验收通过）追加：'windows/tests/ClashBarX.App.Tests/**'
+      # 阶段 1 该目录仍是活资产（平移基线对照网在 CI 执行、可能需修复），故不冻。
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check unfreeze authorization
+        shell: bash
+        env:
+          COMMIT_MESSAGES: ${{ toJSON(github.event.commits.*.message) }}
+          HEAD_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          # push 载荷 commits 数组上限 20 条；超过 20 提交的推送须把 [unfreeze] 写在 head commit。
+          if printf '%s\n%s' "$COMMIT_MESSAGES" "$HEAD_MESSAGE" | grep -qF '[unfreeze]'; then
+            echo "解冻标记在位，放行。授权须已在 Gitee 议题记明 BOSS 明示。"
+            exit 0
+          fi
+          echo "::error::触碰 WPF 冻结路径且无 [unfreeze] 授权标记。WPF 轨已退役冻结（IL3HVD），解冻流程见 windows/FROZEN.md。"
+          exit 1

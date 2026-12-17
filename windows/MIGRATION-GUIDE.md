@@ -1,6 +1,15 @@
 # ClashBarX Windows 版迁移指南
 
-> 定稿：2026-11-26。本文是 Windows 版的唯一开工规格（BOSS 已拍板技术选型，
+> ⚠️ **本册已冻结保留（历史文档）**——WPF 保底轨于 2026-12-17 正式退役
+> （BOSS 拍板，Gitee **IL3HVD**，见 `windows/FROZEN.md`）。本文是 **WPF 期**的开工规格，
+> **不代表当前 Windows 形态**。现行形态为 Avalonia + NativeAOT，规格见
+> `windows-avalonia/`、`AVALONIA_UI_DESIGN_SPEC.md`、`AVALONIA_FR_BASELINE.md`。
+>
+> **本册不删除的理由**：①§1/§8 的分层红线仍是 `windows/tests/ClashBarX.Core.Tests/LayeringGuardTests.cs:5`
+> 的引用源头（**共享内核 Core 仍在，红线依然为真**）；②§9「已知接受项」是 BOSS 拍板的
+> NU1701 知情裁定记录，继续有效。除这两处外，其余内容按历史文档看待。
+
+> 定稿：2026-11-26。本文是 Windows 版（WPF 期）的唯一开工规格（BOSS 已拍板技术选型，
 > 见仓库根 `PLATFORM-ROADMAP.md`）。执行人：小T（Windows 机）；
 > 协调席：小M（Gitee ⇄ GitHub 双向同步、代码评审、CI、发版）。
 
@@ -159,3 +168,11 @@ payload 为空串 / "null" / "{}" 时视为噪声丢弃（不重置计数、不�
   2. `H.NotifyIcon.Wpf` 发布了含 net8/net9 资产的版本（稳定或 prerelease 都算）；
   3. 托盘出现疑似兼容垫片引起的运行时故障——**先怀疑本项**再排查其它；
   4. 决定弃用 `ForceCreate` 语义或整体更换托盘方案（A2 的前提变化）。
+
+> **退役补注（2026-12-17，IL3HVD）**：WPF 保底轨已正式退役冻结（见 `windows/FROZEN.md`），
+> 本记录**留档不删**（与冻结共存亡）。冻结期内：
+> - **复核触发条件 1（WPF 升 net10）失效**——冻结代码不再演进，不会升目标框架；
+> - 条件 2/3/4 **仅在解冻后才可能触发**；
+> - 阶段 1 过渡期内 App.Tests 仍会构建 WPF App，故 NU1701 在 CI 仍可见，
+>   按 IL3HVD **豁免口径**不进零遗留清债（**豁免≠压制**：信号保留、不 NoWarn、有期限至阶段 2）；
+> - 阶段 2 摘掉 App.Tests 步后，NU1701 从 CI 面消失（本地 restore WPF 工程仍可见）。

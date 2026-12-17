@@ -1,8 +1,14 @@
-# windows-avalonia — ClashBarX Windows Avalonia 重写轨（IL29G5 批2+批3a WIP）
+# windows-avalonia — ClashBarX Windows 发货形态（v1.3.0 起）
 
-ClashBarX Windows 形态的第二轨：Avalonia 11.3.23 + NativeAOT（win-x64）。与 `windows/`
-（WPF 保底轨）**双轨并存**：本目录只新增不替换，WPF 轨与 CI 照常。共享内核引用主线
-`windows/src/ClashBarX.Core`（STJ source-gen 已在批1 落地，AOT 兼容实证完成）。
+ClashBarX Windows 的**唯一发货形态**：Avalonia 11.3.23 + NativeAOT（win-x64）。
+`windows/`（WPF 保底轨）**已退役冻结**（IL3HVD，BOSS 2026-12-17 拍板，见 `windows/FROZEN.md`）：
+WPF 产品 sln 不再进 CI，其 App.Tests 247 用例作为「平移基线对照网」暂留至 IL3HVN 全量平移验收通过
+（阶段 2 摘除）。共享内核仍引用主线 `windows/src/ClashBarX.Core`（STJ source-gen 已在批1 落地，
+AOT 兼容实证完成）——**该路径不得改动**。
+
+> 以下「工作现场」「新踩坑」等小节为**历史过程记录**（批2/批3a/批3/视觉轮），保留作考据，
+> **不代表当前状态**。当前形态与验收口径以本文件顶部、`AVALONIA_UI_DESIGN_SPEC.md`
+> 与 `VISUAL_ALIGN_PLAN.md` 的终判节为准。
 
 ## 构建
 

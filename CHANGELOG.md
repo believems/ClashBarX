@@ -5,6 +5,15 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本管理遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## Unreleased
+
+> 在途改动，随下个版本发布。**下一版（v1.4.0）的 Windows 发版门禁含「App.Tests 247 用例全量平移到 Avalonia 验收通过」**（BOSS 2026-12-17 拍板全量平移口径，接受发版时点推后）。
+
+**🚀 优化改进**
+
+- Windows：WPF 保底轨正式退役——v1.3.0 起发货形态已是 Avalonia + NativeAOT，WPF 产品 sln 退出 CI、单平台发版通道归档停用、WPF 私有代码冻结只读保留作 Avalonia 的行为参考源与文档锚点载体（不删除）；新增冻结门禁，解冻须明示授权。今后 WPF 私有告警不再进零遗留清债范围。
+- Windows：发版门槛补共享内核回归——原先发版只跑 Avalonia 的 12 个环境隔离用例，Avalonia 直接引用的共享内核 ClashBarX.Core 的 539 个用例从不参与发版把关；现补入发版链，与 macOS 侧「全量测试」口径对等。
+
 ## v1.3.0
 
 > 2026-12-15 · 双平台同 tag：Windows 界面全量切换 Avalonia + NativeAOT 新形态（视觉总体对齐 107 项真机定稿、安装版+绿色版双资产）；macOS 新增生效分组激活标记、崩溃后双内核治理、坐实 macOS 13 支持并合并为 universal 单包；双平台新增服务连通性检查与启动时自动开启系统代理。

@@ -1,5 +1,20 @@
 name: Release Windows
 
+# ⚠️ 已归档停用（2026-12-17，IL3HVD：WPF 保底轨正式退役，BOSS 拍板）。
+# 本文件已从 .github/workflows/ 移到 .github/workflows-archive/——GitHub Actions 只加载
+# .github/workflows/ 下的文件，移走即停用；文件与历史完整保留作考据与应急恢复路径。
+#
+# 恢复方法（四步，缺一即降级）：
+#   1. 先走解冻流程（BOSS 明示授权 + commit message 带 [unfreeze]，见 windows/FROZEN.md）；
+#   2. 把本文件移回 .github/workflows/；
+#   3. **必须同时 revert windows/ClashBarX.sln 的改造提交**——该 sln 已改造为 Core+Core.Tests
+#      专用，不含 App/App.Tests；不 revert 则下面 :148 的 dotnet test 只跑共享内核，
+#      WPF App 与 App.Tests 把关静默消失，恢复出来的是「能出包但无测试门槛」的降级形态；
+#   4. 恢复后须跑全套并真机回归托盘/安装器。WPF 代码已冻结不再演进，且共享 Core 会继续演进，
+#      回退能力随时间自然衰减（编译失配风险见 windows/FROZEN.md）。
+#
+# 以下为归档前原文，保留不改。
+
 # Windows 发版流水线（M4-5）：tag=win-v1.0.0 触发（应用内显示 1.0.0；
 # v1.0.0 已被 macOS 占用，从 v1.1.0 起双平台同 tag 统一版本号）。
 # 产物：ClashBarX-<版本>-setup.exe（Inno Setup 自包含）+ ClashBarX-<版本>-setup-lite.exe
