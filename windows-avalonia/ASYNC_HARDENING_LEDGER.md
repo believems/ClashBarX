@@ -219,6 +219,56 @@ B 组 11 键：`ToastWindowOpenFailed`、`ToastGuideFailed`、`ToastSsidStrategy
 
 ---
 
+## 10. 返工（协调席 #52955229／#52956000／#52959178）
+
+规格书已由协调席补推仓库根（integration `9394af8`，现 r3.1 @ `d8a89cb`），
+本节按**原稿编号**对齐；缺位根因在协调席（稿留本机未跟踪），已认账。
+
+### 10.1 两处原稿范围漏修——已补齐
+
+| 原稿 | 锚点 | 补法 |
+|---|---|---|
+| **B8** | `Services/MihomoProcessManager.cs` `ReadLogStreamAsync` | catch **扩至全异常并记日志**：保留 `IOException or ObjectDisposedException` 既有静默分支（进程停止管道关闭＝读循环正常终点），新增全异常 catch → `FatalLog.Note("[core-log-stream] …")`。**不弹 toast**（日志流读取属后台、无用户成功预期）。不依赖「当前 `OnLog` 生产无订阅者」这一偶然事实 |
+| **B11①** | `AppHost.OnSubscriptionImportRequested` | try 外前段（`ListConfigFiles` 目录枚举 IO／`IsCoreBinaryPresent`／`SetImportBusy(true)`）**纳入 try**（finally 复位 busy 保留） |
+| **B11②** | `AppHost.OnLocalImportRequested` | try 外前段（`ListConfigFiles`／`IsCoreBinaryPresent`）**纳入 try** |
+| **B11③** | `AppHost.OnConfigActivateRequested` | **外层补 catch**（内层 catch 保留）——`ShowInfoToast(Tr("ConfigSwitching"))` 与排队/循环段在内层 try 外，抛则静默；失败走 `log.config.switch_failed` 配置切换失败语义 |
+
+### 10.2 M-3／E6：B1 的 false 三源**结构化分派**（不靠猜异常类型）
+
+`TryRestartAsAdministrator` 签名改 `out string? failureMessage, out bool userCancelled`：
+
+| false 源 | `userCancelled` | 反馈形态 |
+|---|---|---|
+| **1223** 用户取消 UAC（`Win32Exception.NativeErrorCode == 1223`） | `true` | **轻反馈**：日志页 `log.tun.auth_cancelled` ＋ `ShowTransientMessage` 状态行；**不弹 Error toast／模态** |
+| `ProcessPath` 为空 | `false` | **Error toast**（`log.tun.elevation_failed`） |
+| 其它异常 | `false` | **Error toast** |
+
+异常路径（`PromptElevationForTunAsync` 的 catch）＝日志页＋Error toast＋**模态**
+（`MessageDialog.ShowAsync(Ok)`，模态自身抛另包 catch → `FatalLog.Note`，不逃出 catch）。
+**1223 分支保留不删**（其它用户机器可能开 UAC）。
+
+### 10.3 编号映射（原稿 r3.1 ↔ 本对照表，权威口径按协调席 #52955229）
+
+A1~A12 一致；A13/A14 为豁免筛新筛出项（原稿无编号，按新增项承认）。
+B 组：原稿 B12→施工 B5、B13→B6、B14→B7、B15→B8、B16→B9、B17→B10、B18→B11、
+B19(M7)→B12、B7→B13、B6→B15+B16 具体化、**B8→本节 10.1**、**B11→本节 10.1 三处**；
+B9/B10 记档 5 处→N1~N5（推定获认可）。施工新增 B14/B16/B17/B18 获认可并计入。
+**验收按符号名逐处点数，不按编号总数。**
+
+### 10.4 H6 取证设施（三处新增，全 ForensicMode 门内，产品路径零改动）
+
+| 设施 | 门控 | 落点 |
+|---|---|---|
+| **日志页源过滤切 ClashBar** | `CLASHBARX_ASYNC_FAULT` 含 `toast-burst` | `VisualDumpRunner.RunAsync` 内 `DumpLogsPage.IsClashBarSourceSelected = true`（滤掉 fixture 链 300 条 mihomo 流量日志，使失败行进入可见窗） |
+| **toast 连拍 100ms×20** | 同上 | `VisualDumpRunner.RunAsync`：触发 A 组失败后 `TryRender(_main, …, "toast-burst-NN")` ×20（toast 在可视化树内；现有 runner 无连拍定时器故新建） |
+| **toast 存活延长（条件保险）** | 含 `toast-long` | `MainWindow.ShowInfoToast` 的 lifetime timer：门内 30s，**默认 4s 逐字不变**（4s＞连拍窗口 2s，先按默认试） |
+| **1223／非 1223 门内注入** | 含 `elevation-cancel`／`elevation-fail`（＋`elevation-auto` 免交互） | `TryRestartAsAdministrator` 门内短路（**不弹真 UAC、不真提权**）；`AsyncFaultInjector.NextElevationFault()` 两抛点同启时轮转，一次跑覆盖两类形态 |
+| **剪贴板真机占用** | 无需门控（外部制造） | `tools/hold-clipboard.ps1`：另进程 `OpenClipboard` 不释放，到点 `try/finally` 必释放；不涉提权 |
+
+**真机 UAC 拒绝项记「环境不适用（BOSS 机器 UAC 关闭）」——不是待办、不当缺陷、不当已完成。**
+
+---
+
 ## 9. 真机取证证据（H5／H6）
 
 取证链：`tools/collect-visual.ps1 -RunName async-h5 -SkipPrototype -AsyncFaults
@@ -276,15 +326,29 @@ B 组 11 键：`ToastWindowOpenFailed`、`ToastGuideFailed`、`ToastSsidStrategy
 以及 `evidence/`：`shell-fatal.log`（钩子三层留痕原文）、`verdict.txt`（机器可核判据）、
 `page-logs-light.png`（日志页渲染面）。
 
-### 9.6 待办（诚实记档，不当已完成报）
+### 9.6 H6 像素级取证（返工后已取到，run=async-h6）
 
-- **H6 toast 目检截图**：A12/A9 的失败语义已由日志页数据源坐实（成功文案 0 次），
-  但** toast 像素级截图未取到**——日志页渲染面被 fixture 链的 300 条流量日志冲掉
-  （失败行在更早位置，可见窗只显示最新）；无流量变体跑滞留（环境性，对照跑同样滞留，
-  非本件改动）。需协调席定取证手法（如日志页源过滤切 ClashBar 后再 capture）。
-- **H6 交互制造项**：剪贴板真机占用、提权拒绝 E6 轻反馈——UAC 拒绝涉及真机提权弹窗，
-  按红线不擅自触发，留 BOSS/协调席定手法。
-- **H5② A1/A2/A3~A8 的 toast 目检**：门内抛点已就绪（`picker`/`reset`/`clipboard`），
-  数据级路径已验（A12 同族），像素级截图同上待手法。
+按协调席裁定手法执行：①日志页源过滤切 **ClashBar** ②注入后**连拍 100ms×20** ③存活延长为
+条件保险（默认 4s＞连拍窗口 2s，本轮未启用延长）④走有流量 fixture 链绕开无流量环境性滞留。
+
+| 证据 | 实测 |
+|---|---|
+| **真机剪贴板占用**（`tools/hold-clipboard.ps1` 另进程 `OpenClipboard` 不释放，holder pid 26364） | `复制代理命令失败：Exception of type 'System.Runtime.InteropServices.COMException'` ×2——**真机占用所致，非注入**；成功文案「已复制」「终端代理命令已复制」**均 0 次** |
+| **toast 像素级**（`evidence/toast-errors-light.png`，连拍第 05 帧） | 同帧三条右下 Error toast：复制代理命令失败（COMException）／更新 sub-a.yaml 失败／提权重启失败（非1223）；**无「已复制」** |
+| **日志页源过滤**（`evidence/page-logs-clashbar-filter.png`） | ClashBar chip 选中，四类行清晰可见：提权重启失败／已取消管理员授权 TUN 未开启／更新 sub-a.yaml 失败／复制代理命令失败 COMException |
+| **E6 1223 轻反馈** | `已取消管理员授权，TUN 未开启` ×2 入日志页＋状态行；**该次无 Error toast**（截图仅非1223 那条 Error） |
+| **非 1223 Error toast** | `提权重启失败：[async-fault:elevation-fail] injected` ×2 |
+| 门禁 | `app exited code=0`；diff-consistency／static／fidelity／anchor 26 全 PASS；`attrZero=0 systematic=0` |
+
+`diff over=3162`（基线 3190）差异＝**取证新增 20 个连拍面＋日志页源过滤改变内容**，
+非产品视觉漂移（`attrZero=0 systematic=0` 佐证）。
+
+**真机 UAC 拒绝项记「环境不适用（BOSS 机器 UAC 关闭）」——不是待办、不当缺陷、不当已完成**；
+1223 语义由门内注入验证，代码分支保留不删。
+
+### 9.7 仍待协调席
+
 - CI windows-ci 双 job：本机无 gh/GitHub token 无法 dispatch，已跑同命令本地等效
-  （Avalonia sln 24 绿、WPF sln Core 539＋App 247＝786 绿、0 CS warn），合入 integration 后复核。
+  （Avalonia sln 24 绿、WPF Core 539＋App 247＝786 绿、0 CS warn），合入 integration 后由协调席 dispatch 复核。
+- A3~A8 六个复制 handler 的**逐项**真机占用目检：与 A12 共用 `CopyTextToClipboardAsync`
+  同一路径（本轮已真机占用实证该路径失败语义），逐项点击目检留协调席/BOSS 抽看。

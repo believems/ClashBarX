@@ -1,0 +1,9 @@
+﻿[2026-12-17 10:14:49.445] INFO  smoke-fields MainTabs=True ConfigFilesBox=True SubscriptionUrlBox=True StatusStripText=True
+[2026-12-17 10:14:49.532] INFO  theme-applied mode=Light variant=Light
+[2026-12-17 10:14:49.534] INFO  language-applied ChineseSimplified marker=zh-Hans
+[2026-12-17 10:14:49.535] INFO  visual-dump start out=C:\Users\Admin\AppData\Local\Temp\cbx-async-60c492347255448e8e1946c97b269844\dump scale=1 themes=light,dark
+[2026-12-17 10:14:49.539] INFO  [app] [proxy-watch] armed
+[2026-12-17 10:14:49.584] INFO  托盘初始化 ok path=C:\Users\Admin\workspace\ClashBarX\windows-avalonia\src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\Assets\tray.ico
+[2026-12-17 10:14:53.056] INFO  [app] 复制代理命令失败：[async-fault:clipboard] injected for IL3HVE H5
+[2026-12-17 10:14:53.057] INFO  [app] 更新 sub-a.yaml 失败：[async-fault:refresh] injected for IL3HVE H5
+[2026-12-17 10:14:53.521] INFO  api-health Healthy
