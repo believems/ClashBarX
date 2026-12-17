@@ -20,10 +20,11 @@ WPF 全 sln、`release-win.yml` 仍是 WPF 补发/回退通道。于是 **WPF �
 - `windows/prototypes/ui-draft.html`（全仓零引用的历史交互稿；Avalonia 视觉基线在根 `design-mockup/`）
 - `windows/scripts/`（含 `generate-app-icon.ps1`，**双重身份见第 3 节**）
 
-**阶段 2 终态冻结项**
-- `windows/tests/ClashBarX.App.Tests/`——阶段 1 它仍是**活资产**：作为「平移基线对照网」
-  在 CI 执行（247 用例），且可能需要修复。故阶段 1 的 `frozen-guard.yml` paths **不含**该目录；
-  待 **IL3HVN** 全量平移验收通过后，由其收尾工单摘掉 CI 步并同笔把该目录加入 paths。
+**阶段 2 终态冻结项（IL3HVN 平移验收通过，2026-12-17 已落地）**
+- `windows/tests/ClashBarX.App.Tests/`——247 用例已逐类平移 Avalonia（276 用例，对照表
+  `windows-avalonia/TEST_TRANSLATION_LEDGER.md` G1~G9 签核）。收尾工单已摘掉 `windows-ci.yml`
+  的 App.Tests 暂留步、并把该目录加入 `frozen-guard.yml` paths。**自此只读冻结**，
+  作为 Avalonia 测试的行为参考源；解冻走第 5 节流程。
 
 **不在冻结清单（允许改）**：`windows/ClashBarX.sln`（已改造为共享内核专用）、
 `windows/MIGRATION-GUIDE.md`、`windows/.gitignore`、本文件。
@@ -39,6 +40,11 @@ WPF 全 sln、`release-win.yml` 仍是 WPF 补发/回退通道。于是 **WPF �
 | `windows/scripts/generate-app-icon.ps1` | **双重身份**：①作为 WPF 私有物**冻结只读**（不改其内容）②作为**工具仍可用**——脚本已参数化 `-AppRoot`（:9），Avalonia 四个 tray ico 与 WPF 同名同源，**调用它再生 Avalonia 资产不算解冻**（调用不修改脚本本身）。用法见 `windows-avalonia/tools/ICONS.md` |
 
 ## 4. 过渡期豁免口径（阶段 1 → 阶段 2）
+
+> **阶段 2 终态（2026-12-17，IL3HVN 验收通过）**：App.Tests 暂留步已摘、目录已入 frozen-guard paths，
+> **WPF 自此全无 CI 构建——NU1701 与 WPF 编译告警不再进注解面，过渡期豁免到此结束**。
+> 以下阶段 1 豁免口径与记录表转为**历史记档**（豁免有期限，至阶段 2 摘步为止，已到期）。
+> 共享 Core 仍 active（Core.Tests 539 在 ubuntu 步＋发版门槛），其告警不属豁免、照常清债。
 
 阶段 1 摘掉的是 WPF **产品 sln 整步**，但保留了 App.Tests 单跑步。App.Tests 仍会
 ProjectReference 构建 WPF App（`App.Tests.csproj:25` → `App.csproj`，后者引 `H.NotifyIcon.Wpf 2.4.1`），
