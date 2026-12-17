@@ -1,0 +1,1 @@
+﻿hook-fatal=False layer1-sync-catch=False layer2-post-catch=False app-survived=False

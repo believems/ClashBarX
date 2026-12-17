@@ -153,6 +153,12 @@ public sealed class WlanSsidMonitor : IDisposable
 
             return null;
         }
+        catch (Exception error)
+        {
+            // Marshal/封送抛点：读不到按未连接（对齐 netsh 回退先例），比只在外层兜更治本
+            Diag($"QueryCurrentSsid failed: {error.Message}");
+            return null;
+        }
         finally
         {
             if (interfaceList != IntPtr.Zero)
@@ -165,9 +171,19 @@ public sealed class WlanSsidMonitor : IDisposable
     /// <summary>当前 SSID 上报（变化才发事件；返回查询结果）。</summary>
     public string? PublishCurrentSsid()
     {
-        string? ssid = QueryCurrentSsid();
-        PublishIfChanged(ssid);
-        return ssid;
+        try
+        {
+            string? ssid = QueryCurrentSsid();
+            PublishIfChanged(ssid);
+            return ssid;
+        }
+        catch (Exception error)
+        {
+            // 两个 Timer 回调（netsh 轮询 / 通知防抖）在 ThreadPool 线程独立于调用栈运行，
+            // 本体包 catch 一处覆盖两者
+            Diag($"PublishCurrentSsid failed: {error.Message}");
+            return null;
+        }
     }
 
     private void PublishIfChanged(string? ssid)
@@ -185,14 +201,33 @@ public sealed class WlanSsidMonitor : IDisposable
 
         if (changed)
         {
-            SsidChanged?.Invoke(normalized);
+            try
+            {
+                SsidChanged?.Invoke(normalized);
+            }
+            catch (Exception error)
+            {
+                // 订阅方抛不得击穿定时器/回调线程
+                Diag($"SsidChanged subscriber failed: {error.Message}");
+            }
         }
     }
 
-    /// <summary>P/Invoke 返回码诊断（验收排障；写入数据根\wlan-diag.log——随重定向走，未重定向逐字不变）。</summary>
-    private static void Diag(string message) => System.IO.File.AppendAllText(
-        DiagLogPath,
-        $"[{DateTime.Now:HH:mm:ss.fff}] {message}" + Environment.NewLine);
+    /// <summary>P/Invoke 返回码诊断（验收排障；写入数据根\wlan-diag.log——随重定向走，未重定向逐字不变）。
+    /// 落盘失败不得抛：本方法在定时器/WLAN 回调线程上跑，逃逸经 AppDomain 钩子只记日志、进程照终。</summary>
+    internal static void Diag(string message)
+    {
+        try
+        {
+            System.IO.File.AppendAllText(
+                DiagLogPath,
+                $"[{DateTime.Now:HH:mm:ss.fff}] {message}" + Environment.NewLine);
+        }
+        catch
+        {
+            // 诊断通道自身失败静默（磁盘/权限/数据根不可写）
+        }
+    }
 
     /// <summary>诊断日志路径（单测口径：未设=原值；设了=重定向）。</summary>
     internal static string DiagLogPath => System.IO.Path.Combine(
@@ -200,26 +235,34 @@ public sealed class WlanSsidMonitor : IDisposable
 
     private void OnWlanNotification(ref WlanNotificationData data, IntPtr context)
     {
-        // 任何 WLAN 通知后防抖重查（连接完成瞬间状态可能未就绪）。
-        // 旧 timer 在锁外 Dispose：Dispose 会等待执行中的回调，而回调（PublishCurrentSsid）
-        // 要取 _gate——锁内 Dispose 会与之互等死锁（评审 P1）。
-        System.Threading.Timer? staleTimer;
-        lock (_gate)
+        // 穿 unmanaged 边界：逃逸会击穿 WLAN 回调栈（对齐 TrayIconNative.WndProc 防御先例）。
+        try
         {
-            if (!_registered)
+            // 任何 WLAN 通知后防抖重查（连接完成瞬间状态可能未就绪）。
+            // 旧 timer 在锁外 Dispose：Dispose 会等待执行中的回调，而回调（PublishCurrentSsid）
+            // 要取 _gate——锁内 Dispose 会与之互等死锁（评审 P1）。
+            System.Threading.Timer? staleTimer;
+            lock (_gate)
             {
-                return;
+                if (!_registered)
+                {
+                    return;
+                }
+
+                staleTimer = _debounceTimer;
+                _debounceTimer = new System.Threading.Timer(
+                    _ => PublishCurrentSsid(),
+                    null,
+                    NotificationDebounce,
+                    Timeout.InfiniteTimeSpan);
             }
 
-            staleTimer = _debounceTimer;
-            _debounceTimer = new System.Threading.Timer(
-                _ => PublishCurrentSsid(),
-                null,
-                NotificationDebounce,
-                Timeout.InfiniteTimeSpan);
+            staleTimer?.Dispose();
         }
-
-        staleTimer?.Dispose();
+        catch (Exception error)
+        {
+            Diag($"OnWlanNotification failed: {error.Message}");
+        }
     }
 
     private bool TryOpenHandle()
@@ -272,6 +315,13 @@ public sealed class WlanSsidMonitor : IDisposable
 
             ssid = System.Text.Encoding.UTF8.GetString(attributes.Dot11Ssid.Ssid, 0, ssidLength);
             return !string.IsNullOrWhiteSpace(ssid);
+        }
+        catch (Exception error)
+        {
+            // Marshal.PtrToStructure 为抛点：读不到按未连接
+            Diag($"QueryInterfaceSsid failed: {error.Message}");
+            ssid = null;
+            return false;
         }
         finally
         {

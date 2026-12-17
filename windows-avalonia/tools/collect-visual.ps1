@@ -11,7 +11,8 @@ param(
     [Parameter(Mandatory = $true)][string]$RunName,   # before/after 入库；g1..g8 等中间取证组留开发机
     [double]$Scale = 1,
     [switch]$SkipApp,
-    [switch]$SkipPrototype
+    [switch]$SkipPrototype,
+    [string]$AsyncFaults = ''   # IL3HVE H5：门内强制抛点清单（逗号分隔），空＝一切行为逐字不变
 )
 $ErrorActionPreference = 'Continue'
 # 解释器解析：stitch/fidelity 依赖 PIL；默认 python 若缺 PIL 回退到带 PIL 的本地 Python（如 Python312）。
@@ -114,6 +115,7 @@ try {
         $psi.EnvironmentVariables['CLASHBARX_VISUAL_COMMIT'] = $sha
         $psi.EnvironmentVariables['CLASHBARX_SETTLE_SELFTEST'] = '1'
         $psi.EnvironmentVariables['CLASHBARX_CONTROLLER'] = "127.0.0.1:$ctl"
+        if ($AsyncFaults) { $psi.EnvironmentVariables['CLASHBARX_ASYNC_FAULT'] = $AsyncFaults }
         $app = [System.Diagnostics.Process]::Start($psi)
         Write-Host "app started pid=$($app.Id)"
 

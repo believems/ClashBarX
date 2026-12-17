@@ -1,0 +1,13 @@
+IL3HVE 返工 H6 verdict (run=async-h6, AOT publish, fixture 链＋真机剪贴板占用)
+app exited code=0
+clipboard REAL occupation (holder pid 26364, OpenClipboard 不释放): 复制代理命令失败 COMException count=2
+success text 已复制 count=0 (须0)
+success text 终端代理命令已复制 count=0 (须0)
+E6 1223 light feedback 已取消管理员授权 count=2 (日志页＋状态行，无 Error toast)
+non-1223 Error toast 提权重启失败 count=2
+A9 refresh failure count=2
+toast burst frames=20 (100ms interval), pixel evidence toast-errors-light.png shows 3 Error toasts incl real COMException
+logs source filter ClashBar evidence page-logs-clashbar-filter.png shows all failure lines
+gates: diff-consistency PASS / static-check PASS / fidelity-check PASS / anchor-check 26 PASS
+diff over=3162 attrZero=0 systematic=0 (与基线 3190 差异＝取证新增 20 连拍面＋日志页源过滤改内容，非产品视觉漂移)
+redline: 不真提权不开 TUN（门内短路）；holder 为自启取证进程，跑毕即止；environment-before/after 全等
