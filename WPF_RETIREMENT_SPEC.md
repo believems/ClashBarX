@@ -1,6 +1,9 @@
-# WPF 保底轨正式退役 实施方案（设计稿 r5・**已定稿**）
+# WPF 保底轨正式退役 实施方案（设计稿 r5.1・**已定稿**）
 
 > 状态：**评审闭环完成，已定稿，可派施工**
+> **r5.1 修订（2026-12-17，阶段 1 施工后自查）**：V6 判据写错已改（不得用 `gh workflow list` 判停用）
+> ＋新增 §5.1 归档过渡态＋§3.2 与归档件头部同族口径补齐＋§9 第 8 条纠正项。
+> **施工面零变更**（只改验收判据与文档口径），修订块另走快速复核。
 > 闭环链：第 1 轮 **No**（1 Critical＋11 Important）→ 逐条处置 → 第 2 轮 **With fixes**（2 Important＋6 Minor，
 > 上轮 12 条经评审员本机实证确认全部真修、无一假修，M-15 反驳被接受）→ 处置 → **快速复核 Yes（放行定稿）**
 > 累计处置：1 Critical＋13 Important＋17 Minor，全部闭环（§11／§12）
@@ -132,7 +135,8 @@ WPF App 可能**编译失配**。阶段 1 表现为 App.Tests 步红；阶段 2 
 ### 3.2 `release-win.yml` 归档停用
 
 - **移到** `.github/workflows-archive/release-win.yml`（GitHub Actions 只加载 `.github/workflows/`，
-  移走即停用，文件与历史完整保留）。
+  移走即停用，文件与历史完整保留）。**「停用」有过渡态**：workflow 注册与 `workflow_dispatch`
+  以**默认分支 main** 上的文件为准，main 未同步前该通道仍可被手动触发——见 §5.1 与 V6 修正判据。
 - 头部补注释：退役日期、IL3HVD、**恢复方法（评审 I-5 采纳，须完整）**：
   1. 先走解冻流程（BOSS 明示＋`[unfreeze]`）；
   2. 移回 `.github/workflows/`；
@@ -395,7 +399,7 @@ push CI（ubuntu :26）与发版门槛双覆盖，**无真空**。
 | **V3b** | **2** | 终态摘净 | App.Tests 步消失；注解面 **0 条**（按本轮 job id 核） | 小M |
 | V4 | 1 | 发版门槛新增步生效 | `gh workflow run release-both.yml --repo believems/ClashBarX **--ref integration** -f dry_run=true`（评审 I-6：**必须带 `--ref integration`**，否则跑默认分支 main 的旧代码，新步不出现）→ build-windows 日志出现 `Run shared Core tests` 且 539 全绿、不推 tag 不发 release | 小M |
 | V5 | 1 | frozen-guard 双向真能拦/PASS | **A/B 提交序列（评审 I-4 采纳，不用临时分支）**：A＝改一个冻结文件（如 `windows/src/ClashBarX.App/App.xaml.cs` 加一行注释），message **不含** `[unfreeze]`，推 integration → guard **FAIL**（预期）；B＝**还原 A 的改动**，message **含** `[unfreeze]`，推 integration → guard **PASS**（预期）。核：A 的 run FAIL、B 的 run PASS、**A 自身 diff 只含该冻结文件那一行、B 自身 diff 只还原该行**（评审 N-4：不用 `git diff A~1 B`，验证窗口若有并发推送会混入他人改动）。**B 必须带标记**，因 revert 冻结改动同样命中 paths——这正好双向验证。**执行窗口须与 V4 dry-run 错开**（评审 Recommendation 3：A 的预期红叉不得被误判为施工回归）。**预期管理（评审 M-10）**：推 A 时 `windows-ci` 双 job **预期仍绿**，只有 frozen-guard 红——该红属预期，**不计入「CI 全绿才提交」纪律**；A/B 收尾后 integration 恢复全绿 | 小M |
-| V6 | 1 | release-win 确已停用 | `gh workflow list --repo believems/ClashBarX` 不再出现 Release Windows；归档文件在 `.github/workflows-archive/` | 小M |
+| V6 | 1 | release-win 归档到位（**判据已修正，见下**） | ①`git ls-tree HEAD .github/workflows/` **不含** release-win.yml；②归档文件在 `.github/workflows-archive/` 且头部有四步恢复说明。**不得用 `gh workflow list` 判「已停用」**——实测（2026-12-17，commit 9394af8）该命令**仍列出 Release Windows active**：GitHub 保留历史 workflow 条目，且 `workflow_dispatch` 以**默认分支 main** 上的文件为准，而 main 尚未同步本次归档（`git ls-tree origin/main` 实证仍在）。**彻底停用随发版合入 main 后达成**，属预期过渡态，非施工缺陷 | 小M |
 | V7 | 1 | 图标再生成口径可用 | Windows 席按 `ICONS.md` 实跑 `-AppRoot` 命令，产四个 tray ico 且与现资产字节一致（或差异可解释） | 小Y／小T |
 | V8 | 1&2 | Mac 线零影响 | 改动面不含 `Sources/`、`Scripts/`、`Tests/ClashBarTests`、`release-dmg*.yml`、`Makefile`；与本机 8 个未提交 Mac 文件零重叠（逐文件 `git add`，禁 `git add -A`） | 小M |
 | V9 | 1 | 文档站解析不坏 | `cd docs && pnpm types:check` 过；`node docs/scripts/parse-changelog.mjs` **不报错**且打印 `wrote N releases`——**N 与 CHANGELOG 已发布版本节数一致**（评审 I-7：该脚本打印的是 **releases 数不是条目数**，原judge「条目数一致」不可执行）；另读 `docs/src/data/changelog.generated.json` 核对已发布版本条目未因新建 Unreleased 节而错乱。**文档站不部署**（BOSS 2026-12-05 已决定放弃） | 小M |
@@ -403,6 +407,19 @@ push CI（ubuntu :26）与发版门槛双覆盖，**无真空**。
 
 **禁压制**：不得用 NoWarn／editorconfig／ruleset／SuppressMessage／丢弃式 `_=` 消告警；
 不得靠删测试或放宽断言让门禁变绿。**豁免≠压制**（§4.1 已界定）。
+
+### 5.1 归档停用的过渡态（实测发现，诚实记档）
+
+`release-win.yml` 移到 `.github/workflows-archive/` **只在 integration 生效**。
+GitHub 的 `workflow_dispatch` 以**默认分支 main** 上的 workflow 文件为准，main 未同步前
+`Release Windows` 仍出现在 `gh workflow list` 且仍可被手动 dispatch。
+
+- **这是分支模型的必然过渡态**（integration → main 随发版同步），**不是施工缺陷**，
+  不得为消除它而提前动 main（违分支纪律）。
+- **彻底停用判据**：发版合入 main 后，`git ls-tree origin/main .github/workflows/` 不含该文件，
+  且 `gh workflow run release-win.yml` 报找不到 workflow。
+- 过渡期风险有限：该 workflow 已是 `workflow_dispatch`-only（无 tag 触发），需有权限者手动触发才会跑；
+  且 WPF 代码已冻结，误触发也只是出一个旧形态包，不影响发货资产。
 
 ## 6. 回滚方案
 
@@ -459,6 +476,11 @@ push CI（ubuntu :26）与发版门槛双覆盖，**无真空**。
    （247／539／12）并列，**验收一律以 CI 展开数为准**。
 6. **CHANGELOG 现无 Unreleased 节**（评审 I-7）：顶部直接 `## v1.3.0`，须新建。
 7. **parse-changelog.mjs 打印 releases 数不是条目数**（评审 I-7）：V9 判据已据此改写。
+8. **V6 判据「`gh workflow list` 不再列出＝已停用」写错**（协调席施工后自查，2026-12-17 @ 9394af8）：
+   实测仍列 `Release Windows active`，`git ls-tree origin/main .github/workflows/` 实证 main 上文件仍在
+   → 归档只在 integration 生效，属分支模型必然过渡态。V6 判据已改、新增 §5.1。
+   **同族一致性一并修**：§3.2 与 `.github/workflows-archive/release-win.yml` 头部原写「移走即停用」
+   未带过渡态限定，与 §5.1 冲突，两处均已补「main 未同步前仍可 dispatch、过渡期不得用本通道发版」。
 
 ## 10. 评审闭环记录
 

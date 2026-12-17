@@ -4,6 +4,12 @@ name: Release Windows
 # 本文件已从 .github/workflows/ 移到 .github/workflows-archive/——GitHub Actions 只加载
 # .github/workflows/ 下的文件，移走即停用；文件与历史完整保留作考据与应急恢复路径。
 #
+# ⚠️ 停用的过渡态（2026-12-17 实测 @ 9394af8）：本次移动只在 integration 生效。
+# GitHub 的 workflow 注册与 workflow_dispatch 以**默认分支 main** 上的文件为准，main 尚未同步，
+# 故 `gh workflow list` 仍列出 Release Windows active、该通道仍可被手动 dispatch。
+# **过渡期不得用本通道发版**（流程约束，非机制拦截）；彻底停用随发版合入 main 后达成。
+# 详见 WPF_RETIREMENT_SPEC.md §5.1 与 V6 判据。
+#
 # 恢复方法（四步，缺一即降级）：
 #   1. 先走解冻流程（BOSS 明示授权 + commit message 带 [unfreeze]，见 windows/FROZEN.md）；
 #   2. 把本文件移回 .github/workflows/；
