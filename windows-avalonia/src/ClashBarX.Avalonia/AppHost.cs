@@ -3605,6 +3605,51 @@ internal sealed class AppHost : IDisposable
         };
         _mainWindow.SetLogsPage(_logsPage);
 
+        // IL3HVE D 组：全局钩子兜住的异常此前只落文件/事件日志，用户无感知——转写日志页。
+        // 回调契约仅 UI 线程（FatalLog 侧已按 CheckAccess 编组）；摘除在 Dispose。
+        FatalLog.SetUiSink(line =>
+        {
+            Services.AsyncFaultInjector.Throw("hook-sink");   // H5①：验①层同步转写 catch 永不抛
+            _logsPage?.AppendClashBarLog("error", line);
+        });
+
+        // H5①：钩子兜底证据——抛点须在**无 catch 逃逸面**（A 组补 catch 后 handler 内抛点
+        // 会被兜住走 toast，到不了钩子），故用无 catch 的 Post lambda 注入。
+        if (Services.AsyncFaultInjector.Has("hook-post"))
+        {
+            Dispatcher.UIThread.Post(() => Services.AsyncFaultInjector.Throw("hook-post"));
+        }
+
+        // H5③（承接 H3②）：非 UI 源 Report → Post 跨线程 → lambda 内 sink 抛 → ②层 catch
+        // 只走文件通道。用 ThreadPool 而非 Task 丢弃，避免新增丢弃式 fire-and-forget。
+        if (Services.AsyncFaultInjector.Has("hook-post-ui"))
+        {
+            ThreadPool.QueueUserWorkItem(_ => FatalLog.Report(
+                "Dispatcher", new InvalidOperationException("[async-fault:hook-post-ui] non-UI source")));
+        }
+
+        // H5②/H6：A 组失败反馈端到端取证（A12 托盘复制命令 + A9 订阅刷新）。
+        // 门内自动触发真实 handler，配合 clipboard/refresh 抛点产出失败 toast 与日志页行。
+        if (Services.AsyncFaultInjector.Has("auto-a"))
+        {
+            Dispatcher.UIThread.Post(async () =>
+            {
+                // async lambda 塞进 Post(Action)＝async void 伪装，自身必须包 catch（A11 同款纪律）
+                try
+                {
+                    await CopyProxyCommandAsync("cmd");
+                    if (_subscriptions?.List().FirstOrDefault() is { } info)
+                    {
+                        OnSubscriptionRefreshRequested(info.FileName);
+                    }
+                }
+                catch (Exception error)
+                {
+                    FatalLog.Note("[async-fault:auto-a] " + error.Message);
+                }
+            }, DispatcherPriority.Background);
+        }
+
         // mihomo 日志 150ms 批量刷（FR-L11：40 条缓冲）
         _mihomoLogFlushTimer = new global::Avalonia.Threading.DispatcherTimer
         {
@@ -3686,6 +3731,7 @@ internal sealed class AppHost : IDisposable
         }
 
         _disposed = true;
+        FatalLog.SetUiSink(null);   // 日志页随壳收尾摘除，钩子转写回落文件通道
         _proxyRefreshTimer?.Dispose();
         _rulesRefreshTimer?.Dispose();
         _mihomoLogFlushTimer?.Stop();
