@@ -3905,6 +3905,17 @@ internal sealed class AppHost : IDisposable
                 // async lambda 塞进 Post(Action)＝async void 伪装，自身必须包 catch（A11 同款纪律）
                 try
                 {
+                    // 等内核混合端口就绪再打 A12（过早触发会走 no_mixed_port 早退，验不到剪贴板失败面）
+                    for (int attempt = 0; attempt < 40; attempt++)
+                    {
+                        await Task.Delay(500);
+                        if (_processManager?.IsRunning == true)
+                        {
+                            break;
+                        }
+                    }
+
+                    await Task.Delay(3000);   // 让 GET /configs 拿到混合端口
                     await CopyProxyCommandAsync("cmd");
                     if (_subscriptions?.List().FirstOrDefault() is { } info)
                     {

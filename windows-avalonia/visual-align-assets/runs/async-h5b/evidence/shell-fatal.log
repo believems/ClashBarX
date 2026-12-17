@@ -1,0 +1,78 @@
+﻿[2026-12-17 10:08:09.135] INFO  smoke-fields MainTabs=True ConfigFilesBox=True SubscriptionUrlBox=True StatusStripText=True
+[2026-12-17 10:08:09.219] FATAL Dispatcher
+System.InvalidOperationException: [async-fault:hook-post-ui] non-UI source
+[2026-12-17 10:08:09.222] INFO  theme-applied mode=Light variant=Light
+[2026-12-17 10:08:09.224] INFO  language-applied ChineseSimplified marker=zh-Hans
+[2026-12-17 10:08:09.225] INFO  visual-dump start out=C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-async-h5b\impl scale=1 themes=light,dark
+[2026-12-17 10:08:09.229] INFO  [app] [proxy-watch] armed
+[2026-12-17 10:08:09.249] FATAL Dispatcher
+System.InvalidOperationException: [async-fault:hook-post] injected for IL3HVE H5
+   at ClashBarX.Avalonia.Services.AsyncFaultInjector.Throw(String) + 0x54
+   at Avalonia.Threading.DispatcherOperation.InvokeCore() + 0x39
+[2026-12-17 10:08:09.250] NOTE  ui-sink failed (ui source): [async-fault:hook-sink] injected for IL3HVE H5
+[2026-12-17 10:08:09.250] NOTE  ui-sink failed (posted): [async-fault:hook-sink] injected for IL3HVE H5
+[2026-12-17 10:08:09.283] INFO  托盘初始化 ok path=C:\Users\Admin\workspace\ClashBarX\windows-avalonia\src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\Assets\tray.ico
+[2026-12-17 10:08:11.265] FATAL TaskScheduler
+System.AggregateException: A Task's exception(s) were not observed either by Waiting on the Task or accessing its Exception property. As a result, the unobserved exception was rethrown by the finalizer thread. ([async-fault:hook-post] injected for IL3HVE H5)
+ ---> System.InvalidOperationException: [async-fault:hook-post] injected for IL3HVE H5
+   at ClashBarX.Avalonia.Services.AsyncFaultInjector.Throw(String) + 0x54
+   at Avalonia.Threading.DispatcherOperation.InvokeCore() + 0x39
+   --- End of inner exception stack trace ---
+[2026-12-17 10:08:11.266] NOTE  ui-sink failed (posted): [async-fault:hook-sink] injected for IL3HVE H5
+[2026-12-17 10:08:12.765] INFO  [app] 复制代理命令失败：[async-fault:clipboard] injected for IL3HVE H5
+[2026-12-17 10:08:12.766] INFO  [app] 更新 sub-a.yaml 失败：[async-fault:refresh] injected for IL3HVE H5
+[2026-12-17 10:08:13.211] INFO  api-health Healthy
+[2026-12-17 10:08:20.071] INFO  [app] 全部分组测速完成（8 组）
+[2026-12-17 10:08:21.099] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+[2026-12-17 10:08:21.101] INFO  theme-applied mode=Light variant=Light
+[2026-12-17 10:08:21.102] INFO  settle theme: initial=False ms=0 timeout=False
+[2026-12-17 10:08:23.686] INFO  flyout: show begin
+[2026-12-17 10:08:23.715] INFO  flyout: shown
+[2026-12-17 10:08:23.716] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 10:08:23.734] INFO  flyout: show begin
+[2026-12-17 10:08:23.762] INFO  flyout: shown
+[2026-12-17 10:08:23.763] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 10:08:23.800] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 10:08:23.895] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 10:08:23.904] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 10:08:23.972] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 10:08:23.980] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 10:08:24.028] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:24.051] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:24.091] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:24.168] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:24.206] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:24.230] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:24.247] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:24.266] INFO  settle about: initial=True ms=0 timeout=False
+[2026-12-17 10:08:24.333] INFO  settle merge: initial=True ms=0 timeout=False
+[2026-12-17 10:08:24.442] INFO  theme-applied mode=Dark variant=Dark
+[2026-12-17 10:08:24.443] INFO  settle theme: initial=False ms=0 timeout=False
+[2026-12-17 10:08:26.108] INFO  flyout: show begin
+[2026-12-17 10:08:26.114] INFO  flyout: shown
+[2026-12-17 10:08:26.115] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 10:08:26.133] INFO  flyout: show begin
+[2026-12-17 10:08:26.139] INFO  flyout: shown
+[2026-12-17 10:08:26.140] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 10:08:26.206] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 10:08:26.266] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 10:08:26.271] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 10:08:26.328] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 10:08:26.333] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 10:08:26.374] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:26.416] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:29.477] INFO  settle menu-bounds#0: initial=False ms=3000 timeout=True
+[2026-12-17 10:08:29.502] INFO  settle menu-bounds#1: initial=True ms=0 timeout=False
+[2026-12-17 10:08:32.600] INFO  settle menu-bounds#0: initial=False ms=3000 timeout=True
+[2026-12-17 10:08:32.609] INFO  settle menu-bounds#1: initial=True ms=0 timeout=False
+[2026-12-17 10:08:32.663] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:32.689] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:32.705] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 10:08:32.723] INFO  settle about: initial=True ms=0 timeout=False
+[2026-12-17 10:08:32.775] INFO  settle merge: initial=True ms=0 timeout=False
+[2026-12-17 10:08:32.859] INFO  dump-finalize begin
+[2026-12-17 10:08:32.860] INFO  dump-finalize manifest written
+[2026-12-17 10:08:32.861] INFO  dump-finalize settle-summary written
+[2026-12-17 10:08:32.861] INFO  visual-dump done errors=0
+[2026-12-17 10:08:32.880] INFO  main-window: hide-to-tray
+[2026-12-17 10:08:32.976] INFO  dump-finalize shutdown called

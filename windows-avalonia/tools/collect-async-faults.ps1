@@ -5,12 +5,14 @@ param(
     [string]$Faults = "hook-post,hook-sink,hook-post-ui",
     [string]$Exe = "",
     [int]$TimeoutSec = 180,
-    [string]$EvidenceDir = ""
+    [string]$EvidenceDir = "",
+    [string]$DataRoot = ""   # 复用已物化的取证 fixture 根（空＝新建空根）
 )
 
 $ErrorActionPreference = "Stop"
 $runRoot = Join-Path $env:TEMP ("cbx-async-" + [guid]::NewGuid().ToString("N"))
-$dataRoot = Join-Path $runRoot "data"
+if ($DataRoot) { $dataRoot = (Resolve-Path $DataRoot).Path }
+else { $dataRoot = Join-Path $runRoot "data" }
 $dumpDir = Join-Path $runRoot "dump"
 New-Item -ItemType Directory -Force -Path $dataRoot, $dumpDir | Out-Null
 
