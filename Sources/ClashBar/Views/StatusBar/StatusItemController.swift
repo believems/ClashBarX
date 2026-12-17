@@ -263,6 +263,7 @@ final class StatusItemController: NSObject {
         self.configurePanel()
         self.configureBannerPanel()
         self.configureStatusItem()
+        self.popoverLayoutModel.seedPanelHeight(for: appViewModel.activeMenuTab)
         self.bindSession()
         self.bindPopoverLayout()
         self.bindBanner()
@@ -285,6 +286,7 @@ final class StatusItemController: NSObject {
         self.stopGlobalMonitor()
         self.stopObservingScreenParameters()
         self.bannerPanel.orderOut(nil)
+        self.popoverLayoutModel.flushMemory()
         self.unloadPopoverContent()
         self.popoverAnchorContext = nil
         self.viewModel.setPanelPresented(false)
@@ -309,7 +311,6 @@ final class StatusItemController: NSObject {
             return
         }
 
-        guard let button = statusItem.button else { return }
         let clickLocation = NSApp.currentEvent?.type == .leftMouseUp ? NSEvent.mouseLocation : nil
         self.openPopover(relativeTo: button, clickLocation: clickLocation)
     }
@@ -343,6 +344,7 @@ final class StatusItemController: NSObject {
         self.popoverAnchorContext = context
         self.ensurePopoverContent()
         self.refreshPopoverMaximumHeight(using: context)
+        self.popoverLayoutModel.seedPanelHeight(for: self.appViewModel.activeMenuTab)
         self.applyPopoverSize(preferredHeight: self.popoverLayoutModel.resolvedPanelHeight)
         NSApp.activate(ignoringOtherApps: true)
         self.panel.makeKeyAndOrderFront(nil)
@@ -350,10 +352,16 @@ final class StatusItemController: NSObject {
         self.suppressPanelScrollIndicators()
         self.schedulePanelStabilizationPasses()
         self.startGlobalMonitor()
-        self.viewModel.setPanelPresented(true)
-        // 打开面板是用户察觉图标不对时的必经动作，顺手和模型对一次账，
-        // 避免任何一次漏掉的增量更新永久留在菜单栏上。
-        self.refreshDisplayNow()
+        // 面板刷新链（setPanelPresented 会触发激活页签的网络拉取与多轮 @Published 广播，
+        // 图标对账也读 display）推迟到首帧提交后的下一个 runloop，避免与首次 SwiftUI
+        // 渲染竞争主线程（打开提速优化②）。
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.panel.isVisible else { return }
+            self.viewModel.setPanelPresented(true)
+            // 打开面板是用户察觉图标不对时的必经动作，顺手和模型对一次账，
+            // 避免任何一次漏掉的增量更新永久留在菜单栏上。
+            self.refreshDisplayNow()
+        }
     }
 
     @objc
@@ -364,6 +372,7 @@ final class StatusItemController: NSObject {
         self.panelStabilizationTask?.cancel()
         self.panelStabilizationTask = nil
         self.stopGlobalMonitor()
+        self.popoverLayoutModel.flushMemory()
         self.unloadPopoverContent()
         self.viewModel.setPanelPresented(false)
     }
@@ -651,24 +660,33 @@ final class StatusItemController: NSObject {
         let frame = NSRect(origin: origin, size: targetSize)
         guard frame != self.panel.frame else { return }
         self.panel.setFrame(frame, display: true, animate: false)
+        Self.panelLog.info("panel size applied: h=\(Double(preferredHeight), privacy: .public)")
         self.suppressPanelScrollIndicators()
     }
 
     private func schedulePanelStabilizationPasses() {
+        // 打开提速优化③：原 11 轮（约 416ms 尾部滚动指示抑制）压缩到 4 轮（约 136ms），
+        // placePopoverPanel 收敛到前 2 轮——高度上报在首帧后一两轮内已 settle，
+        // 尾部轮次历史上只是兜底。
         self.panelStabilizationTask?.cancel()
         self.panelStabilizationTask = Task { @MainActor [weak self] in
-            for pass in 0..<11 {
+            for pass in 0..<4 {
                 try? await Task.sleep(nanoseconds: pass == 0 ? 16_000_000 : 40_000_000)
 
                 guard !Task.isCancelled, let self, self.panel.isVisible else {
                     return
                 }
 
-                if pass < 3 {
+                if pass < 2 {
                     self.placePopoverPanel()
                 }
 
                 self.suppressPanelScrollIndicators()
+
+                // 尾轮落盘：首次会话即被强杀/崩溃也留有记忆，close/shutdown 的 flush 仍是权威兜底。
+                if pass == 3 {
+                    self.popoverLayoutModel.flushMemory()
+                }
             }
         }
     }
