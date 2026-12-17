@@ -441,6 +441,9 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         if (!running)
         {
             _lastBoard = null;
+            // IL3K8F 实例3：清空路径必须同时重置指纹——否则内核重启后喂同一份 board
+            // 指纹仍等旧值早退，_lastBoard 恒 null、Groups 恒空 → 空白且无提示
+            _lastBoardFingerprint = null;
             Groups.Clear();
         }
 
@@ -583,11 +586,19 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
     /// <summary>初始化分流模式（快照载入；不触发 PATCH）。</summary>
     public void ApplyMode(string mode)
     {
-        _mode = string.IsNullOrWhiteSpace(mode) ? "rule" : mode;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Mode)));
+        // IL3K8F 实例1：模式是视图条件（GLOBAL 按模式过滤），变更后须与五个视图开关 setter
+        // 同族重排；否则随后轮询 ApplyBoard 数据未变 → 指纹早退 → 过滤仍按旧 _mode。
+        // 幂等守卫必须保留：轮询每轮都调 ApplyMode(snapshot.Mode)，无守卫会每 4s 重排，
+        // 破坏 TL-59 原本要解决的滚动抖动。
+        if (!SetProperty(ref _mode, string.IsNullOrWhiteSpace(mode) ? "rule" : mode, nameof(Mode)))
+        {
+            return;
+        }
+
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeRule)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeGlobal)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeDirect)));
+        ReapplyBoard();
     }
 
     public ICommand SwitchNodeCommand { get; }
@@ -675,7 +686,10 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         ReapplyBoard();
     }
 
-    private string _lastBoardFingerprint = string.Empty;
+    /// <summary>IL3K8F 实例2：哨兵用 null（永不等于任何真实指纹，含空串）——
+    /// ProxyBoard.Empty 算出的指纹恰为空串，初值 string.Empty 会让首帧空板早退、
+    /// _lastBoard 恒 null，EmptyStateHint 的「暂无分组」永不出现（与其文档注释矛盾）。</summary>
+    private string? _lastBoardFingerprint;
 
     /// <summary>TL-59：面板数据指纹（组名/类型/当前节点/末延迟 + 节点延迟样本），供未变跳过重建。</summary>
     private static string BuildBoardFingerprint(ProxyBoard board)
