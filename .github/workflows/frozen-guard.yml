@@ -20,8 +20,8 @@ on:
       - 'windows/installer/**'
       - 'windows/prototypes/**'
       - 'windows/scripts/**'
-      # 阶段 2（IL3HVN 平移验收通过）追加：'windows/tests/ClashBarX.App.Tests/**'
-      # 阶段 1 该目录仍是活资产（平移基线对照网在 CI 执行、可能需修复），故不冻。
+      # 阶段 2（IL3HVN 平移验收通过，2026-12-17）：App.Tests 247 已逐类平移 Avalonia，转入冻结。
+      - 'windows/tests/ClashBarX.App.Tests/**'
 
 jobs:
   guard:
