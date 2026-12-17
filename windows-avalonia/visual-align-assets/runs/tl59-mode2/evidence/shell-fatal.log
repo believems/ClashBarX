@@ -1,0 +1,63 @@
+﻿[2026-12-17 15:30:34.437] INFO  smoke-fields MainTabs=True ConfigFilesBox=True SubscriptionUrlBox=True StatusStripText=True
+[2026-12-17 15:30:34.525] INFO  theme-applied mode=Light variant=Light
+[2026-12-17 15:30:34.527] INFO  language-applied ChineseSimplified marker=zh-Hans
+[2026-12-17 15:30:34.528] INFO  visual-dump start out=C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-tl59-mode2\impl scale=1 themes=light,dark
+[2026-12-17 15:30:34.532] INFO  [app] [proxy-watch] armed
+[2026-12-17 15:30:34.575] INFO  托盘初始化 ok path=C:\Users\Admin\workspace\ClashBarX\windows-avalonia\src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\Assets\tray.ico
+[2026-12-17 15:30:38.502] INFO  api-health Healthy
+[2026-12-17 15:30:45.385] INFO  [app] 全部分组测速完成（8 组）
+[2026-12-17 15:30:46.418] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+[2026-12-17 15:30:46.458] INFO  [app] 已切换分流模式：global
+[2026-12-17 15:30:46.735] INFO  [mode-bind] mode=global groups=9 global=True
+[2026-12-17 15:30:46.771] INFO  theme-applied mode=Light variant=Light
+[2026-12-17 15:30:46.772] INFO  settle theme: initial=False ms=0 timeout=False
+[2026-12-17 15:30:49.480] INFO  flyout: show begin
+[2026-12-17 15:30:49.516] INFO  flyout: shown
+[2026-12-17 15:30:49.517] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 15:30:49.554] INFO  flyout: show begin
+[2026-12-17 15:30:49.562] INFO  flyout: shown
+[2026-12-17 15:30:49.563] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 15:30:49.602] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:30:49.695] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:30:49.703] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 15:30:49.775] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:30:49.782] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 15:30:49.836] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:49.862] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:49.895] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:49.979] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:50.070] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:50.095] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:50.111] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:50.140] INFO  settle about: initial=True ms=0 timeout=False
+[2026-12-17 15:30:50.179] INFO  settle merge: initial=True ms=0 timeout=False
+[2026-12-17 15:30:50.321] INFO  theme-applied mode=Dark variant=Dark
+[2026-12-17 15:30:50.322] INFO  settle theme: initial=False ms=0 timeout=False
+[2026-12-17 15:30:52.082] INFO  flyout: show begin
+[2026-12-17 15:30:52.085] INFO  flyout: shown
+[2026-12-17 15:30:52.086] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 15:30:52.107] INFO  flyout: show begin
+[2026-12-17 15:30:52.113] INFO  flyout: shown
+[2026-12-17 15:30:52.114] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 15:30:52.172] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:30:52.235] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:30:52.241] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 15:30:52.296] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:30:52.301] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 15:30:52.397] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:52.433] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:55.478] INFO  settle menu-bounds#0: initial=False ms=3000 timeout=True
+[2026-12-17 15:30:55.504] INFO  settle menu-bounds#1: initial=True ms=0 timeout=False
+[2026-12-17 15:30:58.651] INFO  settle menu-bounds#0: initial=False ms=3000 timeout=True
+[2026-12-17 15:30:58.675] INFO  settle menu-bounds#1: initial=True ms=0 timeout=False
+[2026-12-17 15:30:58.711] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:58.737] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:58.766] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:30:58.786] INFO  settle about: initial=True ms=0 timeout=False
+[2026-12-17 15:30:58.817] INFO  settle merge: initial=True ms=0 timeout=False
+[2026-12-17 15:30:58.894] INFO  dump-finalize begin
+[2026-12-17 15:30:58.895] INFO  dump-finalize manifest written
+[2026-12-17 15:30:58.896] INFO  dump-finalize settle-summary written
+[2026-12-17 15:30:58.896] INFO  visual-dump done errors=0
+[2026-12-17 15:30:58.923] INFO  main-window: hide-to-tray
+[2026-12-17 15:30:58.994] INFO  dump-finalize shutdown called
