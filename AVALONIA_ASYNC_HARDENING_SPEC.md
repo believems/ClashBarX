@@ -3,15 +3,17 @@
 > 状态：**评审闭环完成，已定稿，可派工**
 > **r3.1 修订（2026-12-17，BOSS 指出环境事实）**：BOSS 真机 **UAC 关闭** → E6 取证口径改为
 > 「门内注入 1223 验轻反馈＋真机项记环境不适用」，H6 补 toast 像素级取证手法与剪贴板占用制造法，
-> **BOSS 无需为取证点任何弹窗**；E6 说明块移出表体（原插在 E6/E7 之间会挤断表格）。
-> **补强范围与代码改法零变更**（只改取证手法），修订块另走快速复核。
+> **BOSS 无需为取证点任何弹窗**；E6 说明块置于 §8 表格**之后**（表体连续——pandoc GFM 渲染实证
+> E7 落在 `<td>` 内、无 `<p>|` 散行；**首次修复曾留空行致 E7 仍散行，复核抓出后已真修**）。
+> **补强改法与计数零变更**；取证手法新增三处 ForensicMode 门内设施（1223 短路、toast 存活延长、toast 连拍），
+> 遵循 H5 门内纪律、**产品路径零改动**。修订块另走快速复核。
 > 闭环链：第 1 轮 **With fixes**（1 Critical＋7 Important＋6 Minor）→ 逐条处置（C1 呈 BOSS 拍板）
 > → **复验 Yes（放行定稿派工）**：评审员逐处亲核 B12~B18／A12／C 组全类锚点全部与代码一致、
 > **三层防重入经路径推演确认成立**、18 处计数闭合；余 6 条 Minor（M7~M12）已顺手收进本稿
 > 立项：Gitee **IL3HVE**（BOSS 2026-12-17 拍板「先只读勘察后定修」）
 > **C1 取舍 BOSS 已拍：方案 a「拆两层」**（helper 级 xunit ＋ 11 处走查清单并入真机枚举取证）
 > 协调席：小M　勘察：explore-worker（含 Avalonia 11.3.23 框架源码实证）＋协调席抽验与计数纠正
-> 关联：**IL3HVN**（全量平移 247，**本件先做**）、IL3HVD（WPF 退役，已定稿 r5 并完成阶段 1 施工）
+> 关联：**IL3HVN**（全量平移 247，**本件先做**）、IL3HVD（WPF 退役，已定稿 **r5.1**、阶段 1 已提交验收）
 > 纪律：零遗留、治本不治标＋同族全量查全量修、禁压制、用例数与断言强度不得下降
 
 ## 0. 背景与勘察结论（已核实）
@@ -92,7 +94,7 @@
 
 | # | 锚点 | 符号 | 核实 | 改法 |
 |---|---|---|---|---|
-| B1 | `AppHost.cs:2950` | `PromptElevationForTunAsync`（41 行，catch=无 finally=无） | ✅ | **须区分两类失败（评审 I6）**：①**异常路径** → catch → 日志页 ＋ Error toast ＋ 模态；②**用户拒绝 UAC 的 false 分支**（:2973-2979，现有回滚＋`AppendLog`＋`RollbackTunSelection`，**无 toast 且不在 catch 内**）→ 补 catch **覆盖不到它**，须单独裁定反馈形态（见 §8 E6）。**原稿「与既有 TUN 失败反馈同款」措辞失实已撤**——`RunTunPatchAsync` 失败 catch(:3025) 只 `AppendLog` 无 toast，不存在「同款」 |
+| B1 | `AppHost.cs:2950` | `PromptElevationForTunAsync`（41 行，catch=无 finally=无） | ✅ | **须区分两类失败（评审 I6）**：①**异常路径** → catch → 日志页 ＋ Error toast ＋ 模态；②**用户拒绝 UAC 的 false 分支**（:2973-2979，现有回滚＋`AppendLog`＋`RollbackTunSelection`，**无 toast 且不在 catch 内**）→ 补 catch **覆盖不到它**，须单独裁定反馈形态（见 §8 E6）。**原稿「与既有 TUN 失败反馈同款」措辞失实已撤**——`RunTunPatchAsync` 失败 catch(:3025) 只 `AppendLog` 无 toast，不存在「同款」。**③false 分支须再按 1223／非 1223 分派（E6 修正口径③，复核 M3 采纳）**：`TryRestartAsAdministrator`(:3198) 的 false 有三源——1223 用户取消(:3218-3222，failureMessage＝「已取消管理员授权」)→**轻反馈**；`ProcessPath` 为空(:3201-3204)／其它异常(:3224-3227)→**Error toast**。实现区分依据＝**failureMessage 文案或改结构化返回值**（不得靠猜异常类型），取证按 E6 门内注入 1223＋真机只验非 1223 分支 |
 | B2 | `AppHost.cs:1535` | `ApplySsidStrategyForCurrentSsidAsync`（37 行，catch=无） | ✅ | 补 catch → 日志页 ＋ Error toast |
 | B3 | `AppHost.cs:723` | `ShowCoreSetupGuideAsync`（23 行，try/**finally 无 catch**） | ✅ | 补 catch → 日志页 ＋ Error toast |
 | B4 | `AppHost.cs:709` | `ShowAboutWindowAsync`（10 行，catch=无） | ✅ | 补 catch → 日志页 ＋ Error toast |
@@ -259,7 +261,6 @@ H2a/H3/H4 **须 CI 或 Windows 席执行**，不得写成「小M 本机跑 dotne
 | E4 | B8 catch 范围是否扩 | **扩** | 不依赖「当前无订阅者」的偶然事实 |
 | E5 | D 组钩子转写是否本件做 | **做，三层防重入** | 「零 UI 反馈」是本次 Important 核心；防重入方案已按评审 I4 重写 |
 | **E6** | **B1 提权拒绝 UAC（false 分支）的反馈形态** | **轻反馈（日志页 ＋ 状态行提示），不弹 Error 模态**；**取证方式已按环境事实修正（见下）** | 用户**主动拒绝** UAC 不是错误，弹 Error 属骚扰；但完全无反馈也不行（用户可能不知 TUN 没开）。异常路径才弹 Error toast＋模态。**原稿「与既有 TUN 失败反馈同款」措辞失实已撤** |
-
 | **E7** | **B18 `FlashResetAsync` 裁 D 还是补** | **协调席定：补**（走 helper） | 勘察归 D 类平凡，但补 catch 成本趋零；统一补可免「同族残留」争议 |
 
 > **E6 取证的环境事实修正（2026-12-17，BOSS 指出）**：**BOSS 真机 UAC 关闭**，
@@ -331,3 +332,25 @@ H2a/H3/H4 **须 CI 或 Windows 席执行**，不得写成「小M 本机跑 dotne
    （给装饰性图标失败弹 Error toast 属骚扰、方向错误）。
 
 **复验轮无技术反驳**（M7~M12 全部核实成立并采纳）。
+
+## 12. r3.1 修订块复核处置表（2026-12-17，review-worker）
+
+verdict **With fixes**（2 Important＋6 Minor，无 Critical）。修订块的两个事实基准
+（V6 判据错误、BOSS 真机 UAC 关闭）经评审员**独立实证全部成立**。逐条处置：
+
+| # | 级别 | 意见 | 处置 | 证据／落点 |
+|---|---|---|---|---|
+| I-1 | Important | **E7 散行：修复无效且为本次新引入**——r3.1 在 E6(:261) 与 E7(:263) 间留空行(:262)，GFM 表体遇空行终止，E7 无表头不能独立成表；`git show 979654e^` 实证 r3 原稿 E6/E7 本就连续 | **采纳，认账**：小M 首次「已修好」声称**不实**（只移动了说明块，没删空行）。删 :262 空行 | **pandoc 渲染实证**：修前 `<p>\| <strong>E7</strong> \| …`（管道符散行）→ 修后 `<td><strong>E7</strong></td>`、`<p>\|` 计数 **0**。头部表述同步改为「置于 §8 表格之后（表体连续）」并记明首次修复失效 |
+| I-2 | Important | V5 B 笔 `[unfreeze]` **授权链留白**：FROZEN.md:67 须 BOSS 明示授权，而议题与 B 笔 message 自称「BOSS 未授权」＝书面自认一笔无授权的冻结路径提交被放行 | **采纳（不采评审员修法 a 的强表述）**：评审员建议写「授权来源＝BOSS 拍板定稿稿含 V5 条目」，但**评审员自己也标明「BOSS 对 r5 全文的拍板范围无法验证」**——小M 不得据此声称 BOSS 逐条授权。改为**如实记档瑕疵＋治本补流程＋呈 BOSS 追认** | `windows/FROZEN.md` 新增 **§5.1 门禁双向自检合规路径**（事前须 BOSS 明示授权一句话、议题记授权来源/范围/净 diff 承诺、声明先于 A 笔、禁「技术标记」自行放行）＋本次瑕疵记档表（追认状态待回填）；Gitee IL3HVD 补记 |
+| M-3 | Minor | E6 修正口径③未回写 B1 改法行 | **采纳** | B1 行补「false 分支按 1223／非 1223 分派」：1223(:3218-3222)→轻反馈；ProcessPath 空(:3201-3204)／其它异常(:3224-3227)→Error toast；区分依据＝failureMessage 或结构化返回值，**不得靠猜异常类型** |
+| M-4 | Minor | 「补强范围与代码改法零变更」与新增三处门内取证设施不符 | **采纳** | 头部改「**补强改法与计数零变更**；取证手法新增三处 ForensicMode 门内设施（1223 短路、toast 存活延长、toast 连拍），遵循 H5 门内纪律、产品路径零改动」。评审员另实证：toast 寿命 4s（`MainWindow.axaml.cs:429`）＞连拍窗口 2s，延长条款是**条件保险**；`AsyncFaultInjector` 在 integration 零命中（该文件在 IL3HVE 未合入分支上），门控先例只有 `ForensicMode.cs:13`／`VisualDumpRunner.cs:178` |
+| M-6 | Minor | 两稿互引版本号漂移（本稿 :14 仍写「已定稿 r5」） | **采纳** | 改 r5.1；WPF 稿关联行同步标 IL3HVE r3.1 |
+
+**评审员实证支持本稿的关键点**（记档防再误传）：`TryRestartAsAdministrator` 声明行确在 **:3198**、
+`Verb="runas"` :3211、1223 捕获 :3218-3222；「门内注入 1223」**可落地非空口**
+（private static 纯函数，门内开头短路即可模拟反馈形态，H4 已有可测性改造先例）；
+H6①源过滤 chip 实测存在（`LogsPageViewModel.cs:118-152`）；②连拍需新建设施（现 VisualDumpRunner
+只有固定面离屏渲染、AllSurfaces 无 toast 面）；「本机无 dotnet」硬约束未被违反。
+
+**本轮无技术反驳**（I-1／I-2／M-3／M-4／M-6 全部核实成立并采纳；I-2 的修法措辞按证据收紧，
+不采「BOSS 已逐条授权」的强表述——那是把无法验证的事写成已验证）。

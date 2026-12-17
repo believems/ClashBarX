@@ -11,7 +11,7 @@
 > 协调席：小M　勘察：explore-worker 影响面报告＋Avalonia 异步同族报告（均经协调席抽验）
 > 评审：review-worker 第 1 轮 **No**（1 Critical＋11 Important＋Minor），处置见 §11
 > 关联：**IL3HVN**（发版门槛缺口＋全量平移，第一层并入本稿阶段 1）、**IL3HVE**（Avalonia 异步点状补强，
-> 施工先于平移，见 §4.2）、IL3HUY（NU1701 已按 B 接受记录并关件 @ `4a75d9d`）、IL29G5（视觉轨 BOSS 已验收通过）
+> 稿已升 **r3.1**、施工回执已交、B8／B11 返工中；施工先于平移，见 §4.2）、IL3HUY（NU1701 已按 B 接受记录并关件 @ `4a75d9d`）、IL29G5（视觉轨 BOSS 已验收通过）
 
 ## 0. 背景与裁定依据
 
@@ -140,7 +140,9 @@ WPF App 可能**编译失配**。阶段 1 表现为 App.Tests 步红；阶段 2 
 - 头部补注释：退役日期、IL3HVD、**恢复方法（评审 I-5 采纳，须完整）**：
   1. 先走解冻流程（BOSS 明示＋`[unfreeze]`）；
   2. 移回 `.github/workflows/`；
-  3. **必须同时 revert `windows/ClashBarX.sln` 的改造提交**——否则恢复后的 `release-win.yml:148`
+  3. **必须同时 revert `windows/ClashBarX.sln` 的改造提交**——否则恢复后归档件里
+     `dotnet test windows/ClashBarX.sln` 那一步（**不写行号：头部注释增删会使行号漂移，
+     原引 :148 已漂到 :169，复核 M1 抓出；治本改为按命令文本定位**）
      跑的是已改造的 sln（只含 Core+Core.Tests），**WPF App 与 App.Tests 把关静默消失**，
      恢复出来的是「能出包但无测试门槛」的降级形态；
   4. 恢复后须跑全套并真机回归托盘/安装器，因 WPF 代码已冻结不再演进，回退能力随时间衰减。
@@ -398,7 +400,7 @@ push CI（ubuntu :26）与发版门槛双覆盖，**无真空**。
 | **V3a** | **1** | WPF sln 步已摘、对照网在位 | run 日志**不再出现** `dotnet test windows/ClashBarX.sln`；**出现** App.Tests 单跑步且 **247 全绿**；注解面按**豁免口径**核（NU1701/WPF 告警允许在位，须与豁免清单一致，**不得要求 0 条**） | 小M |
 | **V3b** | **2** | 终态摘净 | App.Tests 步消失；注解面 **0 条**（按本轮 job id 核） | 小M |
 | V4 | 1 | 发版门槛新增步生效 | `gh workflow run release-both.yml --repo believems/ClashBarX **--ref integration** -f dry_run=true`（评审 I-6：**必须带 `--ref integration`**，否则跑默认分支 main 的旧代码，新步不出现）→ build-windows 日志出现 `Run shared Core tests` 且 539 全绿、不推 tag 不发 release | 小M |
-| V5 | 1 | frozen-guard 双向真能拦/PASS | **A/B 提交序列（评审 I-4 采纳，不用临时分支）**：A＝改一个冻结文件（如 `windows/src/ClashBarX.App/App.xaml.cs` 加一行注释），message **不含** `[unfreeze]`，推 integration → guard **FAIL**（预期）；B＝**还原 A 的改动**，message **含** `[unfreeze]`，推 integration → guard **PASS**（预期）。核：A 的 run FAIL、B 的 run PASS、**A 自身 diff 只含该冻结文件那一行、B 自身 diff 只还原该行**（评审 N-4：不用 `git diff A~1 B`，验证窗口若有并发推送会混入他人改动）。**B 必须带标记**，因 revert 冻结改动同样命中 paths——这正好双向验证。**执行窗口须与 V4 dry-run 错开**（评审 Recommendation 3：A 的预期红叉不得被误判为施工回归）。**预期管理（评审 M-10）**：推 A 时 `windows-ci` 双 job **预期仍绿**，只有 frozen-guard 红——该红属预期，**不计入「CI 全绿才提交」纪律**；A/B 收尾后 integration 恢复全绿 | 小M |
+| V5 | 1 | frozen-guard 双向真能拦/PASS | **A/B 提交序列（评审 I-4 采纳，不用临时分支）**：A＝改一个冻结文件（如 `windows/src/ClashBarX.App/App.xaml.cs` 加一行注释），message **不含** `[unfreeze]`，推 integration → guard **FAIL**（预期）；B＝**还原 A 的改动**，message **含** `[unfreeze]`，推 integration → guard **PASS**（预期）。核：A 的 run FAIL、B 的 run PASS、**A 自身 diff 只含该冻结文件那一行、B 自身 diff 只还原该行**（评审 N-4：不用 `git diff A~1 B`，验证窗口若有并发推送会混入他人改动）。**B 必须带标记**，因 revert 冻结改动同样命中 paths——这正好双向验证。**执行窗口须与 V4 dry-run 错开**（评审 Recommendation 3：A 的预期红叉不得被误判为施工回归）。**预期管理（评审 M-10）**：推 A 时 `windows-ci` 双 job **预期仍绿**，只有 frozen-guard 红——该红属预期，**不计入「CI 全绿才提交」纪律**；A/B 收尾后 integration 恢复全绿。**授权前置（r5.1 复核 I-2 采纳，硬约束）**：B 笔还原同样命中 paths 故必须带 `[unfreeze]`，**执行前须取得 BOSS 对「门禁双向自检探针」的明示授权一句话**，并按 `windows/FROZEN.md` **§5.1 合规路径**在议题记明授权来源／范围／净 diff 为零承诺（声明先于 A 笔）；**不得以「技术标记非真实授权」自行放行**——那会把授权链写断、留门禁绕过先例 | 小M |
 | V6 | 1 | release-win 归档到位（**判据已修正，见下**） | ①`git ls-tree HEAD .github/workflows/` **不含** release-win.yml；②归档文件在 `.github/workflows-archive/` 且头部有四步恢复说明。**不得用 `gh workflow list` 判「已停用」**——实测（2026-12-17，commit 9394af8）该命令**仍列出 Release Windows active**：GitHub 保留历史 workflow 条目，且 `workflow_dispatch` 以**默认分支 main** 上的文件为准，而 main 尚未同步本次归档（`git ls-tree origin/main` 实证仍在）。**彻底停用随发版合入 main 后达成**，属预期过渡态，非施工缺陷 | 小M |
 | V7 | 1 | 图标再生成口径可用 | Windows 席按 `ICONS.md` 实跑 `-AppRoot` 命令，产四个 tray ico 且与现资产字节一致（或差异可解释） | 小Y／小T |
 | V8 | 1&2 | Mac 线零影响 | 改动面不含 `Sources/`、`Scripts/`、`Tests/ClashBarTests`、`release-dmg*.yml`、`Makefile`；与本机 8 个未提交 Mac 文件零重叠（逐文件 `git add`，禁 `git add -A`） | 小M |
@@ -418,6 +420,7 @@ GitHub 的 `workflow_dispatch` 以**默认分支 main** 上的 workflow 文件�
   不得为消除它而提前动 main（违分支纪律）。
 - **彻底停用判据**：发版合入 main 后，`git ls-tree origin/main .github/workflows/` 不含该文件，
   且 `gh workflow run release-win.yml` 报找不到 workflow。
+  **执行方＝协调席；时点＝发版合入 main 的当笔提交后**（复核 M5 采纳：原判据无人认领、无时点）。
 - 过渡期风险有限：该 workflow 已是 `workflow_dispatch`-only（无 tag 触发），需有权限者手动触发才会跑；
   且 WPF 代码已冻结，误触发也只是出一个旧形态包，不影响发货资产。
 
@@ -565,3 +568,25 @@ GitHub 的 `workflow_dispatch` 以**默认分支 main** 上的 workflow 文件�
 | Recommendation 4 | M-15 的「结论采纳、理由附证据反驳」格式可作范例沿用 | **采纳**：本表与 §11 沿用该格式 | §11/§12 |
 
 **本轮无技术反驳**（N-1~N-7 全部核实成立并采纳；N-8 评审员自行接受为事实）。
+
+## 13. r5.1 修订块复核处置表（2026-12-17，review-worker）
+
+verdict **With fixes**（2 Important＋6 Minor，无 Critical）。评审员独立实证：V6 判据错误成立
+（`gh workflow list` 仍列 active、`gh api .../contents/.github/workflows/release-win.yml?ref=main`
+实证 main 上文件仍在）、同族触点「仅此两处」属实无第三处、`git diff --stat 979654e 59cd671` 零输出
+（净 diff 为零属实）、声明 #52957073（10:59:40）**先于** A 提交 53aeca2（10:59:50）、「施工面零变更」属实。
+
+| # | 级别 | 意见 | 处置 | 落点 |
+|---|---|---|---|---|
+| I-2 | Important | **V5 B 笔 `[unfreeze]` 授权链留白**：FROZEN.md:67 须 BOSS 明示授权（不接受开发者自行解冻），guard 已机械放行 B 笔，而议题与 message 自称「BOSS 未授权」→ 第三方回溯会读成**门禁绕过先例** | **采纳，但修法措辞按证据收紧**：评审员修法 a 建议写「授权来源＝BOSS 拍板定稿稿含 V5 条目」，然**评审员自列「BOSS 对 r5 全文拍板范围无法验证」**——不得把无法验证的事写成已验证。改为：①如实记档本次授权链瑕疵（BOSS 拍的是退役这件事与形态，V5 探针手法属评审建议＋协调席采纳的验收执行细节，**未逐条明示**）；②**治本补流程**：FROZEN.md 新增 §5.1「门禁双向自检合规路径」（事前须 BOSS 明示授权一句话＋议题记授权来源/范围/净 diff 承诺＋声明先于 A 笔＋禁「技术标记」自行放行）；③本稿 V5 条目补引该合规路径；④**呈 BOSS 追认**，结果回填 FROZEN.md 瑕疵表 | `windows/FROZEN.md` §5.1＋瑕疵记档表；本稿 §5 V5；Gitee IL3HVD |
+| M-1 | Minor | **`release-win.yml:148` 锚点漂移 21 行**（头部注释 9394af8 加 18 行、979654e 再加 6 行），实际 `dotnet test` 在 **:169**；同病引文三处 | **采纳，治本不写行号**（行号会随注释增删再漂移）：三处一律改「`dotnet test windows/ClashBarX.sln` 那一步」＋注明原引 :148 已漂到 :169 | 归档件头部、本稿 §3.2 第 3 步、`windows/FROZEN.md` §6 第 3 步 |
+| M-2 | Minor | 归档件头部第 5 行「移走即停用」仍为无条件断言，过渡态只在下方 ⚠️ 块，与 §3.2 修法不对称，扫读第 5 行仍误读 | **采纳** | 第 5 行句末补「（**在默认分支 main 同步后生效**；过渡态见下方 ⚠️ 块）」 |
+| M-5 | Minor | §5.1「彻底停用判据」缺执行方与时点，V6 表只覆盖阶段 1，发版后核验无人认领 | **采纳** | §5.1 补「**执行方＝协调席；时点＝发版合入 main 的当笔提交后**」 |
+| M-6 | Minor | 两稿互引版本号漂移 | **采纳** | 本稿关联行标 IL3HVE **r3.1**；Avalonia 稿 :14 改 **r5.1** |
+
+**I-1（E7 散行）属 Avalonia 稿**，处置见该稿 §12——小M 首次「已修好」声称不实（只移说明块未删空行），
+评审员 pandoc 渲染实证抓出，已真修并复验（`<td><strong>E7</strong></td>`、`<p>|` 计数 0）。
+**教训记档**：格式类修复也须**渲染实证**（pandoc/GFM 渲染看实际输出），不得只看源码位置就声称修好。
+
+**本轮无技术反驳**；I-2 的修法措辞收紧属**证据不足时不加强断言**，不是反驳评审员的问题定性
+（问题定性完全成立，小M 认账）。
