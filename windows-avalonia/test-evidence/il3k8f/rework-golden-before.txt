@@ -1,0 +1,39 @@
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  ClashBarX.Core -> C:\Users\Admin\workspace\ClashBarX\windows\src\ClashBarX.Core\bin\Debug\net8.0\ClashBarX.Core.dll
+  ClashBarX.Avalonia -> C:\Users\Admin\workspace\ClashBarX\windows-avalonia\src\ClashBarX.Avalonia\bin\Debug\net8.0\ClashBarX.Avalonia.dll
+  ClashBarX.Avalonia.Tests -> C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tests\ClashBarX.Avalonia.Tests\bin\Debug\net8.0\ClashBarX.Avalonia.Tests.dll
+C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tests\ClashBarX.Avalonia.Tests\bin\Debug\net8.0\ClashBarX.Avalonia.Tests.dll (.NETCoreApp,Version=v8.0)的测试运行
+总共 1 个测试文件与指定模式相匹配。
+[xUnit.net 00:00:00.14]     ClashBarX.Avalonia.Tests.ProxyPageBoardFingerprintTests.TL59不回退_双触发只重排一次_随后同值不重建 [FAIL]
+[xUnit.net 00:00:00.15]     ClashBarX.Avalonia.Tests.ProxyPageBoardFingerprintTests.ModeSetter_通知完整且重排 [FAIL]
+[xUnit.net 00:00:00.15]     ClashBarX.Avalonia.Tests.ProxyPageBoardFingerprintTests.实例1b_真实点击时序_绑定回写先于Click_GLOBAL可见 [FAIL]
+  失败 ClashBarX.Avalonia.Tests.ProxyPageBoardFingerprintTests.TL59不回退_双触发只重排一次_随后同值不重建 [1 ms]
+  错误消息:
+   Assert.Equal() Failure: Values differ
+Expected: 1
+Actual:   0
+  堆栈跟踪:
+     at ClashBarX.Avalonia.Tests.ProxyPageBoardFingerprintTests.TL59不回退_双触发只重排一次_随后同值不重建() in C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tests\ClashBarX.Avalonia.Tests\ProxyPageBoardFingerprintTests.cs:line 161
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  失败 ClashBarX.Avalonia.Tests.ProxyPageBoardFingerprintTests.ModeSetter_通知完整且重排 [1 ms]
+  错误消息:
+   Assert.Contains() Failure: Item not found in collection
+Collection: ["Mode"]
+Not found:  "IsModeRule"
+  堆栈跟踪:
+     at ClashBarX.Avalonia.Tests.ProxyPageBoardFingerprintTests.ModeSetter_通知完整且重排() in C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tests\ClashBarX.Avalonia.Tests\ProxyPageBoardFingerprintTests.cs:line 131
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  失败 ClashBarX.Avalonia.Tests.ProxyPageBoardFingerprintTests.实例1b_真实点击时序_绑定回写先于Click_GLOBAL可见 [< 1 ms]
+  错误消息:
+   Assert.Contains() Failure: Item not found in collection
+Collection: ["代理选择"]
+Not found:  "GLOBAL"
+  堆栈跟踪:
+     at ClashBarX.Avalonia.Tests.ProxyPageBoardFingerprintTests.实例1b_真实点击时序_绑定回写先于Click_GLOBAL可见() in C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tests\ClashBarX.Avalonia.Tests\ProxyPageBoardFingerprintTests.cs:line 115
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+失败!  - 失败:     3，通过:     5，已跳过:     0，总计:     8，持续时间: 28 ms - ClashBarX.Avalonia.Tests.dll (net8.0)

@@ -94,4 +94,103 @@ public class ProxyPageBoardFingerprintTests
             Assert.Same(before[index], vm.Groups[index]);   // 行 VM 实例未被重建
         }
     }
+
+    // ---- IL3K8F 返工：真实 UI 点击路径（TwoWay 绑定回写先于 Click）----
+
+    /// <summary>实例1-b：RadioButton TwoWay 回写 IsModeGlobal=true 先到（走 Mode setter），
+    /// Click 的 ApplyMode 后到被幂等守卫挡掉；同值 board 重喂不得早退致 GLOBAL 不出现。</summary>
+    [Fact]
+    public void 实例1b_真实点击时序_绑定回写先于Click_GLOBAL可见()
+    {
+        ProxyPageViewModel vm = NewVm();
+        vm.ApplyCoreRunning(true);
+        ProxyBoard board = BoardWithGlobal();
+        vm.ApplyBoard(board);
+        Assert.DoesNotContain("GLOBAL", vm.Groups.Select(group => group.Name));
+
+        vm.IsModeGlobal = true;   // 模拟 ToggleButton TwoWay 回写（11.3.23 无 IsPublishingValue 守卫）
+        vm.ApplyMode("global");   // 模拟 Click 路由事件后到
+        vm.ApplyBoard(board);     // 轮询同值重喂
+
+        Assert.Contains("GLOBAL", vm.Groups.Select(group => group.Name));
+    }
+
+    /// <summary>Mode setter 通知完整性：四个通知齐＋按 global 重排（绑定回写路径不得劣化）。</summary>
+    [Fact]
+    public void ModeSetter_通知完整且重排()
+    {
+        ProxyPageViewModel vm = NewVm();
+        vm.ApplyCoreRunning(true);
+        vm.ApplyBoard(BoardWithGlobal());
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        vm.Mode = "global";
+
+        Assert.Contains("Mode", raised);
+        Assert.Contains("IsModeRule", raised);
+        Assert.Contains("IsModeGlobal", raised);
+        Assert.Contains("IsModeDirect", raised);
+        Assert.Contains("GLOBAL", vm.Groups.Select(group => group.Name));
+    }
+
+    /// <summary>TL-59 不回退（双触发只重排一次）：回写＋Click 合计 CollectionChanged=1；
+    /// 随后同值重喂/同值 ApplyMode 不再重排，行 VM 实例 Assert.Same 稳定。</summary>
+    [Fact]
+    public void TL59不回退_双触发只重排一次_随后同值不重建()
+    {
+        ProxyPageViewModel vm = NewVm();
+        vm.ApplyCoreRunning(true);
+        ProxyBoard board = BoardWithGlobal();
+        vm.ApplyBoard(board);
+
+        // 重排次数以 Reset 事件计：ReapplyBoard 先 Groups.Clear()（发 1 个 Reset）再逐组 Add
+        // （发 N 个 Add），故原始 CollectionChanged 总数＝1+N／次重排；Reset 计数才＝重排次数。
+        int rebuilds = 0;
+        int rawChanges = 0;
+        vm.Groups.CollectionChanged += (_, e) =>
+        {
+            rawChanges++;
+            if (e.Action == NotifyCollectionChangedAction.Reset)
+            {
+                rebuilds++;
+            }
+        };
+        vm.IsModeGlobal = true;
+        vm.ApplyMode("global");
+        Assert.Equal(1, rebuilds);   // 不是 2（重复重排）、不是 0（漏重排）
+        Assert.Equal(1 + vm.Groups.Count, rawChanges);   // 一次重排＝Clear+逐 Add，佐证确已重建
+
+        ProxyGroupViewModel[] after = vm.Groups.ToArray();
+        vm.ApplyBoard(board);
+        vm.ApplyMode("global");
+        Assert.Equal(1, rebuilds);   // 同值不再重排
+        Assert.Equal(after.Length, vm.Groups.Count);
+        for (int index = 0; index < after.Length; index++)
+        {
+            Assert.Same(after[index], vm.Groups[index]);
+        }
+    }
+
+    /// <summary>语义守护：ApplyMode（初始化/快照）不触发 ModeChanged；Mode setter（用户切换）触发。</summary>
+    [Fact]
+    public void ApplyMode不触发ModeChanged_ModeSetter触发()
+    {
+        ProxyPageViewModel vm = NewVm();
+        vm.ApplyCoreRunning(true);
+        int modeChanged = 0;
+        string? last = null;
+        vm.ModeChanged += mode =>
+        {
+            modeChanged++;
+            last = mode;
+        };
+
+        vm.ApplyMode("global");
+        Assert.Equal(0, modeChanged);   // 初始化不触发 PATCH 上抛
+
+        vm.Mode = "direct";
+        Assert.Equal(1, modeChanged);
+        Assert.Equal("direct", last);
+    }
 }

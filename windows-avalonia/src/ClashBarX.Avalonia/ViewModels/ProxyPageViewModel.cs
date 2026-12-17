@@ -534,16 +534,30 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
     public string Mode
     {
         get => _mode;
-        set
-        {
-            if (_mode == value)
-            {
-                return;
-            }
+        set => SetModeCore(value, raiseModeChanged: true);   // 用户切换上抛供 App 层 PATCH
+    }
 
-            _mode = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Mode)));
-            ModeChanged?.Invoke(value);
+    /// <summary>IL3K8F 返工：模式两条写入路径（Mode setter 经 IsMode* 绑定回写／ApplyMode 快照与 Click）
+    /// 统一到一个内部核心——「视图条件变了必须重排」这条 invariant 不得只覆盖一条路径。
+    /// 幂等守卫保留（TL-59 原意图：轮询每轮 ApplyMode 同值不得每 4s 重排）。
+    /// 无论绑定回写先到还是 Click 先到，先到的那条重排，后到的被守卫挡掉不重复重排。</summary>
+    private void SetModeCore(string mode, bool raiseModeChanged)
+    {
+        string next = string.IsNullOrWhiteSpace(mode) ? "rule" : mode;
+        if (_mode == next)
+        {
+            return;
+        }
+
+        _mode = next;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Mode)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeRule)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeGlobal)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeDirect)));
+        ReapplyBoard();
+        if (raiseModeChanged)
+        {
+            ModeChanged?.Invoke(next);
         }
     }
 
@@ -583,23 +597,8 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>初始化分流模式（快照载入；不触发 PATCH）。</summary>
-    public void ApplyMode(string mode)
-    {
-        // IL3K8F 实例1：模式是视图条件（GLOBAL 按模式过滤），变更后须与五个视图开关 setter
-        // 同族重排；否则随后轮询 ApplyBoard 数据未变 → 指纹早退 → 过滤仍按旧 _mode。
-        // 幂等守卫必须保留：轮询每轮都调 ApplyMode(snapshot.Mode)，无守卫会每 4s 重排，
-        // 破坏 TL-59 原本要解决的滚动抖动。
-        if (!SetProperty(ref _mode, string.IsNullOrWhiteSpace(mode) ? "rule" : mode, nameof(Mode)))
-        {
-            return;
-        }
-
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeRule)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeGlobal)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeDirect)));
-        ReapplyBoard();
-    }
+    /// <summary>初始化分流模式（快照载入；不触发 PATCH）。IL3K8F 返工：与 Mode setter 共用核心。</summary>
+    public void ApplyMode(string mode) => SetModeCore(mode, raiseModeChanged: false);
 
     public ICommand SwitchNodeCommand { get; }
 
