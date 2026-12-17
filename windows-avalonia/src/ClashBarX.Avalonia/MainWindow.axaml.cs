@@ -426,7 +426,13 @@ public partial class MainWindow : Window
         }
 
         Dispatcher.UIThread.Post(() => toast.Opacity = 1, DispatcherPriority.Render);
-        var lifetime = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        // IL3HVE H6③：门内延长 toast 存活（条件保险，仅取证生效；默认 4s 逐字不变）
+        var lifetime = new DispatcherTimer
+        {
+            Interval = Services.AsyncFaultInjector.Has("toast-long")
+                ? TimeSpan.FromSeconds(30)
+                : TimeSpan.FromSeconds(4),
+        };
         lifetime.Tick += (_, _) =>
         {
             lifetime.Stop();

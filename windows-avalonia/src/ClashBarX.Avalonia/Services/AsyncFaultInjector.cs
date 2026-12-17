@@ -31,4 +31,25 @@ internal static class AsyncFaultInjector
             throw new InvalidOperationException($"[async-fault:{name}] injected for IL3HVE H5");
         }
     }
+
+    private static int _elevationCall;
+
+    /// <summary>H6/E6 提权 false 分支门内轮转：两抛点同时启用时，首次＝1223 用户取消（轻反馈）、
+    /// 次次＝非 1223（Error toast），使一次取证跑覆盖两类反馈形态。不弹真 UAC、不真提权。</summary>
+    internal static string? NextElevationFault()
+    {
+        bool cancel = Has("elevation-cancel");
+        bool fail = Has("elevation-fail");
+        if (!cancel && !fail)
+        {
+            return null;
+        }
+
+        if (cancel && fail)
+        {
+            return Interlocked.Increment(ref _elevationCall) % 2 == 1 ? "cancel" : "fail";
+        }
+
+        return cancel ? "cancel" : "fail";
+    }
 }

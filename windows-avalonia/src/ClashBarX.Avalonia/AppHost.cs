@@ -244,6 +244,37 @@ internal sealed class AppHost : IDisposable
     /// 的轮询与流式重建会回收行容器、顶关已打开的行菜单并破坏数据态稳定；正常路径恒 false。</summary>
     internal bool DumpFreezeUiRefresh { get; set; }
 
+    /// <summary>IL3HVE H5②/H6：门内触发 A 组真实 handler 产出失败 toast（A12 托盘复制命令＋A9 订阅刷新）。
+    /// 供 auto-a 与 toast 连拍共用，使连拍帧确定覆盖 toast 存活期。仅取证门内调用。</summary>
+    internal async Task TriggerAsyncFaultsForForensicAsync()
+    {
+        // 等内核混合端口就绪再打 A12（过早触发会走 no_mixed_port 早退，验不到剪贴板失败面）
+        for (int attempt = 0; attempt < 40; attempt++)
+        {
+            await Task.Delay(500);
+            if (_processManager?.IsRunning == true)
+            {
+                break;
+            }
+        }
+
+        await Task.Delay(3000);   // 让 GET /configs 拿到混合端口
+        await CopyProxyCommandAsync("cmd");
+        if (_subscriptions?.List().FirstOrDefault() is { } info)
+        {
+            OnSubscriptionRefreshRequested(info.FileName);
+        }
+
+        // H6/E6：提权 false 两类反馈形态（1223 轻反馈 / 非 1223 Error toast），门内轮转各打一次。
+        // 必须同时有短路抛点才打——否则会走真提权（红线：不真提权、不开 TUN）
+        if (Services.AsyncFaultInjector.Has("elevation-auto")
+            && (Services.AsyncFaultInjector.Has("elevation-cancel") || Services.AsyncFaultInjector.Has("elevation-fail")))
+        {
+            await PromptElevationForTunAsync(enable: true, requestedStack: null);
+            await PromptElevationForTunAsync(enable: true, requestedStack: null);
+        }
+    }
+
     internal bool DumpCoreReady => _processManager?.IsRunning == true && _poller?.Status == ApiHealth.Healthy;
     internal FlyoutWindow? DumpFlyoutWindow => _flyoutWindow;
     internal FlyoutViewModel? DumpFlyout => _flyout;
@@ -2213,11 +2244,13 @@ internal sealed class AppHost : IDisposable
             return;
         }
 
-        int configCountBeforeImport = _subscriptions!.ListConfigFiles().Count;
-        bool corePresent = IsCoreBinaryPresent();
-        _mainWindow.SetImportBusy(true);
+        // IL3HVE 原稿 B11：try 外前段（ListConfigFiles 目录枚举 IO / IsCoreBinaryPresent /
+        // SetImportBusy）纳入 try——不得只修本体留前段（A9/A10 同族）
         try
         {
+            int configCountBeforeImport = _subscriptions!.ListConfigFiles().Count;
+            bool corePresent = IsCoreBinaryPresent();
+            _mainWindow.SetImportBusy(true);
             string version = _poller?.Version is string current && current.Length > 0
                 ? current
                 : DefaultMihomoVersionForUserAgent;
@@ -2257,10 +2290,11 @@ internal sealed class AppHost : IDisposable
             return;
         }
 
-        int configCountBeforeImport = _subscriptions?.ListConfigFiles().Count ?? 0;
-        bool corePresent = IsCoreBinaryPresent();
+        // IL3HVE 原稿 B11：try 外前段（ListConfigFiles / IsCoreBinaryPresent）纳入 try
         try
         {
+            int configCountBeforeImport = _subscriptions?.ListConfigFiles().Count ?? 0;
+            bool corePresent = IsCoreBinaryPresent();
             string fileName = Path.GetFileName(sourcePath);
             string configsDirectory = Path.Combine(ClashBarXPaths.AppDataRoot(), "configs");
             Directory.CreateDirectory(configsDirectory);
@@ -2338,6 +2372,12 @@ internal sealed class AppHost : IDisposable
                     _mainWindow.ShowInfoToast(Tr("ConfigSwitchFailed"), InfoBarSeverity.Error);
                 }
             }
+        }
+        catch (Exception error)
+        {
+            // IL3HVE 原稿 B11：外层 while 此前只有 finally 无 catch——ShowInfoToast(ConfigSwitching)
+            // 与排队/循环段在内层 try 外，抛则静默失败（用户以为切换了）。内层 catch 保留。
+            SafeUi.Fail(L("log.config.switch_failed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
         }
         finally
         {
@@ -3173,8 +3213,11 @@ internal sealed class AppHost : IDisposable
         // IL3HVE B1：本体此前无 catch——提权链抛则静默失败，用户以为开了 TUN 实则没开
         try
         {
-            var choice = await MessageDialog.ShowAsync(
-                _mainWindow, L("log.tun.elevation_prompt"), MessageDialogButtons.YesNo);
+            // H6 门内免交互（elevation-auto）：取证不点弹窗；提权本身已被门内短路，不真提权不开 TUN
+            MessageDialogResult choice = Services.AsyncFaultInjector.Has("elevation-auto")
+                ? MessageDialogResult.Yes
+                : await MessageDialog.ShowAsync(
+                    _mainWindow, L("log.tun.elevation_prompt"), MessageDialogButtons.YesNo);
             if (choice != MessageDialogResult.Yes)
             {
                 // E6：用户主动拒绝 UAC 属正常选择，轻反馈（日志页 + 状态行），不弹 Error 模态
@@ -3196,14 +3239,23 @@ internal sealed class AppHost : IDisposable
             // 才不会撞上本进程尚未释放的互斥体被激活-退出（拆除后语义=新实例当首实例）
             SingleInstanceGuard.Release();
 
-            if (!TryRestartAsAdministrator(out string? failureMessage))
+            if (!TryRestartAsAdministrator(out string? failureMessage, out bool userCancelled))
             {
                 // 提权失败回滚开关与 stack 意图（评审 P1：TunStack 未回滚会静默改写偏好）
                 _settingsStore.Save(_settingsStore.Load() with { TunEnabled = saved.TunEnabled, TunStack = saved.TunStack });
-                string message = L("log.tun.elevation_failed", failureMessage ?? L("log.tun.unknown_error"));
-                AppendLog(message);
-                // 异常路径（非用户拒绝）才弹 Error toast：此前只 AppendLog，用户无感知
-                _mainWindow.ShowInfoToast(message, InfoBarSeverity.Error);
+                if (userCancelled)
+                {
+                    // E6/M-3：1223 用户主动取消 → 轻反馈（日志页＋状态行），不弹 Error toast/模态
+                    AppendLog(L("log.tun.auth_cancelled"));
+                    ShowTransientMessage(L("log.tun.auth_cancelled"));
+                }
+                else
+                {
+                    // 非 1223（路径为空／其它异常）→ Error toast
+                    string message = L("log.tun.elevation_failed", failureMessage ?? L("log.tun.unknown_error"));
+                    SafeUi.Fail(message, AppendLog, _mainWindow.ShowInfoToast);
+                }
+
                 RollbackTunSelection();
                 return;
             }
@@ -3219,7 +3271,17 @@ internal sealed class AppHost : IDisposable
         }
         catch (Exception error)
         {
-            SafeUi.Fail(L("log.tun.elevation_failed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
+            string message = L("log.tun.elevation_failed", error.Message);
+            SafeUi.Fail(message, AppendLog, _mainWindow.ShowInfoToast);
+            // 原稿 B1①：异常路径 → 日志页＋Error toast＋模态（模态自身抛不得逃出 catch）
+            try
+            {
+                await MessageDialog.ShowAsync(_mainWindow, message, MessageDialogButtons.Ok);
+            }
+            catch (Exception dialogError)
+            {
+                FatalLog.Note("[tun-elevation-dialog] " + dialogError.Message);
+            }
         }
     }
 
@@ -3453,8 +3515,27 @@ internal sealed class AppHost : IDisposable
     /// 以管理员身份重启应用（runas verb 提权启动新实例）。返回是否成功启动；
     /// 用户在 UAC 弹窗点「否」返回 false（调用方回滚开关意图并如实反馈）。
     /// </summary>
-    private static bool TryRestartAsAdministrator(out string? failureMessage)
+    /// <summary>提权重启。false 有三源，经 <paramref name="userCancelled"/> 结构化区分（IL3HVE M-3：
+    /// 不得靠猜异常类型）——1223 用户取消 → 轻反馈；路径为空／其它异常 → Error toast。
+    /// 1223 分支保留不删（其它用户机器可能开 UAC）；BOSS 机器 UAC 关闭，取证走门内注入。</summary>
+    private static bool TryRestartAsAdministrator(out string? failureMessage, out bool userCancelled)
     {
+        userCancelled = false;
+        // H6/E6 门内注入（不弹真 UAC、不真提权；双重门，产品路径零改动）
+        string? elevationFault = Services.AsyncFaultInjector.NextElevationFault();
+        if (elevationFault == "cancel")
+        {
+            failureMessage = "已取消管理员授权";
+            userCancelled = true;
+            return false;
+        }
+
+        if (elevationFault == "fail")
+        {
+            failureMessage = "[async-fault:elevation-fail] injected";
+            return false;
+        }
+
         string? executablePath = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(executablePath))
         {
@@ -3477,6 +3558,7 @@ internal sealed class AppHost : IDisposable
         {
             // 用户取消了 UAC 授权（源：authorizationCancelled 的对应物）
             failureMessage = "已取消管理员授权";
+            userCancelled = true;
             return false;
         }
         catch (Exception error)
@@ -3905,22 +3987,7 @@ internal sealed class AppHost : IDisposable
                 // async lambda 塞进 Post(Action)＝async void 伪装，自身必须包 catch（A11 同款纪律）
                 try
                 {
-                    // 等内核混合端口就绪再打 A12（过早触发会走 no_mixed_port 早退，验不到剪贴板失败面）
-                    for (int attempt = 0; attempt < 40; attempt++)
-                    {
-                        await Task.Delay(500);
-                        if (_processManager?.IsRunning == true)
-                        {
-                            break;
-                        }
-                    }
-
-                    await Task.Delay(3000);   // 让 GET /configs 拿到混合端口
-                    await CopyProxyCommandAsync("cmd");
-                    if (_subscriptions?.List().FirstOrDefault() is { } info)
-                    {
-                        OnSubscriptionRefreshRequested(info.FileName);
-                    }
+                    await TriggerAsyncFaultsForForensicAsync();
                 }
                 catch (Exception error)
                 {

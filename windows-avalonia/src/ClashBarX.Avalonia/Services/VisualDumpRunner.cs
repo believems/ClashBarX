@@ -180,6 +180,23 @@ internal sealed class VisualDumpRunner
                 SelfTestPredicates();
             }
 
+            // IL3HVE H6：toast 像素级取证（门内）——①日志页源过滤切 ClashBar 滤掉流量日志
+            // ②触发 A 组失败后连拍 100ms×20 覆盖 toast 4s 存活期。产品路径零改动。
+            if (AsyncFaultInjector.Has("toast-burst"))
+            {
+                if (_host.DumpLogsPage is { } logsPage)
+                {
+                    logsPage.IsClashBarSourceSelected = true;
+                }
+
+                await _host.TriggerAsyncFaultsForForensicAsync();
+                for (int frame = 0; frame < 20; frame++)
+                {
+                    TryRender(_main, _themes[0], $"toast-burst-{frame:D2}");
+                    await Task.Delay(100);
+                }
+            }
+
             foreach (string theme in _themes)
             {
                 await CaptureThemeAsync(theme);
