@@ -1,0 +1,38 @@
+files=25 identical=22 b_class_diff=2 e_mapped=1 violations=0
+  IDENTICAL AboutInfoTests.cs (13 asserts)
+  IDENTICAL AppSettingsStoreTests.cs (19 asserts)
+  B_CLASS_DIFF ConnectionsPageViewModelTests.cs wpf=50 avl=51
+    -WPF 'Assert.Equal("组1 › 节点A", row.Chain);'
+    +AVL 'Assert.Equal(" → ", ConnectionsPageViewModel.ChainSeparator);'
+    +AVL 'Assert.Equal("组1" + ConnectionsPageViewModel.ChainSeparator + "节点A", row.Chain);'
+  IDENTICAL CoreSettingsViewModelTests.cs (20 asserts)
+  IDENTICAL CorpProxySectionViewModelTests.cs (15 asserts)
+  E_MAPPED FireAndForgetHelperTests.cs wpf=4 -> AsyncHardeningTests.cs (断言意图由 IL3HVE 承接＋批3 补关停期黑盒例（逐例映射见对照表）)
+  IDENTICAL FirstRunGuidePolicyTests.cs (7 asserts)
+  IDENTICAL LogFloodGateTests.cs (10 asserts)
+  IDENTICAL LogsPageViewModelTests.cs (29 asserts)
+  IDENTICAL MihomoProcessManagerTests.cs (24 asserts)
+  IDENTICAL ProxyGroupViewOptionsTests.cs (25 asserts)
+  IDENTICAL ProxyGuardSettingsViewModelTests.cs (22 asserts)
+  IDENTICAL ProxyPageViewModelTests.cs (28 asserts)
+  IDENTICAL ProxyProvidersSectionViewModelTests.cs (25 asserts)
+  IDENTICAL RegistryWatcherTests.cs (2 asserts)
+  IDENTICAL RemoteMachineManagerViewModelTests.cs (40 asserts)
+  IDENTICAL RuleOverrideViewModelTests.cs (31 asserts)
+  B_CLASS_DIFF RulesPageViewModelTests.cs wpf=32 avl=33
+    -WPF 'Assert.Equal("规则 2 · 规则集 0", harness.ViewModel.StatsText);'
+    -WPF 'Assert.Equal("120", matched.StatsText);'
+    -WPF 'Assert.Equal("0", unmatched.StatsText);'
+    -WPF 'Assert.Equal("42", row.StatsText);'
+    +AVL 'Assert.Equal(2, harness.ViewModel.RulesCount);'
+    +AVL 'Assert.Equal(0, harness.ViewModel.RuleSetCount);'
+    +AVL 'Assert.Equal("rules-a · 120 条", matched.StatsText);'
+    +AVL 'Assert.Equal("自定义 · 1 条", unmatched.StatsText);'
+    +AVL 'Assert.Equal("显示名 · 42 条", row.StatsText);'
+  IDENTICAL SettingsPageViewModelTests.cs (59 asserts)
+  IDENTICAL SettingsUpdateSectionTests.cs (16 asserts)
+  IDENTICAL SsidStrategySectionViewModelTests.cs (12 asserts)
+  IDENTICAL StartupWindowPolicyTests.cs (1 asserts)
+  IDENTICAL SystemProxySectionViewModelTests.cs (23 asserts)
+  IDENTICAL TunSectionViewModelTests.cs (22 asserts)
+  IDENTICAL WindowsSystemProxyControllerTests.cs (15 asserts)

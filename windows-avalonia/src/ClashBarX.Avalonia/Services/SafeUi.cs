@@ -63,6 +63,9 @@ internal static class SafeUi
     {
         try
         {
+            // E4（IL3HVN）：关停期框架拒入队同效注入（双重门内，门闭逐字不变）——
+            // 验「调完不抛/不崩＋无投递副作用」黑盒口径，不依赖真实 Dispatcher 关停。
+            AsyncFaultInjector.Throw("post-shutdown");
             if (Dispatcher.UIThread.CheckAccess())
             {
                 Run(work, name, FatalLog.Note);

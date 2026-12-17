@@ -112,6 +112,33 @@ public class AsyncHardeningTests
         }
     }
 
+    // ---- E4（IL3HVN 补）：关停期黑盒——WPF HasShutdownStarted 断言在 Avalonia 无公开等价物，
+    // 改「调完不抛/不崩＋无投递副作用」口径；拒入队经 AsyncFaultInjector 双重门内同效注入 ----
+
+    [Fact]
+    public void SafeUi_Post_关停期拒入队_不抛不崩且无投递副作用()
+    {
+        string root = NewRoot();
+        using var env = new ScopedEnv(
+            (ClashBarXPaths.DataRootEnvironmentVariable, root),
+            (ForensicMode.DumpEnvironmentVariable, root),
+            (AsyncFaultInjector.EnvironmentVariable, "post-shutdown"));
+        try
+        {
+            int delivered = 0;
+            Exception? escaped = Record.Exception(() =>
+                SafeUi.Post(() => Interlocked.Increment(ref delivered), "shutdown"));
+            Assert.Null(escaped);
+            Assert.Equal(0, delivered);   // 无投递副作用：work 从未执行
+            Assert.Contains("[ui-post-dispatch:shutdown]", File.ReadAllText(FatalLogPath(root)));
+        }
+        finally
+        {
+            FatalLog.SetUiSink(null);
+            Cleanup(root);
+        }
+    }
+
     // ---- H3①：UI 源同步转写抛 → 被永不抛 catch 吞，文件留痕 ----
 
     [Fact]

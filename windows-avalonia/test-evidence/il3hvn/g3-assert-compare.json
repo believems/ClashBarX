@@ -1,0 +1,151 @@
+[
+  {
+    "file": "AboutInfoTests.cs",
+    "status": "IDENTICAL",
+    "count": 13
+  },
+  {
+    "file": "AppSettingsStoreTests.cs",
+    "status": "IDENTICAL",
+    "count": 19
+  },
+  {
+    "file": "ConnectionsPageViewModelTests.cs",
+    "status": "B_CLASS_DIFF",
+    "wpf": 50,
+    "avl": 51,
+    "only_wpf": [
+      "Assert.Equal(\"组1 › 节点A\", row.Chain);"
+    ],
+    "only_avl": [
+      "Assert.Equal(\" → \", ConnectionsPageViewModel.ChainSeparator);",
+      "Assert.Equal(\"组1\" + ConnectionsPageViewModel.ChainSeparator + \"节点A\", row.Chain);"
+    ]
+  },
+  {
+    "file": "CoreSettingsViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 20
+  },
+  {
+    "file": "CorpProxySectionViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 15
+  },
+  {
+    "file": "FireAndForgetHelperTests.cs",
+    "status": "E_MAPPED",
+    "wpf": 4,
+    "target": "AsyncHardeningTests.cs",
+    "note": "断言意图由 IL3HVE 承接＋批3 补关停期黑盒例（逐例映射见对照表）"
+  },
+  {
+    "file": "FirstRunGuidePolicyTests.cs",
+    "status": "IDENTICAL",
+    "count": 7
+  },
+  {
+    "file": "LogFloodGateTests.cs",
+    "status": "IDENTICAL",
+    "count": 10
+  },
+  {
+    "file": "LogsPageViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 29
+  },
+  {
+    "file": "MihomoProcessManagerTests.cs",
+    "status": "IDENTICAL",
+    "count": 24
+  },
+  {
+    "file": "ProxyGroupViewOptionsTests.cs",
+    "status": "IDENTICAL",
+    "count": 25
+  },
+  {
+    "file": "ProxyGuardSettingsViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 22
+  },
+  {
+    "file": "ProxyPageViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 28
+  },
+  {
+    "file": "ProxyProvidersSectionViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 25
+  },
+  {
+    "file": "RegistryWatcherTests.cs",
+    "status": "IDENTICAL",
+    "count": 2
+  },
+  {
+    "file": "RemoteMachineManagerViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 40
+  },
+  {
+    "file": "RuleOverrideViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 31
+  },
+  {
+    "file": "RulesPageViewModelTests.cs",
+    "status": "B_CLASS_DIFF",
+    "wpf": 32,
+    "avl": 33,
+    "only_wpf": [
+      "Assert.Equal(\"规则 2 · 规则集 0\", harness.ViewModel.StatsText);",
+      "Assert.Equal(\"120\", matched.StatsText);",
+      "Assert.Equal(\"0\", unmatched.StatsText);",
+      "Assert.Equal(\"42\", row.StatsText);"
+    ],
+    "only_avl": [
+      "Assert.Equal(2, harness.ViewModel.RulesCount);",
+      "Assert.Equal(0, harness.ViewModel.RuleSetCount);",
+      "Assert.Equal(\"rules-a · 120 条\", matched.StatsText);",
+      "Assert.Equal(\"自定义 · 1 条\", unmatched.StatsText);",
+      "Assert.Equal(\"显示名 · 42 条\", row.StatsText);"
+    ]
+  },
+  {
+    "file": "SettingsPageViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 59
+  },
+  {
+    "file": "SettingsUpdateSectionTests.cs",
+    "status": "IDENTICAL",
+    "count": 16
+  },
+  {
+    "file": "SsidStrategySectionViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 12
+  },
+  {
+    "file": "StartupWindowPolicyTests.cs",
+    "status": "IDENTICAL",
+    "count": 1
+  },
+  {
+    "file": "SystemProxySectionViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 23
+  },
+  {
+    "file": "TunSectionViewModelTests.cs",
+    "status": "IDENTICAL",
+    "count": 22
+  },
+  {
+    "file": "WindowsSystemProxyControllerTests.cs",
+    "status": "IDENTICAL",
+    "count": 15
+  }
+]
