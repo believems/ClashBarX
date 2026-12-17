@@ -1,3 +1,4 @@
+// [V5-GUARD-PROBE-A] frozen-guard 反向验证探针，下一笔提交即还原，净 diff 为零（IL3HVD）。
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
