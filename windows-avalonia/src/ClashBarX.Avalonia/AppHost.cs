@@ -297,6 +297,8 @@ internal sealed class AppHost : IDisposable
             AppendLog($"[reset] 关闭系统代理失败：{error.Message}");
         }
 
+        // IL3HVE A13：逐条目 catch 吞后曾无条件报「已清空/已重置」——部分失败须失败语义
+        int cleanupFailures = 0;
         try
         {
             string root = Persistence.ClashBarXPaths.AppDataRoot();
@@ -321,8 +323,17 @@ internal sealed class AppHost : IDisposable
                 }
                 catch (Exception error)
                 {
+                    cleanupFailures++;
                     AppendLog($"[reset] 清理 {Path.GetFileName(entry)} 失败：{error.Message}");
                 }
+            }
+
+            if (cleanupFailures > 0)
+            {
+                string partial = Trf("ToastResetPartialFailed", cleanupFailures);
+                AppendLog(partial);
+                _mainWindow.ShowInfoToast(partial, InfoBarSeverity.Error);
+                return;
             }
 
             AppendLog("[reset] 数据目录已清空（保留内核），建议重启应用");
@@ -331,7 +342,9 @@ internal sealed class AppHost : IDisposable
         }
         catch (Exception error)
         {
-            AppendLog($"[reset] 重置失败：{error.Message}");
+            string message = Trf("ToastResetFailed", error.Message);
+            AppendLog(message);
+            _mainWindow.ShowInfoToast(message, InfoBarSeverity.Error);
         }
     }
 
@@ -547,28 +560,45 @@ internal sealed class AppHost : IDisposable
 
             string endpoint = $"http://127.0.0.1:{mixedPort}";
             string command = BuildProxyCommand(shell, endpoint);
+            // IL3HVE A12：内层 catch 曾静默吞剪贴板异常，随后无条件弹「已复制」成功 toast
+            // （外层 catch 永不触发）——失败须上抛给外层决定反馈，成功反馈只在真复制成功后出现。
+            string? failure = null;
             await Dispatcher.UIThread.InvokeAsync(async () =>
             {
                 try
                 {
                     if (_mainWindow.Clipboard is { } clipboard)
                     {
+                        Services.AsyncFaultInjector.Throw("clipboard");   // H5②：A12 剪贴板占用同效注入
                         await clipboard.SetTextAsync(command);
+                        ShowTransientMessage(L("log.tray.command_copied"));
                     }
-
-                    ShowTransientMessage(L("log.tray.command_copied"));
+                    else
+                    {
+                        failure = Tr("ToastCopyUnavailable");   // 剪贴板不可用亦不得报成功
+                    }
                 }
-                catch (Exception)
+                catch (Exception error)
                 {
-                    // 剪贴板被占用时静默（WPF COMException 同语义）
+                    failure = L("log.proxy.copy_failed", error.Message);
                 }
             });
+
+            if (failure is not null)
+            {
+                AppendLog(failure);
+                _mainWindow.ShowInfoToast(failure, InfoBarSeverity.Error);
+                return;
+            }
+
             AppendLog(L("log.proxy.command_copied"));
             _mainWindow.ShowInfoToast(L("log.proxy.command_copied"), InfoBarSeverity.Success);
         }
         catch (Exception error)
         {
-            AppendLog(L("log.proxy.copy_failed", error.Message));
+            string message = L("log.proxy.copy_failed", error.Message);
+            AppendLog(message);
+            _mainWindow.ShowInfoToast(message, InfoBarSeverity.Error);
         }
     }
 
@@ -759,6 +789,21 @@ internal sealed class AppHost : IDisposable
     // ---- L10n 与版本 ----
 
     private static string L(string key, params object?[] args) => CoreL10n.T(key, args);
+
+    /// <summary>Avalonia Strings 文案解析 + 插值（IL3HVE 失败反馈用；缺失回退键名）。
+    /// 失败反馈通道自身必须永不抛：模板缺占位符/含非法花括号时退回模板，不抛 FormatException。</summary>
+    private static string Trf(string key, params object?[] args)
+    {
+        string template = Tr(key);
+        try
+        {
+            return string.Format(template, args);
+        }
+        catch (FormatException)
+        {
+            return template;
+        }
+    }
 
     /// <summary>Avalonia Strings 文案解析（缺失回退键名；TL-11 瞬态反馈用）。</summary>
     private static string Tr(string key) =>
@@ -1214,13 +1259,29 @@ internal sealed class AppHost : IDisposable
         try
         {
             IReadOnlyList<string> updated = await _proxyBoard!.UpdateAllProvidersAsync().ConfigureAwait(true);
-            AppendLog(L("log.provider.update_all_done", updated.Count));
             ProxyBoard board = await _proxyBoard.RefreshAsync().ConfigureAwait(true);
+            // IL3HVE A14：被调逐个静默跳过失败项，此前无条件报「已更新全部（N 个）」——
+            // 全部失败时 N=0 与真无 provider 不可区分。board.Providers 与被调同用 OnlyRealProviders
+            // 过滤（Core RefreshAsync → BuildBoard），故成功数与总数可比。
+            int total = board.Providers.Count;
+            if (total > 0 && updated.Count < total)
+            {
+                string message = Trf("ToastProviderUpdatePartialFailed", updated.Count, total);
+                AppendLog(message);
+                _mainWindow.ShowInfoToast(message, InfoBarSeverity.Error);
+            }
+            else
+            {
+                AppendLog(L("log.provider.update_all_done", updated.Count));
+            }
+
             _proxyProviders.ApplyProviders(board.Providers);
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
-            AppendLog(L("log.provider.update_all_failed", error.Message));
+            string message = L("log.provider.update_all_failed", error.Message);
+            AppendLog(message);
+            _mainWindow.ShowInfoToast(message, InfoBarSeverity.Error);
         }
         finally
         {
@@ -2227,21 +2288,41 @@ internal sealed class AppHost : IDisposable
 
     private async void OnSubscriptionRefreshRequested(string fileName)
     {
-        SubscriptionInfo? info = _subscriptions!.List().FirstOrDefault(item => item.FileName == fileName);
-        if (info is null)
+        // IL3HVE A9：本体此前无 catch（仅依赖被调自兜），await 前段抛则静默失败无反馈
+        try
         {
-            AppendLog(L("log.subscription.not_found", fileName));
-            return;
-        }
+            SubscriptionInfo? info = _subscriptions!.List().FirstOrDefault(item => item.FileName == fileName);
+            if (info is null)
+            {
+                AppendLog(L("log.subscription.not_found", fileName));
+                return;
+            }
 
-        await RefreshSubscriptionCoreAsync(info);
+            await RefreshSubscriptionCoreAsync(info);
+        }
+        catch (Exception error)
+        {
+            string message = Trf("ToastRefreshFailed", error.Message);
+            AppendLog(message);
+            _mainWindow.ShowInfoToast(message, InfoBarSeverity.Error);
+        }
     }
 
     private async void OnSubscriptionRefreshAllRequested()
     {
-        foreach (SubscriptionInfo info in _subscriptions!.List().ToList())
+        // IL3HVE A10：同 A9，逐个刷新链的枚举/前段抛不得静默
+        try
         {
-            await RefreshSubscriptionCoreAsync(info);
+            foreach (SubscriptionInfo info in _subscriptions!.List().ToList())
+            {
+                await RefreshSubscriptionCoreAsync(info);
+            }
+        }
+        catch (Exception error)
+        {
+            string message = Trf("ToastRefreshFailed", error.Message);
+            AppendLog(message);
+            _mainWindow.ShowInfoToast(message, InfoBarSeverity.Error);
         }
     }
 
@@ -2257,6 +2338,7 @@ internal sealed class AppHost : IDisposable
             string version = _poller?.Version is { Length: > 0 } current
                 ? current
                 : DefaultMihomoVersionForUserAgent;
+            Services.AsyncFaultInjector.Throw("refresh");   // H5②：A9/A10 订阅刷新失败（IO 失败同效）
             await _subscriptions!.AddAsync(new Uri(info.Url), $"clash.meta/{version}");
             AppendLog(L("log.subscription.updated", info.FileName));
             _mainWindow.ShowInfoToast(L("log.subscription.updated", info.FileName), InfoBarSeverity.Success);
