@@ -250,6 +250,10 @@ public sealed class CoreSettingsViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CloseConnections)));
     }
 
+    /// <summary>PATCH 失败上抛（IL3HVE B13：隐式契约——注入委托的 catch 带 OCE 过滤器，
+    /// 超时/取消穿透后此前被静默丢弃；VM 无日志/toast 通道，经本事件交 App 层反馈）。</summary>
+    public event Action<string, string>? PatchFailed;
+
     private async Task PatchAsync(string key, object? value)
     {
         if (PatchConfigAsync is null)
@@ -261,6 +265,18 @@ public sealed class CoreSettingsViewModel : INotifyPropertyChanged
         try
         {
             await PatchConfigAsync(key, value);
+        }
+        catch (Exception error)
+        {
+            try
+            {
+                PatchFailed?.Invoke(key, error.Message);
+            }
+            catch (Exception sinkError)
+            {
+                // 反馈通道自身抛不得二次逃逸（丢弃点无外层 catch）
+                FatalLog.Note($"[core-settings-patch-failed:{key}] {sinkError.Message}");
+            }
         }
         finally
         {

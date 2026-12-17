@@ -160,10 +160,28 @@ public sealed class SystemProxySectionViewModel : INotifyPropertyChanged
         HasPendingChanges = true;
     }
 
+    /// <summary>保存失败上抛（IL3HVE B14：VM 无日志/toast 通道，交 App 层反馈；脏标记保留可重试）。</summary>
+    public event Action<string>? SaveFailed;
+
     private async Task SaveExceptionsAsync()
     {
-        await _saveExceptions();
-        HasPendingChanges = false;
+        try
+        {
+            await _saveExceptions();
+            HasPendingChanges = false;
+        }
+        catch (Exception error)
+        {
+            try
+            {
+                SaveFailed?.Invoke(error.Message);
+            }
+            catch (Exception sinkError)
+            {
+                // 反馈通道自身抛不得二次逃逸（命令漏斗丢弃 Task，无外层 catch）
+                FatalLog.Note("[bypass-save-failed] " + sinkError.Message);
+            }
+        }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

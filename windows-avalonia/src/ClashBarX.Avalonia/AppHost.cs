@@ -652,14 +652,22 @@ internal sealed class AppHost : IDisposable
     /// <summary>闪现到点恢复状态 tooltip（连发以最后一条计时：未到期不恢复）。</summary>
     private async Task FlashResetAsync()
     {
-        await Task.Delay(TimeSpan.FromSeconds(3));
-        await Dispatcher.UIThread.InvokeAsync(() =>
+        // IL3HVE B11：装饰性 tooltip 恢复，无用户成功预期——补 catch 只留痕，不弹 Error toast
+        try
         {
-            if (DateTime.UtcNow >= _trayFlashUntilUtc)
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                UpdateTrayToolTip();
-            }
-        });
+                if (DateTime.UtcNow >= _trayFlashUntilUtc)
+                {
+                    UpdateTrayToolTip();
+                }
+            });
+        }
+        catch (Exception error)
+        {
+            FatalLog.Note("[tray-flash-reset] " + error.Message);
+        }
     }
 
     // ---- 辅助窗（F+G：FR-W01/W02/W03+W04/W05）与 InfoBar 接线 ----
@@ -704,7 +712,7 @@ internal sealed class AppHost : IDisposable
     }
 
     /// <summary>打开远程机器管理窗（FR-W03+W04：模态；增删改/切换经事件回本类）。</summary>
-    private void OpenRemoteMachineManager()
+    private async void OpenRemoteMachineManager()
     {
         if (_remoteStore is not { } store)
         {
@@ -732,19 +740,35 @@ internal sealed class AppHost : IDisposable
             AppendLog(L("log.remote.machine_deleted"));
         };
         window.SwitchTargetRequested += machineId => _ = SwitchMachineTargetAsync(machineId);
-        _ = window.ShowDialog(_mainWindow);
+        // IL3HVE B12：原 `_ = window.ShowDialog(...)` 丢弃且全链无 catch——管理窗打不开＝点菜单无响应
+        try
+        {
+            await window.ShowDialog(_mainWindow);
+        }
+        catch (Exception error)
+        {
+            SafeUi.Fail(Trf("ToastWindowOpenFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
+        }
     }
 
     /// <summary>关于窗（FR-W01：应用版本+内核版本(运行时)+生效配置+数据目录）。</summary>
     private async Task ShowAboutWindowAsync()
     {
-        string configName = _subscriptions?.GetSelectedFileName() ?? string.Empty;
-        await AboutWindow.ShowAsync(
-            _mainWindow,
-            CurrentAppVersionText(),
-            _poller?.Version,
-            configName,
-            ClashBarXPaths.AppDataRoot());
+        // IL3HVE B4：关于窗打不开＝点菜单无响应（有用户成功预期）
+        try
+        {
+            string configName = _subscriptions?.GetSelectedFileName() ?? string.Empty;
+            await AboutWindow.ShowAsync(
+                _mainWindow,
+                CurrentAppVersionText(),
+                _poller?.Version,
+                configName,
+                ClashBarXPaths.AppDataRoot());
+        }
+        catch (Exception error)
+        {
+            SafeUi.Fail(Trf("ToastWindowOpenFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
+        }
     }
 
     /// <summary>
@@ -768,6 +792,11 @@ internal sealed class AppHost : IDisposable
             await CoreSetupGuideWindow.ShowAsync(_mainWindow, ClashBarXPaths.CoreDirectory());
             MarkCoreSetupGuideShownIfFirst();
         }
+        catch (Exception error)
+        {
+            // IL3HVE B3：此前仅 try/finally（防重入复位），引导窗抛则静默
+            SafeUi.Fail(Trf("ToastGuideFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
+        }
         finally
         {
             _coreSetupGuideOpen = false;
@@ -777,12 +806,20 @@ internal sealed class AppHost : IDisposable
     /// <summary>无配置引导（FR-W06：手动启动/重启时弹「去导入」，Yes 切网络页聚焦订阅输入框）。</summary>
     private async Task ShowNoConfigPromptAsync()
     {
-        AppendLog(L("log.start.no_config"));
-        if (await MessageDialog.ShowAsync(
-                _mainWindow, L("guide.no_config.message"), MessageDialogButtons.YesNo)
-            == MessageDialogResult.Yes)
+        // IL3HVE B17 同族：无配置提示框抛此前无 catch（启动/重启链共用）
+        try
         {
-            _mainWindow.FocusSubscriptionUrlBox();
+            AppendLog(L("log.start.no_config"));
+            if (await MessageDialog.ShowAsync(
+                    _mainWindow, L("guide.no_config.message"), MessageDialogButtons.YesNo)
+                == MessageDialogResult.Yes)
+            {
+                _mainWindow.FocusSubscriptionUrlBox();
+            }
+        }
+        catch (Exception error)
+        {
+            SafeUi.Fail(Trf("ToastGuideFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
         }
     }
 
@@ -922,10 +959,19 @@ internal sealed class AppHost : IDisposable
 
     private void MarkCoreSetupGuideShownIfFirst()
     {
-        AppSettings saved = _settingsStore.Load();
-        if (!saved.CoreSetupGuideShown)
+        // IL3HVE B18：本方法被 ApplySelectedConfigAsync 的 catch 块内调用——catch 内抛会穿透
+        // 外层 catch（Save 无兜，磁盘/权限可抛）。标记失败不得阻断主链，只留痕。
+        try
         {
-            _settingsStore.Save(saved with { CoreSetupGuideShown = true });
+            AppSettings saved = _settingsStore.Load();
+            if (!saved.CoreSetupGuideShown)
+            {
+                _settingsStore.Save(saved with { CoreSetupGuideShown = true });
+            }
+        }
+        catch (Exception error)
+        {
+            FatalLog.Note("[core-setup-guide-mark] " + error.Message);
         }
     }
 
@@ -1226,6 +1272,11 @@ internal sealed class AppHost : IDisposable
             await Task.WhenAll(groups.Select(group => TestGroupAndApplyAsync(group.Name))).ConfigureAwait(true);
             AppendLog(L("log.proxy.test_all_done", groups.Count));
         }
+        catch (Exception error)
+        {
+            // IL3HVE B8：内层单组 catch 带 OCE 过滤器，WhenAll 聚合后的 OCE/超时穿透至此
+            SafeUi.Fail(Trf("ToastLatencyTestFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
+        }
         finally
         {
             _proxyPage.IsTestingAllGroupLatencies = false;
@@ -1357,18 +1408,11 @@ internal sealed class AppHost : IDisposable
         // 网络页系统代理区块（开关 + 绕过列表）
         _systemProxySection = new SystemProxySectionViewModel(SaveSystemProxyBypassListAsync);
         _systemProxySection.LoadExceptions(_settingsStore.Load().SystemProxyBypassList);
-        _systemProxySection.ToggleRequested += enable =>
-        {
-            if (enable)
-            {
-                _ = EnableSystemProxyFromCoreConfigAsync(reason: "user toggle");
-            }
-            else
-            {
-                _systemProxy?.Disable();
-                _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = false });
-            }
-        };
+        // IL3HVE B14：VM 保存失败经事件上抛到 App 层反馈（两层都不得静默）
+        _systemProxySection.SaveFailed += message =>
+            SafeUi.Fail(Trf("ToastBypassSaveFailed", message), AppendLog, _mainWindow.ShowInfoToast);
+        // IL3HVE B16 同族：网络页开关与托盘入口共用 OnSystemProxyToggled（disable 分支此前裸奔）
+        _systemProxySection.ToggleRequested += enable => _ = OnSystemProxyToggled(enable);
         _mainWindow.SetSystemProxySection(_systemProxySection);
 
         // 初始观测同步（外部工具可能已开/关代理）
@@ -1398,19 +1442,27 @@ internal sealed class AppHost : IDisposable
 
     private async Task ConsumeLaunchRestoreOnCoreReadyAsync()
     {
-        if (_remoteStore?.IsRemoteTarget == true)
+        // IL3HVE B5：启动自动恢复链，无用户成功预期——补 catch 只进日志页，不弹 Error toast
+        try
         {
-            return;
-        }
+            if (_remoteStore?.IsRemoteTarget == true)
+            {
+                return;
+            }
 
-        if (!_launchRestore.NoteCoreBootstrapCompleted().Contains(SystemProxyLaunchRestoreAction.ApplyRestore))
-        {
-            return;
-        }
+            if (!_launchRestore.NoteCoreBootstrapCompleted().Contains(SystemProxyLaunchRestoreAction.ApplyRestore))
+            {
+                return;
+            }
 
-        if (await EnableSystemProxyFromCoreConfigAsync(reason: "startup restore"))
+            if (await EnableSystemProxyFromCoreConfigAsync(reason: "startup restore"))
+            {
+                _launchRestore.RestoreConsumed();
+            }
+        }
+        catch (Exception error)
         {
-            _launchRestore.RestoreConsumed();
+            AppendLog(Trf("ToastStartupRestoreFailed", error.Message));
         }
     }
 
@@ -1432,42 +1484,60 @@ internal sealed class AppHost : IDisposable
 
     private async Task SaveSystemProxyBypassListAsync()
     {
-        IReadOnlyList<string> bypass =
-            _systemProxySection?.NormalizedExceptions() ?? SystemProxySectionViewModel.DefaultBypassList.ToList();
-
-        AppSettings saved = _settingsStore.Load();
-        _settingsStore.Save(saved with { SystemProxyBypassList = bypass });
-
-        if (_systemProxy?.ExpectedTarget is { } expected)
+        // IL3HVE B14：Load/Save 此前在 try 段外（Save 无兜，磁盘/权限可抛）——用户点「保存」
+        // 失败却无任何反馈，且 VM 侧待保存标记不复位
+        try
         {
-            try
+            IReadOnlyList<string> bypass =
+                _systemProxySection?.NormalizedExceptions() ?? SystemProxySectionViewModel.DefaultBypassList.ToList();
+
+            AppSettings saved = _settingsStore.Load();
+            _settingsStore.Save(saved with { SystemProxyBypassList = bypass });
+
+            if (_systemProxy?.ExpectedTarget is { } expected)
             {
-                _systemProxy.Enable(new SystemProxyTarget(expected.Host, expected.Port, bypass));
-                AppendLog(L("log.system_proxy.bypass_saved_rewrite", bypass.Count));
+                try
+                {
+                    _systemProxy.Enable(new SystemProxyTarget(expected.Host, expected.Port, bypass));
+                    AppendLog(L("log.system_proxy.bypass_saved_rewrite", bypass.Count));
+                }
+                catch (Exception error)
+                {
+                    AppendLog(L("log.system_proxy.bypass_rewrite_failed", error.Message));
+                }
             }
-            catch (Exception error)
+            else
             {
-                AppendLog(L("log.system_proxy.bypass_rewrite_failed", error.Message));
+                AppendLog(L("log.system_proxy.bypass_saved", bypass.Count));
             }
         }
-        else
+        catch (Exception error)
         {
-            AppendLog(L("log.system_proxy.bypass_saved", bypass.Count));
+            SafeUi.Fail(Trf("ToastBypassSaveFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
         }
 
         await Task.CompletedTask;
     }
 
-    private Task OnSystemProxyToggled(bool enable)
+    private async Task OnSystemProxyToggled(bool enable)
     {
-        if (enable)
+        // IL3HVE B16：disable 分支的注册表写 + Save 此前全裸（enable 分支委托已自兜）；
+        // 托盘与网络页两个入口共享本兜（同族）
+        try
         {
-            return EnableSystemProxyFromCoreConfigAsync(reason: "user toggle");
-        }
+            if (enable)
+            {
+                await EnableSystemProxyFromCoreConfigAsync(reason: "user toggle");
+                return;
+            }
 
-        _systemProxy?.Disable();
-        _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = false });
-        return Task.CompletedTask;
+            _systemProxy?.Disable();
+            _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = false });
+        }
+        catch (Exception error)
+        {
+            SafeUi.Fail(Trf("ToastSystemProxyFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
+        }
     }
 
     /// <summary>开启系统代理：从 GET /configs 取混合端口后写入期望目标；返回是否设置成功。</summary>
@@ -1595,39 +1665,48 @@ internal sealed class AppHost : IDisposable
 
     private async Task ApplySsidStrategyForCurrentSsidAsync()
     {
-        if (_ssidStrategy?.IsEnabled != true || _remoteStore?.IsRemoteTarget == true)
+        // IL3HVE B2：本体此前无 catch。实证抛点＝_subscriptions.Select（文件不存在竞态显式 throw）
+        // 与 ListConfigFiles 的目录枚举 IO；四个丢弃点（绑定/解绑/SSID 变化/启动）同族共享本兜。
+        try
         {
-            return;
+            if (_ssidStrategy?.IsEnabled != true || _remoteStore?.IsRemoteTarget == true)
+            {
+                return;
+            }
+
+            string? currentSsid = _ssidMonitor?.QueryCurrentSsid();
+            string? currentConfigName = _subscriptions?.GetSelectedFileName();
+            IReadOnlyList<string> available = _subscriptions?.ListConfigFiles() ?? new List<string>();
+            SsidStrategyResolution resolution = SsidStrategyResolver.Resolve(
+                currentSsid, currentConfigName, LoadSsidStrategyRules(), available);
+
+            switch (resolution.Kind)
+            {
+                case SsidStrategyResolutionKind.NoAction:
+                    _ssidStrategyLastLogFingerprint = null;
+                    break;
+
+                case SsidStrategyResolutionKind.MissingConfig:
+                    LogSsidStrategyOnce(
+                        "warning",
+                        $"missing-config:{resolution.ConfigFileName}",
+                        L("log.ssid.config_missing", resolution.ConfigFileName));
+                    break;
+
+                case SsidStrategyResolutionKind.SwitchToConfig:
+                    _ssidStrategyLastLogFingerprint = null;
+                    string ssidDisplay = string.IsNullOrWhiteSpace(currentSsid) ? L("log.ssid.unknown_wifi") : currentSsid!;
+                    AppendLog(L("log.ssid.switching", ssidDisplay, resolution.ConfigFileName));
+                    _subscriptions!.Select(resolution.ConfigFileName!);
+                    RefreshConfigList();
+                    await ApplySelectedConfigAsync();
+                    ShowTransientMessage(L("log.ssid.banner", ssidDisplay, resolution.ConfigFileName));
+                    break;
+            }
         }
-
-        string? currentSsid = _ssidMonitor?.QueryCurrentSsid();
-        string? currentConfigName = _subscriptions?.GetSelectedFileName();
-        IReadOnlyList<string> available = _subscriptions?.ListConfigFiles() ?? new List<string>();
-        SsidStrategyResolution resolution = SsidStrategyResolver.Resolve(
-            currentSsid, currentConfigName, LoadSsidStrategyRules(), available);
-
-        switch (resolution.Kind)
+        catch (Exception error)
         {
-            case SsidStrategyResolutionKind.NoAction:
-                _ssidStrategyLastLogFingerprint = null;
-                break;
-
-            case SsidStrategyResolutionKind.MissingConfig:
-                LogSsidStrategyOnce(
-                    "warning",
-                    $"missing-config:{resolution.ConfigFileName}",
-                    L("log.ssid.config_missing", resolution.ConfigFileName));
-                break;
-
-            case SsidStrategyResolutionKind.SwitchToConfig:
-                _ssidStrategyLastLogFingerprint = null;
-                string ssidDisplay = string.IsNullOrWhiteSpace(currentSsid) ? L("log.ssid.unknown_wifi") : currentSsid!;
-                AppendLog(L("log.ssid.switching", ssidDisplay, resolution.ConfigFileName));
-                _subscriptions!.Select(resolution.ConfigFileName!);
-                RefreshConfigList();
-                await ApplySelectedConfigAsync();
-                ShowTransientMessage(L("log.ssid.banner", ssidDisplay, resolution.ConfigFileName));
-                break;
+            SafeUi.Fail(Trf("ToastSsidStrategyFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
         }
     }
 
@@ -1868,6 +1947,9 @@ internal sealed class AppHost : IDisposable
                 AppendLog(L("log.settings.patch_failed", key, error.Message));
             }
         };
+        // IL3HVE B13：VM 层无日志/toast 通道，失败经事件上抛到 App 层（两层都不得静默）
+        _settingsPage.CoreSettings.PatchFailed += (key, message) =>
+            SafeUi.Fail(Trf("ToastSettingsSaveFailed", $"{key}: {message}"), AppendLog, _mainWindow.ShowInfoToast);
         _settingsPage.CoreSettings.RestoreCloseConnections(saved.CloseConnectionsOnSwitch);
         _settingsPage.CoreSettings.CloseConnectionsChanged += _ => SaveCurrentSettings();
 
@@ -2591,28 +2673,41 @@ internal sealed class AppHost : IDisposable
 
     private async Task StartCoreManualAsync()
     {
-        if (_processManager?.IsRunning == true)
+        // IL3HVE B17：引导链（无内核引导窗 / 无配置提示）此前在主 try 外——抛则用户点「启动」无响应
+        string configPath;
+        try
         {
-            AppendLog(L("log.core.already_running"));
-            return;
-        }
+            if (_processManager?.IsRunning == true)
+            {
+                AppendLog(L("log.core.already_running"));
+                return;
+            }
 
-        if (!IsCoreBinaryPresent())
+            if (!IsCoreBinaryPresent())
+            {
+                AppendLog(L("log.core.binary_missing", ClashBarXPaths.CoreDirectory()));
+                NoteLaunchRestoreCoreFailure();
+                await ShowCoreSetupGuideAsync(CoreSetupGuideTrigger.Manual);
+                return;
+            }
+
+            if (!HasRunnableConfig())
+            {
+                NoteLaunchRestoreCoreFailure();
+                await ShowNoConfigPromptAsync();
+                return;
+            }
+
+            configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+        }
+        catch (Exception error)
         {
-            AppendLog(L("log.core.binary_missing", ClashBarXPaths.CoreDirectory()));
+            SafeUi.Fail(Trf("ToastGuideFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
             NoteLaunchRestoreCoreFailure();
-            await ShowCoreSetupGuideAsync(CoreSetupGuideTrigger.Manual);
+            Dispatcher.UIThread.Post(RefreshPresentationState);
             return;
         }
 
-        if (!HasRunnableConfig())
-        {
-            NoteLaunchRestoreCoreFailure();
-            await ShowNoConfigPromptAsync();
-            return;
-        }
-
-        string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
         try
         {
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
@@ -2663,20 +2758,32 @@ internal sealed class AppHost : IDisposable
 
     private async Task RestartCoreManualAsync()
     {
-        if (!IsCoreBinaryPresent())
+        // IL3HVE B17 同族：重启链的引导段同样在主 try 外
+        string configPath;
+        try
         {
-            AppendLog(L("log.core.restart_binary_missing", ClashBarXPaths.CoreDirectory()));
-            await ShowCoreSetupGuideAsync(CoreSetupGuideTrigger.Manual);
+            if (!IsCoreBinaryPresent())
+            {
+                AppendLog(L("log.core.restart_binary_missing", ClashBarXPaths.CoreDirectory()));
+                await ShowCoreSetupGuideAsync(CoreSetupGuideTrigger.Manual);
+                return;
+            }
+
+            if (!HasRunnableConfig())
+            {
+                await ShowNoConfigPromptAsync();
+                return;
+            }
+
+            configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+        }
+        catch (Exception error)
+        {
+            SafeUi.Fail(Trf("ToastGuideFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
+            Dispatcher.UIThread.Post(RefreshPresentationState);
             return;
         }
 
-        if (!HasRunnableConfig())
-        {
-            await ShowNoConfigPromptAsync();
-            return;
-        }
-
-        string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
         try
         {
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
@@ -2751,69 +2858,77 @@ internal sealed class AppHost : IDisposable
 
     private async Task SwitchMachineTargetAsync(Guid? machineId)
     {
-        if (_isSwitchingMachine || _remoteStore == null)
-        {
-            return;
-        }
-
-        RemoteMachine? machine = machineId is { } id
-            ? _remoteStore.Machines.FirstOrDefault(item => item.Id == id)
-            : null;
-        if (machineId is not null && machine is null)
-        {
-            return;
-        }
-
-        if (machine is not null)
-        {
-            MachineConnectionStatus status = await _remoteStore.RefreshConnectivityAsync(machine).ConfigureAwait(true);
-            if (!status.IsConnected)
-            {
-                AppendLog(L(
-                    "log.machine.unreachable",
-                    machine.Name,
-                    machine.DisplayAddress,
-                    status.Reason ?? L("machine.tooltip.unknown")));
-                Dispatcher.UIThread.Post(RefreshMachineSelector);
-                return;
-            }
-        }
-
-        _isSwitchingMachine = true;
-        _mainWindow.SetMachineSwitching(true);
+        // IL3HVE B7：pre-try 的连通性探测 await 与 try 段此前均无 catch（仅 finally 复位）
         try
         {
-            _remoteStore.SelectTarget(machineId);
-            (string controller, string? secret) = ResolveActiveController();
-            _apiClient?.UpdateCredentials(controller, secret);
-
-            _coreSettingsLoaded = false;
-            if (machine is null)
+            if (_isSwitchingMachine || _remoteStore == null)
             {
-                AppendLog(L("log.remote.switched_local"));
-                _mainWindow.ShowInfoToast(L("log.remote.switched_local"));
-                if (_processManager?.IsRunning != true)
+                return;
+            }
+
+            RemoteMachine? machine = machineId is { } id
+                ? _remoteStore.Machines.FirstOrDefault(item => item.Id == id)
+                : null;
+            if (machineId is not null && machine is null)
+            {
+                return;
+            }
+
+            if (machine is not null)
+            {
+                MachineConnectionStatus status = await _remoteStore.RefreshConnectivityAsync(machine).ConfigureAwait(true);
+                if (!status.IsConnected)
                 {
-                    _ = StartCoreAtStartupAsync();
+                    AppendLog(L(
+                        "log.machine.unreachable",
+                        machine.Name,
+                        machine.DisplayAddress,
+                        status.Reason ?? L("machine.tooltip.unknown")));
+                    Dispatcher.UIThread.Post(RefreshMachineSelector);
+                    return;
                 }
             }
-            else
-            {
-                AppendLog(L("log.remote.switched_remote", machine.Name, machine.DisplayAddress));
-                _mainWindow.ShowInfoToast(L("log.remote.switched_remote", machine.Name, machine.DisplayAddress));
-            }
 
-            Dispatcher.UIThread.Post(() =>
+            _isSwitchingMachine = true;
+            _mainWindow.SetMachineSwitching(true);
+            try
             {
-                RefreshMachineSelector();
-                ApplyRemoteReadonlyState();
-                RefreshPresentationState();
-            });
+                _remoteStore.SelectTarget(machineId);
+                (string controller, string? secret) = ResolveActiveController();
+                _apiClient?.UpdateCredentials(controller, secret);
+
+                _coreSettingsLoaded = false;
+                if (machine is null)
+                {
+                    AppendLog(L("log.remote.switched_local"));
+                    _mainWindow.ShowInfoToast(L("log.remote.switched_local"));
+                    if (_processManager?.IsRunning != true)
+                    {
+                        _ = StartCoreAtStartupAsync();
+                    }
+                }
+                else
+                {
+                    AppendLog(L("log.remote.switched_remote", machine.Name, machine.DisplayAddress));
+                    _mainWindow.ShowInfoToast(L("log.remote.switched_remote", machine.Name, machine.DisplayAddress));
+                }
+
+                Dispatcher.UIThread.Post(() =>
+                {
+                    RefreshMachineSelector();
+                    ApplyRemoteReadonlyState();
+                    RefreshPresentationState();
+                });
+            }
+            finally
+            {
+                _isSwitchingMachine = false;
+                _mainWindow.SetMachineSwitching(false);
+            }
         }
-        finally
+        catch (Exception error)
         {
-            _isSwitchingMachine = false;
-            _mainWindow.SetMachineSwitching(false);
+            SafeUi.Fail(Trf("ToastMachineSwitchFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
         }
     }
 
@@ -2874,19 +2989,27 @@ internal sealed class AppHost : IDisposable
 
     private async Task ApplyPendingConfigChangeAsync()
     {
-        if (_processManager?.IsRunning != true || _remoteStore?.IsRemoteTarget == true)
+        // IL3HVE B6：监视器防抖回调丢弃点，本体此前无 catch（Load 的 UnauthorizedAccess 穿透被调过滤 catch）
+        try
         {
-            return;
-        }
+            if (_processManager?.IsRunning != true || _remoteStore?.IsRemoteTarget == true)
+            {
+                return;
+            }
 
-        string selectedPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
-        if (!_configReloadGate.TryConsumeChange(selectedPath))
+            string selectedPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+            if (!_configReloadGate.TryConsumeChange(selectedPath))
+            {
+                return;
+            }
+
+            AppendLog(L("log.config.hot_reloaded", Path.GetFileName(selectedPath)));
+            await ApplySelectedConfigAsync();
+        }
+        catch (Exception error)
         {
-            return;
+            SafeUi.Fail(Trf("ToastConfigReloadFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
         }
-
-        AppendLog(L("log.config.hot_reloaded", Path.GetFileName(selectedPath)));
-        await ApplySelectedConfigAsync();
     }
 
     // ---- 持久化 ----
@@ -2974,54 +3097,70 @@ internal sealed class AppHost : IDisposable
     /// <summary>开关请求（源：toggleTunMode——防重入、PATCH、GET 验证、状态回填与日志）。</summary>
     private async Task OnTunToggleRequestedAsync(bool enable)
     {
-        if (_tunSection is not { IsTunSyncing: false })
+        // IL3HVE B9：await 前段（同步态判定/提权判定）此前裸奔
+        try
         {
-            return;
-        }
+            if (_tunSection is not { IsTunSyncing: false })
+            {
+                return;
+            }
 
-        // 源：if enabled, !isRemoteTarget { ensureTunPermissions }（远程目标免本机提权）
-        if (enable && _remoteStore?.IsRemoteTarget != true && !IsCurrentProcessElevated())
+            // 源：if enabled, !isRemoteTarget { ensureTunPermissions }（远程目标免本机提权）
+            if (enable && _remoteStore?.IsRemoteTarget != true && !IsCurrentProcessElevated())
+            {
+                await PromptElevationForTunAsync(enable: true, requestedStack: null);
+                return;
+            }
+
+            await RunTunPatchAsync(enable, stack: null, reason: "user toggle");
+        }
+        catch (Exception error)
         {
-            await PromptElevationForTunAsync(enable: true, requestedStack: null);
-            return;
+            SafeUi.Fail(L("log.tun.toggle_failed", "user toggle", error.Message), AppendLog, _mainWindow.ShowInfoToast);
         }
-
-        await RunTunPatchAsync(enable, stack: null, reason: "user toggle");
     }
 
     /// <summary>stack 选择请求（源：selectTunStack——mips 门槛、开态判等防抖、PATCH+验证）。</summary>
     private async Task OnTunStackSelectedAsync(string stack)
     {
-        if (_tunSection is not { IsTunSyncing: false })
+        // IL3HVE B10：mips 门槛段与 await 前段此前均在 try 外
+        try
         {
-            return;
-        }
+            if (_tunSection is not { IsTunSyncing: false })
+            {
+                return;
+            }
 
-        if (stack.Equals("mips", StringComparison.OrdinalIgnoreCase)
-            && !TunControlService.IsMipsStackSupported(_poller?.Version))
+            if (stack.Equals("mips", StringComparison.OrdinalIgnoreCase)
+                && !TunControlService.IsMipsStackSupported(_poller?.Version))
+            {
+                // 源：banner 警告 + log warning + return（Windows 对应物：tooltip 闪现）
+                string detail = L("log.tun.mips_requires", TunControlService.MipsStackMinimumCoreVersion);
+                AppendLog(L("log.tun.mips_unsupported", detail));
+                ShowTransientMessage(detail);
+                RollbackTunSelection();
+                return;
+            }
+
+            // 源：isTunEnabled 且 stack 与当前一致（忽略大小写）时跳过
+            if (_tunSection.IsTunEnabled
+                && string.Equals(_tunSection.SelectedStack, stack, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            if (_remoteStore?.IsRemoteTarget != true && !IsCurrentProcessElevated())
+            {
+                await PromptElevationForTunAsync(enable: true, requestedStack: stack);
+                return;
+            }
+
+            await RunTunPatchAsync(enable: true, stack, reason: "stack switch");
+        }
+        catch (Exception error)
         {
-            // 源：banner 警告 + log warning + return（Windows 对应物：tooltip 闪现）
-            string detail = L("log.tun.mips_requires", TunControlService.MipsStackMinimumCoreVersion);
-            AppendLog(L("log.tun.mips_unsupported", detail));
-            ShowTransientMessage(detail);
-            RollbackTunSelection();
-            return;
+            SafeUi.Fail(L("log.tun.toggle_failed", "stack switch", error.Message), AppendLog, _mainWindow.ShowInfoToast);
         }
-
-        // 源：isTunEnabled 且 stack 与当前一致（忽略大小写）时跳过
-        if (_tunSection.IsTunEnabled
-            && string.Equals(_tunSection.SelectedStack, stack, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        if (_remoteStore?.IsRemoteTarget != true && !IsCurrentProcessElevated())
-        {
-            await PromptElevationForTunAsync(enable: true, requestedStack: stack);
-            return;
-        }
-
-        await RunTunPatchAsync(enable: true, stack, reason: "stack switch");
     }
 
     /// <summary>
@@ -3031,44 +3170,57 @@ internal sealed class AppHost : IDisposable
     /// </summary>
     private async Task PromptElevationForTunAsync(bool enable, string? requestedStack)
     {
-        var choice = await MessageDialog.ShowAsync(
-            _mainWindow, L("log.tun.elevation_prompt"), MessageDialogButtons.YesNo);
-        if (choice != MessageDialogResult.Yes)
+        // IL3HVE B1：本体此前无 catch——提权链抛则静默失败，用户以为开了 TUN 实则没开
+        try
         {
-            AppendLog(L("log.tun.auth_cancelled"));
-            RollbackTunSelection();
-            return;
-        }
+            var choice = await MessageDialog.ShowAsync(
+                _mainWindow, L("log.tun.elevation_prompt"), MessageDialogButtons.YesNo);
+            if (choice != MessageDialogResult.Yes)
+            {
+                // E6：用户主动拒绝 UAC 属正常选择，轻反馈（日志页 + 状态行），不弹 Error 模态
+                AppendLog(L("log.tun.auth_cancelled"));
+                ShowTransientMessage(L("log.tun.auth_cancelled"));
+                RollbackTunSelection();
+                return;
+            }
 
-        if (requestedStack is null)
+            if (requestedStack is null)
+            {
+                requestedStack = await ResolvePreferredTunStackAsync().ConfigureAwait(true);
+            }
+
+            AppSettings saved = _settingsStore.Load();
+            _settingsStore.Save(saved with { TunEnabled = true, TunStack = NormalizeTunStack(requestedStack) });
+
+            // 提权换位是「先启新再退旧」：提前拆除单实例锁，新实例冷启动走到防双开检查时
+            // 才不会撞上本进程尚未释放的互斥体被激活-退出（拆除后语义=新实例当首实例）
+            SingleInstanceGuard.Release();
+
+            if (!TryRestartAsAdministrator(out string? failureMessage))
+            {
+                // 提权失败回滚开关与 stack 意图（评审 P1：TunStack 未回滚会静默改写偏好）
+                _settingsStore.Save(_settingsStore.Load() with { TunEnabled = saved.TunEnabled, TunStack = saved.TunStack });
+                string message = L("log.tun.elevation_failed", failureMessage ?? L("log.tun.unknown_error"));
+                AppendLog(message);
+                // 异常路径（非用户拒绝）才弹 Error toast：此前只 AppendLog，用户无感知
+                _mainWindow.ShowInfoToast(message, InfoBarSeverity.Error);
+                RollbackTunSelection();
+                return;
+            }
+
+            // 先拆内核与系统代理再退出（新实例拉内核时旧内核必然已死，规避 9090 端口竞态）
+            if (_systemProxy?.ExpectedTarget != null)
+            {
+                _systemProxy.Disable();
+            }
+
+            _processManager?.StopImmediately();
+            _mainWindow.RequestExit();   // WPF Shutdown() 的对应物（放行 Closing → host.Dispose 全链收尾）
+        }
+        catch (Exception error)
         {
-            requestedStack = await ResolvePreferredTunStackAsync().ConfigureAwait(true);
+            SafeUi.Fail(L("log.tun.elevation_failed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
         }
-
-        AppSettings saved = _settingsStore.Load();
-        _settingsStore.Save(saved with { TunEnabled = true, TunStack = NormalizeTunStack(requestedStack) });
-
-        // 提权换位是「先启新再退旧」：提前拆除单实例锁，新实例冷启动走到防双开检查时
-        // 才不会撞上本进程尚未释放的互斥体被激活-退出（拆除后语义=新实例当首实例）
-        SingleInstanceGuard.Release();
-
-        if (!TryRestartAsAdministrator(out string? failureMessage))
-        {
-            // 提权失败回滚开关与 stack 意图（评审 P1：TunStack 未回滚会静默改写偏好）
-            _settingsStore.Save(_settingsStore.Load() with { TunEnabled = saved.TunEnabled, TunStack = saved.TunStack });
-            AppendLog(L("log.tun.elevation_failed", failureMessage ?? L("log.tun.unknown_error")));
-            RollbackTunSelection();
-            return;
-        }
-
-        // 先拆内核与系统代理再退出（新实例拉内核时旧内核必然已死，规避 9090 端口竞态）
-        if (_systemProxy?.ExpectedTarget != null)
-        {
-            _systemProxy.Disable();
-        }
-
-        _processManager?.StopImmediately();
-        _mainWindow.RequestExit();   // WPF Shutdown() 的对应物（放行 Closing → host.Dispose 全链收尾）
     }
 
     /// <summary>TUN PATCH 主链路（源：toggleTunMode/selectTunStack 的 try 段）：PATCH → 验证 → 回填 → 持久化。</summary>
@@ -3144,7 +3296,19 @@ internal sealed class AppHost : IDisposable
     /// ensureTunStackOnStartupIfNeeded 的组合）：API 就绪后执行一次。远程目标免本机提权判定。</summary>
     private async Task RestoreTunAtStartupAsync()
     {
-        AppSettings saved = _settingsStore.Load();
+        // IL3HVE B18 同族：Load 只兜 JsonException/IOException，UnauthorizedAccess 穿透；
+        // 本方法经 `_ =` 丢弃，抛则静默——启动恢复类无用户成功预期，只留痕不弹 toast
+        AppSettings saved;
+        try
+        {
+            saved = _settingsStore.Load();
+        }
+        catch (Exception error)
+        {
+            FatalLog.Note("[tun-restore-load] " + error.Message);
+            return;
+        }
+
         if (!saved.TunEnabled)
         {
             return;
@@ -3165,10 +3329,19 @@ internal sealed class AppHost : IDisposable
                 // 关闭失败不阻断启动（源：try? patchTunConfig）
             }
 
-            _settingsStore.Save(_settingsStore.Load() with { TunEnabled = false });
-            _tunSection?.ApplySnapshot(enabled: false, saved.TunStack);
-            AppendLog(L("log.tun.needs_admin"));
-            Dispatcher.UIThread.Post(RefreshPresentationState);
+            // IL3HVE B18 同族：Save 无兜且在内层 try 外（磁盘/权限/双轨共用文件占用可抛）
+            try
+            {
+                _settingsStore.Save(_settingsStore.Load() with { TunEnabled = false });
+                _tunSection?.ApplySnapshot(enabled: false, saved.TunStack);
+                AppendLog(L("log.tun.needs_admin"));
+                Dispatcher.UIThread.Post(RefreshPresentationState);
+            }
+            catch (Exception error)
+            {
+                FatalLog.Note("[tun-restore-persist] " + error.Message);
+            }
+
             return;
         }
 
@@ -3231,9 +3404,12 @@ internal sealed class AppHost : IDisposable
                 PersistTunState(state);
             });
         }
-        catch (Exception error) when (error is not OperationCanceledException)
+        catch (Exception error)
         {
-            _ = error;   // 回读失败静默（源：catch {}）
+            // IL3HVE：原带 not-OCE 过滤器，超时/取消穿透——本方法被 RunTunPatchAsync 与
+            // RestoreTunAtStartupAsync 的 **catch 块内** await，catch 内抛会穿透外层 catch。
+            // 回读本就是尽力而为（源：catch {} 静默），改为全捕获使其永不抛。
+            FatalLog.Note("[tun-readback] " + error.Message);
         }
     }
 
@@ -3668,8 +3844,18 @@ internal sealed class AppHost : IDisposable
             });
     }
 
-    private Task CloseConnectionAsync(string connectionId) =>
-        _apiClient!.RequestNoResponseAsync(MihomoEndpoint.CloseConnection(connectionId));
+    private async Task CloseConnectionAsync(string connectionId)
+    {
+        // IL3HVE B15：单条关闭全链无 catch（同族「全部关闭」有兜）——API 客户端末次尝试 throw 重抛穿透
+        try
+        {
+            await _apiClient!.RequestNoResponseAsync(MihomoEndpoint.CloseConnection(connectionId));
+        }
+        catch (Exception error)
+        {
+            SafeUi.Fail(Trf("ToastCloseConnectionFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
+        }
+    }
 
     private Task CloseAllConnectionsAsync() =>
         _apiClient!.RequestNoResponseAsync(MihomoEndpoint.CloseAllConnections());
