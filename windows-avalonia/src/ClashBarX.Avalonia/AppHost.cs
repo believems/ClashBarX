@@ -1072,6 +1072,7 @@ internal sealed class AppHost : IDisposable
 
                 _proxyPage?.ApplyMode(snapshot.Mode ?? "rule");
                 _trayMenu?.SetModeChecked(snapshot.Mode ?? "rule");
+                _logsPage?.SyncLogLevel(snapshot.LogLevel ?? "info");   // IL3QKV-2：启动快照级别→日志页显示（默认值对齐 WPF）
                 _tunSection?.ApplySnapshot(snapshot.TunEnabled ?? false, snapshot.Tun?.Stack);   // 运行态显示同步（源：AppViewModel+Polling 的 tunStack 同步）
                 _ = RestoreTunAtStartupAsync();   // API 就绪后的 TUN 恢复链路（源：validate/verify/align 三连）
                 ApplyControllerUiUrl(snapshot);
@@ -2001,6 +2002,9 @@ internal sealed class AppHost : IDisposable
             SafeUi.Fail(Trf("ToastSettingsSaveFailed", $"{key}: {message}"), AppendLog, _mainWindow.ShowInfoToast);
         _settingsPage.CoreSettings.RestoreCloseConnections(saved.CloseConnectionsOnSwitch);
         _settingsPage.CoreSettings.CloseConnectionsChanged += _ => SaveCurrentSettings();
+        // IL3QKV-2：设置页→日志页级别显示同步（与 SetupLogsPage 的反向订阅成对；WPF App.xaml.cs 同位）。
+        // 两个 SyncLogLevel 都只发 PropertyChanged 不发 LogLevelChanged，双向订阅不回环（稿 §2.3 已确证）
+        _settingsPage.CoreSettings.LogLevelChanged += level => Dispatcher.UIThread.Post(() => _logsPage?.SyncLogLevel(level));
 
         var maintenance = new MaintenanceService(_apiClient!);
         _settingsPage.UpgradeGeoRequested = async () =>
