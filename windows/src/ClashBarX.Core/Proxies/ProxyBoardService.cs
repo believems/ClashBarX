@@ -200,7 +200,7 @@ public sealed class ProxyBoardService
     /// <summary>
     /// 单节点测速：节点来自订阅 provider 时走 provider 的单节点 healthcheck，
     /// 否则走 /proxies/{name}/delay（源：AppViewModel+Proxy.swift 的 provider 预判）。
-    /// 返回延迟毫秒（null = 超时/不可用）。
+    /// 返回延迟毫秒（失败记 0，与组测速同口径，显示为超时；int? 签名不变，IL3QH3 D1 A 案）。
     /// </summary>
     public async Task<int?> TestNodeAsync(
         string groupName, string nodeName, CancellationToken cancellationToken = default)
@@ -228,7 +228,7 @@ public sealed class ProxyBoardService
         catch (MihomoApiException error) when (error.StatusCode is int code
             && DelayTestFailureStatusHints.Any(hint => code.ToString() == hint))
         {
-            return null;   // 节点测速失败记为超时（源：测速失败记 0 的语义）
+            return 0;   // 失败记 0，与组测速同口径，显示为超时（IL3QH3：null 只来自本分支，不承载「未测过」语义）
         }
     }
 
