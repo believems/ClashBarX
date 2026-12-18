@@ -1139,6 +1139,7 @@ internal sealed class AppHost : IDisposable
                 Dispatcher.UIThread.Post(() => AppendLog(L("log.stream.disconnected", key, message))),
         };
         StartTrafficStream();
+        StartMemoryStream();
 
         // 代理 tab 前台时的分组刷新（源：medium 频率 4s 随 tab 激活）
         _proxyRefreshTimer = new System.Threading.Timer(
@@ -1154,6 +1155,20 @@ internal sealed class AppHost : IDisposable
             "traffic",
             () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Traffic()),
             HandleTrafficPayload);
+    }
+
+    /// <summary>memory WS 流（IL3QGX：第四条流，与 traffic 同生命周期——内核运行期常开，
+    /// TrafficSummary 是状态栏/页脚汇总，面板关闭也要有值，不照搬 Mac 仅代理 tab 口径，D3）。</summary>
+    private void StartMemoryStream()
+    {
+        _streams!.Start(
+            "memory",
+            () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Memory()),
+            payload => MemoryStreamWire.HandleMemoryPayload(
+                payload,
+                () => _proxyPage,
+                action => Dispatcher.UIThread.Post(action),
+                () => _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty)));
     }
 
     /// <summary>traffic WS payload 解码+UI 编组（lambda 体提取成方法——泛型 STJ 调用的
