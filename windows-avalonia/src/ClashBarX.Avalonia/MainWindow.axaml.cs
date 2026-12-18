@@ -177,7 +177,7 @@ public partial class MainWindow : Window
         FatalLog.Info("main-window: show-and-activate");
     }
 
-    /// <summary>托盘菜单「退出」：放行 Closing 后走 Shutdown。</summary>
+    /// <summary>托盘菜单「退出」：放行 Closing 后走 TryShutdown（事件路径，Dispose 关代理）。</summary>
     public void RequestExit()
     {
         _allowExit = true;
@@ -188,8 +188,16 @@ public partial class MainWindow : Window
     {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.Shutdown();
+            ShutdownViaEventPath(desktop);
         }
+    }
+
+    /// <summary>r4 S2（D9 同型 internal 可测接缝）：TryShutdown 走事件路径（force=false）触发
+    /// ShutdownRequested→OnShutdownRequested→Dispose 关代理；Shutdown() force=true 跳过事件，
+    /// 主动退出泄漏代理（v1.3.0 起既有缺陷）。托盘/主窗/--exit 三出口同链，不新造第二条退出路径。</summary>
+    internal static void ShutdownViaEventPath(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        desktop.TryShutdown();
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
