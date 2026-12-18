@@ -1,8 +1,11 @@
-# Windows 发货轨漏接线同族修复 实施方案（设计稿 r3・**已定稿，可派工**）
+# Windows 发货轨漏接线同族修复 实施方案（设计稿 r4・**已定稿，施工中**）
 
-> 状态：**评审-修复闭环完成，已定稿**：第 1 轮 `With fixes`（2C＋4I＋4M）→ r2 全处置 → 第 2 轮快速复核
-> `With fixes`（9/10 真修、I4 部分修，新增 2 Important＋2 Minor）→ r3 全处置 → 第 3 轮聚焦确认因子代理通道
-> 配额中断，由**协调席亲核三处疑点＋N2 全部闭合（无新问题）**。闭环链见 §11／§12／§13。
+> 状态：**设计三轮评审闭环（r3 定稿）→ 批 A~E 施工完成（小T，分支 feature/win-wiring-fix @ a9f062f）→
+> 施工呈报两处稿内事实不符，协调席源码级复核成立 → r4 回写授权补修**。闭环链见 §11／§12／§13／§14。
+> **r4 修订（2026-12-18，施工呈报处置）**：①§2.3 补「通知缺口」修法（SyncLogLevel 只发 LogLevel 通知、
+> 但 UI 绑 `SelectedLogLevelOption`，须补发该通知）；②§2.4 **纠正「正常退出路径是好的」错误定性**——
+> Avalonia `Shutdown()`（force）不触发 `ShutdownRequested`，`Dispose` 从不执行 → **托盘退出同样泄漏系统代理**
+> （v1.3.0 起既有缺陷，非本批引入），补 `TryShutdown()` 修法；③§6.9 iss「UTF-8 带 BOM」措辞纠正（实测无 BOM）。
 > 立项：Gitee **IL3QGX**（主件，同族结果 #52993551、任务书初版 #52993700）／**IL3QKV**／**IL3QKX**／**IL3QKY**／**IL3QH3**
 > 裁定链：BOSS 2026-12-17「缺陷当批修＋功能进 backlog」→ 同族勘察挖出漏接线全族 5 条 →
 > BOSS 同日拍「**批4 两件都提前进 v1.3.1**」（推翻协调席「IL3QKY 维持批4」建议）→ **当批缺陷全族＝5 件**
@@ -144,7 +147,18 @@ Core 服务与 VM 方法大多就位，但**产品装配根（`AppHost`）漏了
 
 **修法**：
 1. 装配处（:3951 附近，与反向订阅成对）补 `_settingsPage.CoreSettings.LogLevelChanged += level => Dispatcher.UIThread.Post(() => _logsPage?.SyncLogLevel(level));`
-2. :1063 ApplySnapshot 段补 `_logsPage?.SyncLogLevel(snapshot.LogLevel ?? "info")`（默认值对齐 WPF）。
+2. :1063 ApplySnapshot 段补 `_logsPage?.SyncLogLevel(snapshot.LogLevel ?? "info")`（默认值对齐 WPF）；
+3. **通知缺口（r4 补——施工呈报 #53005804 抓出，协调席源码级复核成立）**：
+   `LogsPageViewModel.SyncLogLevel` 只发 `PropertyChanged(nameof(LogLevel))`，而日志页 ComboBox 绑的是
+   **`SelectedLogLevelOption`**（计算属性，`MainWindow.axaml:1065`，getter 从 `_logLevel` 算）——
+   绑定按属性名通知，`LogLevel` 通知**不触发**该绑定重读 → **UI 显示不跟随**（真机 L3 实证：log-level=warning
+   时设置页显 warning、日志页仍显 info）。对照 `CoreSettingsViewModel.SyncLogLevel` 发
+   `LogLevel`＋`SelectedLogLevelLabel` **双通知**——这正是设置页侧正常的原因。
+   **修法**：`LogsPageViewModel.SyncLogLevel` 补发 `PropertyChanged(nameof(SelectedLogLevelOption))`
+   （镜像 CoreSettings 双通知形态）；**不发 `LogLevelChanged`**（上条回环确证不受影响）。
+   L2 补一条「SyncLogLevel 后 `SelectedLogLevelOption` 的 PropertyChanged 通知到达」断言。
+   **教训记档**：r3 对 SyncLogLevel 的读码事实（只发 LogLevel 通知）本身无误，**误在推定该通知足以刷新
+   选择器**——未 cross-check AXAML 绑定的属性名。**「改 VM 发通知」类修法必须核 UI 绑定属性名。**
 
 **用户影响（修复前）**：设置页改级别后 PATCH 生效但日志页选择器显示旧值；启动时日志页不显示内核实际级别。**显示缺失（轻）**。
 
@@ -168,9 +182,25 @@ Core 服务与 VM 方法大多就位，但**产品装配根（`AppHost`）漏了
 → **断网的直接原因是 `ProxyEnable` 仍为 1**，不是 `ProxyServer` 有值。
 → **治本动作只需把 `ProxyEnable` 翻 0（并广播），无需删改 `ProxyServer`**——这比评审建议的「清理代理键」范围更小、误伤风险更低，且与正常退出语义完全一致。
 
-**缺陷边界（勿扩大定性）**：**正常退出路径是好的**——托盘/主窗 → `MainWindow.RequestExit`(:181)
-（`AppHost.cs:400` exitApp 注入、:3270 调用）→ `OnShutdownRequested` → Dispose → 关代理。
-**只有卸载强杀（及任何外部强杀）绕过**。
+**缺陷边界（r4 推翻原定性，施工呈报 #53006693 抓出、协调席源码级复核成立）**：
+~~原稿：「正常退出路径是好的——托盘/主窗 → RequestExit → OnShutdownRequested → Dispose → 关代理，只有卸载强杀绕过」。~~
+**该定性运行时不成立**。真机实证（隔离安装版，断点留痕）＋Avalonia 11.3.23 源码实证：
+- `MainWindow.RequestShutdown` 调 `desktop.Shutdown()`——**`Shutdown()` 传 `force=true`，跳过
+  `ShutdownRequested` 事件**（源码 `ClassicDesktopStyleApplicationLifetime.cs`：`DoShutdown(e, true, true, exitCode)`，
+  事件仅在 `if (!force)` 分支触发）；只有 `TryShutdown(exitCode)`（force=false）与**平台关闭请求**
+  （OS 会话结束/macOS Quit 菜单）才触发；
+- `App.axaml.cs` 把 `OnShutdownRequested`（**`Dispose` 唯一产品入口**）订在 `ShutdownRequested` 上
+  → **托盘退出/主窗关闭/`--exit` 全部不触发事件 → `Dispose` 从不执行 → 系统代理从不关闭**；
+- **定性修正：这是 Avalonia 壳自 v1.3.0 起的既有潜伏缺陷（非本批引入）——开着系统代理时任何一次主动退出
+  都泄漏代理（比卸载强杀更高频）**；历轮未暴露因真机验证以 taskkill 清场、未走主动退出链；
+  OS 关机/logout 是唯一能触发 Dispose 的既有路径（平台事件 force=false）。
+**修法（并入本件，最小改动）**：`MainWindow.RequestShutdown` 改调 `desktop.TryShutdown()`——
+`TryShutdown(int exitCode = 0)` 是 `IClassicDesktopStyleApplicationLifetime` 接口公开方法（源码实证），
+force=false → 触发 `ShutdownRequested` → 既有 `OnShutdownRequested` → `Dispose` → 关代理。
+**不新造第二条退出路径**（本稿 §2.4 约束不变）；`OnClosing` 的 `_allowExit` 放行语义不变；
+事件处理器不设 `e.Cancel`（仅 Dispose），`TryShutdown` 返回 false 的取消分支不会出现。
+**此修同时修复：托盘退出泄漏（V4⑥ 回归对象）＋`--exit` 温和关闭真正生效（V4②）**——
+`--cleanup-proxy` 强杀兜底路径（V4③④⑤⑧）独立于此链，不受影响。
 
 **修法**：
 1. **实施 T19**：`--exit` 参数解析 ＋ 命名 `EventWaitHandle` 通知通道（对齐 WPF 语义）：
@@ -188,7 +218,10 @@ Core 服务与 VM 方法大多就位，但**产品装配根（`AppHost`）漏了
      `Start-Process {app}\{#ExeName} --exit -PassThru` → `Wait-Process -Timeout 10`（超时值见 D2）→
      **仍存活才**执行既有路径过滤强杀 → **强杀后**调 `{app}\{#ExeName} --cleanup-proxy`；
    - 保留既有注释里的全部坑位知识：`StartsWith` 字面前缀（`-like` 会把路径中 `[ ]` 当字符类）、
-     `OrdinalIgnoreCase`、Inno 花括号转义（`{{ … }` 非对称形态）、UTF-8 带 BOM——**改脚本时不得破坏这些**；
+     `OrdinalIgnoreCase`、Inno 花括号转义（`{{ … }` 非对称形态）——**改脚本时不得破坏这些**。
+     （**r4 措辞纠正，施工呈报核**：原列「UTF-8 带 BOM」系误入——BOM 坑位属 WPF 轨 `.ps1` 历史
+     （PowerShell 5.1 无 BOM 按 ANSI 解码），**本 iss 实测（基线 blob 头 16 字节）无 BOM（UTF-8 无 BOM＋CRLF）**，
+     施工口径＝**保持文件现状编码**：不新增也不删除 BOM；）
    - `Flags: runhidden` 保留（卸载静默是既有形态）；**正因静默，残留不能靠「输出提示」兜底**（I1 定性）。
 4. **强杀兜底后的匹配清理（r2 按 I1 新增治本方向；r3 按 N1 把判据钉死）**：
 
@@ -419,6 +452,9 @@ Core 服务与 VM 方法大多就位，但**产品装配根（`AppHost`）漏了
 | **远程 host 来源（r3，D12 依据）** | `AppHost.cs:1591` `proxyHost = _remoteStore?.ActiveMachine is { } machine ? machine.Host : "127.0.0.1"` |
 | **Controller 可注入（r3，V4b 依据）** | `Services/WindowsSystemProxyController.cs:24-28` 构造 `(string? registryPath = null, bool broadcast = true)` |
 | **AppSettings 无端口字段（r3，D11 依据）** | `Persistence/AppSettingsStore.cs:19-41`（`CorpProxyPort` 是企业代理非内核 mixed-port）；运行期端口来自 API `ConfigSnapshot.MixedPort` |
+| **日志页绑定属性（r4，S1 依据）** | `MainWindow.axaml:1065` `SelectedItem="{Binding SelectedLogLevelOption}"`（计算属性 `LogsPageViewModel.cs:176-183`，getter 从 `_logLevel` 算）；设置页对照 `:1800` 绑 `SelectedLogLevelLabel`（CoreSettings 双通知故正常） |
+| **退出链语义（r4，S2 依据）** | `MainWindow.axaml.cs` `RequestShutdown` 调 `desktop.Shutdown()`；Avalonia 11.3.23 `ClassicDesktopStyleApplicationLifetime.cs` 源码：`Shutdown()` 传 force=true **跳过** `ShutdownRequested`（事件仅在 `if (!force)` 分支，`TryShutdown()` 与平台关闭请求才触发）；`IClassicDesktopStyleApplicationLifetime` 接口含 `TryShutdown(int exitCode = 0)` 公开方法（`Shutdown` 承自父接口 `IControlledApplicationLifetime`） |
+| **iss 无 BOM（r4，S3 依据）** | 基线 blob 头 16 字节＝`; ClashBarX Wind`（无 EF BB BF，UTF-8 无 BOM＋CRLF）；BOM 坑位属 WPF 轨 `.ps1` 历史 |
 | 死回调 | `windows-avalonia/.../ViewModels/ProxyPageViewModel.cs` `UpdateMemory` |
 | 内存消费端 | 同上 `TrafficSummary` 拼接处（两个 `_memoryInuse is { } memory` 分支） |
 | OnLog 声明/产出 | `windows-avalonia/.../Services/MihomoProcessManager.cs` `OnLog`（**不在 Core**） |
@@ -559,3 +595,42 @@ BOSS IL3HUY 裁定口径一致（知情接受、禁 NoWarn）✓。**是 WPF 产
 **三处疑点＋N2 全部闭合，无新 Critical/Important。**
 两轮评审意见（2C＋6I＋6M＋2建议）＋聚焦确认的三处疑点**全部处置完毕，评审-修复闭环完成**。
 **本稿 r3 定稿，可派工**（受 §8 边界与 §5 验收口径约束，协调席抽验点名清单生效）。
+
+## 14. 施工呈报处置表（2026-12-18，批 A~E 施工后，协调席源码级复核）
+
+施工：小T（接手小Y，换手核验＝双仓零分支零回执、全新开工，#53004002）。
+分支 `feature/win-wiring-fix` @ **`a9f062f`**（基线 15be8e9，五批独立提交：
+批 A `8d835eb` OnLog／批 B `8830402` memory 流／批 C `a0f95f1` 日志级别／批 D `a71e478` CLI 三通道＋
+卸载段／批 E `a9f062f` 测速返 0）。小T 按「有异议先呈报」纪律报三处，协调席逐处源码级复核：
+
+| # | 呈报 | 复核结论 | 处置 |
+|---|---|---|---|
+| **S1**（#53005804） | V3 通知缺口：SyncLogLevel 只发 `LogLevel` 通知，但日志页 ComboBox 绑 `SelectedLogLevelOption` → 显示不跟随 | **成立**（协调席基线读码实证：`MainWindow.axaml:1065` 绑 `SelectedLogLevelOption`、`LogsPageViewModel.SyncLogLevel:198` 只发 `PropertyChanged(nameof(LogLevel))`；设置页正常正因 CoreSettings 侧**双通知**） | **采纳拟最小修**：SyncLogLevel 补发 `PropertyChanged(nameof(SelectedLogLevelOption))`（镜像双通知，不发 `LogLevelChanged` 不回环）＋L2 补通知断言。§2.3 已回写（含教训：改 VM 发通知须核 UI 绑定属性名） |
+| **S2**（#53006693） | 正常退出链断链：`Shutdown()` force 不触发 `ShutdownRequested` → `Dispose` 从不跑 → **主动退出也泄漏代理** | **成立**（协调席核 **Avalonia 11.3.23 源码**：`Shutdown()`→`DoShutdown(e,true,true,…)` 跳过事件，事件仅在 `if (!force)` 分支；`TryShutdown()`→force=false 触发；接口 `IClassicDesktopStyleApplicationLifetime` 有 `TryShutdown` 公开方法；平台关闭请求（OS 关机）force=false 也触发——历轮 taskkill 清场故未暴露） | **采纳拟最小修**：`RequestShutdown` 改调 `desktop.TryShutdown()`（不新造第二条退出路径、`_allowExit` 不变、处理器不设 Cancel）。§2.4 缺陷边界已改写＋此修同时治**托盘退出泄漏（V4⑥）与 `--exit` 生效（V4②）**。**定性升级：主动退出泄漏代理是 v1.3.0 起既有缺陷（比卸载强杀更高频），随本件治** |
+| **S3**（#53005114） | iss「UTF-8 带 BOM」与实测不符（无 BOM） | **成立**（协调席核基线 blob 头 16 字节＝`; ClashBarX Wind`，无 EF BB BF） | **回写措辞**（§6.9）：BOM 坑位属 WPF 轨 .ps1 历史，本 iss 无 BOM，施工口径＝保持现状编码不增不删 |
+| **S4**（#53005114 预告） | 实现形态裁定：`Wait-Process -Timeout 10` 等的是**路径过滤后的运行实例**（先捕获 targets）而非 `--exit` CLI 进程自身 | **成立且正确**（CLI 通知后即退、等它等于没等，会架空 D2 预算） | **采纳**：与 D2 语义完全对齐（等温和关闭的对象是运行实例），不算偏离 N4 字面。iss 已照此实现，协调席抽验读全文确认（含 `CloseApplications=no` 防 Inno 自带关闭抢先杀进程绕过温和关闭——合理新增） |
+
+### 阶段交付抽验结论（协调席读码，§8 点名项）
+
+| 项 | 结论 | 证据 |
+|---|---|---|
+| **V1④** | **真** | `AppHost.cs` `StartMemoryStream`(:1165) 真 Start 第四条流（`MihomoEndpoint.Memory()` :1169），回调 `MemoryStreamWire.HandleMemoryPayload`→`Dispatcher.UIThread.Post`→`_proxyPage` getter 晚绑定＋`SetStatusMisc`；在 `SetupProxyPage` 内 `StartTrafficStream()` 后调用(:1145) |
+| **V2④** | **真** | `Initialize()` 内 `:177 ProcessLogWire.WireProcessLogForwarding` 在 `:162 OnTermination` 订阅后、`:224 StartCoreAtStartupAsync()` **之前**（先于内核启动 ✓）；getter 晚绑定 `_logsPage`（接线点未装配、消费时已就绪，对齐 WPF PostUi） |
+| **V4b** | **真** | `SystemProxyCleanupTests.cs` 166 行 `TheoryData<string>` 10 例（六要素全组合＋`settings_unreadable`＋localhost 大小写＋尾随空格逐字＋null 字段）；**clean 用例断言三值**（开关翻 0／Server 保留／Override 保留 :150-153），**untouched 断言 `Assert.Equal(before, after)` 整对象逐字**(:158) |
+| **V11** | **真** | 构建对象＝`windows/src/ClashBarX.App/ClashBarX.App.csproj`（**非 sln**）；0 error、3 warning 全 NU1701（BOSS IL3HUY 知情接受） |
+| **边界** | **真** | 18 文件全在 `windows-avalonia/**`＋`windows/src/ClashBarX.Core/**`＋`windows/tests/ClashBarX.Core.Tests/**`（active，非冻结五路径）；macOS `Sources/`/`Tests/`/`Scripts` 零触碰 |
+| **零压制** | **真** | 全 diff grep NoWarn/SuppressMessage/.editorconfig/ruleset **零命中**；丢弃式 `_ =` 新增零命中 |
+| **三 CLI 先于守卫** | **真** | `Program.cs` :22/:28/:34 三 CLI 分支均在 `SingleInstanceGuard.TryAcquire()`(:42) 之前（§6.11） |
+| **用例数** | 以 CI 实跑为准 | 小T 本机口径 Core **543**（539＋4）＋Avalonia **318**（276＋42）；静态数 Theory 展开不可靠（TheoryData 多行），**以合入后 GitHub CI 实跑 `Passed:` 终核**（V7） |
+
+### 待办（S1/S2 修后收尾）
+
+1. 小T 按本表拟最小修补 S1（SyncLogLevel 双通知）＋S2（TryShutdown）→ 补验 **V3-L3**（日志页选择器跟随）＋
+   **V4②⑥⑦**（`--exit` 温和关闭真生效／托盘退出关代理／Dispose 实测耗时——⑦原测 2.6s 但链断未走 Dispose，修后重测）；
+2. 临时诊断插桩（4 处 TEMP-DIAG）还原＋净 diff 证明（小T 已承诺）；
+3. 推 **origin＋gitee 双仓**（当前只在 gitee）→ GitHub CI 双 job 跑绿（V7 终核）→ 协调席复验 → `--no-ff` 合入 integration；
+4. CHANGELOG Unreleased 补本批条目（含 §10.6 已知限制措辞：**明示接受「存量升级用户首次卸载走强杀兜底仍可能残留」**，
+   不得声称彻底根治）。
+
+**纪律评价：小T 严格执行「有异议先呈报、不自行改方案」——两处呈报都是真问题，其一（S2）把稿的缺陷边界
+定性错了抓了出来（该缺陷 v1.3.0 起就在发货，历轮真机清场方式掩盖了它）。呈报-核实-回写-补修闭环执行到位。**
