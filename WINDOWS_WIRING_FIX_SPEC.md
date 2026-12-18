@@ -1,11 +1,18 @@
-# Windows 发货轨漏接线同族修复 实施方案（设计稿 r4・**已定稿，施工中**）
+# Windows 发货轨漏接线同族修复 实施方案（设计稿 r5・**批 A~F 已合入，S5 补修派单中**）
 
-> 状态：**设计三轮评审闭环（r3 定稿）→ 批 A~E 施工完成（小T，分支 feature/win-wiring-fix @ a9f062f）→
-> 施工呈报两处稿内事实不符，协调席源码级复核成立 → r4 回写授权补修**。闭环链见 §11／§12／§13／§14。
+> 状态：**设计三轮评审闭环（r3 定稿）→ 批 A~E 施工 → 呈报处置 r4 回写 → 批 F（S1/S2）补修完成、
+> 协调席抽验全过 → 批 A~F 合入 integration（merge `45c67cf`）→ S5 新发现（空态按钮门控）核实成立、
+> 修法裁定 §2.7、派小T 补修＋小Y 验证（验证席换手，BOSS 2026-12-18 口令 #53011575）**。闭环链见 §11～§14。
 > **r4 修订（2026-12-18，施工呈报处置）**：①§2.3 补「通知缺口」修法（SyncLogLevel 只发 LogLevel 通知、
 > 但 UI 绑 `SelectedLogLevelOption`，须补发该通知）；②§2.4 **纠正「正常退出路径是好的」错误定性**——
 > Avalonia `Shutdown()`（force）不触发 `ShutdownRequested`，`Dispose` 从不执行 → **托盘退出同样泄漏系统代理**
 > （v1.3.0 起既有缺陷，非本批引入），补 `TryShutdown()` 修法；③§6.9 iss「UTF-8 带 BOM」措辞纠正（实测无 BOM）。
+> **r5 修订（2026-12-18，批 F 验收＋S5 处置）**：①批 F（S1/S2 补修 `2972cc8`＋`c55dfcb`）协调席抽验**全过**
+> （修法逐条对稿／边界 5 文件／反转探针／真机 V3-L3・V4②⑦／零压制／用例增量一致）→ 批 A~F `--no-ff`
+> 合入 integration＝**merge `45c67cf`**（GitHub CI 按 BOSS 口令不追，V7 终核＝施工席本机双套件实跑记档）；
+> ②**S5 新发现**（#53011333）：代理页空态卡「启动内核」按钮无形态门控——核实**成立**（v1.3.0 起既有、
+> 非本批引入、WPF 参考轨纯文本无按钮属实），修法裁定入 **§2.7**，派小T 补修（批 G）＋小Y 验证；
+> ③**验证席换手**（BOSS 口令 #53011575）：后续验证（V4⑥／S5／合入后回归）一律小Y，小T 仅施工。
 > 立项：Gitee **IL3QGX**（主件，同族结果 #52993551、任务书初版 #52993700）／**IL3QKV**／**IL3QKX**／**IL3QKY**／**IL3QH3**
 > 裁定链：BOSS 2026-12-17「缺陷当批修＋功能进 backlog」→ 同族勘察挖出漏接线全族 5 条 →
 > BOSS 同日拍「**批4 两件都提前进 v1.3.1**」（推翻协调席「IL3QKY 维持批4」建议）→ **当批缺陷全族＝5 件**
@@ -317,6 +324,35 @@ force=false → 触发 `ShutdownRequested` → 既有 `OnShutdownRequested` → 
 
 **验收**：见 §5 V6 ＋ V11。
 
+### 2.7 S5（r5 新增，#53011333 呈报核实）：代理页空态卡「启动内核」按钮无形态门控
+
+**症状**：内核运行中＋配置无可显示分组（如直连无订阅）时，代理页空态卡显示「内核运行中，但当前配置
+没有可显示的代理分组」文案，右侧**仍显示蓝色「启动内核」按钮**——运行中却引导启动，自相矛盾
+（BOSS 真机截图抓出，隔离版 1.3.1-wiringtest 直连无分组配置暴露）。
+
+**机制**（协调席源码级核实成立）：
+- `MainWindow.axaml:607` 空态卡 `IsVisible="{Binding HasEmptyStateHint}"` **两形态共用**：内核未运行
+  （`proxy.empty.core_not_running`）／运行中无分组（`proxy.empty.no_groups`）——`ProxyPageViewModel.EmptyStateHint`
+  getter（:457-469）按 `!_coreRunning` 分形态；
+- 卡内 `CoreGuideStartButton`（:616-622）**无任何 IsVisible 门控**——只要卡显示按钮就显示；
+- **WPF 参考轨对照**（`windows/src/ClashBarX.App/MainWindow.xaml:632-640`）：空态为**纯 TextBlock 无按钮**；
+  按钮系 Avalonia 平移 FR-P25 新增（blame：`f2aef619`/`6249d834`/`51e60d47`，三 commit 均 ∈ v1.3.0 tag），
+  漏了「仅内核未运行形态显示」的状态门控；
+- **定性**：v1.3.0 发货起既有，**非本批（A~F）引入**（批 A~F diff 未触碰 `MainWindow.axaml` 空态卡区块，
+  实证＝全量 diff 该文件零命中）；触发条件＝内核运行中＋无可显示分组，有分组订阅的常规用户不触发。
+
+**修法（最小）**：
+- VM 补计算属性 `public bool ShowCoreGuideStart => !_coreRunning;`（语义＝仅「内核未运行」引导形态显示按钮）；
+- `RaiseEmptyState()` 同发 `PropertyChanged(nameof(ShowCoreGuideStart))`——通知链既有（`ApplyCoreRunning`(:433)
+  翻转 `_coreRunning` 与 Groups 变更点均走 `RaiseEmptyState()`，**无新增装配面**）；
+- `MainWindow.axaml` `CoreGuideStartButton` 补 `IsVisible="{Binding ShowCoreGuideStart}"`，no_groups 形态只留文案；
+- **不删按钮对齐 WPF**（按钮是 FR-P25 有意增强，删＝丢功能治标）；Avalonia `IsVisible=false` 不占布局，
+  DockPanel 无残留占位坑。
+
+**验收**：L2 两形态断言——`!_coreRunning` 形态 `ShowCoreGuideStart==true`、`_coreRunning`＋空分组形态
+`ShowCoreGuideStart==false`，`ApplyCoreRunning` 翻转时通知到达；L3（小Y）真机两形态目检
+（停核→按钮显示；开核直连无分组→按钮隐藏）。
+
 ## 3. 决策点与裁定状态
 
 | # | 决策点 | 状态 | 理由 |
@@ -596,7 +632,7 @@ BOSS IL3HUY 裁定口径一致（知情接受、禁 NoWarn）✓。**是 WPF 产
 两轮评审意见（2C＋6I＋6M＋2建议）＋聚焦确认的三处疑点**全部处置完毕，评审-修复闭环完成**。
 **本稿 r3 定稿，可派工**（受 §8 边界与 §5 验收口径约束，协调席抽验点名清单生效）。
 
-## 14. 施工呈报处置表（2026-12-18，批 A~E 施工后，协调席源码级复核）
+## 14. 施工呈报处置表（批 A~E＋批 F＋S5，2026-12-18，协调席源码级复核与验收）
 
 施工：小T（接手小Y，换手核验＝双仓零分支零回执、全新开工，#53004002）。
 分支 `feature/win-wiring-fix` @ **`a9f062f`**（基线 15be8e9，五批独立提交：
@@ -609,6 +645,7 @@ BOSS IL3HUY 裁定口径一致（知情接受、禁 NoWarn）✓。**是 WPF 产
 | **S2**（#53006693） | 正常退出链断链：`Shutdown()` force 不触发 `ShutdownRequested` → `Dispose` 从不跑 → **主动退出也泄漏代理** | **成立**（协调席核 **Avalonia 11.3.23 源码**：`Shutdown()`→`DoShutdown(e,true,true,…)` 跳过事件，事件仅在 `if (!force)` 分支；`TryShutdown()`→force=false 触发；接口 `IClassicDesktopStyleApplicationLifetime` 有 `TryShutdown` 公开方法；平台关闭请求（OS 关机）force=false 也触发——历轮 taskkill 清场故未暴露） | **采纳拟最小修**：`RequestShutdown` 改调 `desktop.TryShutdown()`（不新造第二条退出路径、`_allowExit` 不变、处理器不设 Cancel）。§2.4 缺陷边界已改写＋此修同时治**托盘退出泄漏（V4⑥）与 `--exit` 生效（V4②）**。**定性升级：主动退出泄漏代理是 v1.3.0 起既有缺陷（比卸载强杀更高频），随本件治** |
 | **S3**（#53005114） | iss「UTF-8 带 BOM」与实测不符（无 BOM） | **成立**（协调席核基线 blob 头 16 字节＝`; ClashBarX Wind`，无 EF BB BF） | **回写措辞**（§6.9）：BOM 坑位属 WPF 轨 .ps1 历史，本 iss 无 BOM，施工口径＝保持现状编码不增不删 |
 | **S4**（#53005114 预告） | 实现形态裁定：`Wait-Process -Timeout 10` 等的是**路径过滤后的运行实例**（先捕获 targets）而非 `--exit` CLI 进程自身 | **成立且正确**（CLI 通知后即退、等它等于没等，会架空 D2 预算） | **采纳**：与 D2 语义完全对齐（等温和关闭的对象是运行实例），不算偏离 N4 字面。iss 已照此实现，协调席抽验读全文确认（含 `CloseApplications=no` 防 Inno 自带关闭抢先杀进程绕过温和关闭——合理新增） |
+| **S5**（#53011333，r5） | 新发现（非本批引入）：代理页空态卡「启动内核」按钮无形态门控，内核运行中无分组形态显示「启动内核」与运行态自相矛盾（BOSS 真机截图抓出） | **成立**（协调席核实：按钮 `MainWindow.axaml:616-622` 无 IsVisible 门控、两形态共用一卡（:607 绑 `HasEmptyStateHint`）；WPF 参考轨 `MainWindow.xaml:632-640` 纯文本无按钮属实；blame 三引入 commit `f2aef619`/`6249d834`/`51e60d47` 均 ∈ v1.3.0 tag；批 A~F 全量 diff 未触碰空态卡） | **修法裁定入 §2.7**（VM 补 `ShowCoreGuideStart` 计算属性＋`RaiseEmptyState` 同发通知＋按钮补 `IsVisible` 绑定；**不删按钮**——FR-P25 有意增强）→ 派小T 补修（批 G）＋小Y 验证（L2＋L3） |
 
 ### 阶段交付抽验结论（协调席读码，§8 点名项）
 
@@ -623,14 +660,43 @@ BOSS IL3HUY 裁定口径一致（知情接受、禁 NoWarn）✓。**是 WPF 产
 | **三 CLI 先于守卫** | **真** | `Program.cs` :22/:28/:34 三 CLI 分支均在 `SingleInstanceGuard.TryAcquire()`(:42) 之前（§6.11） |
 | **用例数** | 以 CI 实跑为准 | 小T 本机口径 Core **543**（539＋4）＋Avalonia **318**（276＋42）；静态数 Theory 展开不可靠（TheoryData 多行），**以合入后 GitHub CI 实跑 `Passed:` 终核**（V7） |
 
-### 待办（S1/S2 修后收尾）
+### 批 F 补修验收（协调席抽验，2026-12-18——S1/S2 修法逐条对稿核，回执 #53011472）
 
-1. 小T 按本表拟最小修补 S1（SyncLogLevel 双通知）＋S2（TryShutdown）→ 补验 **V3-L3**（日志页选择器跟随）＋
-   **V4②⑥⑦**（`--exit` 温和关闭真生效／托盘退出关代理／Dispose 实测耗时——⑦原测 2.6s 但链断未走 Dispose，修后重测）；
-2. 临时诊断插桩（4 处 TEMP-DIAG）还原＋净 diff 证明（小T 已承诺）；
-3. 推 **origin＋gitee 双仓**（当前只在 gitee）→ GitHub CI 双 job 跑绿（V7 终核）→ 协调席复验 → `--no-ff` 合入 integration；
-4. CHANGELOG Unreleased 补本批条目（含 §10.6 已知限制措辞：**明示接受「存量升级用户首次卸载走强杀兜底仍可能残留」**，
-   不得声称彻底根治）。
+| 项 | 结论 | 证据（协调席读码/diff） |
+|---|---|---|
+| **S1 修法** | **过** | `2972cc8`：`SyncLogLevel` 补发 `PropertyChanged(nameof(SelectedLogLevelOption))` 镜像双通知、不发 `LogLevelChanged` 不回环；既有精确通知列表断言扩为 `[LogLevel, SelectedLogLevelOption]`（只紧不松）＋新例「SyncLogLevel后SelectedLogLevelOption通知到达_选择器绑定可重读」 |
+| **S2 修法** | **过** | `c55dfcb`：`RequestShutdown` 改调 internal static 接缝 `ShutdownViaEventPath`→`desktop.TryShutdown()`（D9 同型可测提取；不新造第二条退出路径、`_allowExit` 不变、处理器不设 Cancel）；`RequestExit` 注释同步 |
+| **S2 新单测** | **过** | `ShutdownEventPathTests` 三例（真实 `ClassicDesktopStyleApplicationLifetime`）：走接缝事件触发一次（回退 `Shutdown()` 即挂＝**反转守卫**）／强制 Shutdown 不触发（根因语义对照）／无窗无取消返回 true 且 Exit 可达 |
+| **真机补验** | **过（V4⑥ 另行）** | V3-L3 选择器跟随＋内核 log-level=debug 实证／V4② `--exit` 1052ms 退、ProxyEnable 1→0、Server/Override 逐字保留、mihomo 全退、直连 200／V4⑦ 含 Dispose 全程 1.05s（10s 预算内，原 2.6s 链断口径作废重测）；**V4⑥ 待小Y 补验**（须 BOSS 同意开代理窗口，三出口同链已由 V4② 同链实证＋L1 覆盖） |
+| **反转探针** | **过** | 突变接缝 `TryShutdown→Shutdown` 挂 1 例→还原复绿→还原 diff 仅意图行（回执附 s2-probe-* 三件证据） |
+| **TEMP-DIAG 还原** | **过** | 协调席独立 grep 分支全树：产品/测试代码 **0 命中**（唯一命中＝本稿记档文字，属预期）；工作树全净 |
+| **批 F 边界** | **过** | `4e4bfbd..c55dfcb` 仅 5 文件：`windows-avalonia/**`×4（MainWindow.axaml.cs／LogsPageViewModel／两测试）＋`CHANGELOG.md`（r4 待办 4 明示授权）；冻结五路径与 macOS 零触碰 |
+| **零压制** | **过** | 批 F diff grep NoWarn/SuppressMessage/ruleset/.editorconfig/丢弃式 `_ =` 全 **0** |
+| **用例数** | **增量一致** | 批 F ＋4 Fact（方法数＝用例数，无 Theory 展开）；总量＝小T 本机实跑 Core **543**（不变，批 F 零 Core 改动）＋Avalonia **322**（318＋4）；**GitHub CI 按 BOSS 2026-12-18 口令不追**，V7 终核＝施工席本机 CI 同口径双套件实跑（Release 0warn 含 AOT 分析器）记档 |
+| **CHANGELOG** | **过** | Unreleased 🐞 三条（五件漏接线／主动退出泄漏代理 v1.3.0 既有／已知限制明示接受），§14 待办 4 与 §10.6 措辞照办不声称彻底根治；docs 解析器实跑 7 releases 通过 |
+
+**合入记录**：批 A~F 七笔（`7fb2537`→`c55dfcb`，变基基线 e7f0187）`--no-ff` 合入 integration＝
+**merge `45c67cf`**（22 文件＋1403/−14；冻结轨零触碰，`windows/` 下唯一路径＝`windows/tests/ClashBarX.Core.Tests` 新测试，active 面）。
+**V4⑥ 与 V7 未决项不阻塞合入**（V4⑥ 三出口同链已有 V4② 同链实证＋L1 覆盖，真机「不缺席只延后」；
+V7 以施工席本机双套件实跑为终核口径记档）。
+
+### 待办（合入后，验证席＝小Y，BOSS 口令 #53011575）
+
+1. **S5 补修（批 G，小T 施工）**：按 §2.7 修法（`ShowCoreGuideStart` 门控＋`RaiseEmptyState` 同发通知＋
+   按钮 `IsVisible` 绑定）＋L2 两形态断言；新分支基线＝合入后 integration HEAD，边界仅 `windows-avalonia/**`，
+   推 gitee（origin 照口令不推）、回执发本件；
+2. **V4⑥ 真机补验（小Y）**：托盘右键「退出」→核 ProxyEnable 1→0＋Server/Override 逐字保留；
+   **开系统代理前必须先获 BOSS 明确同意**（内网＋直连模式 mihomo 接管代理断 BOSS 整机公网，2026-12-18 小T
+   实证事故）；验完走 `--exit` 温和链清场并核 ProxyEnable=0＋mihomo 全退，**勿 taskkill 收尾**；
+3. **S5 验证（小Y）**：L3 两形态目检（停核→按钮显示；开核直连无分组→按钮隐藏）＋批 G L2 复跑；
+4. **合入后回归抽验（小Y）**：隔离包 `windows-avalonia/dist/ClashBarX-1.3.1-wiringtest-setup.exe`
+   （SHA256 `FF2959…ADD98F`，含批 F）静默装隔离目录（`/DIR`＋`/MERGETASKS=!desktopicon`）＋
+   `CLASHBARX_DATA_ROOT` 独立数据根（`.wiring-evidence/l3/root-a`，AutoEnableSystemProxyOnLaunch=false），
+   V3-L3/V4② 抽验不回归；现成脚本 `s1s2-v4-exit.ps1`／`s1s2-relaunch-show.ps1`；
+5. S5 批 G 回执后：协调席复验 → `--no-ff` 合入 → V4⑥＋S5 验收收口 → **v1.3.1 发版闸门呈 BOSS**。
+   小Y 补验证据另存自目录、回执发本件；冻结五路径与 macOS 零触碰、零压制纪律照旧。
 
 **纪律评价：小T 严格执行「有异议先呈报、不自行改方案」——两处呈报都是真问题，其一（S2）把稿的缺陷边界
-定性错了抓了出来（该缺陷 v1.3.0 起就在发货，历轮真机清场方式掩盖了它）。呈报-核实-回写-补修闭环执行到位。**
+定性错了抓了出来（该缺陷 v1.3.0 起就在发货，历轮真机清场方式掩盖了它）。呈报-核实-回写-补修闭环执行到位。
+r5 追记：批 F 按 r4 修法逐条施工（探针/边界/措辞全照办）；S5 呈报是第三次「不自行改方案」纪律执行到位。
+验证席换手后责任矩阵：**施工＝小T、验证＝小Y、终核与合入＝协调席**。**
