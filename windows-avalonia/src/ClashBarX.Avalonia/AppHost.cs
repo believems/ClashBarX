@@ -3943,11 +3943,13 @@ internal sealed class AppHost : IDisposable
     private void SetupConnectionsPage()
     {
         _connectionStatistics = new ConnectionStatisticsService();
-        _connectionsPage = new ConnectionsPageViewModel(
+        var connectionsPage = new ConnectionsPageViewModel(
             CloseConnectionAsync,
             CloseAllConnectionsAsync,
             message => Dispatcher.UIThread.Post(() => AppendLog(message)));
-        _mainWindow.SetConnectionsPage(_connectionsPage);
+        _connectionsPage = connectionsPage;
+        ConnectionsViewPreferences.Restore(connectionsPage, _settingsStore.Load());
+        _mainWindow.SetConnectionsPage(connectionsPage);
 
         // UI 可见性在 UI 线程上缓存成快照（WS 回调线程直读 UI 属性会跨线程）
         _mainWindow.TabSelectionChanged += (_, _) => RefreshConnectionsVisibility();
@@ -3965,6 +3967,11 @@ internal sealed class AppHost : IDisposable
                 || e.PropertyName == nameof(ConnectionsPageViewModel.StatisticsDimension))
             {
                 RefreshConnectionsVisibility();
+            }
+
+            if (ConnectionsViewPreferences.IsPreferenceProperty(e.PropertyName))
+            {
+                ConnectionsViewPreferences.Save(connectionsPage, _settingsStore);
             }
         };
         RefreshConnectionsVisibility();

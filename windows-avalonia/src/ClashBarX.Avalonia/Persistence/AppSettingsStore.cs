@@ -37,7 +37,10 @@ public sealed record AppSettings(
     string ServiceChecksEntriesJson = "[]",
     bool SilentStartupEnabled = true,
     bool AutoEnableSystemProxyOnLaunch = false,
-    string SystemProxyLastServer = "")
+    string SystemProxyLastServer = "",
+    string ConnectionsTransportFilter = "all",
+    string ConnectionsSortKey = "",
+    bool ConnectionsSortDescending = true)
 {
     public static readonly AppSettings Default = new(false);
 }
