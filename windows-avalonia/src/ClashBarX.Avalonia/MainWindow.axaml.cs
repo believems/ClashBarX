@@ -939,6 +939,45 @@ public partial class MainWindow : Window
         RestartCoreButton.IsEnabled = !isRemote;
     }
 
+    // ---- 配置校验失败详情 overlay（IL3QHH，稿 §2.3：全文滚动＋复制详情＋关闭；geo 类附加提示） ----
+
+    /// <summary>唤起详情 overlay（AppHost 校验失败短路时调用；message 已含文件名插值）。</summary>
+    public void ShowConfigValidationFailure(string message, string details)
+    {
+        string normalized = ConfigValidationDetails.Normalize(details);
+        ConfigValidationMessage.Text = message;
+        ConfigValidationDetailsBox.Text = normalized.Length > 0
+            ? normalized
+            : TryGetString("ConfigValidationUnknown") ?? "未知错误";
+        ConfigValidationGeoHint.IsVisible = ConfigValidationDetails.LooksGeoRelated(normalized);
+        ConfigValidationOverlay.IsVisible = true;
+    }
+
+    private async void OnConfigValidationCopyClick(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (Clipboard is { } clipboard)
+            {
+                await clipboard.SetTextAsync(ConfigValidationDetailsBox.Text ?? string.Empty);
+                ShowInfoToast(TryGetString("ConfigValidationCopied") ?? "详情已复制到剪贴板", InfoBarSeverity.Success);
+            }
+            else
+            {
+                ShowInfoToast(TryGetString("ConfigValidationCopyUnavailable") ?? "剪贴板不可用", InfoBarSeverity.Error);
+            }
+        }
+        catch (Exception error)
+        {
+            ShowInfoToast(
+                string.Format(TryGetString("ConfigValidationCopyFailed") ?? "复制失败：{0}", error.Message),
+                InfoBarSeverity.Error);
+        }
+    }
+
+    private void OnConfigValidationCloseClick(object? sender, RoutedEventArgs e) =>
+        ConfigValidationOverlay.IsVisible = false;
+
     // ---- 各页区块 VM 注入（调用方负责 UI 线程编组） ----
 
     /// <summary>注入网络页系统代理区块模型。</summary>

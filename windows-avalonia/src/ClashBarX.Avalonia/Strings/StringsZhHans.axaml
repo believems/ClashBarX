@@ -276,6 +276,19 @@
     <sys:String x:Key="SubscriptionAutoUpdateTickLog">自动更新订阅 {0}</sys:String>
     <sys:String x:Key="SubscriptionAutoUpdateScanFailed">订阅自动更新扫描失败：{0}</sys:String>
     <sys:String x:Key="SubscriptionAutoUpdateStateSaveFailed">订阅自动更新状态保存失败：{0}</sys:String>
+    <!-- 配置校验失败详情（IL3QHH，PARITY 稿 §2.3；源：app.config.validation_failed.*） -->
+    <sys:String x:Key="ConfigValidationTitle">配置校验失败</sys:String>
+    <sys:String x:Key="ConfigValidationMessage">选中的配置文件未通过 mihomo -t 校验，未执行切换。&#10;&#10;文件：{0}</sys:String>
+    <sys:String x:Key="ConfigValidationGeoHint">检测到该错误可能与基础 GEO 资源有关（geoip / geosite / mmdb / asn）。</sys:String>
+    <sys:String x:Key="ConfigValidationCommonHint">常见原因：配置语法或字段有误；或缺少基础 GEO 资源（geoip / geosite / mmdb / asn）。缺少 GEO 资源时，可在配置中用 geox-url 指定自定义下载地址。详细报错见下方。</sys:String>
+    <sys:String x:Key="ConfigValidationCopy">复制详情</sys:String>
+    <sys:String x:Key="ConfigValidationClose">关闭</sys:String>
+    <sys:String x:Key="ConfigValidationCopied">详情已复制到剪贴板</sys:String>
+    <sys:String x:Key="ConfigValidationCopyFailed">复制失败：{0}</sys:String>
+    <sys:String x:Key="ConfigValidationCopyUnavailable">剪贴板不可用</sys:String>
+    <sys:String x:Key="ConfigValidationUnknown">未知错误</sys:String>
+    <sys:String x:Key="ConfigValidationTimeoutNote">校验超时（{0} 秒），校验进程已终止。</sys:String>
+    <sys:String x:Key="ConfigValidationLogFailed">配置校验失败（{0}）：{1}</sys:String>
     <!-- 消息对话框按钮（源：WPF 走系统 MessageBox 的自绘对应） -->
     <sys:String x:Key="DialogOk">确定</sys:String>
     <sys:String x:Key="DialogYes">是</sys:String>

@@ -2890,12 +2890,48 @@ internal sealed class AppHost : IDisposable
         return "log.config.hot_reloaded_corp";
     }
 
+    /// <summary>IL3QHH（评审 I3）：切换前校验对象＝launchPath 实际加载物（含生成版注入产物，
+    /// 原文件校验会让企业代理/TUN 改写注入错误逃逸）；generated 场景工作目录＝launchPath 所在目录。
+    /// 失败短路＋详情 overlay；二进制缺失上抛走既有引导 catch。</summary>
+    private async Task<bool> ValidateLaunchConfigBeforeApplyAsync(
+        string configPath, string launchPath, string? workingDirectory)
+    {
+        bool generated = !string.Equals(launchPath, configPath, StringComparison.OrdinalIgnoreCase);
+        string? validationWorkingDirectory = generated
+            ? Path.GetDirectoryName(Path.GetFullPath(launchPath))
+            : workingDirectory;
+
+        ConfigValidationResult result =
+            await _processManager!.ValidateConfigAsync(launchPath, validationWorkingDirectory);
+        if (result.IsValid)
+        {
+            return true;
+        }
+
+        string details = ConfigValidationDetails.Normalize(result.Output);
+        if (result.TimedOut)
+        {
+            string timeoutNote = Trf("ConfigValidationTimeoutNote", MihomoProcessManager.ValidationTimeoutSeconds);
+            details = details.Length > 0 ? timeoutNote + "\n" + details : timeoutNote;
+        }
+
+        AppendLog(Trf("ConfigValidationLogFailed", Path.GetFileName(launchPath), details));
+        _mainWindow.ShowConfigValidationFailure(
+            Trf("ConfigValidationMessage", Path.GetFileName(launchPath)), details);
+        return false;
+    }
+
     private async Task ApplySelectedConfigAsync()
     {
         string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
         try
         {
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
+            if (!await ValidateLaunchConfigBeforeApplyAsync(configPath, launchPath, workingDirectory))
+            {
+                return;   // IL3QHH 校验失败短路：不发起切换、不改变当前运行态
+            }
+
             if (_processManager is { IsRunning: true })
             {
                 // 生成版配置必须推 payload 全文，否则内核按原配置重载丢注入

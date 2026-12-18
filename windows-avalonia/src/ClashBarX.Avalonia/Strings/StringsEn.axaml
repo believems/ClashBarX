@@ -276,6 +276,19 @@
     <sys:String x:Key="SubscriptionAutoUpdateTickLog">Auto-updating subscription {0}</sys:String>
     <sys:String x:Key="SubscriptionAutoUpdateScanFailed">Subscription auto-update scan failed: {0}</sys:String>
     <sys:String x:Key="SubscriptionAutoUpdateStateSaveFailed">Failed to save subscription auto-update state: {0}</sys:String>
+    <!-- Config validation failure details (IL3QHH, PARITY spec §2.3; source: app.config.validation_failed.*) -->
+    <sys:String x:Key="ConfigValidationTitle">Config Validation Failed</sys:String>
+    <sys:String x:Key="ConfigValidationMessage">The selected config failed mihomo -t validation; the switch was not applied.&#10;&#10;File: {0}</sys:String>
+    <sys:String x:Key="ConfigValidationGeoHint">This error may be related to base GEO resources (geoip / geosite / mmdb / asn).</sys:String>
+    <sys:String x:Key="ConfigValidationCommonHint">Common causes: invalid config syntax or fields, or missing base GEO resources (geoip / geosite / mmdb / asn). When GEO resources are missing, set geox-url in the config to use custom download URLs. Full error below.</sys:String>
+    <sys:String x:Key="ConfigValidationCopy">Copy Details</sys:String>
+    <sys:String x:Key="ConfigValidationClose">Close</sys:String>
+    <sys:String x:Key="ConfigValidationCopied">Details copied to clipboard</sys:String>
+    <sys:String x:Key="ConfigValidationCopyFailed">Copy failed: {0}</sys:String>
+    <sys:String x:Key="ConfigValidationCopyUnavailable">Clipboard unavailable</sys:String>
+    <sys:String x:Key="ConfigValidationUnknown">Unknown error</sys:String>
+    <sys:String x:Key="ConfigValidationTimeoutNote">Validation timed out after {0}s; the validation process was terminated.</sys:String>
+    <sys:String x:Key="ConfigValidationLogFailed">Config validation failed ({0}): {1}</sys:String>
     <!-- 消息对话框按钮（源：WPF 走系统 MessageBox 的自绘对应） -->
     <sys:String x:Key="DialogOk">OK</sys:String>
     <sys:String x:Key="DialogYes">Yes</sys:String>
