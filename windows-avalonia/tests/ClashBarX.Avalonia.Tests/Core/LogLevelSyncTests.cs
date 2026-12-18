@@ -83,12 +83,29 @@ public class LogLevelSyncTests
         Assert.Empty(patches);
         Assert.Equal("warning", logsPage.LogLevel);
         Assert.Equal("warning", logsPage.SelectedLogLevelOption?.Value);
-        Assert.Equal(new[] { nameof(LogsPageViewModel.LogLevel) }, logsProperties);
+        Assert.Equal(
+            new[] { nameof(LogsPageViewModel.LogLevel), nameof(LogsPageViewModel.SelectedLogLevelOption) },
+            logsProperties);
         Assert.Equal("silent", coreSettings.LogLevel);
         Assert.Equal("silent", coreSettings.SelectedLogLevelLabel);
         Assert.Equal(
             new[] { nameof(CoreSettingsViewModel.LogLevel), nameof(CoreSettingsViewModel.SelectedLogLevelLabel) },
             coreProperties);
+    }
+
+    [Fact]
+    public void SyncLogLevel后SelectedLogLevelOption通知到达_选择器绑定可重读()
+    {
+        var logsPage = new LogsPageViewModel();
+        var notified = new List<string?>();
+        logsPage.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+
+        logsPage.SyncLogLevel("warning");
+
+        // r4 S1：MainWindow.axaml ComboBox 绑计算属性 SelectedLogLevelOption，绑定按属性名通知重读；
+        // 缺该通知则设置页改级别后日志页选择器显示不跟随（真机 L3 实证过的缺口）
+        Assert.Contains(nameof(LogsPageViewModel.SelectedLogLevelOption), notified);
+        Assert.Equal("warning", logsPage.SelectedLogLevelOption?.Value);
     }
 
     [Fact]
