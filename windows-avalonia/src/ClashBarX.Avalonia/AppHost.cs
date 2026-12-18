@@ -170,6 +170,9 @@ internal sealed class AppHost : IDisposable
                 RefreshPresentationState();
             });
         };
+        // IL3QKV-1：进程日志转发须先于内核启动装好（否则启动失败那几行丢）；
+        // getter 晚绑定 _logsPage（SetupLogsPage 在后装配，post 消费时已就绪）
+        ProcessLogWire.WireProcessLogForwarding(_processManager, () => _logsPage, action => Dispatcher.UIThread.Post(action));
 
         _subscriptions = new SubscriptionService(
             Path.Combine(ClashBarXPaths.AppDataRoot(), "configs"),
