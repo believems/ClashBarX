@@ -102,6 +102,8 @@ internal sealed class AppHost : IDisposable
     private System.Threading.Timer? _configDebounceTimer;
     private readonly ConfigReloadGate _configReloadGate = new();
     private ProxyGuardService? _proxyGuard;
+    private EventWaitHandle? _guardTriggerEvent;
+    private EventWaitHandle? _exitEvent;
     private ProxyGuardSettingsViewModel? _guardSettings;
     private SubscriptionMergeViewModel? _mergeEditor;
     private bool _coreSetupGuideOpen;
@@ -1548,7 +1550,10 @@ internal sealed class AppHost : IDisposable
             {
                 try
                 {
-                    _systemProxy.Enable(new SystemProxyTarget(expected.Host, expected.Port, bypass));
+                    var target = new SystemProxyTarget(expected.Host, expected.Port, bypass);
+                    _systemProxy.Enable(target);
+                    // IL3QKX：持久化「我最后写入的代理值」（稿 D11，--cleanup-proxy 逐字匹配来源）
+                    _settingsStore.Save(_settingsStore.Load() with { SystemProxyLastServer = target.ServerDisplay });
                     AppendLog(L("log.system_proxy.bypass_saved_rewrite", bypass.Count));
                 }
                 catch (Exception error)
@@ -1608,8 +1613,10 @@ internal sealed class AppHost : IDisposable
             IReadOnlyList<string> bypass =
                 _settingsStore.Load().SystemProxyBypassList ?? SystemProxyDefaults.DefaultBypassList;
             string proxyHost = _remoteStore?.ActiveMachine is { } machine ? machine.Host : "127.0.0.1";
-            _systemProxy?.Enable(new SystemProxyTarget(proxyHost, mixedPort, bypass));
-            _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = true });
+            var target = new SystemProxyTarget(proxyHost, mixedPort, bypass);
+            _systemProxy?.Enable(target);
+            // IL3QKX：持久化最后写入值（稿 D11）；守护自愈用 _expected 同值回写，无需额外记录
+            _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = true, SystemProxyLastServer = target.ServerDisplay });
             ShowTransientMessage(L("log.system_proxy.enabled", proxyHost, mixedPort));
             return true;
         }
@@ -1912,8 +1919,89 @@ internal sealed class AppHost : IDisposable
 
         if (settings.ProxyGuardEnabled)
         {
-            _proxyGuard.Start();
+            // IL3QKY：CLI 触发的首启先立即探一次再进周期循环（Core probeImmediately 已就位，零改动）；
+            // CLI 触发不越过用户开关（WPF startProxyGuardIfNeeded 的 guard proxyGuardEnabled 语义）
+            bool cliTrigger = Environment.GetCommandLineArgs()
+                .Contains(ProxyGuardService.CliTriggerArgument, StringComparer.OrdinalIgnoreCase);
+            _proxyGuard.Start(probeImmediately: cliTrigger);
         }
+
+        StartGuardTriggerListener();
+        StartExitListener();
+    }
+
+    /// <summary>监听 --proxy-guard CLI 触发：守护运行中才立即探测（WPF StartGuardTriggerListener 同语义）。
+    /// 专用后台线程阻塞 WaitOne（不占线程池、无 Task 丢弃）；Dispose 关事件 → ObjectDisposedException 退循环。</summary>
+    private void StartGuardTriggerListener()
+    {
+        EventWaitHandle triggerEvent = CliChannels.CreateGuardTriggerListener();
+        _guardTriggerEvent = triggerEvent;
+        var thread = new Thread(() =>
+        {
+            while (true)
+            {
+                bool signaled;
+                try
+                {
+                    signaled = triggerEvent.WaitOne();
+                }
+                catch (ObjectDisposedException)
+                {
+                    return;
+                }
+
+                if (!signaled)
+                {
+                    return;
+                }
+
+                if (_proxyGuard is { IsRunning: true } guard)
+                {
+                    try
+                    {
+                        guard.ProbeNowAsync().GetAwaiter().GetResult();
+                    }
+                    catch (Exception error)
+                    {
+                        FatalLog.Note("[guard-trigger] probe failed: " + error.Message);
+                    }
+                }
+            }
+        })
+        { IsBackground = true, Name = "clashbarx-guard-trigger-listener" };
+        thread.Start();
+    }
+
+    /// <summary>监听卸载器 --exit 通知：走既有正常退出链 RequestExit → Shutdown → Dispose（关代理），
+    /// 不新造第二条退出路径（稿 §2.4）。专用后台线程，Dispose 关事件退循环。</summary>
+    private void StartExitListener()
+    {
+        EventWaitHandle exitEvent = CliChannels.CreateExitListener();
+        _exitEvent = exitEvent;
+        var thread = new Thread(() =>
+        {
+            while (true)
+            {
+                bool signaled;
+                try
+                {
+                    signaled = exitEvent.WaitOne();
+                }
+                catch (ObjectDisposedException)
+                {
+                    return;
+                }
+
+                if (!signaled)
+                {
+                    return;
+                }
+
+                Dispatcher.UIThread.Post(_mainWindow.RequestExit);
+            }
+        })
+        { IsBackground = true, Name = "clashbarx-exit-listener" };
+        thread.Start();
     }
 
     private async Task<bool> ProbeViaCoreProxyAsync(CancellationToken cancellationToken)
@@ -4112,6 +4200,8 @@ internal sealed class AppHost : IDisposable
         _configRootWatcher?.Dispose();
         _configDebounceTimer?.Dispose();
         _proxyGuard?.Dispose();
+        _guardTriggerEvent?.Dispose();   // 监听线程经 ObjectDisposedException 退循环（后台线程不挡退出）
+        _exitEvent?.Dispose();
         _proxyWatcher?.Dispose();
         _poller?.Dispose();
         _apiClient?.Dispose();

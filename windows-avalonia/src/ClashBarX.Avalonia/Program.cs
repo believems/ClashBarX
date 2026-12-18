@@ -1,5 +1,6 @@
 using Avalonia;
 using ClashBarX.Avalonia.Interop;
+using ClashBarX.Core.ProxyGuard;
 
 namespace ClashBarX.Avalonia;
 
@@ -14,6 +15,29 @@ internal static class Program
     {
         // 第一件事：全局异常钩子先于任何 UI 装配（AOT 未处理异常无对话框无栈）
         FatalLog.Attach();
+
+        // 三个 CLI 动作都在单实例守卫之前处理（稿 §6.11：短命 CLI 进程会被守卫挡掉；
+        // --exit/--proxy-guard 是「通知既有实例后即退」语义，先过守卫会把激活语义错安在
+        // 卸载/守护触发头上——WPF OnStartup 同序）。不建窗/托盘/内核，避免抢 9090/7890。
+        if (args.Contains(CliChannels.ExitArgument, StringComparer.OrdinalIgnoreCase))
+        {
+            CliChannels.TrySignal(CliChannels.ExitEventName);   // 无实例时静默（WPF TryNotifyExitToRunningInstance 语义）
+            return 0;
+        }
+
+        if (args.Contains(CliChannels.CleanupProxyArgument, StringComparer.OrdinalIgnoreCase))
+        {
+            Services.SystemProxyCleanup.Run();
+            return 0;
+        }
+
+        // --proxy-guard：已有实例 → 通知其立即探测后自身退出；首实例 → 随启动触发
+        //（SetupProxyGuard 读同一参数传 probeImmediately: true，Core 零改动）
+        if (args.Contains(ProxyGuardService.CliTriggerArgument, StringComparer.OrdinalIgnoreCase)
+            && CliChannels.TrySignal(CliChannels.GuardTriggerEventName))
+        {
+            return 0;
+        }
 
         if (!SingleInstanceGuard.TryAcquire())
         {
