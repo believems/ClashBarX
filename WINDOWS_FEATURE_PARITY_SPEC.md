@@ -262,5 +262,12 @@ WPF 共享面记档／D4 前提修正重呈／去抖口径与 min 退避／L3 �
 **无技术反驳项**——评审 25 锚点抽验与全仓核查证据均经协调席抽查（C1/I1/I2/I7 四处亲核）
 属实。两稿修订后**尚余两项待 BOSS**：PARITY D4（修订重呈）＋MEMORY D5（新增）。
 
+**终核更正记档（2026-12-19，施工后协调席核）**：评审 M6「ConfigFilesBox 无任何菜单/
+ContextMenu 先例」**失实**——`MainWindow.axaml.cs:633 BuildConfigItemMenu` 既有（code-behind
+构建订阅行 ContextMenu:615 挂接，评审员只查了 XAML 未查 code-behind——与 S1「改 VM 发通知
+须核 AXAML 绑定」同族教训：查 UI 形态须 cross-check code-behind 装配）。小Y 施工时如实呈报
+该不符并按 BOSS 决策意图（右键菜单）在既有 `BuildConfigItemMenu` 上扩「自动更新」项——处置
+正确。D4 拍板（右键菜单）不受影响；本记档为稿事实层更正。
+
 ---
 *版本号已拍（v1.3.2，BOSS 2026-12-19）；里程碑 due_on、发版令时点归 BOSS。*
