@@ -266,6 +266,16 @@
     <sys:String x:Key="SubscriptionUpdateAllHint">Re-download all subscriptions</sys:String>
     <sys:String x:Key="NetworkSubscriptionEnableHint">Activate the selected config row</sys:String>
     <sys:String x:Key="NetworkSubscriptionRemoveHint">Delete the selected config file</sys:String>
+    <!-- Subscription auto update (IL3QH9, PARITY spec §2.1; source: ui.quick.remote.auto_update_label / interval_*) -->
+    <sys:String x:Key="NetworkSubscriptionAutoUpdate">Auto update</sys:String>
+    <sys:String x:Key="NetworkSubscriptionIntervalEach">Every</sys:String>
+    <sys:String x:Key="NetworkSubscriptionIntervalUnit">hours</sys:String>
+    <sys:String x:Key="NetworkSubscriptionIntervalLabel">Update interval (hours)</sys:String>
+    <sys:String x:Key="SubscriptionAutoUpdateEnabledLog">Auto update enabled for {0}</sys:String>
+    <sys:String x:Key="SubscriptionAutoUpdateDisabledLog">Auto update disabled for {0}</sys:String>
+    <sys:String x:Key="SubscriptionAutoUpdateTickLog">Auto-updating subscription {0}</sys:String>
+    <sys:String x:Key="SubscriptionAutoUpdateScanFailed">Subscription auto-update scan failed: {0}</sys:String>
+    <sys:String x:Key="SubscriptionAutoUpdateStateSaveFailed">Failed to save subscription auto-update state: {0}</sys:String>
     <!-- 消息对话框按钮（源：WPF 走系统 MessageBox 的自绘对应） -->
     <sys:String x:Key="DialogOk">OK</sys:String>
     <sys:String x:Key="DialogYes">Yes</sys:String>

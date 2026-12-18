@@ -266,6 +266,16 @@
     <sys:String x:Key="SubscriptionUpdateAllHint">重新下载全部订阅</sys:String>
     <sys:String x:Key="NetworkSubscriptionEnableHint">启用列表中选中的配置（切换生效配置）</sys:String>
     <sys:String x:Key="NetworkSubscriptionRemoveHint">删除列表中选中的配置文件</sys:String>
+    <!-- 订阅自动更新（IL3QH9，PARITY 稿 §2.1；源：ui.quick.remote.auto_update_label / interval_*） -->
+    <sys:String x:Key="NetworkSubscriptionAutoUpdate">自动更新</sys:String>
+    <sys:String x:Key="NetworkSubscriptionIntervalEach">每</sys:String>
+    <sys:String x:Key="NetworkSubscriptionIntervalUnit">小时</sys:String>
+    <sys:String x:Key="NetworkSubscriptionIntervalLabel">更新间隔（小时）</sys:String>
+    <sys:String x:Key="SubscriptionAutoUpdateEnabledLog">已开启 {0} 的自动更新</sys:String>
+    <sys:String x:Key="SubscriptionAutoUpdateDisabledLog">已关闭 {0} 的自动更新</sys:String>
+    <sys:String x:Key="SubscriptionAutoUpdateTickLog">自动更新订阅 {0}</sys:String>
+    <sys:String x:Key="SubscriptionAutoUpdateScanFailed">订阅自动更新扫描失败：{0}</sys:String>
+    <sys:String x:Key="SubscriptionAutoUpdateStateSaveFailed">订阅自动更新状态保存失败：{0}</sys:String>
     <!-- 消息对话框按钮（源：WPF 走系统 MessageBox 的自绘对应） -->
     <sys:String x:Key="DialogOk">确定</sys:String>
     <sys:String x:Key="DialogYes">是</sys:String>

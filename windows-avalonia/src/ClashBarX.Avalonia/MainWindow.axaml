@@ -1433,6 +1433,19 @@
                                             </StackPanel>
                                         </Button>
                                     </Grid>
+                                    <!-- IL3QH9（D1 BOSS 已拍）：导入自动更新默认勾选＋间隔输入（Min 1，对齐 Mac 导入 UI） -->
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <CheckBox x:Name="SubscriptionAutoUpdateBox" IsChecked="True"
+                                                  Content="{DynamicResource NetworkSubscriptionAutoUpdate}"
+                                                  AutomationProperties.Name="{DynamicResource NetworkSubscriptionAutoUpdate}" />
+                                        <TextBlock Classes="sub" VerticalAlignment="Center"
+                                                   Text="{DynamicResource NetworkSubscriptionIntervalEach}" />
+                                        <NumericUpDown x:Name="SubscriptionIntervalBox" Width="96"
+                                                       Minimum="1" Maximum="8760" Value="6"
+                                                       AutomationProperties.Name="{DynamicResource NetworkSubscriptionIntervalLabel}" />
+                                        <TextBlock Classes="sub" VerticalAlignment="Center"
+                                                   Text="{DynamicResource NetworkSubscriptionIntervalUnit}" />
+                                    </StackPanel>
                                     <Grid>
                                         <ListBox x:Name="ConfigFilesBox" AutoScrollToSelectedItem="False">
                                             <ListBox.Styles>

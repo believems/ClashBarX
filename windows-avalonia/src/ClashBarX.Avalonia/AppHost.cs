@@ -112,6 +112,9 @@ internal sealed class AppHost : IDisposable
     private ProxyProvidersSectionViewModel? _proxyProviders;
     private StreamCoordinator? _streams;
     private System.Threading.Timer? _proxyRefreshTimer;
+    private System.Threading.Timer? _subscriptionAutoUpdateTimer;
+    private int _subscriptionAutoUpdateTickInFlight;
+    private readonly SubscriptionRefreshGate _subscriptionRefreshGate = new();
     private string? _lastProxyRefreshError;
     private TunControlService? _tunControl;
     private TunSectionViewModel? _tunSection;
@@ -191,6 +194,14 @@ internal sealed class AppHost : IDisposable
                 }
                 : null;
         };
+
+        // 订阅自动更新 60s tick（IL3QH9，对齐 Mac remoteConfigAutoUpdateScanInterval；
+        // System.Threading.Timer 对齐 _proxyRefreshTimer 先例，回调编组进 UI 线程走既有刷新链）
+        _subscriptionAutoUpdateTimer = new System.Threading.Timer(
+            OnSubscriptionAutoUpdateTick,
+            null,
+            TimeSpan.FromSeconds(60),
+            TimeSpan.FromSeconds(60));
 
         // 订阅合并管道服务：须在 StartCoreAtStartupAsync 之前就绪——组装链链首要用
         _mergeService = new SubscriptionMergeService(
@@ -304,6 +315,7 @@ internal sealed class AppHost : IDisposable
         _mainWindow.CoreRestartRequested += () => _ = RestartCoreManualAsync();
         _mainWindow.SubscriptionRefreshRequested += OnSubscriptionRefreshRequested;
         _mainWindow.SubscriptionRefreshAllRequested += OnSubscriptionRefreshAllRequested;
+        _mainWindow.SubscriptionAutoUpdateToggled += OnSubscriptionAutoUpdateToggled;
         _mainWindow.ConfigPersonalizeRequested += name => Dispatcher.UIThread.Post(() => OpenSubscriptionMergeEditor(name));
         _mainWindow.MachineTargetSwitchRequested += machineId => _ = SwitchMachineTargetAsync(machineId);
         _mainWindow.ManageMachinesRequested += () => Dispatcher.UIThread.Post(() => OpenRemoteMachineManager());
@@ -2301,6 +2313,8 @@ internal sealed class AppHost : IDisposable
 
         // B10：订阅行副行「节点数 · 更新时间」（节点数=配置 proxies 条目计数；更新时间=订阅 LastSuccessAt）
         var subLines = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // IL3QH9 D4：右键「自动更新」开关态（仅有订阅记录的文件显示该菜单项）
+        var autoUpdateStates = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         string configsDir = Path.Combine(ClashBarXPaths.AppDataRoot(), "configs");
         string nodesUnit = global::Avalonia.Application.Current is { } app
             && global::Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, "NetworkSubscriptionNodesUnit", null, out object? unit)
@@ -2310,9 +2324,10 @@ internal sealed class AppHost : IDisposable
             int nodeCount = CountConfigProxies(Path.Combine(configsDir, info.FileName));
             string updated = info.LastSuccessAt?.ToLocalTime().ToString("MM-dd HH:mm") ?? "—";
             subLines[info.FileName] = $"{nodeCount} {nodesUnit} · {updated}";
+            autoUpdateStates[info.FileName] = info.AutoUpdateEnabled;
         }
 
-        _mainWindow.SetConfigFiles(files, selected, personalized, subLines);
+        _mainWindow.SetConfigFiles(files, selected, personalized, subLines, autoUpdateStates);
         _mainWindow.SetConfigOptions(files, selected);   // TL-19：标题栏配置下拉选项
         _mainWindow.SetConfigName(selected);
     }
@@ -2339,7 +2354,7 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    private async void OnSubscriptionImportRequested(string urlText)
+    private async void OnSubscriptionImportRequested(string urlText, bool autoUpdate, int intervalHours)
     {
         if (_remoteStore?.IsRemoteTarget == true)
         {
@@ -2367,6 +2382,11 @@ internal sealed class AppHost : IDisposable
             SubscriptionInfo info = await _subscriptions.AddAsync(url, $"clash.meta/{version}");
 
             _subscriptions.Select(info.FileName);
+            // IL3QH9 D1：导入 UI 的自动更新设置落盘；导入本身即一次成功拉取 → 到期顺延 interval（Mac markChecked 同型）
+            _subscriptions.SetAutoUpdatePolicy(info.FileName, autoUpdate, intervalHours);
+            DateTimeOffset importedAt = DateTimeOffset.UtcNow;
+            _subscriptions.UpdateAutoUpdateState(
+                info.FileName, importedAt, SubscriptionAutoUpdatePolicy.NextDueAfterSuccess(importedAt, intervalHours));
             AppendLog(L("log.subscription.imported", info.FileName));
             _mainWindow.ShowInfoToast(L("log.subscription.imported", info.FileName), InfoBarSeverity.Success);
             RefreshConfigList();
@@ -2558,13 +2578,19 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    private async Task RefreshSubscriptionCoreAsync(SubscriptionInfo info)
+    private async Task RefreshSubscriptionCoreAsync(SubscriptionInfo info, bool isAutoUpdate = false)
     {
         if (_remoteStore?.IsRemoteTarget == true)
         {
             return;
         }
 
+        if (!_subscriptionRefreshGate.TryEnter(info.FileName))
+        {
+            return;   // 并发去抖（IL3QH9 稿 I4，Mac phase != .refreshing 同型）：同订阅第二次调用早退
+        }
+
+        bool success = false;
         try
         {
             string version = _poller?.Version is { Length: > 0 } current
@@ -2572,6 +2598,7 @@ internal sealed class AppHost : IDisposable
                 : DefaultMihomoVersionForUserAgent;
             Services.AsyncFaultInjector.Throw("refresh");   // H5②：A9/A10 订阅刷新失败（IO 失败同效）
             await _subscriptions!.AddAsync(new Uri(info.Url), $"clash.meta/{version}");
+            success = true;   // Mac markSucceeded 在下载成功后即记（后续热重载失败不回滚订阅成功态）
             AppendLog(L("log.subscription.updated", info.FileName));
             _mainWindow.ShowInfoToast(L("log.subscription.updated", info.FileName), InfoBarSeverity.Success);
 
@@ -2587,6 +2614,100 @@ internal sealed class AppHost : IDisposable
             _mainWindow.ShowInfoToast(
                 L("log.subscription.update_failed", info.FileName, error.Message), InfoBarSeverity.Error);
         }
+        finally
+        {
+            _subscriptionRefreshGate.Exit(info.FileName);
+            SaveSubscriptionAutoUpdateState(info.FileName, success, isAutoUpdate);
+        }
+    }
+
+    /// <summary>订阅自动更新 tick（IL3QH9：60s 扫 due → 逐个走既有刷新链，不新造第二条管线）。</summary>
+    private void OnSubscriptionAutoUpdateTick(object? state)
+    {
+        // tick 级去抖：刷新链可能超 60s，上一轮未结束则跳过（Mac Task 循环天然顺序，Timer 需显式守卫）
+        if (Interlocked.CompareExchange(ref _subscriptionAutoUpdateTickInFlight, 1, 0) != 0)
+        {
+            return;
+        }
+
+        _ = Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            try
+            {
+                await RunSubscriptionAutoUpdateTickAsync();
+            }
+            catch (Exception error)
+            {
+                AppendLog(Trf("SubscriptionAutoUpdateScanFailed", error.Message));
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _subscriptionAutoUpdateTickInFlight, 0);
+            }
+        });
+    }
+
+    private async Task RunSubscriptionAutoUpdateTickAsync()
+    {
+        if (_remoteStore?.IsRemoteTarget == true || _subscriptions is null)
+        {
+            return;
+        }
+
+        IReadOnlyList<SubscriptionInfo> due =
+            SubscriptionAutoUpdateWire.SelectDue(_subscriptions.List(), DateTimeOffset.UtcNow);
+        foreach (SubscriptionInfo info in due)
+        {
+            AppendLog(Trf("SubscriptionAutoUpdateTickLog", info.FileName));
+            await RefreshSubscriptionCoreAsync(info, isAutoUpdate: true);
+        }
+    }
+
+    /// <summary>刷新完成 → 自动更新时刻落盘（IL3QH9：成功顺延／失败 min 退避，Mac markSucceeded/markFailed 同型；
+    /// 落盘失败仅日志不影响刷新结果）。</summary>
+    private void SaveSubscriptionAutoUpdateState(string fileName, bool success, bool isAutoUpdate)
+    {
+        if (_subscriptions is null)
+        {
+            return;
+        }
+
+        try
+        {
+            SubscriptionInfo? current = _subscriptions.List().FirstOrDefault(item => item.FileName == fileName);
+            if (current is null)
+            {
+                return;   // 刷新期间记录被删除：无状态可落
+            }
+
+            DateTimeOffset completedAt = DateTimeOffset.UtcNow;
+            DateTimeOffset? nextDue =
+                SubscriptionAutoUpdatePolicy.NextDueAfterRefresh(current, completedAt, success, isAutoUpdate);
+            _subscriptions.UpdateAutoUpdateState(fileName, completedAt, nextDue);
+        }
+        catch (Exception error)
+        {
+            AppendLog(Trf("SubscriptionAutoUpdateStateSaveFailed", error.Message));
+        }
+    }
+
+    /// <summary>订阅右键「自动更新」开关（IL3QH9 D4：只动开关，间隔沿用现值；启用且无到期时刻 → 下轮 tick 即更新）。</summary>
+    private void OnSubscriptionAutoUpdateToggled(string fileName, bool enabled)
+    {
+        if (_remoteStore?.IsRemoteTarget == true || _subscriptions is null)
+        {
+            return;
+        }
+
+        SubscriptionInfo? info = _subscriptions.List().FirstOrDefault(item => item.FileName == fileName);
+        if (info is null)
+        {
+            return;
+        }
+
+        _subscriptions.SetAutoUpdatePolicy(fileName, enabled, info.AutoUpdateIntervalHours);
+        AppendLog(Trf(enabled ? "SubscriptionAutoUpdateEnabledLog" : "SubscriptionAutoUpdateDisabledLog", fileName));
+        RefreshConfigList();
     }
 
     private static async Task ShowMessageAsync(string title, string message)
@@ -4196,6 +4317,7 @@ internal sealed class AppHost : IDisposable
         _disposed = true;
         FatalLog.SetUiSink(null);   // 日志页随壳收尾摘除，钩子转写回落文件通道
         _proxyRefreshTimer?.Dispose();
+        _subscriptionAutoUpdateTimer?.Dispose();
         _rulesRefreshTimer?.Dispose();
         _mihomoLogFlushTimer?.Stop();
         _streams?.Dispose();   // traffic WS（连接/重连循环随会话取消收尾）
