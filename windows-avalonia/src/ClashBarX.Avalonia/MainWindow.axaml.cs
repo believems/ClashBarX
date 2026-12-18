@@ -119,12 +119,6 @@ public partial class MainWindow : Window
         // 窗级 handledEventsToo 订阅（行 VM 判定在 handler 内，非节点行自然落空）
         AddHandler(Control.ContextRequestedEvent, OnNodeListContextRequested, RoutingStrategies.Bubble, true);
 
-        // InfoBar 常驻浮条淡入淡出（0.4s；原型 .infobar 过渡；瞬态 toast 的过渡逐条挂在元素上）
-        PersistentInfoBar.Transitions = new Transitions
-        {
-            new DoubleTransition { Duration = TimeSpan.FromMilliseconds(400), Property = Visual.OpacityProperty },
-        };
-
         // 只认 TabControl 自身的选择变化：ComboBox/ListBox 的 SelectionChanged 是路由事件，
         // 会沿视觉树冒泡到这里的订阅者——若一并视作切页，会与规则页刷新形成自续回环（WPF 真机
         // 实测每秒约 120 次、调度队列积压致 UI 假死；Avalonia 同为冒泡路由，过滤必须保留）。
@@ -183,7 +177,7 @@ public partial class MainWindow : Window
         FatalLog.Info("main-window: show-and-activate");
     }
 
-    /// <summary>托盘菜单「退出」：放行 Closing 后走 Shutdown。</summary>
+    /// <summary>托盘菜单「退出」：放行 Closing 后走 TryShutdown（事件路径，Dispose 关代理）。</summary>
     public void RequestExit()
     {
         _allowExit = true;
@@ -194,8 +188,16 @@ public partial class MainWindow : Window
     {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.Shutdown();
+            ShutdownViaEventPath(desktop);
         }
+    }
+
+    /// <summary>r4 S2（D9 同型 internal 可测接缝）：TryShutdown 走事件路径（force=false）触发
+    /// ShutdownRequested→OnShutdownRequested→Dispose 关代理；Shutdown() force=true 跳过事件，
+    /// 主动退出泄漏代理（v1.3.0 起既有缺陷）。托盘/主窗/--exit 三出口同链，不新造第二条退出路径。</summary>
+    internal static void ShutdownViaEventPath(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        desktop.TryShutdown();
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
@@ -392,59 +394,10 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---- InfoBar 双载体（规格 §7 D4：常驻浮条右上+瞬态栈顶中；四档 severity） ----
+    // ---- 统一瞬态提醒（TL-108：右上常驻浮条退役；TL-109：右下 toast；四档 severity） ----
 
     /// <summary>
-    /// 常驻浮条：持续态（守护恢复/覆写错误/订阅失败等）常驻右上，替换式更新，可手动关闭。
-    /// </summary>
-    public void ShowPersistentInfo(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
-    {
-        (string iconClass, string geoData) = SeverityVisual(severity);
-        PersistentInfoBarIcon.Classes.Clear();
-        PersistentInfoBarIcon.Classes.Add("ico");
-        PersistentInfoBarIcon.Classes.Add(iconClass);
-        PersistentInfoBarIcon.Data = Geometry.Parse(geoData);
-        PersistentInfoBar.Classes.Clear();
-        PersistentInfoBar.Classes.Add("infobar");
-        if (severity != InfoBarSeverity.Informational)
-        {
-            PersistentInfoBar.Classes.Add(severity.ToString().ToLowerInvariant());
-        }
-
-        PersistentInfoBarText.Text = message;
-        PersistentInfoBar.IsVisible = true;
-        if (!MainTabs.Classes.Contains("guard"))
-        {
-            MainTabs.Classes.Add("guard");   // G8/A18：内容区顶部让位 68
-        }
-
-        PersistentInfoBar.Opacity = 0;
-        Dispatcher.UIThread.Post(() => PersistentInfoBar.Opacity = 1, DispatcherPriority.Render);
-    }
-
-    /// <summary>常驻浮条隐藏（淡出 0.4s 后摘除可见性；Show 时复位）。</summary>
-    public void HidePersistentInfo()
-    {
-        if (!PersistentInfoBar.IsVisible)
-        {
-            return;
-        }
-
-        PersistentInfoBar.Opacity = 0;
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
-        timer.Tick += (_, _) =>
-        {
-            timer.Stop();
-            PersistentInfoBar.IsVisible = false;
-            MainTabs.Classes.Remove("guard");   // G8/A18：恢复内容区顶部 20
-        };
-        timer.Start();
-    }
-
-    private void OnPersistentInfoBarCloseClick(object? sender, RoutedEventArgs e) => HidePersistentInfo();
-
-    /// <summary>
-    /// 瞬态栈：瞬态反馈（复制成功/模式切换/测速完成等）顶中入栈，4s 寿命淡出；
+    /// 瞬态栈：应用内提醒（复制成功/模式切换/测速完成/守护自愈/订阅失败等）右下入栈，4s 寿命淡出；
     /// 栈深封顶 3（超出丢最旧），不可交互（原型 #toast pointer-events:none）。
     /// </summary>
     public void ShowInfoToast(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
@@ -481,7 +434,13 @@ public partial class MainWindow : Window
         }
 
         Dispatcher.UIThread.Post(() => toast.Opacity = 1, DispatcherPriority.Render);
-        var lifetime = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        // IL3HVE H6③：门内延长 toast 存活（条件保险，仅取证生效；默认 4s 逐字不变）
+        var lifetime = new DispatcherTimer
+        {
+            Interval = Services.AsyncFaultInjector.Has("toast-long")
+                ? TimeSpan.FromSeconds(30)
+                : TimeSpan.FromSeconds(4),
+        };
         lifetime.Tick += (_, _) =>
         {
             lifetime.Stop();
@@ -518,7 +477,6 @@ public partial class MainWindow : Window
     internal StackPanel DumpLogsPageRoot => LogsPageRoot;
     internal StackPanel DumpNetworkPageRoot => NetworkPageRoot;
     internal StackPanel DumpSettingsRoot => SettingsRoot;
-    internal Border DumpPersistentInfoBar => PersistentInfoBar;
     internal Button DumpCopyCommandButton => CopyCommandButton;
     internal Button DumpMachineBtn => MachineBtn;
     internal Button DumpAppMenuButton => AppMenuButton;
@@ -754,20 +712,31 @@ public partial class MainWindow : Window
     /// <summary>导入本地文件（StorageProvider 文件选择器——WPF OpenFileDialog 的 Avalonia 对应）。</summary>
     private async void OnImportLocalClick(object? sender, RoutedEventArgs e)
     {
-        var pickerOptions = new FilePickerOpenOptions
+        // IL3HVE A1：选择器抛此前无 catch（用户取消是正常路径，不算失败）
+        try
         {
-            Title = CoreL10n.T("network.import_local.dialog_title"),
-            AllowMultiple = false,
-            FileTypeFilter = new[]
+            var pickerOptions = new FilePickerOpenOptions
             {
-                new FilePickerFileType("YAML") { Patterns = new[] { "*.yaml", "*.yml" } },
-                FilePickerFileTypes.All,
-            },
-        };
-        IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(pickerOptions);
-        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+                Title = CoreL10n.T("network.import_local.dialog_title"),
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("YAML") { Patterns = new[] { "*.yaml", "*.yml" } },
+                    FilePickerFileTypes.All,
+                },
+            };
+            Services.AsyncFaultInjector.Throw("picker");   // H5②：A1 真机无制造手法，门内 await 前注入
+            IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(pickerOptions);
+            if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+            {
+                LocalImportRequested?.Invoke(path);
+            }
+        }
+        catch (Exception error)
         {
-            LocalImportRequested?.Invoke(path);
+            string message = Trf("ToastImportPickerFailed", error.Message);
+            AppendLog(message);
+            ShowInfoToast(message, InfoBarSeverity.Error);
         }
     }
 
@@ -815,10 +784,21 @@ public partial class MainWindow : Window
     /// <summary>重置应用（原型维护组 danger 行）：确认后上抛 AppHost 执行清空链。</summary>
     private async void OnResetAppClick(object? sender, RoutedEventArgs e)
     {
-        string confirm = TryGetString("SettingsResetConfirm") ?? "确定重置应用？";
-        if (await MessageDialog.ShowAsync(this, confirm, MessageDialogButtons.YesNo) == MessageDialogResult.Yes)
+        // IL3HVE A2：确认框抛此前无 catch（重置是危险操作，静默失败＝用户以为已重置）
+        try
         {
-            ResetAppRequested?.Invoke();
+            string confirm = TryGetString("SettingsResetConfirm") ?? "确定重置应用？";
+            Services.AsyncFaultInjector.Throw("reset");   // H5②：A2 门内 await 前注入
+            if (await MessageDialog.ShowAsync(this, confirm, MessageDialogButtons.YesNo) == MessageDialogResult.Yes)
+            {
+                ResetAppRequested?.Invoke();
+            }
+        }
+        catch (Exception error)
+        {
+            string message = Trf("ToastResetFailed", error.Message);
+            AppendLog(message);
+            ShowInfoToast(message, InfoBarSeverity.Error);
         }
     }
 
@@ -957,21 +937,31 @@ public partial class MainWindow : Window
         });
         viewModel.UpdateCheckCompleted += (message, hasUpdate) => Dispatcher.UIThread.Post(async () =>
         {
-            if (hasUpdate)
+            // IL3HVE A11：async lambda 塞进 Post(Action)＝async void 伪装，此前无 catch
+            try
             {
-                MessageDialogResult choice = await MessageDialog.ShowAsync(
-                    this,
-                    $"{message}\n{CoreL10n.T("update.dialog_open_release")}",
-                    MessageDialogButtons.YesNo);
-                if (choice == MessageDialogResult.Yes)
+                if (hasUpdate)
                 {
-                    viewModel.OpenReleasePage();
+                    MessageDialogResult choice = await MessageDialog.ShowAsync(
+                        this,
+                        $"{message}\n{CoreL10n.T("update.dialog_open_release")}",
+                        MessageDialogButtons.YesNo);
+                    if (choice == MessageDialogResult.Yes)
+                    {
+                        viewModel.OpenReleasePage();
+                    }
+                }
+                else
+                {
+                    // TL-31：已是最新 → 右下 toast 4s 自动隐藏（BOSS 指定原型通知样式）
+                    ShowInfoToast(message);
                 }
             }
-            else
+            catch (Exception error)
             {
-                // TL-31：已是最新 → 右下 toast 4s 自动隐藏（BOSS 指定原型通知样式）
-                ShowInfoToast(message);
+                string failure = Trf("ToastUpdateCheckFailed", error.Message);
+                AppendLog(failure);
+                ShowInfoToast(failure, InfoBarSeverity.Error);
             }
         });
     }
@@ -1145,16 +1135,30 @@ public partial class MainWindow : Window
     /// <summary>复制全部日志（FR-L06：当前可见行拼接进剪贴板）。</summary>
     private async void OnCopyAllLogsClick(object? sender, RoutedEventArgs e)
     {
-        if (LogsPageRoot.DataContext is not LogsPageViewModel vm || vm.VisibleLogs.Count == 0)
+        // IL3HVE A3：此前无 catch，且复制失败/剪贴板不可用仍弹「已复制」
+        try
         {
-            return;
-        }
+            if (LogsPageRoot.DataContext is not LogsPageViewModel vm || vm.VisibleLogs.Count == 0)
+            {
+                return;
+            }
 
-        string text = string.Join("\n", vm.VisibleLogs.Select(entry => FormatLogLine(entry)));
-        await CopyTextToClipboardAsync(text);
-        ShowInfoToast(
-            (TryGetString("ToastCopiedLogs") ?? "已复制 {0} 条日志").Replace("{0}", vm.VisibleLogs.Count.ToString()),
-            InfoBarSeverity.Success);
+            string text = string.Join("\n", vm.VisibleLogs.Select(entry => FormatLogLine(entry)));
+            if (await CopyTextToClipboardAsync(text))
+            {
+                ShowInfoToast(
+                    (TryGetString("ToastCopiedLogs") ?? "已复制 {0} 条日志").Replace("{0}", vm.VisibleLogs.Count.ToString()),
+                    InfoBarSeverity.Success);
+            }
+            else
+            {
+                ShowCopyFailure(null);
+            }
+        }
+        catch (Exception error)
+        {
+            ShowCopyFailure(error.Message);
+        }
     }
 
     // ---- 页面行右键菜单（E-2：原型 ctxItems 四类；菜单项 DataContext=行 VM） ----
@@ -1162,61 +1166,158 @@ public partial class MainWindow : Window
     /// <summary>节点行右键「复制节点名」（原型 kbd Ctrl+C）。</summary>
     private async void OnCopyNodeNameClick(object? sender, RoutedEventArgs e)
     {
-        if ((sender as MenuItem)?.DataContext is ProxyNodeViewModel node)
+        // IL3HVE A4
+        try
         {
-            await CopyTextToClipboardAsync(node.Name);
-            ShowInfoToast(TryGetString("ToastCopiedNodeName") ?? "已复制节点名", InfoBarSeverity.Success);
+            if ((sender as MenuItem)?.DataContext is ProxyNodeViewModel node)
+            {
+                if (await CopyTextToClipboardAsync(node.Name))
+                {
+                    ShowInfoToast(TryGetString("ToastCopiedNodeName") ?? "已复制节点名", InfoBarSeverity.Success);
+                }
+                else
+                {
+                    ShowCopyFailure(null);
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            ShowCopyFailure(error.Message);
         }
     }
 
     /// <summary>连接行右键「复制 host」（FR-M28）。</summary>
     private async void OnCopyConnHostClick(object? sender, RoutedEventArgs e)
     {
-        if ((sender as MenuItem)?.DataContext is ConnectionRowViewModel row)
+        // IL3HVE A5
+        try
         {
-            await CopyTextToClipboardAsync(row.Host);
-            ShowInfoToast((TryGetString("ToastCopiedHost") ?? "已复制 host") + " · " + row.Host, InfoBarSeverity.Success);
+            if ((sender as MenuItem)?.DataContext is ConnectionRowViewModel row)
+            {
+                if (await CopyTextToClipboardAsync(row.Host))
+                {
+                    ShowInfoToast((TryGetString("ToastCopiedHost") ?? "已复制 host") + " · " + row.Host, InfoBarSeverity.Success);
+                }
+                else
+                {
+                    ShowCopyFailure(null);
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            ShowCopyFailure(error.Message);
         }
     }
 
     /// <summary>连接行右键「复制连接 ID」（FR-M28）。</summary>
     private async void OnCopyConnIdClick(object? sender, RoutedEventArgs e)
     {
-        if ((sender as MenuItem)?.DataContext is ConnectionRowViewModel row)
+        // IL3HVE A6
+        try
         {
-            await CopyTextToClipboardAsync(row.Id);
-            ShowInfoToast(TryGetString("ToastCopiedConnId") ?? "已复制连接 ID", InfoBarSeverity.Success);
+            if ((sender as MenuItem)?.DataContext is ConnectionRowViewModel row)
+            {
+                if (await CopyTextToClipboardAsync(row.Id))
+                {
+                    ShowInfoToast(TryGetString("ToastCopiedConnId") ?? "已复制连接 ID", InfoBarSeverity.Success);
+                }
+                else
+                {
+                    ShowCopyFailure(null);
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            ShowCopyFailure(error.Message);
         }
     }
 
     /// <summary>日志行右键「复制消息」（FR-M31）。</summary>
     private async void OnCopyLogMessageClick(object? sender, RoutedEventArgs e)
     {
-        if ((sender as MenuItem)?.DataContext is LogEntryViewModel entry)
+        // IL3HVE A7
+        try
         {
-            await CopyTextToClipboardAsync(entry.Message);
-            ShowInfoToast(TryGetString("ToastCopiedLogMessage") ?? "已复制日志消息", InfoBarSeverity.Success);
+            if ((sender as MenuItem)?.DataContext is LogEntryViewModel entry)
+            {
+                if (await CopyTextToClipboardAsync(entry.Message))
+                {
+                    ShowInfoToast(TryGetString("ToastCopiedLogMessage") ?? "已复制日志消息", InfoBarSeverity.Success);
+                }
+                else
+                {
+                    ShowCopyFailure(null);
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            ShowCopyFailure(error.Message);
         }
     }
 
     /// <summary>日志行右键「复制整行」（FR-M31：四列 join 空格，同「复制全部」行格式）。</summary>
     private async void OnCopyLogLineClick(object? sender, RoutedEventArgs e)
     {
-        if ((sender as MenuItem)?.DataContext is LogEntryViewModel entry)
+        // IL3HVE A8
+        try
         {
-            await CopyTextToClipboardAsync(FormatLogLine(entry));
-            ShowInfoToast(TryGetString("ToastCopiedLogLine") ?? "已复制整行日志", InfoBarSeverity.Success);
+            if ((sender as MenuItem)?.DataContext is LogEntryViewModel entry)
+            {
+                if (await CopyTextToClipboardAsync(FormatLogLine(entry)))
+                {
+                    ShowInfoToast(TryGetString("ToastCopiedLogLine") ?? "已复制整行日志", InfoBarSeverity.Success);
+                }
+                else
+                {
+                    ShowCopyFailure(null);
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            ShowCopyFailure(error.Message);
         }
     }
 
     private static string FormatLogLine(LogEntryViewModel entry) =>
         $"{entry.Timestamp} {entry.Source} {entry.Level} {entry.Message}";
 
-    private async Task CopyTextToClipboardAsync(string text)
+    /// <summary>复制进剪贴板（IL3HVE：返回是否真复制成功——剪贴板不可用曾静默 no-op 后仍弹成功 toast）。</summary>
+    private async Task<bool> CopyTextToClipboardAsync(string text)
     {
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
         {
+            Services.AsyncFaultInjector.Throw("clipboard");   // H5②：A3~A8 剪贴板占用同效注入
             await clipboard.SetTextAsync(text);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>IL3HVE：复制失败反馈（失败语义 + 日志页；detail 为 null＝剪贴板不可用）。</summary>
+    private void ShowCopyFailure(string? detail)
+    {
+        string message = detail is null ? Trf("ToastCopyUnavailable") : Trf("ToastCopyFailed", detail);
+        Services.SafeUi.Fail(message, AppendLog, ShowInfoToast);
+    }
+
+    /// <summary>文案解析 + 插值（缺失回退键名，不硬编码文案）。
+    /// 失败反馈通道自身必须永不抛：模板非法时退回模板，不抛 FormatException。</summary>
+    private static string Trf(string key, params object?[] args)
+    {
+        string template = TryGetString(key) ?? key;
+        try
+        {
+            return string.Format(template, args);
+        }
+        catch (FormatException)
+        {
+            return template;
         }
     }
 

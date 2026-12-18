@@ -1,0 +1,13 @@
+IL3HVE H5/H6 verdict (run=async-h5b, fixture=cbx-visual-982b648, AOT publish)
+app exited code=0 (注入抛点后干净自退，非强杀)
+hook FATAL Dispatcher count=2
+hook FATAL TaskScheduler count=1
+layer1 ui-sink failed (ui source)=1
+layer2 ui-sink failed (posted)=2
+A12 failure-semantics line present=True
+A12 success text 终端代理命令已复制 count=0 (须 0)
+A12 success text 已复制 count=0 (须 0)
+A9 failure-semantics line present=True
+gates: diff-consistency PASS / static-check PASS / fidelity-check PASS / anchor-check 26 PASS / settle-selftest PASS
+diff over=3190 uncovered=0 attrZero=0 systematic=0 (与补强前同值，视觉零漂移)
+redline: environment-before==after (proxyEnable 0 / proxyServer / autostart / 正式 settings.json lastWrite 全等)

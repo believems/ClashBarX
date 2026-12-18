@@ -388,7 +388,6 @@
     { key: 'titlebar', make: function () { flyout(false); showPage('proxy'); }, root: '#mainWin .titlebar', origin: '#mainWin' },
     { key: 'tabs', make: function () { flyout(false); showPage('proxy'); }, root: '#mainWin .tabs', origin: '#mainWin' },
     { key: 'statusbar', make: function () { flyout(false); showPage('proxy'); }, root: '#mainWin .statusbar', origin: '#mainWin' },
-    { key: 'infobar-guard', make: function () { flyout(false); showPage('proxy'); }, root: '#guardInfobar', origin: '#mainWin' },
     { key: 'flyout-nodes', make: function () { flyout(true); flyPane('nodes'); }, root: '#flyout', origin: '#flyout' },
     { key: 'flyout-hist', make: function () { flyout(true); flyPane('hist'); }, root: '#flyout', origin: '#flyout' },
     { key: 'menu-tray', make: function () { flyout(false); showPage('proxy'); return openCtx('#trayHotspot'); }, root: '#ctxMenu', origin: '#ctxMenu' },

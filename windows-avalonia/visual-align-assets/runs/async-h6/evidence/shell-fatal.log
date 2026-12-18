@@ -1,0 +1,84 @@
+﻿[2026-12-17 15:11:37.266] INFO  smoke-fields MainTabs=True ConfigFilesBox=True SubscriptionUrlBox=True StatusStripText=True
+[2026-12-17 15:11:37.345] FATAL Dispatcher
+System.InvalidOperationException: [async-fault:hook-post-ui] non-UI source
+[2026-12-17 15:11:37.348] INFO  theme-applied mode=Light variant=Light
+[2026-12-17 15:11:37.350] INFO  language-applied ChineseSimplified marker=zh-Hans
+[2026-12-17 15:11:37.351] INFO  visual-dump start out=C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-async-h6\impl scale=1 themes=light,dark
+[2026-12-17 15:11:37.356] INFO  [app] [proxy-watch] armed
+[2026-12-17 15:11:37.366] FATAL Dispatcher
+System.InvalidOperationException: [async-fault:hook-post] injected for IL3HVE H5
+   at ClashBarX.Avalonia.Services.AsyncFaultInjector.Throw(String) + 0x54
+   at Avalonia.Threading.DispatcherOperation.InvokeCore() + 0x39
+[2026-12-17 15:11:37.367] NOTE  ui-sink failed (ui source): [async-fault:hook-sink] injected for IL3HVE H5
+[2026-12-17 15:11:37.367] NOTE  ui-sink failed (posted): [async-fault:hook-sink] injected for IL3HVE H5
+[2026-12-17 15:11:37.380] FATAL TaskScheduler
+System.AggregateException: A Task's exception(s) were not observed either by Waiting on the Task or accessing its Exception property. As a result, the unobserved exception was rethrown by the finalizer thread. ([async-fault:hook-post] injected for IL3HVE H5)
+ ---> System.InvalidOperationException: [async-fault:hook-post] injected for IL3HVE H5
+   at ClashBarX.Avalonia.Services.AsyncFaultInjector.Throw(String) + 0x54
+   at Avalonia.Threading.DispatcherOperation.InvokeCore() + 0x39
+   --- End of inner exception stack trace ---
+[2026-12-17 15:11:37.413] INFO  托盘初始化 ok path=C:\Users\Admin\workspace\ClashBarX\windows-avalonia\src\ClashBarX.Avalonia\bin\Release\net8.0\win-x64\publish\Assets\tray.ico
+[2026-12-17 15:11:37.417] NOTE  ui-sink failed (posted): [async-fault:hook-sink] injected for IL3HVE H5
+[2026-12-17 15:11:41.333] INFO  api-health Healthy
+[2026-12-17 15:11:41.853] INFO  [app] 复制代理命令失败：Exception of type 'System.Runtime.InteropServices.COMException' was thrown.
+[2026-12-17 15:11:41.854] INFO  [app] 更新 sub-a.yaml 失败：[async-fault:refresh] injected for IL3HVE H5
+[2026-12-17 15:11:41.856] INFO  [app] 已取消管理员授权，TUN 未开启
+[2026-12-17 15:11:41.856] INFO  [app] 提权重启失败：[async-fault:elevation-fail] injected
+[2026-12-17 15:11:48.204] INFO  [app] 全部分组测速完成（8 组）
+[2026-12-17 15:11:49.237] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+[2026-12-17 15:11:53.746] INFO  [app] 复制代理命令失败：Exception of type 'System.Runtime.InteropServices.COMException' was thrown.
+[2026-12-17 15:11:53.750] INFO  [app] 更新 sub-a.yaml 失败：[async-fault:refresh] injected for IL3HVE H5
+[2026-12-17 15:11:53.754] INFO  [app] 已取消管理员授权，TUN 未开启
+[2026-12-17 15:11:53.757] INFO  [app] 提权重启失败：[async-fault:elevation-fail] injected
+[2026-12-17 15:11:56.889] INFO  theme-applied mode=Light variant=Light
+[2026-12-17 15:11:56.891] INFO  settle theme: initial=False ms=0 timeout=False
+[2026-12-17 15:11:58.825] INFO  flyout: show begin
+[2026-12-17 15:11:58.868] INFO  flyout: shown
+[2026-12-17 15:11:58.869] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 15:11:58.895] INFO  flyout: show begin
+[2026-12-17 15:11:58.922] INFO  flyout: shown
+[2026-12-17 15:11:58.924] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 15:11:58.963] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.067] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.074] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.149] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.156] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.207] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.237] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.268] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.291] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.322] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.364] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.379] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.413] INFO  settle about: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.447] INFO  settle merge: initial=True ms=0 timeout=False
+[2026-12-17 15:11:59.561] INFO  theme-applied mode=Dark variant=Dark
+[2026-12-17 15:11:59.561] INFO  settle theme: initial=False ms=0 timeout=False
+[2026-12-17 15:12:00.962] INFO  flyout: show begin
+[2026-12-17 15:12:00.970] INFO  flyout: shown
+[2026-12-17 15:12:00.971] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 15:12:00.988] INFO  flyout: show begin
+[2026-12-17 15:12:00.992] INFO  flyout: shown
+[2026-12-17 15:12:00.993] INFO  settle flyout: initial=True ms=0 timeout=False
+[2026-12-17 15:12:01.044] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:12:01.104] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:12:01.109] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 15:12:01.173] INFO  settle tray-menu: initial=True ms=0 timeout=False
+[2026-12-17 15:12:01.178] INFO  settle tray-submenu: initial=True ms=0 timeout=False
+[2026-12-17 15:12:01.253] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:12:01.288] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:12:04.342] INFO  settle menu-bounds#0: initial=False ms=3000 timeout=True
+[2026-12-17 15:12:04.376] INFO  settle menu-bounds#1: initial=True ms=0 timeout=False
+[2026-12-17 15:12:07.419] INFO  settle menu-bounds#0: initial=False ms=3000 timeout=True
+[2026-12-17 15:12:07.446] INFO  settle menu-bounds#1: initial=True ms=0 timeout=False
+[2026-12-17 15:12:07.486] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:12:07.504] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:12:07.520] INFO  settle menu-bounds#0: initial=True ms=0 timeout=False
+[2026-12-17 15:12:07.555] INFO  settle about: initial=True ms=0 timeout=False
+[2026-12-17 15:12:07.598] INFO  settle merge: initial=True ms=0 timeout=False
+[2026-12-17 15:12:07.669] INFO  dump-finalize begin
+[2026-12-17 15:12:07.671] INFO  dump-finalize manifest written
+[2026-12-17 15:12:07.671] INFO  dump-finalize settle-summary written
+[2026-12-17 15:12:07.672] INFO  visual-dump done errors=0
+[2026-12-17 15:12:07.677] INFO  main-window: hide-to-tray
+[2026-12-17 15:12:07.730] INFO  dump-finalize shutdown called

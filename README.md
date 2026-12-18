@@ -4,8 +4,8 @@
 
 # ClashBarX
 
-原生 macOS 菜单栏代理客户端，基于 `SwiftUI + AppKit`，由 `mihomo` 驱动。
-轻量、稳定，在菜单栏完成配置、节点、规则、连接与系统代理管理。 ✨
+原生 macOS 菜单栏代理客户端（SwiftUI + AppKit）+ Windows 桌面客户端（Avalonia + NativeAOT），由 `mihomo` 驱动。
+轻量、稳定，在菜单栏/主窗完成配置、节点、规则、连接与系统代理管理。 ✨
 
 > **本仓库是 [Sitoi/ClashBar](https://github.com/Sitoi/ClashBar) 的整合发行版（ClashBarX）。**  
 > 在上游基础上整合了 [mh567](https://github.com/mh567/ClashBar)、[kingcanfish](https://github.com/kingcanfish/ClashBar)、[Gongsc](https://github.com/Gongsc/ClashBar)、[flowke](https://github.com/flowke/ClashBar) 四个社区 fork 的优秀变更。  
@@ -13,6 +13,7 @@
 
 <p>
   <img alt="Platform" src="https://img.shields.io/badge/macOS-13%2B-111111?style=flat-square&logo=apple" />
+  <img alt="Platform" src="https://img.shields.io/badge/Windows-10%2B-0078D4?style=flat-square&logo=windows11" />
   <img alt="Swift" src="https://img.shields.io/badge/Swift-6.2-F05138?style=flat-square&logo=swift" />
   <img alt="Build" src="https://img.shields.io/badge/Build-SwiftPM-0A84FF?style=flat-square" />
   <img alt="i18n" src="https://img.shields.io/badge/i18n-zh--Hans%20%7C%20en-34C759?style=flat-square" />
@@ -88,15 +89,11 @@ ClashBarX 是 [Sitoi/ClashBar](https://github.com/Sitoi/ClashBar) 的整合发�
 
 ## ✨ 特点
 
-- 🪶 **轻量**：去掉 Core 约 3 MB 内
+- 🪶 **轻量**：去掉 Core 单架构约 3 MB、universal 约 8 MB
 - 🧭 **菜单栏优先**：配置导入/更新、节点切换、延迟测试、规则与连接排障
 - 🔐 **系统集成**：系统代理、TUN、开机启动
 - 📊 **可观测**：实时流量、连接、内存、日志过滤
 - 🌍 **中英双语**：简体中文 / English
-
-### 🔀 与上游的关系
-
-本仓库是上游的 fork，使用独立的 `v1.x` 版本序列，安装包与应用内更新都来自本仓库 Releases；`brew install --cask clashbar` 安装的是上游版本。分支模型与发版流程见 [docs/MAINTENANCE.md](./docs/MAINTENANCE.md)。
 
 ### 📏 体积对比（macOS Finder 显示值，仅供参考）
 
@@ -114,7 +111,7 @@ ClashBarX 是 [Sitoi/ClashBar](https://github.com/Sitoi/ClashBar) 的整合发�
 macOS：
 
 1. 打开 [ClashBarX Releases](https://github.com/believems/ClashBarX/releases)，下载最新的 `.dmg`。
-2. 把 `ClashBar.app` 拖入 `/Applications`。
+2. 把 `ClashBarX.app` 拖入 `/Applications`。
 3. 首次打开若被系统拦截，到「系统设置 → 隐私与安全性」中放行。
 
 Windows：
@@ -142,7 +139,7 @@ Windows：
 > 应用内更新也不会跟踪到这里。若此前用 Homebrew 装过上游版本，请先
 > `brew uninstall --cask clashbar` 再安装本版本，否则 Homebrew 升级会覆盖回上游。
 
-卸载（macOS）：删除 `/Applications/ClashBar.app`，并清理 `~/Library/Application Support/clashbar`。
+卸载（macOS）：删除 `/Applications/ClashBarX.app`，并清理 `~/Library/Application Support/clashbar`。
 如果装过系统代理 Helper，删除 `/Library/PrivilegedHelperTools/com.clashbar.helper` 与
 `/Library/LaunchDaemons/com.clashbar.helper.plist` 后重启即可。
 
@@ -171,6 +168,8 @@ Windows：
 4. 🎛️ 选择模式：`Rule` / `Global` / `Direct`
 5. 📶 切换节点并测速，确认可用后再开系统代理
 
+Windows 用户：启动后主窗打开，其余流程相同（节点/模式/系统代理都在代理页与托盘菜单）。
+
 > [!TIP]
 > 分组测速会按配置解析地址：节点或子分组自己的 `url`、provider 的 `health-check.url` 优先，
 > 未配置时回退父分组与默认地址；`DIRECT` 使用「设置 → 直连测试地址」，默认
@@ -191,17 +190,11 @@ Windows：
 | 🌐 Connections | 连接过滤与关闭、按实时速度排序                  |
 | 🪵 Logs        | 级别过滤、关键词检索                            |
 | 🔀 Override    | 规则覆写（前置/追加规则与规则集），保存即生效   |
+| 🌐 Network     | 代理端口、系统代理与自动代理守护、订阅管理、服务连通性检查 |
 | ⚙️ System      | 语言、状态栏、端口、`allow-lan` / `ipv6`、直连测试地址等 |
-| 📊 Dashboard   | 独立仪表盘窗口：概览、配置管理、自定义规则引擎、服务连通性诊断 |
 
 📁 运行时数据目录：`~/.config/clashbar`（首启自动从旧目录迁移）
 🧩 内置内核会复制到：`~/.config/clashbar/core/mihomo`
-
-## 📖 文档
-
-- 文档站由上游部署：<https://clashbar.sitoi.workers.dev>，内容可能滞后于本仓库代码。
-- 本仓库的维护、上游同步与发版说明：[docs/MAINTENANCE.md](./docs/MAINTENANCE.md)。
-- 文档源码在 [`docs/`](./docs)，可用 `cd docs && pnpm dev` 本地预览。
 
 ## 🛠️ 开发构建
 
@@ -215,7 +208,7 @@ make format                # swiftformat + swiftlint（需自行安装）
 ```
 
 - 提交前至少跑通 `make build` 与 `make test`。
-- 发布流程见 [docs/MAINTENANCE.md](./docs/MAINTENANCE.md)，本地发布使用 `Scripts/release_local.sh <tag>`。
+- 发布流程见 [docs/MAINTENANCE.md](./docs/MAINTENANCE.md)；本地手动打包用 `Scripts/package_release.sh <版本>`（产 universal 含核/不含核两变体）。
 - 文档站源码在 `docs/`，校验用 `cd docs && pnpm types:check`。
 
 ## 🤖 自动化接口
@@ -230,10 +223,6 @@ make format                # swiftformat + swiftlint（需自行安装）
 
   触发运行中的实例立即执行一次「探测 → 按需组内切换/订阅自愈」；无实例时启动后立即检查。
   适合自动化工具在发现目标站点（如 GitHub）访问异常时自行调用。
-
-- **自定义规则操控**（源自 flowke）：`AgentRuleSocket` 本地 Unix Socket 接口
-  （数据目录下的 `rules.sock`，含属主与权限校验），支持对自定义规则做增删改查与快照读取，
-  供外部工具集成。协议细节见 `Sources/ClashBar/Services/AgentRuleService.swift` 顶部注释。
 
 ## 🙌 社区与反馈
 
@@ -264,7 +253,7 @@ make format                # swiftformat + swiftlint（需自行安装）
   - [mh567/ClashBar](https://github.com/mh567/ClashBar) —— 工程加固、测试体系与上游同步工具
   - [kingcanfish/ClashBar](https://github.com/kingcanfish/ClashBar) —— Liquid Glass UI 重设计与测速/提供者体验优化
   - [Gongsc/ClashBar](https://github.com/Gongsc/ClashBar) —— 流量曲线、延迟信号条、规则覆写与多项深度修复
-  - [flowke/ClashBar](https://github.com/flowke/ClashBar) —— 数据目录迁移、测速同步、多显示器面板锚定与 Dashboard 规则引擎
+  - [flowke/ClashBar](https://github.com/flowke/ClashBar) —— 服务连通性检查、启动自动开启系统代理（评估引入）与配置监视原子保存修复
 - 感谢 [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) 提供内核能力。
 - 感谢 [Linux DO](https://linux.do/) 社区的支持与帮助 🙏
 

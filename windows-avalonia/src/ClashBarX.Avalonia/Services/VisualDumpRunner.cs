@@ -26,8 +26,6 @@ namespace ClashBarX.Avalonia.Services;
 /// </summary>
 internal sealed class VisualDumpRunner
 {
-    private const string GuardInfobarText = "代理守护已自动切换到「日本东京 IPLC」· 52 秒恢复";
-
     private readonly AppHost _host;
     private readonly MainWindow _main;
     private readonly string _outDir;
@@ -36,6 +34,7 @@ internal sealed class VisualDumpRunner
     private readonly HashSet<string>? _filter;
     private readonly List<JsonObject> _surfaceRecords = new();
     private readonly List<string> _errors = new();
+    private readonly List<JsonObject> _settleEvents = new();
     private DispatcherTimer? _readyTimer;
     private int _warmTick;
     private int _warmPhase = 5;   // 首个 tick 进 0（代理页）
@@ -44,7 +43,6 @@ internal sealed class VisualDumpRunner
     private DateTimeOffset _startedUtc;
     private int _readyWaitMs;
     private bool _historySeeded;
-    private bool _infobarShown;
     private ContextMenu? _openMenu;
     private MenuItem? _openSubmenu;
     private AboutWindow? _dumpAboutWindow;
@@ -64,7 +62,7 @@ internal sealed class VisualDumpRunner
     /// <summary>面清单（与原型 extract-styles.js 的 SURFACES 同名同原点口径；win-*-full 为整页长图）。</summary>
     private static readonly string[] AllSurfaces =
     {
-        "titlebar", "tabs", "statusbar", "infobar-guard",
+        "titlebar", "tabs", "statusbar",
         "page-proxy", "page-rules", "page-conn", "page-logs", "page-net", "page-settings",
         "win-proxy", "win-rules", "win-conn", "win-logs", "win-net", "win-settings",
         "win-proxy-full", "win-net-full", "win-settings-full",
@@ -177,6 +175,45 @@ internal sealed class VisualDumpRunner
             // E1/取证保真：采集期冻结 UI 数据刷新——连接/代理/规则轮询重建会回收行容器，
             // 把已打开的行右键菜单顶关（menu-conn/menu-log 整幅透明根因），亦破坏滚动/数据态稳定。
             _host.DumpFreezeUiRefresh = true;
+            if (Environment.GetEnvironmentVariable("CLASHBARX_SETTLE_SELFTEST") == "1")
+            {
+                SelfTestPredicates();
+            }
+
+            // IL3HVE H6：toast 像素级取证（门内）——①日志页源过滤切 ClashBar 滤掉流量日志
+            // ②触发 A 组失败后连拍 100ms×20 覆盖 toast 4s 存活期。产品路径零改动。
+            if (AsyncFaultInjector.Has("toast-burst"))
+            {
+                if (_host.DumpLogsPage is { } logsPage)
+                {
+                    logsPage.IsClashBarSourceSelected = true;
+                }
+
+                await _host.TriggerAsyncFaultsForForensicAsync();
+                for (int frame = 0; frame < 20; frame++)
+                {
+                    TryRender(_main, _themes[0], $"toast-burst-{frame:D2}");
+                    await Task.Delay(100);
+                }
+            }
+
+            // IL3K8F 真机判据（门内：ForensicMode 且 CLASHBARX_ASYNC_FAULT 含 mode-bind）：
+            // 在跑 app 内走真实绑定回写路径——RadioButton TwoWay 写的就是 IsModeGlobal（经 Mode
+            // setter），随后 dump 面看代理列表是否即时出现 GLOBAL。产品路径零改动。
+            if (ForensicMode.IsVisualDump
+                && (Environment.GetEnvironmentVariable("CLASHBARX_ASYNC_FAULT") ?? string.Empty)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Contains("mode-bind", StringComparer.Ordinal)
+                && _host.DumpProxyPage is { } modePage)
+            {
+                modePage.IsModeGlobal = true;
+                await Task.Delay(300);
+                // 触发当下即渲染＋留痕：轮询每 4s 以核心快照 ApplyMode 可能刷回，故不等主题采集时点
+                FatalLog.Info($"[mode-bind] mode={modePage.Mode} groups={modePage.Groups.Count} "
+                    + $"global={modePage.Groups.Any(g => g.Name == "GLOBAL")}");
+                TryRender(_main, _themes[0], "mode-bind-proxy");
+            }
+
             foreach (string theme in _themes)
             {
                 await CaptureThemeAsync(theme);
@@ -190,12 +227,17 @@ internal sealed class VisualDumpRunner
         finally
         {
             _host.DumpFreezeUiRefresh = false;
+            FatalLog.Info("dump-finalize begin");
             WriteManifest();
+            FatalLog.Info("dump-finalize manifest written");
+            WriteSettleSummary();
+            FatalLog.Info("dump-finalize settle-summary written");
             FatalLog.Info($"visual-dump done errors={_errors.Count}");
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 Environment.ExitCode = _errors.Count > 0 ? 1 : 0;
                 desktop.Shutdown();
+                FatalLog.Info("dump-finalize shutdown called");
             }
         }
     }
@@ -218,7 +260,15 @@ internal sealed class VisualDumpRunner
     private async Task CaptureThemeAsync(string theme)
     {
         AppearanceManager.ApplyTheme(theme == "dark" ? AppAppearanceMode.Dark : AppAppearanceMode.Light);
-        await Task.Delay(450);   // 主题刷过渡（120ms）收敛后取终值
+        // TL-111：主题刷过渡（120ms）收敛改条件等待——代表文本色连续两拍稳定且非纯黑，替代固定 450ms。
+        Color last = Colors.Black;
+        await SettleAsync("theme", () =>
+        {
+            Color cur = RepresentativeTextColor(_main);
+            bool stable = cur == last && cur != Colors.Black;
+            last = cur;
+            return stable;
+        });
         await WaitFramesAsync(2);
 
         var surfaces = new JsonObject();
@@ -388,33 +438,23 @@ internal sealed class VisualDumpRunner
             case "statusbar":
                 await ShowPageAsync(0);
                 return (_main.DumpStatusBar, _main);
-            case "infobar-guard":
-                await ShowPageAsync(0);
-                await EnsureInfobarAsync();
-                return (_main.DumpPersistentInfoBar, _main);
             case "page-proxy":
                 await ShowPageAsync(0);
-                await EnsureInfobarAsync();
                 return (_main.DumpProxyPageRoot, _main);
             case "page-rules":
                 await ShowPageAsync(1);
-                await EnsureInfobarAsync();
                 return (_main.DumpRulesPageRoot, _main);
             case "page-conn":
                 await ShowPageAsync(2);
-                await EnsureInfobarAsync();
                 return (_main.DumpConnectionsPageRoot, _main);
             case "page-logs":
                 await ShowPageAsync(3);
-                await EnsureInfobarAsync();
                 return (_main.DumpLogsPageRoot, _main);
             case "page-net":
                 await ShowPageAsync(4);
-                await EnsureInfobarAsync();
                 return (_main.DumpNetworkPageRoot, _main);
             case "page-settings":
                 await ShowPageAsync(5);
-                await EnsureInfobarAsync();
                 return (_main.DumpSettingsRoot, _main);
             case "win-proxy":
             case "win-rules":
@@ -423,7 +463,6 @@ internal sealed class VisualDumpRunner
             case "win-net":
             case "win-settings":
                 await ShowPageAsync(PageIndex(key["win-".Length..]));
-                await EnsureInfobarAsync();
                 return (_main.DumpWindowFrame, _main);
             case "win-proxy-full":
             case "win-net-full":
@@ -479,7 +518,7 @@ internal sealed class VisualDumpRunner
     /// <summary>主窗内各面原点=主窗（原型 origin=#mainWin）；独立弹层/窗原点=自身根。</summary>
     private Visual OriginFor(string key, Control root) =>
         key.StartsWith("page-", StringComparison.Ordinal)
-        || key is "titlebar" or "tabs" or "statusbar" or "infobar-guard"
+        || key is "titlebar" or "tabs" or "statusbar"
         || (key.StartsWith("win-", StringComparison.Ordinal) && !key.EndsWith("-full", StringComparison.Ordinal))
             ? _main
             : root;
@@ -492,16 +531,6 @@ internal sealed class VisualDumpRunner
         }
 
         await WaitFramesAsync(2);
-    }
-
-    private async Task EnsureInfobarAsync()
-    {
-        if (!_infobarShown)
-        {
-            _infobarShown = true;
-            _main.ShowPersistentInfo(GuardInfobarText);
-            await Task.Delay(500);   // 淡入过渡 400ms 收敛
-        }
     }
 
     private Border? FindTabStrip()
@@ -523,7 +552,6 @@ internal sealed class VisualDumpRunner
     {
         string page = key["win-".Length..^"-full".Length];
         await ShowPageAsync(PageIndex(page));
-        await EnsureInfobarAsync();
         Control pageRoot = page switch
         {
             "proxy" => _main.DumpProxyPageRoot,
@@ -609,8 +637,7 @@ internal sealed class VisualDumpRunner
 
         vm.IsNodesPane = nodesPane;
         window.ShowFlyout();
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        await SettleAsync("flyout", () => OpenAndResolved(window.DumpShell));
         return (window.DumpShell, window);
     }
 
@@ -622,8 +649,7 @@ internal sealed class VisualDumpRunner
         }
 
         tray.ShowAt(300, 300);
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        await SettleAsync("tray-menu", () => OpenAndResolved(tray.DumpMenu));
         _openMenu = tray.DumpMenu;
         if (submenu is not { } index)
         {
@@ -638,8 +664,11 @@ internal sealed class VisualDumpRunner
 
         parent.IsSubMenuOpen = true;
         _openSubmenu = parent;
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        await SettleAsync("tray-submenu", () =>
+        {
+            Popup? p = parent.GetVisualDescendants().OfType<Popup>().FirstOrDefault(x => x.Name == "PART_Popup");
+            return p?.Child is Control c && OpenAndResolved(c);
+        });
         Popup? popup = parent.GetVisualDescendants().OfType<Popup>().FirstOrDefault(p => p.Name == "PART_Popup");
         Control? subRoot = popup?.Child as Control;
         return (subRoot, subRoot);
@@ -648,7 +677,6 @@ internal sealed class VisualDumpRunner
     private async Task<(Control? Root, Visual? Scope)> PrepareRowMenuAsync(int pageIndex)
     {
         await ShowPageAsync(pageIndex);
-        await EnsureInfobarAsync();
         await WaitFramesAsync(2);
         Control? container = pageIndex switch
         {
@@ -705,14 +733,10 @@ internal sealed class VisualDumpRunner
     {
         for (int attempt = 0; attempt < 2; attempt++)
         {
-            await WaitFramesAsync(3);
-            await Task.Delay(250);
-            for (int i = 0; i < 8 && menu.Bounds.Width <= 0; i++)
-            {
-                await Task.Delay(150);
-                await WaitFramesAsync(1);
-            }
-
+            // TL-112：首开偶发空窗（主题切换后模板重建）由重开重试兜底——attempt0 超时仅遥测不记 fatal，
+            // 末次 attempt 仍超时才记错→门禁 FAIL；先让两帧布局再判，减少首开误超时。
+            await WaitFramesAsync(2);
+            await SettleAsync($"menu-bounds#{attempt}", () => OpenAndResolved(menu), failOnTimeout: attempt == 1);
             if (menu.Bounds.Width > 0)
             {
                 return;
@@ -732,8 +756,7 @@ internal sealed class VisualDumpRunner
             _host.DumpSelectedConfigName ?? string.Empty,
             Persistence.ClashBarXPaths.AppDataRoot());
         window.Show(_main);
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        await SettleAsync("about", () => OpenAndResolved(window.DumpRoot));
         _dumpAboutWindow = window;
         return (window.DumpRoot, window);
     }
@@ -750,8 +773,8 @@ internal sealed class VisualDumpRunner
         var window = new SubscriptionMergeEditorWindow();
         window.Closed += (_, _) => editor.Close();
         window.OpenFor(editor, configName);   // OpenFor 内含 Show+Activate
-        await WaitFramesAsync(3);
-        await Task.Delay(250);
+        // TL-111：条件等待编辑区文本资源解析（治本，替代 TL-110 固定加大延时）；超时显式记错→门禁 FAIL。
+        await SettleAsync("merge", () => OpenAndResolved(window.DumpRoot));
         _dumpMergeWindow = window;
         return (window.DumpRoot, window);
     }
@@ -831,6 +854,228 @@ internal sealed class VisualDumpRunner
         {
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
         }
+    }
+
+    /// <summary>TL-111 治本／TL-112 遥测入库：条件等待——轮询可观测终值判据直到成立，超时上限 3s；
+    /// 超时显式记错（_errors→ExitCode1→门禁 FAIL），不得静默继续、不得以加大固定延时为唯一手段。
+    /// 每次等待（含超时）记入 _settleEvents→settle-summary.json 入库＋console→collect-log，供离线复核。</summary>
+    private async Task SettleAsync(string what, Func<bool> ready, int timeoutMs = 3000, bool failOnTimeout = true)
+    {
+        var sw = Stopwatch.StartNew();
+        bool initial = ready();
+        while (!ready())
+        {
+            if (sw.ElapsedMilliseconds >= timeoutMs)
+            {
+                RecordSettle(what, initial, timeoutMs, true);
+                if (failOnTimeout)
+                {
+                    _errors.Add($"{what}: settle-timeout {timeoutMs}ms (observable terminal value not reached)");
+                    FatalLog.Report($"VisualDump settle {what}", new TimeoutException($"{what} not settled within {timeoutMs}ms"));
+                }
+
+                return;
+            }
+
+            await WaitFramesAsync(1);
+            await Task.Delay(25);
+        }
+
+        RecordSettle(what, initial, sw.ElapsedMilliseconds, false);
+    }
+
+    private void RecordSettle(string what, bool initial, long ms, bool timeout)
+    {
+        _settleEvents.Add(new JsonObject
+        {
+            ["what"] = what,
+            ["initial"] = initial,
+            ["ms"] = ms,
+            ["timeout"] = timeout,
+        });
+        string line = $"settle {what}: initial={initial} ms={ms} timeout={timeout}";
+        FatalLog.Info(line);
+        Console.WriteLine(line);
+    }
+
+    /// <summary>TL-112 遥测入库：每等待点汇总（count/initialFalse/maxMs/timeouts）＋原始事件，
+    /// 写 _outDir/settle-summary.json（collect 复制入 runs/after）。</summary>
+    private void WriteSettleSummary()
+    {
+        try
+        {
+            var byWhat = new JsonObject();
+            foreach (JsonObject e in _settleEvents)
+            {
+                string what = e["what"]!.GetValue<string>();
+                if (byWhat[what] is not JsonObject agg)
+                {
+                    // TL-112 根因修：maxMs 须 0L（long）——JsonValue<int>.GetValue<long>() 抛
+                    // InvalidOperationException 曾中断 finally 致 Shutdown 未执行、app 不退出。
+                    agg = new JsonObject { ["count"] = 0, ["initialFalse"] = 0, ["maxMs"] = 0L, ["timeouts"] = 0 };
+                    byWhat[what] = agg;
+                }
+
+                agg["count"] = agg["count"]!.GetValue<int>() + 1;
+                if (!e["initial"]!.GetValue<bool>())
+                {
+                    agg["initialFalse"] = agg["initialFalse"]!.GetValue<int>() + 1;
+                }
+
+                long ms = e["ms"]!.GetValue<long>();
+                if (ms > agg["maxMs"]!.GetValue<long>())
+                {
+                    agg["maxMs"] = ms;
+                }
+
+                if (e["timeout"]!.GetValue<bool>())
+                {
+                    agg["timeouts"] = agg["timeouts"]!.GetValue<int>() + 1;
+                }
+            }
+
+            var events = new JsonArray();
+            foreach (JsonObject e in _settleEvents)
+            {
+                events.Add((JsonNode)e);   // 非泛型重载，避 IL3050/IL2026（AOT/trim）
+            }
+
+            var summary = new JsonObject { ["byWhat"] = byWhat, ["events"] = events };
+            File.WriteAllText(Path.Combine(_outDir, "settle-summary.json"), summary.ToJsonString());
+        }
+        catch (Exception ex)
+        {
+            // 遥测失败不阻断 dump 退出（记错→门禁 FAIL），避免 finally 中断致 app 滞留
+            _errors.Add("settle-summary: " + ex.Message);
+            FatalLog.Report("VisualDump settle-summary", ex);
+        }
+    }
+
+    /// <summary>TL-112 边界①：有效可见性沿祖先链（局部 IsVisible 不含折叠祖先）；折叠子树不计入判据。</summary>
+    private static bool IsEffectivelyVisible(Visual v)
+    {
+        for (Visual? cur = v; cur is not null; cur = cur.GetVisualParent())
+        {
+            if (cur is Control c && !c.IsVisible)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>TL-112 边界④：未解析回落值语义判定（可配置例外 LegitimatePureBlack），非绝对 Colors.Black。</summary>
+    private static readonly Color UnresolvedFallbackColor = Colors.Black;
+    private static readonly HashSet<Color> LegitimatePureBlack = new();
+
+    /// <summary>TL-112 边界③：判「已解析」而非「必须 Solid」——非 Solid 合法画刷（渐变/图刷）放行。</summary>
+    private static bool BrushResolved(IBrush? brush)
+    {
+        if (brush is null)
+        {
+            return false;
+        }
+
+        if (brush is SolidColorBrush sb && sb.Color == UnresolvedFallbackColor && !LegitimatePureBlack.Contains(sb.Color))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>TL-112 边界②：可见文本控件 Foreground 全部已解析即真；无可见文本控件亦真
+    /// （无文本面由 OpenAndResolved 的 Bounds+附着 等价终值兜底，不因 n==0 超时）。</summary>
+    private static bool TextBrushesResolved(Visual root)
+    {
+        foreach (Visual v in root.GetVisualDescendants())
+        {
+            if (v is not (TextBlock or TextBox or MenuItem))
+            {
+                continue;
+            }
+
+            if (!IsEffectivelyVisible(v))
+            {
+                continue;
+            }
+
+            IBrush? fg = v switch
+            {
+                TextBlock tb => tb.Foreground,
+                TextBox tx => tx.Foreground,
+                MenuItem mi => mi.Foreground,
+                _ => null,
+            };
+            if (!BrushResolved(fg))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>TL-112：开成＝Bounds 非空＋视觉树已附着/模板就绪；有文本面再要求文本资源解析，
+    /// 无文本面以 Bounds+附着 为等价可观测终值（边界②）。</summary>
+    private static bool OpenAndResolved(Control root) =>
+        root.Bounds.Width > 0 && root.Bounds.Height > 0
+        && root.GetVisualDescendants().Any()
+        && TextBrushesResolved(root);
+
+    /// <summary>TL-112 边界证据自测（CLASHBARX_SETTLE_SELFTEST=1）：折叠容器内文本/无文本面/非 Solid 画刷
+    /// 三边界＋未解析对照，构造真实控件验证判据不误超时；结果 console→collect-log 入库。</summary>
+    private void SelfTestPredicates()
+    {
+        var collapsedChild = new TextBlock { Foreground = new SolidColorBrush(Colors.Black) };
+        var collapsedParent = new StackPanel { IsVisible = false, Children = { collapsedChild } };
+        var visibleOk = new TextBlock { Foreground = new SolidColorBrush(Color.FromRgb(27, 27, 27)) };
+        var root1 = new StackPanel { Children = { collapsedParent, visibleOk } };
+        bool collapsedIgnored = TextBrushesResolved(root1);
+
+        var root2 = new Border { Width = 10, Height = 10, Child = new global::Avalonia.Controls.Shapes.Path() };
+        root2.Measure(new Size(10, 10));
+        root2.Arrange(new Rect(0, 0, 10, 10));
+        bool textlessOk = OpenAndResolved(root2);
+
+        var grad = new TextBlock
+        {
+            Foreground = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Colors.Red, 0), new GradientStop(Colors.Blue, 1) },
+            },
+        };
+        var root3 = new StackPanel { Children = { grad } };
+        bool nonsolidOk = TextBrushesResolved(root3);
+
+        var root4 = new StackPanel { Children = { new TextBlock { Foreground = new SolidColorBrush(Colors.Black) } } };
+        bool unresolvedDetected = !TextBrushesResolved(root4);
+
+        bool pass = collapsedIgnored && textlessOk && nonsolidOk && unresolvedDetected;
+        string line = $"settle-selftest collapsed-ignored={collapsedIgnored} textless-ok={textlessOk} nonsolid-ok={nonsolidOk} unresolved-detected={unresolvedDetected} => {(pass ? "PASS" : "FAIL")}";
+        Console.WriteLine(line);
+        FatalLog.Info(line);
+        if (!pass)
+        {
+            _errors.Add("settle-selftest: boundary predicate FAIL");
+        }
+    }
+
+    /// <summary>TL-111：代表文本色（首个有效可见 TextBlock 解析色），供主题刷过渡收敛判据。</summary>
+    private static Color RepresentativeTextColor(Visual root)
+    {
+        foreach (Visual v in root.GetVisualDescendants())
+        {
+            if (v is TextBlock tb && IsEffectivelyVisible(v) && tb.Foreground is SolidColorBrush sb)
+            {
+                return sb.Color;
+            }
+        }
+
+        return Colors.Black;
     }
 
     // ---- 有效值采集 ----
@@ -1128,6 +1373,7 @@ internal sealed class VisualDumpRunner
             var manifest = new JsonObject
             {
                 ["commit"] = commit,
+                ["commitSemantics"] = "代码末提交（产物提交前）",
                 ["fixture"] = fixture,
                 ["startedUtc"] = _startedUtc.ToString("yyyy-MM-dd HH:mm:ss"),
                 ["finishedUtc"] = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),

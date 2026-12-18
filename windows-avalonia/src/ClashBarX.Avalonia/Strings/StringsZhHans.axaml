@@ -332,8 +332,7 @@
     <sys:String x:Key="tray.menu.copy_proxy_command">代理命令</sys:String>
     <sys:String x:Key="tray.menu.show_window">打开主窗</sys:String>
     <sys:String x:Key="tray.menu.exit">退出</sys:String>
-    <!-- 批3 子批F+G：InfoBar 双载体文案 + 机器编辑返回 -->
-    <sys:String x:Key="InfoBarClose">关闭提示</sys:String>
+    <!-- 批3 子批F+G：机器编辑返回 + toast 文案（TL-108：InfoBarClose 随常驻浮条退役删除） -->
     <sys:String x:Key="MachineEditorBack">返回</sys:String>
     <sys:String x:Key="ToastCopiedNodeName">已复制节点名</sys:String>
     <sys:String x:Key="ToastCopiedHost">已复制 host</sys:String>
@@ -341,4 +340,24 @@
     <sys:String x:Key="ToastCopiedLogMessage">已复制日志消息</sys:String>
     <sys:String x:Key="ToastCopiedLogLine">已复制整行日志</sys:String>
     <sys:String x:Key="ToastCopiedLogs">已复制 {0} 条日志</sys:String>
+    <!-- IL3HVE：异步失败反馈（失败语义，不得沿用成功文案） -->
+    <sys:String x:Key="ToastCopyFailed">复制失败：{0}</sys:String>
+    <sys:String x:Key="ToastCopyUnavailable">复制失败：剪贴板不可用</sys:String>
+    <sys:String x:Key="ToastImportPickerFailed">打开文件选择器失败：{0}</sys:String>
+    <sys:String x:Key="ToastResetFailed">重置应用失败：{0}</sys:String>
+    <sys:String x:Key="ToastUpdateCheckFailed">检查更新失败：{0}</sys:String>
+    <sys:String x:Key="ToastRefreshFailed">刷新订阅失败：{0}</sys:String>
+    <sys:String x:Key="ToastWindowOpenFailed">打开窗口失败：{0}</sys:String>
+    <sys:String x:Key="ToastGuideFailed">引导弹窗失败：{0}</sys:String>
+    <sys:String x:Key="ToastSsidStrategyFailed">SSID 策略应用失败：{0}</sys:String>
+    <sys:String x:Key="ToastMachineSwitchFailed">切换机器失败：{0}</sys:String>
+    <sys:String x:Key="ToastLatencyTestFailed">延迟测试失败：{0}</sys:String>
+    <sys:String x:Key="ToastConfigReloadFailed">配置热重载失败：{0}</sys:String>
+    <sys:String x:Key="ToastStartupRestoreFailed">启动恢复失败：{0}</sys:String>
+    <sys:String x:Key="ToastSystemProxyFailed">系统代理操作失败：{0}</sys:String>
+    <sys:String x:Key="ToastBypassSaveFailed">保存绕过列表失败：{0}</sys:String>
+    <sys:String x:Key="ToastCloseConnectionFailed">关闭连接失败：{0}</sys:String>
+    <sys:String x:Key="ToastSettingsSaveFailed">设置保存失败：{0}</sys:String>
+    <sys:String x:Key="ToastResetPartialFailed">重置未完成：{0} 项清理失败</sys:String>
+    <sys:String x:Key="ToastProviderUpdatePartialFailed">更新订阅源部分失败：成功 {0}/{1}</sys:String>
 </ResourceDictionary>

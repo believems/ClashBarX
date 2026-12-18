@@ -7,7 +7,7 @@ namespace ClashBarX.App.Tests.Core;
 /// <summary>规则页模型规格测试（源：RulesViewModel 的过滤/搜索/分组语义）。</summary>
 public class RulesPageViewModelTests
 {
-    private static RuleItem Rule(string type, string payload, string proxy) => new(type, payload, proxy);
+    private static RuleItem Rule(string type, string? payload, string proxy) => new(type, payload, proxy);
 
     private static RulesBoard Board(
         IReadOnlyList<RuleItem> rules,

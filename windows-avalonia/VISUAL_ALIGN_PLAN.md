@@ -481,7 +481,13 @@ windows-avalonia/visual-align-assets/
   **不要结束它**：改部署到旁路目录 `C:\App\ClashBarX-Avalonia-new\`，并在回执与测试指引里写明两个路径与原因
   ——BOSS 退出旧实例后直接运行旁路目录里的新包即可；
 - 正式数据目录与日常配置**保持原样**（取证只动过 `tools/fixture/` 与临时数据根）；
+- 清理取证残留**按 exe 路径判别**（取证实例 exe=publish/临时目录；日常实例 exe=`C:\App\ClashBarX`），
+  **不得按「空窗口标题」判取证**——BOSS 日常实例 close-to-tray 时标题亦空。TL-109/110 收尾曾据此误停日常实例
+  31876（2026-12-16，已随换包重启并披露）；教训详见 VISUAL_TUNING_LOG TL-111；
 - 回执写明 exe 路径、启动方式、提交号。
+- **锚点登记规范（TL-112）**：文档/回执引用以「文件 + 符号名（方法/类/选择器）」为主、行号为辅；
+  行号仅辅助定位、漂移以符号为准；manifest.commit 语义统一「代码末提交（产物提交前）」（manifest.commitSemantics）；
+  取证门禁跑 `tools/check-anchors.py` 校验登记的文件+符号存在，缺失即 FAIL。
 
 ## 10. 验收口径（总体阶段）
 

@@ -32,6 +32,13 @@ enum RootTab: String, CaseIterable, Hashable {
         case .system: "gearshape.fill"
         }
     }
+
+    var usesDynamicHeight: Bool {
+        switch self {
+        case .proxy, .system, .network: true
+        case .rules, .connections, .logs: false
+        }
+    }
 }
 
 enum LogLevelFilter: Hashable, CaseIterable {
@@ -144,6 +151,7 @@ struct MenuBarRootView: TranslatingView {
             }
             .onChange(of: self.rootViewModel.currentTab) { tab in
                 self.currentTabContentHeight = 0
+                self.popoverLayoutModel.seedPanelHeight(for: tab)
                 self.appViewModel.setActiveMenuTab(tab)
                 self.refreshDerivedData(for: tab)
             }
@@ -151,6 +159,7 @@ struct MenuBarRootView: TranslatingView {
                 guard self.rootViewModel.currentTab != tab else { return }
                 self.setCurrentTabWithoutAnimation(tab)
                 self.currentTabContentHeight = 0
+                self.popoverLayoutModel.seedPanelHeight(for: tab)
                 self.refreshDerivedData(for: tab)
             }
             .onChange(of: resolvedPanelHeight) { _ in
@@ -198,12 +207,7 @@ struct MenuBarRootView: TranslatingView {
     }
 
     func tabUsesDynamicHeight(_ tab: RootTab) -> Bool {
-        switch tab {
-        case .proxy, .system, .network:
-            true
-        case .rules, .connections, .logs:
-            false
-        }
+        tab.usesDynamicHeight
     }
 
     @ViewBuilder

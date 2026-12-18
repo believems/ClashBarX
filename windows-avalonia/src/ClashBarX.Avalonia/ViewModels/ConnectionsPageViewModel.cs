@@ -40,6 +40,9 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
     private const double MinimumSampleInterval = 0.2;
     private const int RetainedRowLimit = 120;
 
+    /// <summary>链路分隔符（批 A 0b 原型 c2-l3 逐字；B-1 测试引此常量，防产品/测试两处硬编码漂移）。</summary>
+    internal const string ChainSeparator = " → ";
+
     private readonly Func<double> _now;
     private readonly Func<string, Task> _closeConnection;
     private readonly Func<Task> _closeAllConnections;
@@ -511,7 +514,7 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
     /// <summary>链路文本：chains 反转（叶端在前）以 " → " 连接（批 A 0b 原型 c2-l3 分隔符逐字）。</summary>
     internal static string ChainText(ConnectionSummary connection) =>
         connection.Chains is { Count: > 0 } chains
-            ? string.Join(" → ", chains.Reverse())
+            ? string.Join(ChainSeparator, chains.Reverse())
             : "-";
 
     private static string StartedText(ConnectionSummary connection) =>

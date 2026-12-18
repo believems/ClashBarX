@@ -36,7 +36,8 @@ public sealed record AppSettings(
     string CorpProxyPassword = "",
     string ServiceChecksEntriesJson = "[]",
     bool SilentStartupEnabled = true,
-    bool AutoEnableSystemProxyOnLaunch = false)
+    bool AutoEnableSystemProxyOnLaunch = false,
+    string SystemProxyLastServer = "")
 {
     public static readonly AppSettings Default = new(false);
 }

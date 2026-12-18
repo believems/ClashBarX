@@ -381,6 +381,13 @@ public sealed class MihomoProcessManager : IDisposable
         {
             // 进程停止时管道关闭：读循环正常终点
         }
+        catch (Exception error)
+        {
+            // IL3HVE 原稿 B8：扩至全异常并留痕——不得依赖「当前 OnLog 生产无订阅者」这一
+            // 偶然事实（一旦挂上订阅者，其余异常即逃逸 unobserved）。日志流读取属后台、
+            // 无用户成功预期，只留痕不弹 toast。
+            FatalLog.Note("[core-log-stream] " + error.Message);
+        }
     }
 
     /// <summary>切出的行过防洪门（两流读循环并发，闸串行化）后回调 OnLog。</summary>

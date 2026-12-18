@@ -841,3 +841,86 @@
 - 范围：TL-90~107（含本机 JIT 实例 PID 37472 复看认可）；TL-01~89 此前各批已随批确认/部署
 - 状态：应用代码终提交 cfb5543 已推 gitee feature/win-visual-align；正式目录 AOT 仍为 65A53ACD（TL-61~63 批），
   收尾待办=最终 AOT 出包+after 取证对齐 cfb5543+映射重建+门禁+回执更新（需 BOSS 出包授权后执行）
+
+## TL-108 退役右上常驻浮条·应用内提醒全量统一 toast
+- 时间：2026-12-15（BOSS 问答拍板）
+- 面：全局应用内提醒（守护自愈/订阅导入失败/订阅更新失败）
+- BOSS 原话：「为什么还有这个样式的？我们的提示不是都统一了吗？」「也关不掉，也不自动隐藏，点叉号也没用」→ 问答选「全并入统一 toast」＋「彻底退役（含取证面）」
+- 判定：BOSS 定值·退役——三处 ShowPersistentInfo 改 ShowInfoToast（左下 4s 自动隐藏，与检查更新 TL-20/246 完全统一）；
+  删 PersistentInfoBar UI＋Show/HidePersistentInfo＋OnPersistentInfoBarCloseClick＋guard 让位类＋Border.infobar 样式＋InfoBarClose key；
+  VisualDumpRunner 删 infobar-guard 面＋EnsureInfobarAsync＋全部调用；取证三处面清单去该面（extract-styles.js/proto-cdp.py/make-compare.ps1）；
+  BASE light/dark json＋visual-map＋render-tables ORDER/TITLES 去面并重生成 MD；删 infobar-guard png 产物（before 历史快照保留）
+- 根因：常驻浮条是规格 §7 D4「双载体」遗留载体，TL-13/20/246 统一提醒时未迁移；守护轮询反复触发 ShowPersistentInfo 致叉号关闭即被重弹（似关不掉）
+- 锚点：AppHost.cs 1698/2101/2273；MainWindow.axaml/.cs；Controls.axaml；VisualDumpRunner.cs
+- 取证影响：面数 66→64（infobar-guard 独立面退役，32 面×2 主题）；原型 #guardInfobar 仍在 HTML（设计基准未改），
+  win-* shotOnly 截图仍含浮条但无数据比对、不触门禁；page-* 数据面不含浮条（原型 absolute 不入页根），impl guard 类删后内容顶距恒 20 与原型更贴近
+- BOSS 是否确认：问答已拍板退役；UI 待复看（换包新实例 67072，SHA 56A1A3110CE2C3E9…）
+
+## TL-109 瞬态 toast 位置左下→右下
+- 时间：2026-12-16（BOSS 顺便指令）
+- 面：全局瞬态 toast（ToastStack）
+- BOSS 原话：「toast你这次顺便放在右下而不是左下」
+- 判定：BOSS 定值·位置——ToastStack HorizontalAlignment Left→Right、Margin 20,0,0,52→0,0,20,52（状态栏上方右距 20）；覆盖 TL-13 左下定值
+- 锚点：MainWindow.axaml ToastStack；MainWindow.axaml.cs ShowInfoToast 注释＋Controls.axaml toast 节注释同步
+- 取证影响：无 toast 取证面（瞬态提醒不采集），空 ToastStack 容器对齐变更不入 dump，基线零影响
+- BOSS 是否确认：指令即定值；UI 待复看（换包）
+
+## TL-110 merge 编辑区离屏渲染文字纯黑（E1）settling 修复
+- 时间：2026-12-16（TL-109 收尾门禁暴露）
+- 面：modal-merge（个性化合并编辑器）
+- 现象：E1 light/modal-merge 纯黑 0.9046%（编辑区文字回落纯黑）；TL-108 同逻辑曾 PASS（当时负载下资源恰好解析）
+- 根因：新 merge 窗离屏渲染时 DynamicResource（PrimaryTextBrush）尚未解析→TextBox 文字回落纯黑；基线 code-area 文字=rgb(27,27,27) 灰
+- 判定：取证路径修复（不动真实 UI）——PrepareMergeAsync WaitFrames 3→8＋Delay 250→600，资源充分 settling 后渲染
+- 锚点：VisualDumpRunner.cs PrepareMergeAsync
+- 验证：重跑 collect fidelity PASS（E1 消解，E3①②/E4 同过）
+- BOSS 是否确认：门禁自证；真实 UI 无变化（仅取证 dump 路径）
+
+## TL-111 E1 治本返工：条件等待 helper 替代固定延时＋同族全量（协调席小M 返工单 #52901822）
+- 时间：2026-12-16（TL-110 被判治标＋同族残留；BOSS 铁律「修复治本不治标、同族全量查全量修」）
+- 根因：离屏 VisualBrush 可在新窗首次 layout/style pass 之前采样，TextBox/TextBlock 的 Foreground
+  DynamicResource（PrimaryTextBrush，Controls.axaml:641 全局 TextBox 样式）尚未解析→回落纯黑触 E1；
+  平台合成器只呈现 layout 完成后的帧→该 transient 为取证离屏独有，真实 UI 不呈现
+- 判定：治本——新增 SettleAsync 条件等待（轮询可观测终值判据，超时上限 3s，超时显式记错
+  _errors→ExitCode1→门禁 FAIL，不静默继续）；判据 TextBrushesResolved（可见文本控件 Foreground 已解析非纯黑）
+  /OpenAndResolved（Bounds 非空＋文本解析）；替代 TL-110 的固定加大延时（禁止固定延时为唯一手段）
+- 同族逐点改造：PrepareMergeAsync(原729-730)、PrepareAboutAsync(原709-710)、PrepareFlyoutAsync(原587-588)、
+  PrepareTrayMenuAsync(原600-601 主菜单/616-617 子菜单)、WaitMenuBoundsAsync(原682-687)、
+  CaptureThemeAsync(原218-219 主题过渡) 全转 SettleAsync；自查其余 WaitFrames+Delay 组合仅余
+  helper SettleAsync 自身轮询与 Run app-ready 条件轮询/warmup（非新窗/菜单/flyout 族；符号为准不记裸行号）
+- 真实 UI 风险结论：**不存在**。机制＝DynamicResource 于窗首次 layout/style pass 解析、平台首帧呈现于其后；
+  冷启动主题资源先于任何用户开窗加载、主题切换在 UI 线程原子换字典无「缺失」中间窗；实测＝settle 遥测
+  initial=false→首个轮询拍即 resolved（ms≈单轮询间隔），证明首 layout pass 已解析、真实呈现帧必为基线灰；
+  BOSS 多轮真机从未报 merge/About 黑字。故仅取证路径治本，无需产品侧改动
+- 锚点：VisualDumpRunner.cs SettleAsync/TextBrushesResolved/OpenAndResolved/RepresentativeTextColor＋各 Prepare*；
+  Controls.axaml:9 与 :1314 注释同步（infobar→toast 统一提醒）
+- 教训记档：误停 BOSS close-to-tray 实例31876（按空窗口标题误判取证残留）→正确判别=按 exe 路径；
+  已衔接 VISUAL_ALIGN_PLAN.md:484 收尾节
+- 验证：dotnet build 0warn 0error＋test 12/12；collect 连续≥3 次全绿（抗 flaky，见 collect-log settle 遥测）＋
+  门禁全套（64面 missing0/gen-map 26面/diff 全0/static/fidelity 含E1/shell 4/4/traymenu A/B）
+- BOSS 是否确认：返工单即指令；出包部署待 BOSS 授权（本次仅 publish exe 取证，未动 BOSS 实例）
+
+## TL-112 收尾清尾五项（含 IL3H6P）（协调席小M 清尾单，BOSS「把已知问题处理掉别留尾巴」）
+- 时间：2026-12-16
+- 项1 遥测入库：SettleAsync/RecordSettle 记 _settleEvents（含超时事件）→WriteSettleSummary 写 settle-summary.json
+  （byWhat 七等待点 count/initialFalse/maxMs/timeouts＋events 原始）；collect 复制入 runs/after＋逐事件 Write-Host→collect-log；
+  SelfTestPredicates 边界自测 console＋FatalLog→collect-log（git grep "settle " 命中入库资产）
+- 项2 超差同源：根因＝collect 后手动重跑 diff 刷新 diff.md 但 diff.json.gz 未重压→跨运行产物失同步（md 3172 vs gz 3162）；
+  单运行内 md/json 本同用 total_over（非算法双源）。修＝md 总计直读 report["stats"]＋diff-styles 原子写 gz 并删明文＋
+  check_diff_consistency 断言（md 总计==json stats，--check-only 可独立复核入库产物）；collect gzip 环去除 diff.json。
+  断言生效证据＝对失同步入库产物跑 --check-only → DIFF-CONSISTENCY FAIL exit1
+- 项3 锚点治理：tools/check-anchors.py 26 锚点（文件+符号）校验表 PASS 并纳入 collect 门禁；VISUAL_ALIGN_PLAN 收尾节
+  规范「文件+符号名为主、行号为辅」；manifest.commitSemantics＝代码末提交（产物提交前）；TL-111 裸行号引用改符号
+- 项4 判据加固：IsEffectivelyVisible 沿祖先链判有效可见（折叠子树不计入）；TextBrushesResolved 去除 n>0 硬要求
+  （无文本面由 OpenAndResolved 的 Bounds 非空＋视觉树子节点就绪 等价终值兜底，不因 n==0 超时）；BrushResolved 判「已解析」
+  而非「必须 Solid」（渐变/图刷合法放行）；纯黑改 UnresolvedFallbackColor 语义判定＋LegitimatePureBlack 可配置例外；
+  SelfTestPredicates 构造折叠容器内文本/无文本面/非 Solid 画刷三边界＋未解析对照，实测 PASS（不误超时）
+- 项5 IL3H6P：windows/tests 阻塞 3 处→async Task＋await（ApiStatusPollerTests.非成功状态码也会进入降级 2 处、
+  SubscriptionServiceTests.移除订阅删除文件与记录并清选择 1 处）；顺清既有 CS8620（RulesBoardServiceTests.Rules helper
+  Payload 改 string?）与 xUnit2012（RuleOverrideServiceTests 改 Assert.DoesNotContain）达 build 0warn；用例数 539 不减；
+  xUnit1031 注解归零；未动 windows/src 与 Avalonia 产品代码
+- 锚点（符号为主）：VisualDumpRunner SettleAsync/RecordSettle/WriteSettleSummary/IsEffectivelyVisible/BrushResolved/
+  TextBrushesResolved/OpenAndResolved/SelfTestPredicates/WriteManifest；diff-styles check_diff_consistency；
+  collect-visual（settle-summary/CLASHBARX_SETTLE_SELFTEST/check-anchors）；check-anchors.py；windows/tests 四文件方法
+- 验证：Core build 0warn 0error＋test 539 全绿；Avalonia build 0warn 0error＋test 12；collect≥3 连绿＋门禁全套
+  （64面 missing0/gen-map 26面/diff 全0/static/fidelity 含E1/shell 4/4/traymenu A/B）＋anchor-check PASS＋diff-consistency PASS
+- BOSS 是否确认：清尾单即指令；出包部署待 BOSS 授权（本次仅 publish exe 取证，未动 BOSS 实例）

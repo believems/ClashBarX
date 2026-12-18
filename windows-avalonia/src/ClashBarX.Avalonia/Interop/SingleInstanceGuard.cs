@@ -21,7 +21,8 @@ internal static class SingleInstanceGuard
 
     internal static string ShowWindowMessageName => AppendDataRootSuffix(ShowWindowMessageNameBase);
 
-    private static string AppendDataRootSuffix(string baseName)
+    /// <summary>数据根后缀（CliChannels 新通道复用同形态，D5：防跨轨/跨数据根误触发；勿另写一套）。</summary>
+    internal static string AppendDataRootSuffix(string baseName)
     {
         string? root = Environment.GetEnvironmentVariable(Persistence.ClashBarXPaths.DataRootEnvironmentVariable);
         return root is { Length: > 0 } ? baseName + "." + ShortPathHash(root) : baseName;

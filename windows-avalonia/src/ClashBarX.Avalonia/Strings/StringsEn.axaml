@@ -329,8 +329,7 @@
     <sys:String x:Key="tray.menu.copy_proxy_command">Proxy Command</sys:String>
     <sys:String x:Key="tray.menu.show_window">Open Main Window</sys:String>
     <sys:String x:Key="tray.menu.exit">Exit</sys:String>
-    <!-- batch3 sub-batch F+G: InfoBar dual-carrier texts + machine editor back -->
-    <sys:String x:Key="InfoBarClose">Close hint</sys:String>
+    <!-- batch3 sub-batch F+G: machine editor back + toast texts (TL-108: InfoBarClose retired with persistent infobar) -->
     <sys:String x:Key="MachineEditorBack">Back</sys:String>
     <sys:String x:Key="ToastCopiedNodeName">Node name copied</sys:String>
     <sys:String x:Key="ToastCopiedHost">Host copied</sys:String>
@@ -338,4 +337,24 @@
     <sys:String x:Key="ToastCopiedLogMessage">Log message copied</sys:String>
     <sys:String x:Key="ToastCopiedLogLine">Full log line copied</sys:String>
     <sys:String x:Key="ToastCopiedLogs">{0} log lines copied</sys:String>
+    <!-- IL3HVE: async failure feedback (failure semantics; never reuse success text) -->
+    <sys:String x:Key="ToastCopyFailed">Copy failed: {0}</sys:String>
+    <sys:String x:Key="ToastCopyUnavailable">Copy failed: clipboard unavailable</sys:String>
+    <sys:String x:Key="ToastImportPickerFailed">File picker failed: {0}</sys:String>
+    <sys:String x:Key="ToastResetFailed">Reset app failed: {0}</sys:String>
+    <sys:String x:Key="ToastUpdateCheckFailed">Update check failed: {0}</sys:String>
+    <sys:String x:Key="ToastRefreshFailed">Refresh subscriptions failed: {0}</sys:String>
+    <sys:String x:Key="ToastWindowOpenFailed">Open window failed: {0}</sys:String>
+    <sys:String x:Key="ToastGuideFailed">Setup guide failed: {0}</sys:String>
+    <sys:String x:Key="ToastSsidStrategyFailed">SSID policy apply failed: {0}</sys:String>
+    <sys:String x:Key="ToastMachineSwitchFailed">Switch machine failed: {0}</sys:String>
+    <sys:String x:Key="ToastLatencyTestFailed">Latency test failed: {0}</sys:String>
+    <sys:String x:Key="ToastConfigReloadFailed">Config hot reload failed: {0}</sys:String>
+    <sys:String x:Key="ToastStartupRestoreFailed">Startup restore failed: {0}</sys:String>
+    <sys:String x:Key="ToastSystemProxyFailed">System proxy operation failed: {0}</sys:String>
+    <sys:String x:Key="ToastBypassSaveFailed">Save bypass list failed: {0}</sys:String>
+    <sys:String x:Key="ToastCloseConnectionFailed">Close connection failed: {0}</sys:String>
+    <sys:String x:Key="ToastSettingsSaveFailed">Save settings failed: {0}</sys:String>
+    <sys:String x:Key="ToastResetPartialFailed">Reset incomplete: {0} item(s) failed to clean</sys:String>
+    <sys:String x:Key="ToastProviderUpdatePartialFailed">Provider update partially failed: {0}/{1} succeeded</sys:String>
 </ResourceDictionary>

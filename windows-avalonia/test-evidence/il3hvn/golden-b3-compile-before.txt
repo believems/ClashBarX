@@ -1,0 +1,13 @@
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  ClashBarX.Core -> C:\Users\Admin\workspace\ClashBarX\windows\src\ClashBarX.Core\bin\Debug\net8.0\ClashBarX.Core.dll
+  ClashBarX.Avalonia -> C:\Users\Admin\workspace\ClashBarX\windows-avalonia\src\ClashBarX.Avalonia\bin\Debug\net8.0\ClashBarX.Avalonia.dll
+C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tests\ClashBarX.Avalonia.Tests\Core\RulesPageViewModelTests.cs(52,56): error CS1061: “RulesPageViewModel”未包含“StatsText”的定义，并且找不到可接受第一个“RulesPageViewModel”类型参数的可访问扩展方法“StatsText”(是否缺少 using 指令或程序集引用?) [C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tests\ClashBarX.Avalonia.Tests\ClashBarX.Avalonia.Tests.csproj]
+
+生成失败。
+
+C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tests\ClashBarX.Avalonia.Tests\Core\RulesPageViewModelTests.cs(52,56): error CS1061: “RulesPageViewModel”未包含“StatsText”的定义，并且找不到可接受第一个“RulesPageViewModel”类型参数的可访问扩展方法“StatsText”(是否缺少 using 指令或程序集引用?) [C:\Users\Admin\workspace\ClashBarX\windows-avalonia\tests\ClashBarX.Avalonia.Tests\ClashBarX.Avalonia.Tests.csproj]
+    0 个警告
+    1 个错误
+
+已用时间 00:00:01.68

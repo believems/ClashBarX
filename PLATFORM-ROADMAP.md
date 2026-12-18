@@ -8,7 +8,7 @@
 | 平台 | 选型 | 状态 |
 |---|---|---|
 | macOS | SwiftUI + AppKit（现状） | 已上线，v1.0.0 整合发行版 |
-| Windows | **C# / .NET 8 + WPF** | 选型已定，待 macOS 发版后开工 |
+| Windows | **Avalonia 11.3.23 + NativeAOT**（v1.3.0 起发货形态） | 已上线；原 WPF 保底轨**已退役冻结**（2026-12-17，IL3HVD，见 `windows/FROZEN.md`） |
 | Linux | **暂不拍板**（GTK4 vs Qt 二选一） | 立项时按用户桌面分布再定 |
 
 ## Windows 版选型依据
@@ -17,12 +17,18 @@
 
 ```
 ClashBarX.App (WPF)      ← 托盘/面板/Fluent+Mica 观感；Win32 集成隔离于此层
+                           （已退役冻结，现为 windows-avalonia/src/ClashBarX.Avalonia）
 ClashBarX.Core (纯 .NET) ← mihomo API 客户端/订阅/配置事务/自动代理守护
                            零 Win32 依赖、可 AOT——为 Linux 版预留复用
 mihomo sidecar + wintun  ← 官方 Windows 产物（amd64/386），零开发
 ```
 
 ### 为什么是 WPF（排除项一览）
+
+> **历史注记（2026-12-17）**：以下为 v1.0.0 期的选型论证，**已被 Avalonia 重写取代**
+> （v1.3.0 起 Windows 发货形态为 Avalonia 11.3.23 + NativeAOT；WPF 轨退役冻结见
+> `windows/FROZEN.md`）。原文保留作决策考据，不代表当前选型。分层红线「Core 零 Win32/WPF 依赖」
+> 依然有效且仍由 `LayeringGuardTests` 守护。
 
 - **排除网页壳系**（Tauri/Electron）：BOSS 明确要原生，不要 WebView 套壳；
 - **排除 WinUI 3**：无内置托盘支持、工具链坑多（MSIX/热重载），为「潮」付稳定性税不值；

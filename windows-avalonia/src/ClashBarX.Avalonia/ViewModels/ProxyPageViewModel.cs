@@ -441,6 +441,9 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         if (!running)
         {
             _lastBoard = null;
+            // IL3K8F 实例3：清空路径必须同时重置指纹——否则内核重启后喂同一份 board
+            // 指纹仍等旧值早退，_lastBoard 恒 null、Groups 恒空 → 空白且无提示
+            _lastBoardFingerprint = null;
             Groups.Clear();
         }
 
@@ -468,10 +471,15 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
 
     public bool HasEmptyStateHint => EmptyStateHint is not null;
 
+    /// <summary>S5（稿 §2.7）：「启动内核」按钮仅内核未运行的引导形态显示——
+    /// 运行中无分组形态只留文案，避免运行态还引导启动的自相矛盾。</summary>
+    public bool ShowCoreGuideStart => !_coreRunning;
+
     private void RaiseEmptyState()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EmptyStateHint)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasEmptyStateHint)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowCoreGuideStart)));
     }
 
     public string TrafficSummary
@@ -531,16 +539,30 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
     public string Mode
     {
         get => _mode;
-        set
-        {
-            if (_mode == value)
-            {
-                return;
-            }
+        set => SetModeCore(value, raiseModeChanged: true);   // 用户切换上抛供 App 层 PATCH
+    }
 
-            _mode = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Mode)));
-            ModeChanged?.Invoke(value);
+    /// <summary>IL3K8F 返工：模式两条写入路径（Mode setter 经 IsMode* 绑定回写／ApplyMode 快照与 Click）
+    /// 统一到一个内部核心——「视图条件变了必须重排」这条 invariant 不得只覆盖一条路径。
+    /// 幂等守卫保留（TL-59 原意图：轮询每轮 ApplyMode 同值不得每 4s 重排）。
+    /// 无论绑定回写先到还是 Click 先到，先到的那条重排，后到的被守卫挡掉不重复重排。</summary>
+    private void SetModeCore(string mode, bool raiseModeChanged)
+    {
+        string next = string.IsNullOrWhiteSpace(mode) ? "rule" : mode;
+        if (_mode == next)
+        {
+            return;
+        }
+
+        _mode = next;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Mode)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeRule)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeGlobal)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeDirect)));
+        ReapplyBoard();
+        if (raiseModeChanged)
+        {
+            ModeChanged?.Invoke(next);
         }
     }
 
@@ -580,15 +602,8 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>初始化分流模式（快照载入；不触发 PATCH）。</summary>
-    public void ApplyMode(string mode)
-    {
-        _mode = string.IsNullOrWhiteSpace(mode) ? "rule" : mode;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Mode)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeRule)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeGlobal)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsModeDirect)));
-    }
+    /// <summary>初始化分流模式（快照载入；不触发 PATCH）。IL3K8F 返工：与 Mode setter 共用核心。</summary>
+    public void ApplyMode(string mode) => SetModeCore(mode, raiseModeChanged: false);
 
     public ICommand SwitchNodeCommand { get; }
 
@@ -675,7 +690,10 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
         ReapplyBoard();
     }
 
-    private string _lastBoardFingerprint = string.Empty;
+    /// <summary>IL3K8F 实例2：哨兵用 null（永不等于任何真实指纹，含空串）——
+    /// ProxyBoard.Empty 算出的指纹恰为空串，初值 string.Empty 会让首帧空板早退、
+    /// _lastBoard 恒 null，EmptyStateHint 的「暂无分组」永不出现（与其文档注释矛盾）。</summary>
+    private string? _lastBoardFingerprint;
 
     /// <summary>TL-59：面板数据指纹（组名/类型/当前节点/末延迟 + 节点延迟样本），供未变跳过重建。</summary>
     private static string BuildBoardFingerprint(ProxyBoard board)

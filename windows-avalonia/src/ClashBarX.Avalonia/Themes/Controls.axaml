@@ -6,7 +6,7 @@
          （Theme.axaml 语义层，值源原型 index.html:9-599 逐字）。组件族补齐原型 CSS 清单：
          btn 族/accent/danger/sm/link/danger-text、pill 族、dot、seg、switch 三尺寸、
          field/focus-ring、tabs 下划线、row 选中左条、srow/prov-row/svc-row/conn-row2/
-         stat-row/subm-row/hist-item、infobar 四档、usage、win-btn、machine-btn、zone-caret。
+         stat-row/subm-row/hist-item、toast 统一提醒（TL-108 退役 infobar）、usage、win-btn、machine-btn、zone-caret。
          砖石规则（README 坑索引）：类样式必须排在其基样式之后（后者覆盖同名 setter）；
          伪类+类选择器特异性高于裸类型选择器。动效 D5：hover 走 BrushTransition 120ms，
          switch 旋钮走 Thickness/DoubleTransition 150ms/100ms（轻量，无 Lottie）。 -->
@@ -875,13 +875,10 @@
             </ControlTemplate>
         </Setter>
     </Style>
-    <!-- 内容区统一 20 边距（原模板本地值移入样式，供 guard 让位覆盖）；G8/A18：守护条显示时顶部留 68 -->
+    <!-- 内容区统一 20 边距（TL-108：guard 让位样式随常驻浮条退役删除，顶部恒 20） -->
     <!-- TL-18/36/69：底部滚动余量 20→40→80→112，垫高末元素使其最大滚动时完全露出状态栏之上（BOSS 多次「被盖住」） -->
     <Style Selector="TabControl /template/ ScrollViewer">
         <Setter Property="Padding" Value="20,20,20,112" />
-    </Style>
-    <Style Selector="TabControl.guard /template/ ScrollViewer">
-        <Setter Property="Padding" Value="20,68,20,112" />
     </Style>
     <Style Selector="TabItem">
         <!-- G1：Fluent 默认 TabItemHeaderFontSize=24/SemiLight/MinHeight=48 必须显式覆盖（R3）；
@@ -1148,31 +1145,8 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
-    <!-- ==== ⑬ InfoBar（D4 双载体共用的视觉基：默认 Informational＝accent 软面；
-         .success/.warning/.error 三档换色） ==== -->
-    <Style Selector="Border.infobar">
-        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PillAccentBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Padding" Value="12,9" />
-    </Style>
-    <Style Selector="Border.infobar.success">
-        <Setter Property="Background" Value="{DynamicResource PillSuccessBgBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PillSuccessBorderBrush}" />
-    </Style>
-    <Style Selector="Border.infobar.warning">
-        <Setter Property="Background" Value="{DynamicResource PillCautionBgBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PillCautionBorderBrush}" />
-    </Style>
-    <Style Selector="Border.infobar.error">
-        <Setter Property="Background" Value="{DynamicResource PillCriticalBgBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PillCriticalBorderBrush}" />
-    </Style>
-    <!-- infobar 图标配色走 ico 配色类（.acc/.succ/.warn/.err，见 ⑯ dot 节后） -->
-
-    <!-- ==== ⑬b 瞬态 toast（D4 顶中栈：原型 #toast——卡面+边框+浮影，图标按档配色；
-         不可交互（pointer-events:none 对应 IsHitTestVisible=False 由宿主管理）） ==== -->
+    <!-- ==== ⑬ 统一瞬态 toast（TL-108：常驻浮条退役，应用内提醒唯一载体；TL-109 右下栈：
+         原型 #toast——卡面+边框+浮影，图标按档配色；不可交互（IsHitTestVisible=False 由宿主管理）） ==== -->
     <Style Selector="Border.toast">
         <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
@@ -1337,7 +1311,7 @@
     <Style Selector="Ellipse.dot.muted">
         <Setter Property="Opacity" Value="0.55" />
     </Style>
-    <!-- ico 配色类（替代 CSS 容器作用域：infobar/状态点旁的图标按档显式配色；
+    <!-- ico 配色类（替代 CSS 容器作用域：toast/状态点旁的图标按档显式配色；
          TextBlock 与 Path 属性面不同（Foreground vs Stroke），选择器必须分型写） -->
     <Style Selector="TextBlock.ico.acc">
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />

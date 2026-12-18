@@ -10,8 +10,9 @@ on:
 
 jobs:
   core-tests:
-    # 分层红线验证：Core 层必须能在 Linux 跑通（LayeringGuard + 211 用例），
+    # 分层红线验证：Core 层必须能在 Linux 跑通（LayeringGuard + 539 用例），
     # 证明零 Win32/WPF 依赖、为将来 Linux 版预留复用。
+    # Core 是 Avalonia 发货轨的共享内核，本步与发版门槛双覆盖（IL3HVN 第一层）。
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -26,7 +27,10 @@ jobs:
         run: dotnet test windows/tests/ClashBarX.Core.Tests --configuration Debug
 
   full-tests:
-    # Windows 全套（含 App.Tests 的 25 个 UI 相关用例，仅 Windows 可跑）。
+    # Windows 全套：Avalonia 发货轨（App + 共享 Core + Avalonia.Tests 276 用例）。
+    # WPF 已全退出 CI（IL3HVD 正式退役 + IL3HVN 阶段 2 摘除 App.Tests 平移基线对照网步）：
+    # 247 用例已逐类平移 Avalonia（对照表 windows-avalonia/TEST_TRANSLATION_LEDGER.md），
+    # App.Tests 转入冻结清单（frozen-guard paths），NU1701 与 WPF 编译告警自此不再进 CI。
     # Windows 池容量充足，无 macOS 池的排队/抢占问题。
     runs-on: windows-latest
     steps:
@@ -37,9 +41,6 @@ jobs:
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 8.0.x
-
-      - name: Run all tests
-        run: dotnet test windows/ClashBarX.sln --configuration Debug
 
       - name: Run Avalonia tests
         run: dotnet test windows-avalonia/ClashBarX.Avalonia.sln --configuration Debug

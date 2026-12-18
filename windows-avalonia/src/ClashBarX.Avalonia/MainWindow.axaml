@@ -611,6 +611,7 @@
                                             </StackPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12">
                                             <Button x:Name="CoreGuideStartButton" Classes="accent sm" Click="OnCoreGuideStartClick"
+                                                    IsVisible="{Binding ShowCoreGuideStart}"
                                                     AutomationProperties.Name="{DynamicResource CoreStart}">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <Path Classes="ico sm solid" Data="{x:Static local:Geo.PlayFilled}" />
@@ -2148,33 +2149,13 @@
                     </TabItem>
                 </TabControl>
             </DockPanel>
-            <!-- InfoBar 双载体 overlay（规格 §7/原型 guardInfobar+toast）：常驻浮条右上悬浮
-                 不随滚动（可关闭）；瞬态栈顶中（4s 寿命不可交互）；宿主 Panel 点击穿透 -->
+            <!-- 统一瞬态提醒 overlay（TL-108：右上常驻浮条退役，全部应用内提醒走 toast；TL-109 右下）；
+                 宿主 Panel 点击穿透 -->
             <Panel IsHitTestVisible="False">
-                <Border x:Name="PersistentInfoBar"
-                        Classes="infobar"
-                        Width="400" MaxHeight="120"
-                        VerticalAlignment="Top" HorizontalAlignment="Right"
-                        Margin="0,96,20,0"
-                        BoxShadow="0 4 12 0 #33000000"
-                        IsVisible="False" IsHitTestVisible="True">
-                    <DockPanel>
-                        <Button x:Name="PersistentInfoBarClose" Classes="icon-btn" DockPanel.Dock="Right"
-                                Click="OnPersistentInfoBarCloseClick"
-                                AutomationProperties.Name="{DynamicResource InfoBarClose}"
-                                ToolTip.Tip="{DynamicResource InfoBarClose}">
-                            <Path Classes="ico sm" Data="{x:Static local:Geo.Close}" />
-                        </Button>
-                        <Path x:Name="PersistentInfoBarIcon" Classes="ico acc" Data="{x:Static local:Geo.Info}"
-                                   VerticalAlignment="Center" />
-                        <TextBlock x:Name="PersistentInfoBarText" Margin="10,0,0,0" TextWrapping="Wrap"
-                                   VerticalAlignment="Center" />
-                    </DockPanel>
-                </Border>
-                <!-- TL-13（BOSS 定值）：瞬态提醒改左下角（状态栏上方），寿命 4s（ShowInfoToast） -->
+                <!-- TL-109（BOSS 定值）：瞬态提醒右下角（状态栏上方），寿命 4s（ShowInfoToast）；TL-13 原左下 -->
                 <StackPanel x:Name="ToastStack" Orientation="Vertical" Spacing="8"
-                            VerticalAlignment="Bottom" HorizontalAlignment="Left"
-                            Margin="20,0,0,52" />
+                            VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                            Margin="0,0,20,52" />
             </Panel>
         </Panel>
     </Border>

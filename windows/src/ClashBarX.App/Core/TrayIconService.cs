@@ -74,7 +74,6 @@ public sealed class TrayIconService : IDisposable
     private readonly MenuItem _tunMipsItem;
     private bool _suppressProxyItemEvents;
     private bool _suppressModeItemEvents;
-    private bool _suppressCoreItemEvents;
     private bool _suppressTunItemEvents;
 
     public TrayIconService()
@@ -137,26 +136,17 @@ public sealed class TrayIconService : IDisposable
         _coreStartItem = new MenuItem { Header = ClashBarX.Core.L10n.CoreL10n.T("tray.menu.core_start") };
         _coreStartItem.Click += (_, _) =>
         {
-            if (!_suppressCoreItemEvents)
-            {
-                CoreStartRequested?.Invoke();
-            }
+            CoreStartRequested?.Invoke();
         };
         _coreStopItem = new MenuItem { Header = ClashBarX.Core.L10n.CoreL10n.T("tray.menu.core_stop") };
         _coreStopItem.Click += (_, _) =>
         {
-            if (!_suppressCoreItemEvents)
-            {
-                CoreStopRequested?.Invoke();
-            }
+            CoreStopRequested?.Invoke();
         };
         _coreRestartItem = new MenuItem { Header = ClashBarX.Core.L10n.CoreL10n.T("tray.menu.core_restart") };
         _coreRestartItem.Click += (_, _) =>
         {
-            if (!_suppressCoreItemEvents)
-            {
-                CoreRestartRequested?.Invoke();
-            }
+            CoreRestartRequested?.Invoke();
         };
 
         var exitItem = new MenuItem { Header = ClashBarX.Core.L10n.CoreL10n.T("tray.menu.exit") };

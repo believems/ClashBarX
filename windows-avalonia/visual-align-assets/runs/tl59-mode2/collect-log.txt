@@ -1,0 +1,417 @@
+﻿**********************
+Windows PowerShell 脚本开始
+开始时间: 20261217153032
+用户名: YOGA14\Admin
+RunAs 用户: YOGA14\Admin
+配置名称: 
+计算机: YOGA14 (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -Command $env:CLASHBARX_ASYNC_FAULT='mode-bind'; & tools/collect-visual.ps1 -ExePath 'src/ClashBarX.Avalonia/bin/Release/net8.0/win-x64/publish/ClashBarX.Avalonia.exe' -RunName tl59-mode2 -SkipPrototype
+进程 ID: 61912
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== collect-visual run=tl59-mode2 sha=ac72d39 fixture=cbx-visual-ac72d39 ===
+ports offset=10000 mixed=17890 ctl=19090 slow=8321 save=8322
+
+app started pid=11792
+core API ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+traffic generated (8 slow downloads + 300 short requests + 16 refused + 12 dns-fail)
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+PS>TerminatingError(Invoke-RestMethod):“操作超时。”
+app exited code=0
+settle theme: initial=False ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle about: initial=True ms=0 timeout=False
+settle merge: initial=True ms=0 timeout=False
+settle theme: initial=False ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle flyout: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle tray-menu: initial=True ms=0 timeout=False
+settle tray-submenu: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=False ms=3000 timeout=True
+settle menu-bounds#1: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=False ms=3000 timeout=True
+settle menu-bounds#1: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle menu-bounds#0: initial=True ms=0 timeout=False
+settle about: initial=True ms=0 timeout=False
+settle merge: initial=True ms=0 timeout=False
+[2026-12-17 15:30:46.418] INFO  settle-selftest collapsed-ignored=True textless-ok=True nonsolid-ok=True unresolved-detected=True => PASS
+impl raw shots (not committed): C:\Users\Admin\AppData\Local\Temp\cbx-visual-work-tl59-mode2\impl\shots
+
+
+fidelity exit=0
+
+anchor-check exit=0
+
+gzip dump/light.json: 14839675 -> 217326 bytes
+
+gzip dump/dark.json: 14854206 -> 216739 bytes
+=== collect-visual done run=tl59-mode2 ===
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261217153217
+**********************

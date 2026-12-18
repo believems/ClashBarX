@@ -20,31 +20,35 @@ internal static class AutostartService
     /// <summary>键名（测试与诊断用）。</summary>
     public static string RegistryLocation => $@"HKEY_CURRENT_USER\{RunKeyPath}\{ValueName}";
 
-    public static bool IsEnabled()
+    public static bool IsEnabled(string? valueName = null)
     {
         using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
-        return key?.GetValue(ValueName) is string value && value.Length > 0;
+        return key?.GetValue(valueName ?? ValueName) is string value && value.Length > 0;
     }
 
-    /// <summary>写入/移除自启项（引号包裹防路径含空格；带 --minimized 静默进托盘）。</summary>
-    public static void SetEnabled(bool enabled, string exePath)
+    /// <summary>写入/移除自启项（引号包裹防路径含空格；带 --minimized 静默进托盘）。
+    /// valueName/launchArguments 为 C 类注入点（测试随机值名隔离）：null 回落正式默认，
+    /// launchArguments 显式 "" 表示「无参数」只写引号路径（?? 即 is null 判据，不得用 IsNullOrEmpty）。</summary>
+    public static void SetEnabled(bool enabled, string exePath, string? valueName = null, string? launchArguments = null)
     {
+        string name = valueName ?? ValueName;
+        string arguments = launchArguments ?? MinimizedArgument;
         using RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKeyPath);
         if (enabled)
         {
-            key.SetValue(ValueName, $"\"{exePath}\" {MinimizedArgument}", RegistryValueKind.String);
+            key.SetValue(name, arguments.Length > 0 ? $"\"{exePath}\" {arguments}" : $"\"{exePath}\"", RegistryValueKind.String);
         }
-        else if (key.GetValue(ValueName) is not null)
+        else if (key.GetValue(name) is not null)
         {
-            key.DeleteValue(ValueName);
+            key.DeleteValue(name);
         }
     }
 
     /// <summary>开关并复核（源：WPF 版 Apply——写后未生效抛错供调用方回滚反馈）。</summary>
-    public static void Apply(bool enabled, string exePath)
+    public static void Apply(bool enabled, string exePath, string? valueName = null, string? launchArguments = null)
     {
-        SetEnabled(enabled, exePath);
-        if (IsEnabled() != enabled)
+        SetEnabled(enabled, exePath, valueName, launchArguments);
+        if (IsEnabled(valueName) != enabled)
         {
             throw new InvalidOperationException(enabled ? "自启写入后未生效" : "自启移除后仍未清除");
         }

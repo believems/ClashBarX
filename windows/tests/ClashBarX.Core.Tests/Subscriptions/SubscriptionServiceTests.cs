@@ -155,11 +155,11 @@ public class SubscriptionServiceTests : IDisposable
     }
 
     [Fact]
-    public void 移除订阅删除文件与记录并清选择()
+    public async Task 移除订阅删除文件与记录并清选择()
     {
         using StubHttpMessageHandler handler = RespondYaml(ValidYaml);
         SubscriptionService service = CreateService(handler);
-        service.AddAsync(new Uri("https://sub.example.com/config.yaml")).GetAwaiter().GetResult();
+        await service.AddAsync(new Uri("https://sub.example.com/config.yaml"));
         service.Select("sub.example.com.yaml");
         Assert.NotNull(service.GetSelectedFileName());
 
