@@ -58,6 +58,7 @@ extension AppViewModel {
         self.bootstrapDirectoriesAndLogs()
         self.performDeferredInitialization()
         self.startProxyGuardIfNeeded()
+        self.startMemoryGuardIfNeeded()
     }
 
     private func performDeferredInitialization() {
