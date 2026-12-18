@@ -289,6 +289,9 @@
     <sys:String x:Key="ConfigValidationUnknown">Unknown error</sys:String>
     <sys:String x:Key="ConfigValidationTimeoutNote">Validation timed out after {0}s; the validation process was terminated.</sys:String>
     <sys:String x:Key="ConfigValidationLogFailed">Config validation failed ({0}): {1}</sys:String>
+    <!-- Core memory guard (IL3QHI, MEMORY spec §2.3; level labels/logs/notifications via CoreL10n) -->
+    <sys:String x:Key="MemoryGuardTitle">Core Memory Guard</sys:String>
+    <sys:String x:Key="MemoryGuardHint">Automatically restarts the core when memory stays above the threshold (5-sample debounce, 600s cooldown after each restart, trips after 3 consecutive restarts). Off by default; selecting a level again recovers from a trip.</sys:String>
     <!-- 消息对话框按钮（源：WPF 走系统 MessageBox 的自绘对应） -->
     <sys:String x:Key="DialogOk">OK</sys:String>
     <sys:String x:Key="DialogYes">Yes</sys:String>

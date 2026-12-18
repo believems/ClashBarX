@@ -23,6 +23,7 @@ using ClashBarX.Core.Json;
 using ClashBarX.Core.L10n;
 using ClashBarX.Core.Logging;
 using ClashBarX.Core.Maintenance;
+using ClashBarX.Core.MemoryGuard;
 using ClashBarX.Core.Models;
 using ClashBarX.Core.Mihomo;
 using ClashBarX.Core.Overrides;
@@ -115,6 +116,14 @@ internal sealed class AppHost : IDisposable
     private System.Threading.Timer? _subscriptionAutoUpdateTimer;
     private int _subscriptionAutoUpdateTickInFlight;
     private readonly SubscriptionRefreshGate _subscriptionRefreshGate = new();
+    private readonly MemoryGuardStateMachine _memoryGuard = new();
+    private MemoryGuardSettingsViewModel? _memoryGuardSettings;
+#if DEBUG
+    private System.Threading.Timer? _fakeMemoryGuardTimer;
+    private bool _fakeMemoryGuardActive;
+    private string _fakeMemoryGuardMode = string.Empty;
+    private int _fakeMemoryGuardSampleIndex;
+#endif
     private string? _lastProxyRefreshError;
     private TunControlService? _tunControl;
     private TunSectionViewModel? _tunSection;
@@ -239,6 +248,7 @@ internal sealed class AppHost : IDisposable
         SetupSsidStrategy();
         SetupServiceChecks();
         SetupProxyGuard();
+        SetupMemoryGuard();   // IL3QHI：先于 SetupProxyPage（memory 流启动即有守护喂入）
         SetupProxyPage();   // _apiClient 已由 StartApiPolling 同步创建，此处可直接装配
         SetupTunSection();
         SetupRulesPage();
@@ -669,7 +679,7 @@ internal sealed class AppHost : IDisposable
     }
 
     /// <summary>托盘轻量通知（FR-T14：tooltip 闪现消息 3 秒后回状态 tooltip——规格 §5 口径形态；
-    /// 气泡通知留诊断自检专用）。闪现期间状态刷挂起，traffic 高频刷不冲掉。</summary>
+    /// 气泡通知留诊断自检＋守护通知专用，IL3QHI D5 BOSS 已拍口径扩展）。闪现期间状态刷挂起，traffic 高频刷不冲掉。</summary>
     private void ShowTransientMessage(string message)
     {
         Dispatcher.UIThread.Post(() =>
@@ -1183,8 +1193,125 @@ internal sealed class AppHost : IDisposable
                 payload,
                 () => _proxyPage,
                 action => Dispatcher.UIThread.Post(action),
-                () => _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty)));
+                () => _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty),
+                OnMemorySampleForGuard));
     }
+
+    // ---- 内核内存守护（IL3QHI，MEMORY 稿 §2.2/§2.3：memory 流常开数据面零改动，样本喂状态机） ----
+
+    private void SetupMemoryGuard()
+    {
+        _memoryGuard.SetLevel(MemoryGuardSettingsViewModel.ParseLevel(_settingsStore.Load().MemoryGuardLevel));
+        _memoryGuardSettings = new MemoryGuardSettingsViewModel();
+        _memoryGuardSettings.Restore(_memoryGuard.Level);
+        _memoryGuardSettings.LevelChanged += OnMemoryGuardLevelChanged;
+        _mainWindow.SetMemoryGuardSettings(_memoryGuardSettings);
+#if DEBUG
+        StartFakeMemoryGuardSourceIfRequested();
+#endif
+    }
+
+    private void OnMemoryGuardLevelChanged(MemoryGuardLevel level)
+    {
+        _memoryGuard.SetLevel(level);   // 档位变更/重设＝重新启用（熔断恢复口径 D3）
+        _settingsStore.Save(_settingsStore.Load() with { MemoryGuardLevel = level.ToString() });
+        AppendLog(L("log.memory_guard.level_changed", CoreL10n.T(level.LabelKey())));
+    }
+
+    /// <summary>memory 流样本入口（UI 线程）：FAKE 源激活时接管守护喂入（真实样本仍刷 UI）。</summary>
+    private void OnMemorySampleForGuard(long inuseBytes)
+    {
+#if DEBUG
+        if (_fakeMemoryGuardActive)
+        {
+            return;
+        }
+#endif
+        FeedMemoryGuardSample(inuseBytes);
+    }
+
+    private void FeedMemoryGuardSample(long inuseBytes)
+    {
+        // lovitus 守卫同型：远程目标/内核未运行不喂（重启链需要运行中内核）
+        if (_remoteStore?.IsRemoteTarget == true || _processManager?.IsRunning != true)
+        {
+            return;
+        }
+
+        MemoryGuardSampleResult result = _memoryGuard.OnSample(inuseBytes, DateTimeOffset.UtcNow);
+        if (result.ShouldRestart)
+        {
+            TriggerMemoryGuardRestart(result, inuseBytes);
+        }
+    }
+
+    /// <summary>守护重启：走既有 RestartCoreManualAsync 链（口径参数区分，不新造第二条重启管线）；
+    /// balloon 通知在链尾（重启了/熔断了各一次，D5 BOSS 已拍；熔断优先于重启文案）。</summary>
+    private void TriggerMemoryGuardRestart(MemoryGuardSampleResult result, long inuseBytes)
+    {
+        string memoryText = ConnectionsPageViewModel.FormatBytes(inuseBytes);
+        string thresholdText = ConnectionsPageViewModel.FormatBytes(_memoryGuard.Level.ThresholdBytes() ?? 0);
+        AppendLog(L("log.memory_guard.triggered", memoryText, thresholdText));
+        _ = Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            try
+            {
+                await RestartCoreManualAsync(isGuardTriggered: true);
+            }
+            finally
+            {
+                _memoryGuard.SetRestartInFlight(false);
+                if (result.JustBroken)
+                {
+                    AppendLog(L("log.memory_guard.broken", MemoryGuardStateMachine.MaxConsecutiveRestarts));
+                    _tray?.ShowBalloon(
+                        L("memory_guard.notify.title"),
+                        L("memory_guard.notify.broken", MemoryGuardStateMachine.MaxConsecutiveRestarts));
+                }
+                else if (_processManager?.IsRunning == true)
+                {
+                    _tray?.ShowBalloon(
+                        L("memory_guard.notify.title"),
+                        L("memory_guard.notify.restarted", memoryText, thresholdText));
+                }
+            }
+        });
+    }
+
+#if DEBUG
+    /// <summary>L3 注入入口（稿 I10 a 方案：CLASHBARX_MEMORY_GUARD_FAKE 仅 Debug 构建生效，
+    /// Release 产物零面）。leak＝持续超阈→重启→冷却→熔断全链；recover＝超阈 10 样本后回落；
+    /// spike＝单尖峰（去抖防误杀验证）。1s 一个假样本，真实流样本不再喂守护。</summary>
+    private void StartFakeMemoryGuardSourceIfRequested()
+    {
+        string? mode = Environment.GetEnvironmentVariable("CLASHBARX_MEMORY_GUARD_FAKE");
+        if (string.IsNullOrWhiteSpace(mode))
+        {
+            return;
+        }
+
+        _fakeMemoryGuardMode = mode.Trim().ToLowerInvariant();
+        _fakeMemoryGuardActive = true;
+        _fakeMemoryGuardTimer = new System.Threading.Timer(
+            _ => Dispatcher.UIThread.Post(() => FeedMemoryGuardSample(NextFakeMemoryBytes())),
+            null,
+            TimeSpan.FromSeconds(1),
+            TimeSpan.FromSeconds(1));
+        AppendLog($"[memory-guard fake] source active: {_fakeMemoryGuardMode}");
+    }
+
+    private long NextFakeMemoryBytes()
+    {
+        long threshold = _memoryGuard.Level.ThresholdBytes() ?? 500L * 1024 * 1024;
+        int index = _fakeMemoryGuardSampleIndex++;
+        return _fakeMemoryGuardMode switch
+        {
+            "recover" => index < 10 ? threshold + 1024 * 1024 : threshold / 2,
+            "spike" => index == 0 ? threshold + 1024 * 1024 : threshold / 2,
+            _ => threshold + 1024 * 1024,
+        };
+    }
+#endif
 
     /// <summary>traffic WS payload 解码+UI 编组（lambda 体提取成方法——泛型 STJ 调用的
     /// IL2026/IL3050 报在 lambda 体内而 UnconditionalSuppressMessage 无法挂 lambda）。</summary>
@@ -3063,7 +3190,7 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    private async Task RestartCoreManualAsync()
+    private async Task RestartCoreManualAsync(bool isGuardTriggered = false)
     {
         // IL3HVE B17 同族：重启链的引导段同样在主 try 外
         string configPath;
@@ -3095,8 +3222,17 @@ internal sealed class AppHost : IDisposable
         {
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
             await _processManager!.RestartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
-            AppendLog(L("log.core.restarted"));
-            _mainWindow.ShowInfoToast(L("log.core.restarted"), InfoBarSeverity.Success);
+            if (isGuardTriggered)
+            {
+                // IL3QHI：守护触发改日志口径，通知归触发方 balloon（不弹手动 toast）
+                AppendLog(L("log.memory_guard.restarted"));
+            }
+            else
+            {
+                AppendLog(L("log.core.restarted"));
+                _mainWindow.ShowInfoToast(L("log.core.restarted"), InfoBarSeverity.Success);
+            }
+
             _configReloadGate.UpdateBaseline(configPath);
         }
         catch (MihomoBinaryResolutionException)
@@ -4354,6 +4490,9 @@ internal sealed class AppHost : IDisposable
         FatalLog.SetUiSink(null);   // 日志页随壳收尾摘除，钩子转写回落文件通道
         _proxyRefreshTimer?.Dispose();
         _subscriptionAutoUpdateTimer?.Dispose();
+#if DEBUG
+        _fakeMemoryGuardTimer?.Dispose();
+#endif
         _rulesRefreshTimer?.Dispose();
         _mihomoLogFlushTimer?.Stop();
         _streams?.Dispose();   // traffic WS（连接/重连循环随会话取消收尾）

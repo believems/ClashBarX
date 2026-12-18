@@ -1397,6 +1397,24 @@
                                 </StackPanel>
                             </Border>
 
+                            <!-- IL3QHI：内核内存守护卡（五档选择，默认关闭 BOSS 已拍 D1；守护卡同区同型） -->
+                            <Border x:Name="MemoryGuardSettingsRoot" Classes="card pad" x:DataType="vm:MemoryGuardSettingsViewModel">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
+                                        <Path Classes="ico" Data="{x:Static local:Geo.Shield}" />
+                                        <TextBlock Classes="card-title" Text="{DynamicResource MemoryGuardTitle}" />
+                                        <ContentControl Classes="infohint" Margin="5,0,0,0"
+                                                        ToolTip.Tip="{DynamicResource MemoryGuardHint}" />
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <ComboBox Width="120" ItemsSource="{Binding LevelOptions}"
+                                                  SelectedItem="{Binding SelectedLevelOption}"
+                                                  AutomationProperties.Name="{DynamicResource MemoryGuardTitle}" />
+                                    </StackPanel>
+                                    <Panel />
+                                </DockPanel>
+                            </Border>
+
                             <!-- ④ 订阅卡：导入行 + subm 列表 + 操作行 + 远程只读提示 -->
                             <Border x:Name="SubscriptionSectionRoot" Classes="card pad">
                                 <StackPanel Spacing="12">

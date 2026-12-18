@@ -289,6 +289,9 @@
     <sys:String x:Key="ConfigValidationUnknown">未知错误</sys:String>
     <sys:String x:Key="ConfigValidationTimeoutNote">校验超时（{0} 秒），校验进程已终止。</sys:String>
     <sys:String x:Key="ConfigValidationLogFailed">配置校验失败（{0}）：{1}</sys:String>
+    <!-- 内核内存守护（IL3QHI，MEMORY 稿 §2.3；档位标签/日志/通知走 CoreL10n） -->
+    <sys:String x:Key="MemoryGuardTitle">内核内存守护</sys:String>
+    <sys:String x:Key="MemoryGuardHint">内核内存持续超过阈值时自动重启内核（连续 5 个样本去抖、重启后 600 秒冷却、连续重启 3 次熔断保护）；默认关闭，重选档位可恢复熔断。</sys:String>
     <!-- 消息对话框按钮（源：WPF 走系统 MessageBox 的自绘对应） -->
     <sys:String x:Key="DialogOk">确定</sys:String>
     <sys:String x:Key="DialogYes">是</sys:String>

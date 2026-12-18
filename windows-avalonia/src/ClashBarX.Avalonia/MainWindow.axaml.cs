@@ -932,6 +932,7 @@ public partial class MainWindow : Window
     {
         SubscriptionSectionRoot.IsEnabled = !isRemote;
         GuardSettingsRoot.IsEnabled = !isRemote;
+        MemoryGuardSettingsRoot.IsEnabled = !isRemote;
         SsidStrategyRoot.IsEnabled = !isRemote;
         RemoteReadonlyHint.IsVisible = isRemote;
         StartCoreButton.IsEnabled = !isRemote;
@@ -1148,6 +1149,10 @@ public partial class MainWindow : Window
     /// <summary>注入代理守护设置区模型。</summary>
     public void SetGuardSettings(ProxyGuardSettingsViewModel viewModel) =>
         GuardSettingsRoot.DataContext = viewModel;
+
+    /// <summary>注入内核内存守护设置区模型（IL3QHI）。</summary>
+    public void SetMemoryGuardSettings(MemoryGuardSettingsViewModel viewModel) =>
+        MemoryGuardSettingsRoot.DataContext = viewModel;
 
     // ---- 代理页（批3 子批 B：FR-P01-26；三个子 VM 分区注入，工具栏 TUN 区与分组区共用页面 VM） ----
 
