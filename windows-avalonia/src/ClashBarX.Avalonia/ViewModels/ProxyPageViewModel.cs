@@ -471,10 +471,15 @@ public sealed class ProxyPageViewModel : INotifyPropertyChanged
 
     public bool HasEmptyStateHint => EmptyStateHint is not null;
 
+    /// <summary>S5（稿 §2.7）：「启动内核」按钮仅内核未运行的引导形态显示——
+    /// 运行中无分组形态只留文案，避免运行态还引导启动的自相矛盾。</summary>
+    public bool ShowCoreGuideStart => !_coreRunning;
+
     private void RaiseEmptyState()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EmptyStateHint)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasEmptyStateHint)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowCoreGuideStart)));
     }
 
     public string TrafficSummary

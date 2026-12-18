@@ -611,6 +611,7 @@
                                             </StackPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12">
                                             <Button x:Name="CoreGuideStartButton" Classes="accent sm" Click="OnCoreGuideStartClick"
+                                                    IsVisible="{Binding ShowCoreGuideStart}"
                                                     AutomationProperties.Name="{DynamicResource CoreStart}">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <Path Classes="ico sm solid" Data="{x:Static local:Geo.PlayFilled}" />
