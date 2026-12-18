@@ -194,11 +194,14 @@ public sealed class LogsPageViewModel : INotifyPropertyChanged
         new PolicyOption("silent", "silent"),
     };
 
-    /// <summary>同步等级显示（设置页或快照回推；不触发事件）。</summary>
+    /// <summary>同步等级显示（设置页或快照回推；不触发事件）。
+    /// 双通知（r4 S1）：日志页 ComboBox 绑计算属性 SelectedLogLevelOption（MainWindow.axaml），
+    /// 仅发 LogLevel 通知不触发该绑定重读，须补发 SelectedLogLevelOption（镜像 CoreSettings 侧）。</summary>
     public void SyncLogLevel(string level)
     {
         _logLevel = string.IsNullOrWhiteSpace(level) ? "info" : level;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LogLevel)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedLogLevelOption)));
     }
 
     /// <summary>App 自身日志：不入缓冲直接入列（源：appendLog(source: .clashbar)）。</summary>

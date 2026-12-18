@@ -102,6 +102,8 @@ internal sealed class AppHost : IDisposable
     private System.Threading.Timer? _configDebounceTimer;
     private readonly ConfigReloadGate _configReloadGate = new();
     private ProxyGuardService? _proxyGuard;
+    private EventWaitHandle? _guardTriggerEvent;
+    private EventWaitHandle? _exitEvent;
     private ProxyGuardSettingsViewModel? _guardSettings;
     private SubscriptionMergeViewModel? _mergeEditor;
     private bool _coreSetupGuideOpen;
@@ -170,6 +172,9 @@ internal sealed class AppHost : IDisposable
                 RefreshPresentationState();
             });
         };
+        // IL3QKV-1：进程日志转发须先于内核启动装好（否则启动失败那几行丢）；
+        // getter 晚绑定 _logsPage（SetupLogsPage 在后装配，post 消费时已就绪）
+        ProcessLogWire.WireProcessLogForwarding(_processManager, () => _logsPage, action => Dispatcher.UIThread.Post(action));
 
         _subscriptions = new SubscriptionService(
             Path.Combine(ClashBarXPaths.AppDataRoot(), "configs"),
@@ -1069,6 +1074,7 @@ internal sealed class AppHost : IDisposable
 
                 _proxyPage?.ApplyMode(snapshot.Mode ?? "rule");
                 _trayMenu?.SetModeChecked(snapshot.Mode ?? "rule");
+                _logsPage?.SyncLogLevel(snapshot.LogLevel ?? "info");   // IL3QKV-2：启动快照级别→日志页显示（默认值对齐 WPF）
                 _tunSection?.ApplySnapshot(snapshot.TunEnabled ?? false, snapshot.Tun?.Stack);   // 运行态显示同步（源：AppViewModel+Polling 的 tunStack 同步）
                 _ = RestoreTunAtStartupAsync();   // API 就绪后的 TUN 恢复链路（源：validate/verify/align 三连）
                 ApplyControllerUiUrl(snapshot);
@@ -1136,6 +1142,7 @@ internal sealed class AppHost : IDisposable
                 Dispatcher.UIThread.Post(() => AppendLog(L("log.stream.disconnected", key, message))),
         };
         StartTrafficStream();
+        StartMemoryStream();
 
         // 代理 tab 前台时的分组刷新（源：medium 频率 4s 随 tab 激活）
         _proxyRefreshTimer = new System.Threading.Timer(
@@ -1151,6 +1158,20 @@ internal sealed class AppHost : IDisposable
             "traffic",
             () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Traffic()),
             HandleTrafficPayload);
+    }
+
+    /// <summary>memory WS 流（IL3QGX：第四条流，与 traffic 同生命周期——内核运行期常开，
+    /// TrafficSummary 是状态栏/页脚汇总，面板关闭也要有值，不照搬 Mac 仅代理 tab 口径，D3）。</summary>
+    private void StartMemoryStream()
+    {
+        _streams!.Start(
+            "memory",
+            () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Memory()),
+            payload => MemoryStreamWire.HandleMemoryPayload(
+                payload,
+                () => _proxyPage,
+                action => Dispatcher.UIThread.Post(action),
+                () => _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty)));
     }
 
     /// <summary>traffic WS payload 解码+UI 编组（lambda 体提取成方法——泛型 STJ 调用的
@@ -1529,7 +1550,10 @@ internal sealed class AppHost : IDisposable
             {
                 try
                 {
-                    _systemProxy.Enable(new SystemProxyTarget(expected.Host, expected.Port, bypass));
+                    var target = new SystemProxyTarget(expected.Host, expected.Port, bypass);
+                    _systemProxy.Enable(target);
+                    // IL3QKX：持久化「我最后写入的代理值」（稿 D11，--cleanup-proxy 逐字匹配来源）
+                    _settingsStore.Save(_settingsStore.Load() with { SystemProxyLastServer = target.ServerDisplay });
                     AppendLog(L("log.system_proxy.bypass_saved_rewrite", bypass.Count));
                 }
                 catch (Exception error)
@@ -1589,8 +1613,10 @@ internal sealed class AppHost : IDisposable
             IReadOnlyList<string> bypass =
                 _settingsStore.Load().SystemProxyBypassList ?? SystemProxyDefaults.DefaultBypassList;
             string proxyHost = _remoteStore?.ActiveMachine is { } machine ? machine.Host : "127.0.0.1";
-            _systemProxy?.Enable(new SystemProxyTarget(proxyHost, mixedPort, bypass));
-            _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = true });
+            var target = new SystemProxyTarget(proxyHost, mixedPort, bypass);
+            _systemProxy?.Enable(target);
+            // IL3QKX：持久化最后写入值（稿 D11）；守护自愈用 _expected 同值回写，无需额外记录
+            _settingsStore.Save(_settingsStore.Load() with { SystemProxyEnabled = true, SystemProxyLastServer = target.ServerDisplay });
             ShowTransientMessage(L("log.system_proxy.enabled", proxyHost, mixedPort));
             return true;
         }
@@ -1893,8 +1919,89 @@ internal sealed class AppHost : IDisposable
 
         if (settings.ProxyGuardEnabled)
         {
-            _proxyGuard.Start();
+            // IL3QKY：CLI 触发的首启先立即探一次再进周期循环（Core probeImmediately 已就位，零改动）；
+            // CLI 触发不越过用户开关（WPF startProxyGuardIfNeeded 的 guard proxyGuardEnabled 语义）
+            bool cliTrigger = Environment.GetCommandLineArgs()
+                .Contains(ProxyGuardService.CliTriggerArgument, StringComparer.OrdinalIgnoreCase);
+            _proxyGuard.Start(probeImmediately: cliTrigger);
         }
+
+        StartGuardTriggerListener();
+        StartExitListener();
+    }
+
+    /// <summary>监听 --proxy-guard CLI 触发：守护运行中才立即探测（WPF StartGuardTriggerListener 同语义）。
+    /// 专用后台线程阻塞 WaitOne（不占线程池、无 Task 丢弃）；Dispose 关事件 → ObjectDisposedException 退循环。</summary>
+    private void StartGuardTriggerListener()
+    {
+        EventWaitHandle triggerEvent = CliChannels.CreateGuardTriggerListener();
+        _guardTriggerEvent = triggerEvent;
+        var thread = new Thread(() =>
+        {
+            while (true)
+            {
+                bool signaled;
+                try
+                {
+                    signaled = triggerEvent.WaitOne();
+                }
+                catch (ObjectDisposedException)
+                {
+                    return;
+                }
+
+                if (!signaled)
+                {
+                    return;
+                }
+
+                if (_proxyGuard is { IsRunning: true } guard)
+                {
+                    try
+                    {
+                        guard.ProbeNowAsync().GetAwaiter().GetResult();
+                    }
+                    catch (Exception error)
+                    {
+                        FatalLog.Note("[guard-trigger] probe failed: " + error.Message);
+                    }
+                }
+            }
+        })
+        { IsBackground = true, Name = "clashbarx-guard-trigger-listener" };
+        thread.Start();
+    }
+
+    /// <summary>监听卸载器 --exit 通知：走既有正常退出链 RequestExit → Shutdown → Dispose（关代理），
+    /// 不新造第二条退出路径（稿 §2.4）。专用后台线程，Dispose 关事件退循环。</summary>
+    private void StartExitListener()
+    {
+        EventWaitHandle exitEvent = CliChannels.CreateExitListener();
+        _exitEvent = exitEvent;
+        var thread = new Thread(() =>
+        {
+            while (true)
+            {
+                bool signaled;
+                try
+                {
+                    signaled = exitEvent.WaitOne();
+                }
+                catch (ObjectDisposedException)
+                {
+                    return;
+                }
+
+                if (!signaled)
+                {
+                    return;
+                }
+
+                Dispatcher.UIThread.Post(_mainWindow.RequestExit);
+            }
+        })
+        { IsBackground = true, Name = "clashbarx-exit-listener" };
+        thread.Start();
     }
 
     private async Task<bool> ProbeViaCoreProxyAsync(CancellationToken cancellationToken)
@@ -1983,6 +2090,9 @@ internal sealed class AppHost : IDisposable
             SafeUi.Fail(Trf("ToastSettingsSaveFailed", $"{key}: {message}"), AppendLog, _mainWindow.ShowInfoToast);
         _settingsPage.CoreSettings.RestoreCloseConnections(saved.CloseConnectionsOnSwitch);
         _settingsPage.CoreSettings.CloseConnectionsChanged += _ => SaveCurrentSettings();
+        // IL3QKV-2：设置页→日志页级别显示同步（与 SetupLogsPage 的反向订阅成对；WPF App.xaml.cs 同位）。
+        // 两个 SyncLogLevel 都只发 PropertyChanged 不发 LogLevelChanged，双向订阅不回环（稿 §2.3 已确证）
+        _settingsPage.CoreSettings.LogLevelChanged += level => Dispatcher.UIThread.Post(() => _logsPage?.SyncLogLevel(level));
 
         var maintenance = new MaintenanceService(_apiClient!);
         _settingsPage.UpgradeGeoRequested = async () =>
@@ -4090,6 +4200,8 @@ internal sealed class AppHost : IDisposable
         _configRootWatcher?.Dispose();
         _configDebounceTimer?.Dispose();
         _proxyGuard?.Dispose();
+        _guardTriggerEvent?.Dispose();   // 监听线程经 ObjectDisposedException 退循环（后台线程不挡退出）
+        _exitEvent?.Dispose();
         _proxyWatcher?.Dispose();
         _poller?.Dispose();
         _apiClient?.Dispose();
