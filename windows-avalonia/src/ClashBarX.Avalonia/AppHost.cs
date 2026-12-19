@@ -3053,7 +3053,26 @@ internal sealed class AppHost : IDisposable
         string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
         try
         {
-            (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
+            string launchPath;
+            string? workingDirectory;
+            try
+            {
+                (launchPath, workingDirectory) = ResolveCoreLaunchConfig(configPath);
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                // IL3QHH：组装链对坏 YAML 先抛阻断（TunPolicyNormalizer 安全护栏解析失败必须 throw、
+                // 合并管道热重载路径同样上抛），不回落则语法错误绕过校验直落 restart_failed 单行日志、
+                // 详情 overlay 永不触发（L3 坏配置根因）。回落对原配置 mihomo -t 校验，把语法错误以
+                // 行号详情落 overlay；原配置本身合法则属非配置类组装故障，上抛走既有 restart_failed。
+                if (!await ValidateLaunchConfigBeforeApplyAsync(configPath, configPath, null))
+                {
+                    return;   // 校验失败短路：不发起切换、不改变当前运行态
+                }
+
+                throw;
+            }
+
             if (!await ValidateLaunchConfigBeforeApplyAsync(configPath, launchPath, workingDirectory))
             {
                 return;   // IL3QHH 校验失败短路：不发起切换、不改变当前运行态
