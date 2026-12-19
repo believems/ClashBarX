@@ -328,7 +328,8 @@ AppSettingsJsonContext（批1 遗留死点批3 落点；终验收口：Load/Save
    原按窗口 Position 取屏在首显/换屏时锚错屏。
 5. **轻量通知 3s 通道**：ShowTransientMessage 由 ShowBalloon 气泡改规格 §5 口径的
    tooltip 闪现 3s 回状态（FR-T14）；闪现期状态刷挂起（traffic 高频刷不冲掉），
-   复制命令/模式切换/SSID 切换/守护恢复四触发点统一走该通道；气泡保留给诊断自检。
+   复制命令/模式切换/SSID 切换/守护恢复四触发点统一走该通道；气泡保留给诊断自检＋守护通知
+   （IL3QHI D5 BOSS 已拍口径扩展：内存守护重启/熔断通知走 ShowBalloon，诊断自检用途不删除）。
 
 ## 附录 B：AOT 清零与启动崩溃修复（终验重大发现）
 

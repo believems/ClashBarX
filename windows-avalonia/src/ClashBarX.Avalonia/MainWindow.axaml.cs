@@ -40,8 +40,11 @@ public partial class MainWindow : Window
 
     // ---- 上抛 AppHost 的事件（与 WPF 版同名同义） ----
 
-    /// <summary>请求导入订阅（参数为 URL 文本）。</summary>
-    public event Action<string>? SubscriptionImportRequested;
+    /// <summary>请求导入订阅（参数为 URL 文本＋自动更新开关＋间隔小时；IL3QH9 D1 导入 UI 默认勾选）。</summary>
+    public event Action<string, bool, int>? SubscriptionImportRequested;
+
+    /// <summary>请求切换订阅自动更新开关（参数为文件名＋目标开关态；IL3QH9 D4 右键菜单入口）。</summary>
+    public event Action<string, bool>? SubscriptionAutoUpdateToggled;
 
     /// <summary>请求导入本地配置文件（参数为源文件全路径；App 层拷贝进 configs 并启用）。</summary>
     public event Action<string>? LocalImportRequested;
@@ -574,7 +577,7 @@ public partial class MainWindow : Window
     /// ItemsSource 项（Avalonia 容器生成器对已是容器的项不再包一层）。调用方负责 UI 线程编组。
     /// </summary>
     public void SetConfigFiles(IReadOnlyList<string> fileNames, string? selected, IReadOnlySet<string>? mergePersonalized = null,
-        IReadOnlyDictionary<string, string>? subLines = null)
+        IReadOnlyDictionary<string, string>? subLines = null, IReadOnlyDictionary<string, bool>? autoUpdateStates = null)
     {
         var items = new List<ListBoxItem>();
         ListBoxItem? activeItem = null;
@@ -612,7 +615,10 @@ public partial class MainWindow : Window
                 ToolTip.SetTip(item, CoreL10n.T("merge.badge"));
             }
 
-            item.ContextMenu = BuildConfigItemMenu(name);
+            bool? autoUpdate = autoUpdateStates is not null && autoUpdateStates.TryGetValue(name, out bool enabled)
+                ? enabled
+                : null;
+            item.ContextMenu = BuildConfigItemMenu(name, autoUpdate);
             items.Add(item);
             if (name == selected)
             {
@@ -628,9 +634,9 @@ public partial class MainWindow : Window
     /// <summary>
     /// 订阅列表项右键菜单（规格 §0.1-5 修订版：立即更新/个性化合并规则…/分隔/删除 danger；
     /// 「编辑订阅…」不采纳——原型为无功能绑定演示项，个性化合并规则…（openMerge）为
-    /// FR-N21/FR-W05 真身入口）。
+    /// FR-N21/FR-W05 真身入口）。IL3QH9 D4：有订阅记录的行加「自动更新」勾选项（开/关）。
     /// </summary>
-    private ContextMenu BuildConfigItemMenu(string fileName)
+    private ContextMenu BuildConfigItemMenu(string fileName, bool? autoUpdateEnabled)
     {
         var menu = new ContextMenu();
 
@@ -640,6 +646,18 @@ public partial class MainWindow : Window
             Icon = MenuIcon.Create(Geo.Refresh),
         };
         update.Click += (_, _) => SubscriptionRefreshRequested?.Invoke(fileName);
+
+        MenuItem? autoUpdate = null;
+        if (autoUpdateEnabled is bool enabled)
+        {
+            autoUpdate = new MenuItem
+            {
+                Header = TryGetString("NetworkSubscriptionAutoUpdate") ?? "自动更新",
+                ToggleType = MenuItemToggleType.CheckBox,
+                IsChecked = enabled,
+            };
+            autoUpdate.Click += (_, _) => SubscriptionAutoUpdateToggled?.Invoke(fileName, !enabled);
+        }
 
         var personalize = new MenuItem
         {
@@ -657,6 +675,11 @@ public partial class MainWindow : Window
         remove.Click += (_, _) => ConfigRemoveRequested?.Invoke(fileName);
 
         menu.Items.Add(update);
+        if (autoUpdate is not null)
+        {
+            menu.Items.Add(autoUpdate);
+        }
+
         menu.Items.Add(personalize);
         menu.Items.Add(new Separator());
         menu.Items.Add(remove);
@@ -706,7 +729,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        SubscriptionImportRequested?.Invoke(url);
+        bool autoUpdate = SubscriptionAutoUpdateBox.IsChecked == true;
+        int intervalHours = (int)Math.Clamp(SubscriptionIntervalBox.Value ?? 6m, 1m, 8760m);
+        SubscriptionImportRequested?.Invoke(url, autoUpdate, intervalHours);
     }
 
     /// <summary>导入本地文件（StorageProvider 文件选择器——WPF OpenFileDialog 的 Avalonia 对应）。</summary>
@@ -907,12 +932,52 @@ public partial class MainWindow : Window
     {
         SubscriptionSectionRoot.IsEnabled = !isRemote;
         GuardSettingsRoot.IsEnabled = !isRemote;
+        MemoryGuardSettingsRoot.IsEnabled = !isRemote;
         SsidStrategyRoot.IsEnabled = !isRemote;
         RemoteReadonlyHint.IsVisible = isRemote;
         StartCoreButton.IsEnabled = !isRemote;
         StopCoreButton.IsEnabled = !isRemote;
         RestartCoreButton.IsEnabled = !isRemote;
     }
+
+    // ---- 配置校验失败详情 overlay（IL3QHH，稿 §2.3：全文滚动＋复制详情＋关闭；geo 类附加提示） ----
+
+    /// <summary>唤起详情 overlay（AppHost 校验失败短路时调用；message 已含文件名插值）。</summary>
+    public void ShowConfigValidationFailure(string message, string details)
+    {
+        string normalized = ConfigValidationDetails.Normalize(details);
+        ConfigValidationMessage.Text = message;
+        ConfigValidationDetailsBox.Text = normalized.Length > 0
+            ? normalized
+            : TryGetString("ConfigValidationUnknown") ?? "未知错误";
+        ConfigValidationGeoHint.IsVisible = ConfigValidationDetails.LooksGeoRelated(normalized);
+        ConfigValidationOverlay.IsVisible = true;
+    }
+
+    private async void OnConfigValidationCopyClick(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (Clipboard is { } clipboard)
+            {
+                await clipboard.SetTextAsync(ConfigValidationDetailsBox.Text ?? string.Empty);
+                ShowInfoToast(TryGetString("ConfigValidationCopied") ?? "详情已复制到剪贴板", InfoBarSeverity.Success);
+            }
+            else
+            {
+                ShowInfoToast(TryGetString("ConfigValidationCopyUnavailable") ?? "剪贴板不可用", InfoBarSeverity.Error);
+            }
+        }
+        catch (Exception error)
+        {
+            ShowInfoToast(
+                string.Format(TryGetString("ConfigValidationCopyFailed") ?? "复制失败：{0}", error.Message),
+                InfoBarSeverity.Error);
+        }
+    }
+
+    private void OnConfigValidationCloseClick(object? sender, RoutedEventArgs e) =>
+        ConfigValidationOverlay.IsVisible = false;
 
     // ---- 各页区块 VM 注入（调用方负责 UI 线程编组） ----
 
@@ -1084,6 +1149,10 @@ public partial class MainWindow : Window
     /// <summary>注入代理守护设置区模型。</summary>
     public void SetGuardSettings(ProxyGuardSettingsViewModel viewModel) =>
         GuardSettingsRoot.DataContext = viewModel;
+
+    /// <summary>注入内核内存守护设置区模型（IL3QHI）。</summary>
+    public void SetMemoryGuardSettings(MemoryGuardSettingsViewModel viewModel) =>
+        MemoryGuardSettingsRoot.DataContext = viewModel;
 
     // ---- 代理页（批3 子批 B：FR-P01-26；三个子 VM 分区注入，工具栏 TUN 区与分组区共用页面 VM） ----
 

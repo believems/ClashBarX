@@ -18,12 +18,14 @@ namespace ClashBarX.Avalonia.Services;
 /// </summary>
 internal static class MemoryStreamWire
 {
-    /// <summary>解码一帧 memory payload 并投递 UpdateMemory；噪声/半包按 JsonException 丢弃（WPF 同口径）。</summary>
+    /// <summary>解码一帧 memory payload 并投递 UpdateMemory；噪声/半包按 JsonException 丢弃（WPF 同口径）。
+    /// onSample（IL3QHI）：同 post 编组内喂内存守护样本（UI 线程单线程喂入状态机）。</summary>
     internal static Task HandleMemoryPayload(
         ReadOnlyMemory<byte> payload,
         Func<ProxyPageViewModel?> proxyPage,
         Action<Action> post,
-        Action? refreshStatusMisc = null)
+        Action? refreshStatusMisc = null,
+        Action<long>? onSample = null)
     {
         try
         {
@@ -35,6 +37,7 @@ internal static class MemoryStreamWire
                 {
                     proxyPage()?.UpdateMemory(snapshot.Inuse);
                     refreshStatusMisc?.Invoke();
+                    onSample?.Invoke(snapshot.Inuse);
                 });
             }
         }
