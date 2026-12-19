@@ -8,6 +8,8 @@ import UserNotifications
 enum ProxyGuardNotifier {
     private static let recoveredIdentifier = "clashbarx.proxyguard.recovered"
     private static let exhaustedIdentifier = "clashbarx.proxyguard.exhausted"
+    private static let memoryGuardRestartedIdentifier = "clashbarx.memoryguard.restarted"
+    private static let memoryGuardTrippedIdentifier = "clashbarx.memoryguard.tripped"
 
     static func requestAuthorizationIfNeeded() async {
         guard self.hasNotificationCenter else { return }
@@ -24,6 +26,14 @@ enum ProxyGuardNotifier {
 
     static func postRecoveryExhausted(title: String, body: String) async {
         await self.post(identifier: self.exhaustedIdentifier, title: title, body: body)
+    }
+
+    static func postMemoryGuardRestarted(title: String, body: String) async {
+        await self.post(identifier: self.memoryGuardRestartedIdentifier, title: title, body: body)
+    }
+
+    static func postMemoryGuardTripped(title: String, body: String) async {
+        await self.post(identifier: self.memoryGuardTrippedIdentifier, title: title, body: body)
     }
 
     private static func post(identifier: String, title: String, body: String) async {

@@ -305,6 +305,10 @@ final class AppViewModel: ObservableObject {
     /// —— 自动代理守护（组内切换 + 订阅自愈 + CLI --proxy-guard 触发）——
     @AppStorage("clashbar.proxyguard.enabled") var proxyGuardEnabled: Bool = false
 
+    /// —— 内核内存守护（MEMORY_GUARD_SPEC r3，IL3QHI）：阈值五档 0=关/500/1024/2048/5120 MB ——
+    @AppStorage("clashbar.memoryguard.thresholdmb") var memoryGuardThresholdMB: Int = 0
+    var memoryGuardEngine: MemoryGuardEngine?
+
     // —— 内网前置代理（Issue #2）：组装逻辑见 AppViewModel+CorpProxy.swift ——
     @AppStorage("clashbar.corpproxy.enabled") var corpProxyEnabled: Bool = false
     @AppStorage("clashbar.corpproxy.host") var corpProxyHost: String = ""

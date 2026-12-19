@@ -17,6 +17,9 @@ public enum CoreLifecycleStatus
     Failed,
 }
 
+/// <summary>配置 -t 预校验结果（IL3QHH：退出码 0 且未超时＝通过；Output＝合并 stdout/stderr 全文）。</summary>
+public sealed record ConfigValidationResult(bool IsValid, int ExitCode, string Output, bool TimedOut = false);
+
 /// <summary>
 /// mihomo 内核 sidecar 管理（源：CoreService.swift 的 MihomoProcessManager，App 层实现）。
 /// 启动参数 -d/-f/-ext-ctl 与工作目录推导对齐 Swift 版；stdout/stderr 重定向经
@@ -27,6 +30,9 @@ public sealed class MihomoProcessManager : IDisposable
 {
     /// <summary>温和停止的退出等待预算（对齐 Swift stop 的 2s+1s 预算语义）。</summary>
     private const int StopTimeoutMilliseconds = 3000;
+
+    /// <summary>配置 -t 校验超时（源：configValidationTimeout 默认 10s）。</summary>
+    internal const int ValidationTimeoutSeconds = 10;
 
     /// <summary>退出路径的紧预算（对齐 Swift stopImmediately 的 0.4s+0.2s）。</summary>
     private const int ImmediateStopTimeoutMilliseconds = 600;
@@ -142,6 +148,91 @@ public sealed class MihomoProcessManager : IDisposable
         finally
         {
             _operationGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// 配置 -t 预校验（IL3QHH，稿 §2.3，源：CoreService.validateConfig ["-d", dir, "-f", path, "-t"]）：
+    /// 一次性子进程，不落常驻进程/状态机、不经 lifecycle 操作队列（与运行中内核无涉，-t 不绑端口）。
+    /// 捕获合并 stdout/stderr 全文＋退出码；超时杀进程树（Mac terminate→SIGKILL 同型）。
+    /// 二进制缺失抛 <see cref="MihomoBinaryResolutionException"/>（StartCore 同型）。
+    /// </summary>
+    public async Task<ConfigValidationResult> ValidateConfigAsync(
+        string configPath,
+        string? workingDirectory = null,
+        int timeoutMilliseconds = ValidationTimeoutSeconds * 1000,
+        CancellationToken cancellationToken = default)
+    {
+        if (!File.Exists(_binaryPath))
+        {
+            throw new MihomoBinaryResolutionException(Path.GetDirectoryName(_binaryPath) ?? _binaryPath);
+        }
+
+        string resolvedWorkingDirectory = workingDirectory ?? ResolveWorkingDirectory(configPath);
+        var startInfo = new ProcessStartInfo(_binaryPath)
+        {
+            WorkingDirectory = resolvedWorkingDirectory,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+        };
+        startInfo.ArgumentList.Add("-d");
+        startInfo.ArgumentList.Add(resolvedWorkingDirectory);
+        startInfo.ArgumentList.Add("-f");
+        startInfo.ArgumentList.Add(configPath);
+        startInfo.ArgumentList.Add("-t");
+
+        using var process = new Process { StartInfo = startInfo };
+        process.Start();
+        Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
+        Task<string> stderrTask = process.StandardError.ReadToEndAsync();
+
+        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutSource.CancelAfter(timeoutMilliseconds);
+        bool timedOut = false;
+        try
+        {
+            await process.WaitForExitAsync(timeoutSource.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            timedOut = !cancellationToken.IsCancellationRequested;
+            KillValidationProcess(process);
+            if (!timedOut)
+            {
+                throw;   // 外部取消语义上抛（进程已杀防孤儿）
+            }
+        }
+
+        string output = (await stdoutTask.ConfigureAwait(false) + await stderrTask.ConfigureAwait(false)).Trim();
+        int exitCode = timedOut ? -1 : process.ExitCode;
+        return new ConfigValidationResult(!timedOut && exitCode == 0, exitCode, output, timedOut);
+    }
+
+    /// <summary>校验进程超时/取消收尾：杀进程树＋紧预算等待（流随之关闭，读任务自然完成）。</summary>
+    private static void KillValidationProcess(Process process)
+    {
+        try
+        {
+            process.Kill(entireProcessTree: true);
+        }
+        catch (InvalidOperationException)
+        {
+            // 进程恰在此时退出
+        }
+        catch (Win32Exception)
+        {
+            // 权限竞态：-t 短命进程自然退出兜底
+        }
+
+        try
+        {
+            process.WaitForExit(1000);
+        }
+        catch (SystemException)
+        {
+            // 等待失败不阻塞校验路径
         }
     }
 

@@ -121,6 +121,53 @@ public sealed class SubscriptionService
         }
     }
 
+    /// <summary>原子更新单订阅的自动更新时刻状态（IL3QH9，稿 I4：同 _gate 锁读改写整表落盘，
+    /// 并发写不丢字段）；记录不存在时不动存储（Remove 同型 fail-safe）。</summary>
+    public void UpdateAutoUpdateState(string fileName, DateTimeOffset? lastAttemptAt, DateTimeOffset? nextDueAt)
+    {
+        lock (_gate)
+        {
+            SubscriptionStore store = LoadStoreNoLock();
+            if (!store.Subscriptions.Any(item => item.FileName == fileName))
+            {
+                return;
+            }
+
+            var subscriptions = store.Subscriptions
+                .Select(item => item.FileName == fileName
+                    ? item with { LastAutoUpdateAttemptAt = lastAttemptAt, NextAutoUpdateDueAt = nextDueAt }
+                    : item)
+                .ToList();
+            SaveStoreNoLock(new SubscriptionStore(subscriptions, store.SelectedFileName));
+        }
+    }
+
+    /// <summary>设置单订阅的自动更新策略（IL3QH9 D1/D4：导入 UI 与右键开关的落盘入口）。
+    /// 只动开关与间隔（钳制 ≥1），不触碰到期时刻——到期由 UpdateAutoUpdateState 专管；
+    /// 启用且无到期时刻时 IsDue 视为立即到期（Mac nil→due 同型）。</summary>
+    public void SetAutoUpdatePolicy(string fileName, bool enabled, int intervalHours)
+    {
+        lock (_gate)
+        {
+            SubscriptionStore store = LoadStoreNoLock();
+            if (!store.Subscriptions.Any(item => item.FileName == fileName))
+            {
+                return;
+            }
+
+            var subscriptions = store.Subscriptions
+                .Select(item => item.FileName == fileName
+                    ? item with
+                    {
+                        AutoUpdateEnabled = enabled,
+                        AutoUpdateIntervalHours = SubscriptionAutoUpdatePolicy.ClampIntervalHours(intervalHours),
+                    }
+                    : item)
+                .ToList();
+            SaveStoreNoLock(new SubscriptionStore(subscriptions, store.SelectedFileName));
+        }
+    }
+
     /// <summary>移除订阅：删配置文件与记录；若是当前选中则一并清除选择。</summary>
     public void Remove(string fileName)
     {

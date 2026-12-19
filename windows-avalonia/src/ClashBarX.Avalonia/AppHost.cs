@@ -23,6 +23,7 @@ using ClashBarX.Core.Json;
 using ClashBarX.Core.L10n;
 using ClashBarX.Core.Logging;
 using ClashBarX.Core.Maintenance;
+using ClashBarX.Core.MemoryGuard;
 using ClashBarX.Core.Models;
 using ClashBarX.Core.Mihomo;
 using ClashBarX.Core.Overrides;
@@ -112,6 +113,17 @@ internal sealed class AppHost : IDisposable
     private ProxyProvidersSectionViewModel? _proxyProviders;
     private StreamCoordinator? _streams;
     private System.Threading.Timer? _proxyRefreshTimer;
+    private System.Threading.Timer? _subscriptionAutoUpdateTimer;
+    private int _subscriptionAutoUpdateTickInFlight;
+    private readonly SubscriptionRefreshGate _subscriptionRefreshGate = new();
+    private readonly MemoryGuardStateMachine _memoryGuard = new();
+    private MemoryGuardSettingsViewModel? _memoryGuardSettings;
+#if DEBUG
+    private System.Threading.Timer? _fakeMemoryGuardTimer;
+    private bool _fakeMemoryGuardActive;
+    private string _fakeMemoryGuardMode = string.Empty;
+    private int _fakeMemoryGuardSampleIndex;
+#endif
     private string? _lastProxyRefreshError;
     private TunControlService? _tunControl;
     private TunSectionViewModel? _tunSection;
@@ -192,6 +204,14 @@ internal sealed class AppHost : IDisposable
                 : null;
         };
 
+        // 订阅自动更新 60s tick（IL3QH9，对齐 Mac remoteConfigAutoUpdateScanInterval；
+        // System.Threading.Timer 对齐 _proxyRefreshTimer 先例，回调编组进 UI 线程走既有刷新链）
+        _subscriptionAutoUpdateTimer = new System.Threading.Timer(
+            OnSubscriptionAutoUpdateTick,
+            null,
+            TimeSpan.FromSeconds(60),
+            TimeSpan.FromSeconds(60));
+
         // 订阅合并管道服务：须在 StartCoreAtStartupAsync 之前就绪——组装链链首要用
         _mergeService = new SubscriptionMergeService(
             ClashBarXPaths.MergeOverridesDirectory(), ClashBarXPaths.MergedRuntimeDirectory());
@@ -228,6 +248,7 @@ internal sealed class AppHost : IDisposable
         SetupSsidStrategy();
         SetupServiceChecks();
         SetupProxyGuard();
+        SetupMemoryGuard();   // IL3QHI：先于 SetupProxyPage（memory 流启动即有守护喂入）
         SetupProxyPage();   // _apiClient 已由 StartApiPolling 同步创建，此处可直接装配
         SetupTunSection();
         SetupRulesPage();
@@ -304,6 +325,7 @@ internal sealed class AppHost : IDisposable
         _mainWindow.CoreRestartRequested += () => _ = RestartCoreManualAsync();
         _mainWindow.SubscriptionRefreshRequested += OnSubscriptionRefreshRequested;
         _mainWindow.SubscriptionRefreshAllRequested += OnSubscriptionRefreshAllRequested;
+        _mainWindow.SubscriptionAutoUpdateToggled += OnSubscriptionAutoUpdateToggled;
         _mainWindow.ConfigPersonalizeRequested += name => Dispatcher.UIThread.Post(() => OpenSubscriptionMergeEditor(name));
         _mainWindow.MachineTargetSwitchRequested += machineId => _ = SwitchMachineTargetAsync(machineId);
         _mainWindow.ManageMachinesRequested += () => Dispatcher.UIThread.Post(() => OpenRemoteMachineManager());
@@ -657,7 +679,7 @@ internal sealed class AppHost : IDisposable
     }
 
     /// <summary>托盘轻量通知（FR-T14：tooltip 闪现消息 3 秒后回状态 tooltip——规格 §5 口径形态；
-    /// 气泡通知留诊断自检专用）。闪现期间状态刷挂起，traffic 高频刷不冲掉。</summary>
+    /// 气泡通知留诊断自检＋守护通知专用，IL3QHI D5 BOSS 已拍口径扩展）。闪现期间状态刷挂起，traffic 高频刷不冲掉。</summary>
     private void ShowTransientMessage(string message)
     {
         Dispatcher.UIThread.Post(() =>
@@ -1171,8 +1193,125 @@ internal sealed class AppHost : IDisposable
                 payload,
                 () => _proxyPage,
                 action => Dispatcher.UIThread.Post(action),
-                () => _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty)));
+                () => _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty),
+                OnMemorySampleForGuard));
     }
+
+    // ---- 内核内存守护（IL3QHI，MEMORY 稿 §2.2/§2.3：memory 流常开数据面零改动，样本喂状态机） ----
+
+    private void SetupMemoryGuard()
+    {
+        _memoryGuard.SetLevel(MemoryGuardSettingsViewModel.ParseLevel(_settingsStore.Load().MemoryGuardLevel));
+        _memoryGuardSettings = new MemoryGuardSettingsViewModel();
+        _memoryGuardSettings.Restore(_memoryGuard.Level);
+        _memoryGuardSettings.LevelChanged += OnMemoryGuardLevelChanged;
+        _mainWindow.SetMemoryGuardSettings(_memoryGuardSettings);
+#if DEBUG
+        StartFakeMemoryGuardSourceIfRequested();
+#endif
+    }
+
+    private void OnMemoryGuardLevelChanged(MemoryGuardLevel level)
+    {
+        _memoryGuard.SetLevel(level);   // 档位变更/重设＝重新启用（熔断恢复口径 D3）
+        _settingsStore.Save(_settingsStore.Load() with { MemoryGuardLevel = level.ToString() });
+        AppendLog(L("log.memory_guard.level_changed", CoreL10n.T(level.LabelKey())));
+    }
+
+    /// <summary>memory 流样本入口（UI 线程）：FAKE 源激活时接管守护喂入（真实样本仍刷 UI）。</summary>
+    private void OnMemorySampleForGuard(long inuseBytes)
+    {
+#if DEBUG
+        if (_fakeMemoryGuardActive)
+        {
+            return;
+        }
+#endif
+        FeedMemoryGuardSample(inuseBytes);
+    }
+
+    private void FeedMemoryGuardSample(long inuseBytes)
+    {
+        // lovitus 守卫同型：远程目标/内核未运行不喂（重启链需要运行中内核）
+        if (_remoteStore?.IsRemoteTarget == true || _processManager?.IsRunning != true)
+        {
+            return;
+        }
+
+        MemoryGuardSampleResult result = _memoryGuard.OnSample(inuseBytes, DateTimeOffset.UtcNow);
+        if (result.ShouldRestart)
+        {
+            TriggerMemoryGuardRestart(result, inuseBytes);
+        }
+    }
+
+    /// <summary>守护重启：走既有 RestartCoreManualAsync 链（口径参数区分，不新造第二条重启管线）；
+    /// balloon 通知在链尾（重启了/熔断了各一次，D5 BOSS 已拍；熔断优先于重启文案）。</summary>
+    private void TriggerMemoryGuardRestart(MemoryGuardSampleResult result, long inuseBytes)
+    {
+        string memoryText = ConnectionsPageViewModel.FormatBytes(inuseBytes);
+        string thresholdText = ConnectionsPageViewModel.FormatBytes(_memoryGuard.Level.ThresholdBytes() ?? 0);
+        AppendLog(L("log.memory_guard.triggered", memoryText, thresholdText));
+        _ = Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            try
+            {
+                await RestartCoreManualAsync(isGuardTriggered: true);
+            }
+            finally
+            {
+                _memoryGuard.SetRestartInFlight(false);
+                if (result.JustBroken)
+                {
+                    AppendLog(L("log.memory_guard.broken", MemoryGuardStateMachine.MaxConsecutiveRestarts));
+                    _tray?.ShowBalloon(
+                        L("memory_guard.notify.title"),
+                        L("memory_guard.notify.broken", MemoryGuardStateMachine.MaxConsecutiveRestarts));
+                }
+                else if (_processManager?.IsRunning == true)
+                {
+                    _tray?.ShowBalloon(
+                        L("memory_guard.notify.title"),
+                        L("memory_guard.notify.restarted", memoryText, thresholdText));
+                }
+            }
+        });
+    }
+
+#if DEBUG
+    /// <summary>L3 注入入口（稿 I10 a 方案：CLASHBARX_MEMORY_GUARD_FAKE 仅 Debug 构建生效，
+    /// Release 产物零面）。leak＝持续超阈→重启→冷却→熔断全链；recover＝超阈 10 样本后回落；
+    /// spike＝单尖峰（去抖防误杀验证）。1s 一个假样本，真实流样本不再喂守护。</summary>
+    private void StartFakeMemoryGuardSourceIfRequested()
+    {
+        string? mode = Environment.GetEnvironmentVariable("CLASHBARX_MEMORY_GUARD_FAKE");
+        if (string.IsNullOrWhiteSpace(mode))
+        {
+            return;
+        }
+
+        _fakeMemoryGuardMode = mode.Trim().ToLowerInvariant();
+        _fakeMemoryGuardActive = true;
+        _fakeMemoryGuardTimer = new System.Threading.Timer(
+            _ => Dispatcher.UIThread.Post(() => FeedMemoryGuardSample(NextFakeMemoryBytes())),
+            null,
+            TimeSpan.FromSeconds(1),
+            TimeSpan.FromSeconds(1));
+        AppendLog($"[memory-guard fake] source active: {_fakeMemoryGuardMode}");
+    }
+
+    private long NextFakeMemoryBytes()
+    {
+        long threshold = _memoryGuard.Level.ThresholdBytes() ?? 500L * 1024 * 1024;
+        int index = _fakeMemoryGuardSampleIndex++;
+        return _fakeMemoryGuardMode switch
+        {
+            "recover" => index < 10 ? threshold + 1024 * 1024 : threshold / 2,
+            "spike" => index == 0 ? threshold + 1024 * 1024 : threshold / 2,
+            _ => threshold + 1024 * 1024,
+        };
+    }
+#endif
 
     /// <summary>traffic WS payload 解码+UI 编组（lambda 体提取成方法——泛型 STJ 调用的
     /// IL2026/IL3050 报在 lambda 体内而 UnconditionalSuppressMessage 无法挂 lambda）。</summary>
@@ -2301,6 +2440,8 @@ internal sealed class AppHost : IDisposable
 
         // B10：订阅行副行「节点数 · 更新时间」（节点数=配置 proxies 条目计数；更新时间=订阅 LastSuccessAt）
         var subLines = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // IL3QH9 D4：右键「自动更新」开关态（仅有订阅记录的文件显示该菜单项）
+        var autoUpdateStates = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         string configsDir = Path.Combine(ClashBarXPaths.AppDataRoot(), "configs");
         string nodesUnit = global::Avalonia.Application.Current is { } app
             && global::Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, "NetworkSubscriptionNodesUnit", null, out object? unit)
@@ -2310,9 +2451,10 @@ internal sealed class AppHost : IDisposable
             int nodeCount = CountConfigProxies(Path.Combine(configsDir, info.FileName));
             string updated = info.LastSuccessAt?.ToLocalTime().ToString("MM-dd HH:mm") ?? "—";
             subLines[info.FileName] = $"{nodeCount} {nodesUnit} · {updated}";
+            autoUpdateStates[info.FileName] = info.AutoUpdateEnabled;
         }
 
-        _mainWindow.SetConfigFiles(files, selected, personalized, subLines);
+        _mainWindow.SetConfigFiles(files, selected, personalized, subLines, autoUpdateStates);
         _mainWindow.SetConfigOptions(files, selected);   // TL-19：标题栏配置下拉选项
         _mainWindow.SetConfigName(selected);
     }
@@ -2339,7 +2481,7 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    private async void OnSubscriptionImportRequested(string urlText)
+    private async void OnSubscriptionImportRequested(string urlText, bool autoUpdate, int intervalHours)
     {
         if (_remoteStore?.IsRemoteTarget == true)
         {
@@ -2367,6 +2509,11 @@ internal sealed class AppHost : IDisposable
             SubscriptionInfo info = await _subscriptions.AddAsync(url, $"clash.meta/{version}");
 
             _subscriptions.Select(info.FileName);
+            // IL3QH9 D1：导入 UI 的自动更新设置落盘；导入本身即一次成功拉取 → 到期顺延 interval（Mac markChecked 同型）
+            _subscriptions.SetAutoUpdatePolicy(info.FileName, autoUpdate, intervalHours);
+            DateTimeOffset importedAt = DateTimeOffset.UtcNow;
+            _subscriptions.UpdateAutoUpdateState(
+                info.FileName, importedAt, SubscriptionAutoUpdatePolicy.NextDueAfterSuccess(importedAt, intervalHours));
             AppendLog(L("log.subscription.imported", info.FileName));
             _mainWindow.ShowInfoToast(L("log.subscription.imported", info.FileName), InfoBarSeverity.Success);
             RefreshConfigList();
@@ -2558,13 +2705,19 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    private async Task RefreshSubscriptionCoreAsync(SubscriptionInfo info)
+    private async Task RefreshSubscriptionCoreAsync(SubscriptionInfo info, bool isAutoUpdate = false)
     {
         if (_remoteStore?.IsRemoteTarget == true)
         {
             return;
         }
 
+        if (!_subscriptionRefreshGate.TryEnter(info.FileName))
+        {
+            return;   // 并发去抖（IL3QH9 稿 I4，Mac phase != .refreshing 同型）：同订阅第二次调用早退
+        }
+
+        bool success = false;
         try
         {
             string version = _poller?.Version is { Length: > 0 } current
@@ -2572,6 +2725,7 @@ internal sealed class AppHost : IDisposable
                 : DefaultMihomoVersionForUserAgent;
             Services.AsyncFaultInjector.Throw("refresh");   // H5②：A9/A10 订阅刷新失败（IO 失败同效）
             await _subscriptions!.AddAsync(new Uri(info.Url), $"clash.meta/{version}");
+            success = true;   // Mac markSucceeded 在下载成功后即记（后续热重载失败不回滚订阅成功态）
             AppendLog(L("log.subscription.updated", info.FileName));
             _mainWindow.ShowInfoToast(L("log.subscription.updated", info.FileName), InfoBarSeverity.Success);
 
@@ -2587,6 +2741,100 @@ internal sealed class AppHost : IDisposable
             _mainWindow.ShowInfoToast(
                 L("log.subscription.update_failed", info.FileName, error.Message), InfoBarSeverity.Error);
         }
+        finally
+        {
+            _subscriptionRefreshGate.Exit(info.FileName);
+            SaveSubscriptionAutoUpdateState(info.FileName, success, isAutoUpdate);
+        }
+    }
+
+    /// <summary>订阅自动更新 tick（IL3QH9：60s 扫 due → 逐个走既有刷新链，不新造第二条管线）。</summary>
+    private void OnSubscriptionAutoUpdateTick(object? state)
+    {
+        // tick 级去抖：刷新链可能超 60s，上一轮未结束则跳过（Mac Task 循环天然顺序，Timer 需显式守卫）
+        if (Interlocked.CompareExchange(ref _subscriptionAutoUpdateTickInFlight, 1, 0) != 0)
+        {
+            return;
+        }
+
+        _ = Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            try
+            {
+                await RunSubscriptionAutoUpdateTickAsync();
+            }
+            catch (Exception error)
+            {
+                AppendLog(Trf("SubscriptionAutoUpdateScanFailed", error.Message));
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _subscriptionAutoUpdateTickInFlight, 0);
+            }
+        });
+    }
+
+    private async Task RunSubscriptionAutoUpdateTickAsync()
+    {
+        if (_remoteStore?.IsRemoteTarget == true || _subscriptions is null)
+        {
+            return;
+        }
+
+        IReadOnlyList<SubscriptionInfo> due =
+            SubscriptionAutoUpdateWire.SelectDue(_subscriptions.List(), DateTimeOffset.UtcNow);
+        foreach (SubscriptionInfo info in due)
+        {
+            AppendLog(Trf("SubscriptionAutoUpdateTickLog", info.FileName));
+            await RefreshSubscriptionCoreAsync(info, isAutoUpdate: true);
+        }
+    }
+
+    /// <summary>刷新完成 → 自动更新时刻落盘（IL3QH9：成功顺延／失败 min 退避，Mac markSucceeded/markFailed 同型；
+    /// 落盘失败仅日志不影响刷新结果）。</summary>
+    private void SaveSubscriptionAutoUpdateState(string fileName, bool success, bool isAutoUpdate)
+    {
+        if (_subscriptions is null)
+        {
+            return;
+        }
+
+        try
+        {
+            SubscriptionInfo? current = _subscriptions.List().FirstOrDefault(item => item.FileName == fileName);
+            if (current is null)
+            {
+                return;   // 刷新期间记录被删除：无状态可落
+            }
+
+            DateTimeOffset completedAt = DateTimeOffset.UtcNow;
+            DateTimeOffset? nextDue =
+                SubscriptionAutoUpdatePolicy.NextDueAfterRefresh(current, completedAt, success, isAutoUpdate);
+            _subscriptions.UpdateAutoUpdateState(fileName, completedAt, nextDue);
+        }
+        catch (Exception error)
+        {
+            AppendLog(Trf("SubscriptionAutoUpdateStateSaveFailed", error.Message));
+        }
+    }
+
+    /// <summary>订阅右键「自动更新」开关（IL3QH9 D4：只动开关，间隔沿用现值；启用且无到期时刻 → 下轮 tick 即更新）。</summary>
+    private void OnSubscriptionAutoUpdateToggled(string fileName, bool enabled)
+    {
+        if (_remoteStore?.IsRemoteTarget == true || _subscriptions is null)
+        {
+            return;
+        }
+
+        SubscriptionInfo? info = _subscriptions.List().FirstOrDefault(item => item.FileName == fileName);
+        if (info is null)
+        {
+            return;
+        }
+
+        _subscriptions.SetAutoUpdatePolicy(fileName, enabled, info.AutoUpdateIntervalHours);
+        AppendLog(Trf(enabled ? "SubscriptionAutoUpdateEnabledLog" : "SubscriptionAutoUpdateDisabledLog", fileName));
+        RefreshConfigList();
     }
 
     private static async Task ShowMessageAsync(string title, string message)
@@ -2769,12 +3017,67 @@ internal sealed class AppHost : IDisposable
         return "log.config.hot_reloaded_corp";
     }
 
+    /// <summary>IL3QHH（评审 I3）：切换前校验对象＝launchPath 实际加载物（含生成版注入产物，
+    /// 原文件校验会让企业代理/TUN 改写注入错误逃逸）；generated 场景工作目录＝launchPath 所在目录。
+    /// 失败短路＋详情 overlay；二进制缺失上抛走既有引导 catch。</summary>
+    private async Task<bool> ValidateLaunchConfigBeforeApplyAsync(
+        string configPath, string launchPath, string? workingDirectory)
+    {
+        bool generated = !string.Equals(launchPath, configPath, StringComparison.OrdinalIgnoreCase);
+        string? validationWorkingDirectory = generated
+            ? Path.GetDirectoryName(Path.GetFullPath(launchPath))
+            : workingDirectory;
+
+        ConfigValidationResult result =
+            await _processManager!.ValidateConfigAsync(launchPath, validationWorkingDirectory);
+        if (result.IsValid)
+        {
+            return true;
+        }
+
+        string details = ConfigValidationDetails.Normalize(result.Output);
+        if (result.TimedOut)
+        {
+            string timeoutNote = Trf("ConfigValidationTimeoutNote", MihomoProcessManager.ValidationTimeoutSeconds);
+            details = details.Length > 0 ? timeoutNote + "\n" + details : timeoutNote;
+        }
+
+        AppendLog(Trf("ConfigValidationLogFailed", Path.GetFileName(launchPath), details));
+        _mainWindow.ShowConfigValidationFailure(
+            Trf("ConfigValidationMessage", Path.GetFileName(launchPath)), details);
+        return false;
+    }
+
     private async Task ApplySelectedConfigAsync()
     {
         string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
         try
         {
-            (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
+            string launchPath;
+            string? workingDirectory;
+            try
+            {
+                (launchPath, workingDirectory) = ResolveCoreLaunchConfig(configPath);
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                // IL3QHH：组装链对坏 YAML 先抛阻断（TunPolicyNormalizer 安全护栏解析失败必须 throw、
+                // 合并管道热重载路径同样上抛），不回落则语法错误绕过校验直落 restart_failed 单行日志、
+                // 详情 overlay 永不触发（L3 坏配置根因）。回落对原配置 mihomo -t 校验，把语法错误以
+                // 行号详情落 overlay；原配置本身合法则属非配置类组装故障，上抛走既有 restart_failed。
+                if (!await ValidateLaunchConfigBeforeApplyAsync(configPath, configPath, null))
+                {
+                    return;   // 校验失败短路：不发起切换、不改变当前运行态
+                }
+
+                throw;
+            }
+
+            if (!await ValidateLaunchConfigBeforeApplyAsync(configPath, launchPath, workingDirectory))
+            {
+                return;   // IL3QHH 校验失败短路：不发起切换、不改变当前运行态
+            }
+
             if (_processManager is { IsRunning: true })
             {
                 // 生成版配置必须推 payload 全文，否则内核按原配置重载丢注入
@@ -2906,7 +3209,7 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    private async Task RestartCoreManualAsync()
+    private async Task RestartCoreManualAsync(bool isGuardTriggered = false)
     {
         // IL3HVE B17 同族：重启链的引导段同样在主 try 外
         string configPath;
@@ -2938,8 +3241,17 @@ internal sealed class AppHost : IDisposable
         {
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
             await _processManager!.RestartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
-            AppendLog(L("log.core.restarted"));
-            _mainWindow.ShowInfoToast(L("log.core.restarted"), InfoBarSeverity.Success);
+            if (isGuardTriggered)
+            {
+                // IL3QHI：守护触发改日志口径，通知归触发方 balloon（不弹手动 toast）
+                AppendLog(L("log.memory_guard.restarted"));
+            }
+            else
+            {
+                AppendLog(L("log.core.restarted"));
+                _mainWindow.ShowInfoToast(L("log.core.restarted"), InfoBarSeverity.Success);
+            }
+
             _configReloadGate.UpdateBaseline(configPath);
         }
         catch (MihomoBinaryResolutionException)
@@ -3943,11 +4255,13 @@ internal sealed class AppHost : IDisposable
     private void SetupConnectionsPage()
     {
         _connectionStatistics = new ConnectionStatisticsService();
-        _connectionsPage = new ConnectionsPageViewModel(
+        var connectionsPage = new ConnectionsPageViewModel(
             CloseConnectionAsync,
             CloseAllConnectionsAsync,
             message => Dispatcher.UIThread.Post(() => AppendLog(message)));
-        _mainWindow.SetConnectionsPage(_connectionsPage);
+        _connectionsPage = connectionsPage;
+        ConnectionsViewPreferences.Restore(connectionsPage, _settingsStore.Load());
+        _mainWindow.SetConnectionsPage(connectionsPage);
 
         // UI 可见性在 UI 线程上缓存成快照（WS 回调线程直读 UI 属性会跨线程）
         _mainWindow.TabSelectionChanged += (_, _) => RefreshConnectionsVisibility();
@@ -3965,6 +4279,11 @@ internal sealed class AppHost : IDisposable
                 || e.PropertyName == nameof(ConnectionsPageViewModel.StatisticsDimension))
             {
                 RefreshConnectionsVisibility();
+            }
+
+            if (ConnectionsViewPreferences.IsPreferenceProperty(e.PropertyName))
+            {
+                ConnectionsViewPreferences.Save(connectionsPage, _settingsStore);
             }
         };
         RefreshConnectionsVisibility();
@@ -4189,6 +4508,10 @@ internal sealed class AppHost : IDisposable
         _disposed = true;
         FatalLog.SetUiSink(null);   // 日志页随壳收尾摘除，钩子转写回落文件通道
         _proxyRefreshTimer?.Dispose();
+        _subscriptionAutoUpdateTimer?.Dispose();
+#if DEBUG
+        _fakeMemoryGuardTimer?.Dispose();
+#endif
         _rulesRefreshTimer?.Dispose();
         _mihomoLogFlushTimer?.Stop();
         _streams?.Dispose();   // traffic WS（连接/重连循环随会话取消收尾）

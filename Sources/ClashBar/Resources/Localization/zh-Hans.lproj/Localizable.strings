@@ -550,6 +550,25 @@
 "app.proxyguard.notifier.failed.title" = "代理自动恢复未成功";
 "app.proxyguard.notifier.failed.body" = "已连续重试 %d 轮仍未恢复，请手动处理。";
 
+"app.memoryguard.restarted" = "内核内存超过 %d MB 阈值，内存守护已自动重启内核。";
+"app.memoryguard.tripped" = "内核内存持续超阈值，已自动重启 %d 轮（阈值 %d MB）后仍未回落，内存守护已停用，请手动检查内核。";
+"app.memoryguard.notifier.restarted.title" = "内存守护已重启内核";
+"app.memoryguard.notifier.restarted.body" = "内核内存超过阈值，已自动重启，代理将短暂中断。";
+"app.memoryguard.notifier.tripped.title" = "内存守护已停用";
+"app.memoryguard.notifier.tripped.body" = "内核内存多轮重启后仍未回落，请手动检查。";
+
+"ui.section.memory_guard" = "内核内存守护";
+"ui.settings.memory_guard_enabled" = "内存泄漏自动重启";
+"ui.settings.memory_guard_enabled.help" = "开启后持续监控内核内存，超阈值并持续一段时间时自动重启内核（断连数秒）；冷却 10 分钟，连续 3 轮未回落则停用守护。";
+"ui.settings.memory_guard_threshold" = "阈值";
+"ui.settings.memory_guard_threshold.help" = "内核内存持续超过该值时触发自动重启；阈值越高越保守。";
+"ui.settings.memory_guard_threshold.off" = "关闭";
+"ui.settings.memory_guard_threshold.500mb" = "500 MB";
+"ui.settings.memory_guard_threshold.1gb" = "1 GB";
+"ui.settings.memory_guard_threshold.2gb" = "2 GB";
+"ui.settings.memory_guard_threshold.5gb" = "5 GB";
+"ui.settings.memory_guard_disabled_hint" = "开启后监控内核内存并在泄漏时自动重启；关闭时状态栏内存仅作显示。";
+
 "ui.section.service_checks" = "服务连通性";
 "ui.service_checks.empty" = "暂无服务";
 "ui.service_checks.section_tooltip" = "添加常用服务（如内网系统、GitHub），面板打开期间自动探测连通性与延迟；停用的服务灰显且不探测。";

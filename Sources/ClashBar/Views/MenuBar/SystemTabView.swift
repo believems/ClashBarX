@@ -677,6 +677,9 @@ struct SystemTabView: TranslatingView {
                     }
                 }
 
+                // 内核内存守护（MEMORY_GUARD_SPEC r3）：见文末 extension 的 memoryGuardSection。
+                self.memoryGuardSection
+
                 // 内网前置代理（Issue #2）：悬停开关行出功能说明，勾选启用后才展开字段，字段回车确认后重载生效。
                 self.settingsSection(self.tr("ui.section.corp_proxy")) {
                     self.settingsToggleRow(
@@ -840,6 +843,93 @@ struct SystemTabView: TranslatingView {
                     text: feedback.message,
                     color: feedback.color,
                     symbol: feedback.symbol)
+            }
+        }
+    }
+}
+
+// MARK: - Type + MemoryGuardSection
+
+extension SystemTabView {
+    /// 内存守护开关＝档位非零的布尔视图；开启时落最低档 500MB（用户随后可换档）。
+    private var memoryGuardOn: Binding<Bool> {
+        Binding(
+            get: { self.appViewModel.memoryGuardThresholdMB > 0 },
+            set: { on in
+                self.appViewModel.memoryGuardThresholdMB = on ? 500 : 0
+            })
+    }
+
+    /// 内存守护阈值档（MEMORY_GUARD_SPEC r3）：0=关（Menu 里不列，关闭走开关）。
+    fileprivate struct MemoryGuardChoice {
+        let mb: Int
+        let key: String
+    }
+
+    private var memoryGuardChoices: [MemoryGuardChoice] {
+        [
+            MemoryGuardChoice(mb: 500, key: "ui.settings.memory_guard_threshold.500mb"),
+            MemoryGuardChoice(mb: 1024, key: "ui.settings.memory_guard_threshold.1gb"),
+            MemoryGuardChoice(mb: 2048, key: "ui.settings.memory_guard_threshold.2gb"),
+            MemoryGuardChoice(mb: 5120, key: "ui.settings.memory_guard_threshold.5gb"),
+        ]
+    }
+
+    /// 内核内存守护（MEMORY_GUARD_SPEC r3）：阈值档五选，默认关；开启后内存流常开（挂机也守护）。
+    private var memoryGuardSection: some View {
+        self.settingsSection(self.tr("ui.section.memory_guard")) {
+            self.settingsToggleRow(
+                self.tr("ui.settings.memory_guard_enabled"),
+                symbol: "gauge.with.needle",
+                isOn: self.memoryGuardOn,
+                help: self.tr("ui.settings.memory_guard_enabled.help"))
+
+            if self.appViewModel.memoryGuardThresholdMB > 0 {
+                HStack(spacing: T.space8) {
+                    self.settingsRowLabel(
+                        symbol: "speedometer",
+                        title: self.tr("ui.settings.memory_guard_threshold"))
+                    Spacer(minLength: 0)
+                    Menu {
+                        ForEach(self.memoryGuardChoices, id: \.mb) { choice in
+                            Button {
+                                self.appViewModel.memoryGuardThresholdMB = choice.mb
+                                self.appViewModel.startMemoryGuardIfNeeded()
+                            } label: {
+                                if choice.mb == self.appViewModel.memoryGuardThresholdMB {
+                                    Label(self.tr(choice.key), systemImage: "checkmark")
+                                } else {
+                                    Text(self.tr(choice.key))
+                                }
+                            }
+                        }
+                    } label: {
+                        Text(self.tr(self.memoryGuardChoices
+                                .first(where: { $0.mb == self.appViewModel.memoryGuardThresholdMB })?
+                                .key ?? "ui.settings.memory_guard_threshold.off"))
+                            .foregroundStyle(nativeSecondaryLabel)
+                    }
+                    .fixedSize()
+                }
+                .settingsHelp(self.tr("ui.settings.memory_guard_threshold.help"))
+                .menuRowPadding(vertical: T.space4)
+            } else {
+                HStack(spacing: T.space6) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(nativeTertiaryLabel)
+                    Text(self.tr("ui.settings.memory_guard_disabled_hint"))
+                        .font(.app(size: T.FontSize.caption, weight: .regular))
+                        .foregroundStyle(nativeSecondaryLabel)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .menuRowPadding(vertical: T.space4)
+            }
+        }
+        .onChange(of: self.appViewModel.memoryGuardThresholdMB) { mb in
+            if mb > 0 {
+                self.appViewModel.startMemoryGuardIfNeeded()
+            } else {
+                self.appViewModel.stopMemoryGuard()
             }
         }
     }

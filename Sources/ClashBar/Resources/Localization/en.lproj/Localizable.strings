@@ -550,6 +550,25 @@
 "app.proxyguard.notifier.failed.title" = "Automatic proxy recovery failed";
 "app.proxyguard.notifier.failed.body" = "Still unreachable after %d retry rounds; manual action needed.";
 
+"app.memoryguard.restarted" = "Kernel memory exceeded the %d MB threshold; memory guard restarted the kernel.";
+"app.memoryguard.tripped" = "Kernel memory kept exceeding the threshold after %d automatic restarts (threshold %d MB); memory guard is now disabled — please check the kernel manually.";
+"app.memoryguard.notifier.restarted.title" = "Memory guard restarted the kernel";
+"app.memoryguard.notifier.restarted.body" = "Kernel memory exceeded the threshold and the kernel was restarted; proxy is interrupted briefly.";
+"app.memoryguard.notifier.tripped.title" = "Memory guard disabled";
+"app.memoryguard.notifier.tripped.body" = "Kernel memory did not settle after multiple restarts; please check manually.";
+
+"ui.section.memory_guard" = "Kernel Memory Guard";
+"ui.settings.memory_guard_enabled" = "Auto-restart on memory leak";
+"ui.settings.memory_guard_enabled.help" = "Monitors kernel memory and restarts the kernel (brief disconnect) when it stays above the threshold; 10-minute cooldown, disabled after 3 unresolved rounds.";
+"ui.settings.memory_guard_threshold" = "Threshold";
+"ui.settings.memory_guard_threshold.help" = "Triggers an automatic restart when kernel memory stays above this value; higher is more conservative.";
+"ui.settings.memory_guard_threshold.off" = "Off";
+"ui.settings.memory_guard_threshold.500mb" = "500 MB";
+"ui.settings.memory_guard_threshold.1gb" = "1 GB";
+"ui.settings.memory_guard_threshold.2gb" = "2 GB";
+"ui.settings.memory_guard_threshold.5gb" = "5 GB";
+"ui.settings.memory_guard_disabled_hint" = "Monitors kernel memory and auto-restarts on leaks when enabled; the status bar memory readout stays display-only otherwise.";
+
 "ui.section.service_checks" = "Service Connectivity";
 "ui.service_checks.empty" = "No services yet";
 "ui.service_checks.section_tooltip" = "Add services you use often (intranet systems, GitHub, etc.). Connectivity and latency are probed automatically while the panel is open; disabled services are dimmed and not probed.";
