@@ -44,6 +44,11 @@ internal sealed class TrayIconNative : IDisposable
     private IntPtr _hIcon;
     private readonly Dictionary<TrayIconKind, IntPtr> _iconCache = new();
     private TrayIconKind _kind = TrayIconKind.Logo;
+    private string _tooltip = string.Empty;
+
+    /// <summary>explorer（重）创建任务栏时广播；收到即重发 NIM_ADD——否则 explorer 崩溃重启后
+    /// 通知区重建而本进程图标不重注册，图标永久消失、托盘菜单不可达（2026-12-20 实机现象）。</summary>
+    private static readonly uint TaskbarCreatedMessage = RegisterWindowMessageW("TaskbarCreated");
 
     /// <summary>左键单击（唤窗；也是第二实例唤窗请求的出口之一）。</summary>
     public event Action? LeftClick;
@@ -57,7 +62,8 @@ internal sealed class TrayIconNative : IDisposable
     /// <summary>当前光标物理屏幕坐标（托盘点击场景≈托盘图标所在屏；flyout 多屏锚定取屏用）。</summary>
     internal static (int X, int Y)? TryGetCursorPos() => GetCursorPos(out POINT point) ? (point.X, point.Y) : null;
 
-    /// <summary>tooltip 状态化（FR-T13：内核状态行+实时速率；NIM_MODIFY NIF_TIP，128 字符截断）。</summary>
+    /// <summary>tooltip 状态化（FR-T13：内核状态行+实时速率；NIM_MODIFY NIF_TIP，128 字符截断）。
+    /// 截断后值留 _tooltip 供 TaskbarCreated 重注册复用。</summary>
     public bool UpdateTooltip(string tooltip)
     {
         if (_hwnd == IntPtr.Zero)
@@ -65,13 +71,14 @@ internal sealed class TrayIconNative : IDisposable
             return false;
         }
 
+        _tooltip = tooltip.Length > 127 ? tooltip[..127] : tooltip;
         var data = new NOTIFYICONDATAW
         {
             cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
             hWnd = _hwnd,
             uID = 1,
             uFlags = NIF_TIP,
-            szTip = tooltip.Length > 127 ? tooltip[..127] : tooltip,
+            szTip = _tooltip,
         };
         return Shell_NotifyIconW(NIM_MODIFY, in data);
     }
@@ -168,6 +175,7 @@ internal sealed class TrayIconNative : IDisposable
             }
 
             _active = this;
+            _tooltip = tooltip.Length > 127 ? tooltip[..127] : tooltip;
             var data = new NOTIFYICONDATAW
             {
                 cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
@@ -176,7 +184,7 @@ internal sealed class TrayIconNative : IDisposable
                 uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP,
                 uCallbackMessage = WM_APP + 1,
                 hIcon = _hIcon,
-                szTip = tooltip,
+                szTip = _tooltip,
             };
             if (!Shell_NotifyIconW(NIM_ADD, in data))
             {
@@ -232,6 +240,44 @@ internal sealed class TrayIconNative : IDisposable
         }
     }
 
+    /// <summary>TaskbarCreated 广播到达：explorer 重启后通知区为空表。实机矩阵：
+    /// 新窗＋注册＝交互通（冷启动常态），旧窗（跨 explorer 世代）＋NIM_ADD/DELETE+ADD/MODIFY 重触
+    /// ＝图标与 tooltip 可见但鼠标回调分发不达——须销毁旧消息窗整窗重建后全新注册。</summary>
+    private void RebuildForNewShell()
+    {
+        if (_hwnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        if (!_iconCache.TryGetValue(_kind, out IntPtr icon) || icon == IntPtr.Zero)
+        {
+            icon = _hIcon;
+        }
+
+        _ = DestroyWindow(_hwnd);
+        _hwnd = CreateMessageWindow();
+        if (_hwnd == IntPtr.Zero)
+        {
+            FatalLog.Report("TrayIcon", new InvalidOperationException(
+                $"TaskbarCreated 重建消息窗失败 Win32Error={Marshal.GetLastWin32Error()}"));
+            return;
+        }
+
+        var data = new NOTIFYICONDATAW
+        {
+            cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
+            hWnd = _hwnd,
+            uID = 1,
+            uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP,
+            uCallbackMessage = WM_APP + 1,
+            hIcon = icon,
+            szTip = _tooltip,
+        };
+        bool ok = Shell_NotifyIconW(NIM_ADD, in data);
+        FatalLog.Info(ok ? "托盘图标 TaskbarCreated 整窗重建重注册 ok" : "托盘图标 TaskbarCreated 整窗重建重注册失败");
+    }
+
     private unsafe IntPtr CreateMessageWindow()
     {
         var wndClass = new WNDCLASSEXW
@@ -242,7 +288,7 @@ internal sealed class TrayIconNative : IDisposable
             lpszClassName = WindowClassName,
         };
         ushort atom = RegisterClassExW(in wndClass);
-        if (atom == 0)
+        if (atom == 0 && Marshal.GetLastWin32Error() != 1410) // ERROR_CLASS_ALREADY_EXISTS：重建复用已注册类
         {
             return IntPtr.Zero;
         }
@@ -263,7 +309,12 @@ internal sealed class TrayIconNative : IDisposable
                 return DefWindowProcW(hWnd, msg, wParam, lParam);
             }
 
-            if (msg == SingleInstanceGuard.ShowWindowMessageId)
+            if (msg == TaskbarCreatedMessage)
+            {
+                // 延后一轮：脱离当前消息的 WndProc 调用栈再销毁重建（DestroyWindow 自窗消息内不安全）
+                global::Avalonia.Threading.Dispatcher.UIThread.Post(self.RebuildForNewShell);
+            }
+            else if (msg == SingleInstanceGuard.ShowWindowMessageId)
             {
                 self.ShowRequested?.Invoke();
             }
@@ -322,6 +373,9 @@ internal sealed class TrayIconNative : IDisposable
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DestroyIcon(IntPtr hIcon);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "RegisterWindowMessageW")]
+    private static extern uint RegisterWindowMessageW(string lpString);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "GetModuleHandleW")]
     private static extern IntPtr GetModuleHandleW(string? lpModuleName);
