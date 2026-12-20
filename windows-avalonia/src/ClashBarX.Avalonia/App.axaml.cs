@@ -22,9 +22,14 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            // 主窗默认显示（壳阶段冷启动外测口径需要可见主窗）；静默启动开关在 AppHost 内判定
+            // IL4G7G：不在此处给 desktop.MainWindow 赋值——lifetime 启动（StartCore 进主循环前）
+            // 会无条件 MainWindow?.Show()，提前赋值即架空静默判定；显式形态改由 AppHost 判定
+            // 通过后再挂 lifetime＋Show，静默形态零闪现。
             var mainWindow = new MainWindow();
-            desktop.MainWindow = mainWindow;
+            // 托盘常驻语义钉死：关窗恒被 MainWindow 拦成 hide、退出只走显式链（托盘退出/CLI
+            // --exit→TryShutdown）；OnExplicitShutdown 同时堵静默形态主窗未 Opened 时
+            // _windows 清零误触 OnLastWindowClose 退出（IL4G7G 延后赋值的衍生面）
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             desktop.ShutdownRequested += OnShutdownRequested;
 
             // 装配根：全部服务链与两页 VM（AppHost 内部判定主窗显隐——静默开关/ --minimized）
