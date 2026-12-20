@@ -221,8 +221,16 @@ internal sealed class AppHost : IDisposable
         WireMainWindowEvents();
 
         // 启动即显示主窗（可见反馈）；静默形态只进托盘（--minimized 显式静默或默认静默开关开）
+        // IL4G7G：显式形态才把主窗挂进 lifetime——lifetime 启动的自动显示点走
+        // MainWindow?.Show() 的非空判定，静默形态不赋值即落在 null 上不弹窗（零闪现）；
+        // 显式形态赋值与自动显示同向（此刻仍在自动显示点之前，Show 为幂等兜底）
         if (StartupWindowPolicy.ShouldShowMainWindow(startMinimized, _settingsStore.Load().SilentStartupEnabled))
         {
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            {
+                desktop.MainWindow = _mainWindow;
+            }
+
             _mainWindow.Show();
         }
 

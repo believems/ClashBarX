@@ -26,7 +26,7 @@ swift build -c release
 - 提交前至少跑 `swift build`；改动涉及格式时跑 `make format`（先 format 再 lint，两者必须都通过）。
 - 仓库已有测试 target（`Tests/ClashBarTests`，纯逻辑单测）。Mac 侧改动四步验证缺一不可：`swiftformat --lint` / `swiftlint`（对照基线计数零恶化）、`swift build`、`swift test`——lint 过≠编译过。
 - 打包链路：`Scripts/build.sh <preprocess|package|dmg|app|all>`，内部串联 `preprocess.sh`（下载 / 校验 mihomo、生成 `.icns`）、`package_app.sh`（组装 `.app`）、`make_dmg.sh`。
-- 文档站位于 `docs/`（Next.js + Fumadocs，pnpm）：`cd docs && pnpm dev`，校验用 `pnpm types:check`。
+- 文档站已删除（2026-12-20，从未部署过；其 CHANGELOG 解析器平移为 `Scripts/parse-changelog.mjs` 纯验证器）。
 
 ## 代码结构
 
@@ -42,8 +42,7 @@ Sources/
     Resources/      Assets、Localizable.strings、ConfigTemplates、bin/mihomo（不入库）
   ProxyHelper/      系统代理特权守护进程（Daemon/main.swift、LaunchDaemons plist）
   ProxyHelperShared/ App 与 Helper 共用的协议与常量
-Scripts/            构建、打包、DMG、发布说明生成
-docs/               文档站
+Scripts/            构建、打包、DMG、发布说明生成、CHANGELOG 解析验证
 ```
 
 关键点：
@@ -87,8 +86,8 @@ docs/               文档站
 - 提交信息沿用仓库风格：`<emoji> <type>: <中文摘要>`，例如 `✨ feat: 更新 v0.3.6，修复系统代理 Helper 安装问题`。
 - 只有在用户明确要求时才提交 git；不要主动 commit、push 或打 tag。
 - 版本发布由 GitHub Actions 驱动：`.github/workflows/release-dmg.yml`（tag 触发，构建 universal 单包自备内核 DMG）与 `release-dmg-beta.yml`（从 `alpha` 分支手动触发，发布 prerelease）；Mac 侧另有 `release-both.yml` 统一发双平台（Windows 走 `windows-avalonia` 产 setup/portable）。不发布 Homebrew Cask。
-- 每个版本需要在 `CHANGELOG.md` 顶部补一节：版本标题、徽章行、一段 `>` 摘要，再按「✨ 新增功能 / 🚀 优化改进 / 🐞 修复问题」分类，每条前置对应徽章图片。文档站的更新日志页直接解析该文件，格式不一致会导致解析失败。
-- 发版时需要同步更新 `CHANGELOG.md` 与文档站相关内容；`docs/content/docs/changelog.mdx` 为自动生成，不手工维护内容。
+- 每个版本需要在 `CHANGELOG.md` 顶部补一节：版本标题、徽章行、一段 `>` 摘要，再按「✨ 新增功能 / 🚀 优化改进 / 🐞 修复问题」分类，每条前置对应徽章图片；归档后须过双解析器（`GITHUB_REPOSITORY=believems/ClashBarX Scripts/generate_release_notes.sh`＋`Scripts/parse-changelog.mjs`），格式不一致会解析失败。
+- 发版时需要同步更新 `CHANGELOG.md`（文档站已于 2026-12-20 删除，无其他配套内容）。
 
 ## 设计评审闭环（BOSS 2026-12-13 定档，项目纪律）
 

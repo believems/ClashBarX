@@ -1,24 +1,23 @@
 #!/usr/bin/env node
 /**
- * Parse repo-root CHANGELOG.md → docs/src/data/changelog.generated.json
+ * CHANGELOG.md 格式验证器（发版链「双解析器验证」的文档站侧解析器平移版）。
  *
- * Soft-fail: always writes a JSON file so the docs build can proceed.
- * On parse/IO failure: { ok: false, error, releases: [] }.
+ * 原为 docs/ 文档站的 changelog 构建脚本（docs/scripts/parse-changelog.mjs），
+ * 文档站删除后平移至 Scripts/ 并改为纯验证器：解析逻辑与原版逐字一致，
+ * 只把 IO 壳从「写 docs/src/data/changelog.generated.json」改为
+ * stdout 报告＋exit code（解析失败 / 零版本条目 → 非零退出）。
  */
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const docsRoot = path.resolve(__dirname, '..');
-const repoRoot = path.resolve(docsRoot, '..');
+const repoRoot = path.resolve(__dirname, '..');
 const sourcePath = path.join(repoRoot, 'CHANGELOG.md');
-const outDir = path.join(docsRoot, 'src', 'data');
-const outPath = path.join(outDir, 'changelog.generated.json');
 
 /**
  * Stable timestamp derived from the source file so repeated runs over an
- * unchanged CHANGELOG.md produce byte-identical output.
+ * unchanged CHANGELOG.md produce identical reports.
  * @returns {Promise<string>}
  */
 async function sourceTimestamp() {
@@ -55,14 +54,14 @@ const EMPTY_ITEM_RE = /暂无内容/;
 /**
  * @param {string} markdown
  * @param {string} generatedAt
- * @returns {import('../src/lib/changelog').ChangelogData}
+ * @returns {{ ok: boolean, releases: Array<{ version: string, summary: string, categories: Record<CategoryKey, Array<{ text: string }>> }>, generatedAt: string, source: string }}
  */
 function parseChangelog(markdown, generatedAt) {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
-  /** @type {import('../src/lib/changelog').ChangelogRelease[]} */
+  /** @type {Array<{ version: string, summary: string, categories: Record<CategoryKey, Array<{ text: string }>> }>} */
   const releases = [];
 
-  /** @type {import('../src/lib/changelog').ChangelogRelease | null} */
+  /** @type {{ version: string, summary: string, categories: Record<CategoryKey, Array<{ text: string }>> } | null} */
   let current = null;
   /** @type {CategoryKey | null} */
   let category = null;
@@ -207,14 +206,6 @@ function errorMessage(error) {
   return String(error);
 }
 
-/**
- * @param {import('../src/lib/changelog').ChangelogData} data
- */
-async function writeOutput(data) {
-  await mkdir(outDir, { recursive: true });
-  await writeFile(outPath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
-}
-
 async function main() {
   const generatedAt = await sourceTimestamp();
 
@@ -223,33 +214,21 @@ async function main() {
     const data = parseChangelog(markdown, generatedAt);
 
     if (data.releases.length === 0) {
-      await writeOutput({
-        ok: false,
-        error: 'CHANGELOG.md 未解析到任何版本条目',
-        releases: [],
-        generatedAt,
-        source: 'CHANGELOG.md',
-      });
-      console.warn(
-        `[parse-changelog] warning: no releases parsed from ${sourcePath}`,
-      );
+      console.warn(`[parse-changelog] FAIL: no releases parsed from ${sourcePath}`);
+      process.exitCode = 1;
       return;
     }
 
-    await writeOutput(data);
-    console.log(
-      `[parse-changelog] wrote ${data.releases.length} releases → ${path.relative(docsRoot, outPath)}`,
-    );
+    for (const release of data.releases) {
+      const { feature, improve, fix } = release.categories;
+      console.log(
+        `[parse-changelog] ${release.version}: feature ${feature.length}, improve ${improve.length}, fix ${fix.length}`,
+      );
+    }
+    console.log(`[parse-changelog] OK: ${data.releases.length} releases from ${path.relative(repoRoot, sourcePath)}`);
   } catch (error) {
-    const message = errorMessage(error);
-    await writeOutput({
-      ok: false,
-      error: message,
-      releases: [],
-      generatedAt,
-      source: 'CHANGELOG.md',
-    });
-    console.warn(`[parse-changelog] soft-fail: ${message}`);
+    console.warn(`[parse-changelog] FAIL: ${errorMessage(error)}`);
+    process.exitCode = 1;
   }
 }
 
