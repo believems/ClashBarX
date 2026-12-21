@@ -225,6 +225,13 @@ final class StatusItemController: NSObject {
     private let iconOnlyRefreshInterval: TimeInterval = 0.12
     private let speedDisplayRefreshInterval: TimeInterval = 1.0
     private static let popoverContentWidth: CGFloat = T.panelWidth
+    /// IL4IZY：窗宽恒＝内容＋2×玻璃出血（PanelGlassContainer 注释要求调用方如此尺寸）。
+    /// 不再让 hosting sizing 随内容理想宽撑窗——设置页超宽内容曾把窗撑宽而原点不动，
+    /// 玻璃右缘外扩被感知为「切设置页右移」；恒定窗宽后切页零漂移、出血阴影保留。
+    private static var popoverWindowWidth: CGFloat {
+        popoverContentWidth + panelShadowMargin * 2
+    }
+
     private static let panelLog = Logger(subsystem: "com.clashbar", category: "panel")
     /// Transparent margin around the glass so its shadow is not clipped by the window rectangle.
     private static var panelShadowMargin: CGFloat {
@@ -246,7 +253,7 @@ final class StatusItemController: NSObject {
             contentRect: NSRect(
                 x: 0,
                 y: 0,
-                width: Self.popoverContentWidth,
+                width: Self.popoverWindowWidth,
                 height: self.popoverLayoutModel.resolvedPanelHeight),
             styleMask: [.borderless],
             backing: .buffered,
@@ -406,8 +413,9 @@ final class StatusItemController: NSObject {
 
     private func ensurePopoverContent() {
         if self.popoverHostingController == nil {
+            // IL4IZY：不设 sizingOptions——窗宽已由 popoverWindowWidth 恒定（含出血），
+            // 不让 hosting 随内容理想宽反向撑窗（设置页超宽内容致切页漂移的病根）。
             let hc = NSHostingController(rootView: self.popoverRootView)
-            hc.sizingOptions = [.standardBounds]
             self.popoverHostingController = hc
             self.popoverContainerController = PanelGlassContainerController.wrapping(
                 hc,
@@ -655,7 +663,7 @@ final class StatusItemController: NSObject {
     }
 
     private func applyPopoverSize(preferredHeight: CGFloat) {
-        let targetSize = NSSize(width: Self.popoverContentWidth, height: preferredHeight)
+        let targetSize = NSSize(width: Self.popoverWindowWidth, height: preferredHeight)
         guard let origin = self.resolvedPanelOrigin(panelSize: targetSize) else { return }
         let frame = NSRect(origin: origin, size: targetSize)
         guard frame != self.panel.frame else { return }

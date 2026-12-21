@@ -664,6 +664,7 @@ struct SystemTabView: TranslatingView {
                             Text(self.tr("ui.settings.proxy_guard_disabled_hint"))
                                 .font(.app(size: T.FontSize.caption, weight: .regular))
                                 .foregroundStyle(nativeSecondaryLabel)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .menuRowPadding(vertical: T.space4)
@@ -920,6 +921,7 @@ extension SystemTabView {
                     Text(self.tr("ui.settings.memory_guard_disabled_hint"))
                         .font(.app(size: T.FontSize.caption, weight: .regular))
                         .foregroundStyle(nativeSecondaryLabel)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .menuRowPadding(vertical: T.space4)
