@@ -5,6 +5,14 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本管理遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## v1.3.3
+
+> 2026-12-26 · macOS 修复系统代理 Helper 在 macOS 15 (Sequoia) 及以上安装失败：下载来源的二进制被系统打 com.apple.provenance 来源标记，launchd 拒载（bootstrap 报 5: Input/output error），表现为打开系统代理仍装不上助手；安装链路现对二进制与 plist 清除 provenance 并在加载前校验。纯修复版，无新增功能。
+
+**🐞 修复问题**
+
+- macOS 修复系统代理 Helper 在 macOS 15+ 安装失败（com.apple.provenance 来源标记致 launchd 拒载）：安装命令对 Helper 二进制与 LaunchDaemon plist 增加清除 com.apple.provenance（该标记 xattr -c 清不掉），bootstrap 前校验 quarantine＋provenance 均已清除否则报错不加载；已安装但带标记的旧 Helper 会被判定需重装。修复「打开系统代理仍提示 Helper 未安装／bootstrap 5: Input/output error」。
+
 ## v1.3.2
 
 > 2026-12-19 · 双平台同 tag：功能对齐补齐——Windows 补齐定时订阅自动更新、连接页筛选排序跨重启记忆、配置切换预校验与错误详情三项 Mac 已有能力；双平台内核内存守护自愈（超阈自动重启＋10 分钟冷却＋连续熔断防循环，五档阈值默认关闭）。对齐补齐非新增用户功能，取 patch 位（BOSS 2026-12-19 拍板）。

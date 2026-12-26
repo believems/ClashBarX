@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import ProxyHelperShared
 import XCTest
@@ -78,6 +79,35 @@ final class ProxyHelperInstallerTests: XCTestCase {
                 XCTAssertEqual(entry.attribute(forName: action)?.stringValue, "YES", "\(target): \(action)")
             }
         }
+    }
+
+    func testInstallCommandClearsQuarantineAndProvenance() {
+        // macOS 15+ 的 com.apple.provenance 会令 launchd 拒载（bootstrap 5: EIO），
+        // 安装命令必须对二进制与 plist 都清除 quarantine＋provenance 并在 bootstrap 前校验。
+        // 命令内路径经 shellQuoted 加单引号，断言用同款形态。
+        let command = ProxyHelperInstaller.installShellCommand(
+            sourceBinary: "/tmp/src/com.clashbar.helper",
+            sourcePlist: "/tmp/src/com.clashbar.helper.plist")
+        for target in [ProxyHelperConstants.installedHelperPath, ProxyHelperConstants.installedPlistPath] {
+            let quoted = AdministratorShell.shellQuoted(target)
+            XCTAssertTrue(command.contains("xattr -d com.apple.quarantine \(quoted)"), target)
+            XCTAssertTrue(command.contains("xattr -d com.apple.provenance \(quoted)"), target)
+            XCTAssertTrue(command.contains("xattr -p com.apple.quarantine \(quoted)"), target)
+            XCTAssertTrue(command.contains("xattr -p com.apple.provenance \(quoted)"), target)
+        }
+    }
+
+    func testQuarantineDetectionViaSetxattr() throws {
+        let file = self.root.appendingPathComponent("tagged")
+        try self.createFile(at: file)
+        let value = "0081;00000000;ClashBarTests;"
+        let result = value.withCString { pointer in
+            setxattr(file.path, "com.apple.quarantine", pointer, strlen(pointer), 0, 0)
+        }
+        XCTAssertEqual(result, 0)
+        XCTAssertTrue(ProxyHelperInstaller.hasQuarantine(atPath: file.path))
+        // 注：macOS 15+ 新建文件可能自动带 com.apple.provenance（环境依赖），
+        // 故不对 hasProvenance 做阴性断言；provenance 的清除由安装命令回归测试覆盖。
     }
 
     private func createExecutable(at url: URL) throws {
