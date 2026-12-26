@@ -26,10 +26,18 @@ enum ProxyHelperInstaller {
             && self.installedHelperVersion() == ProxyHelperConstants.helperVersion
             && !self.hasQuarantine(atPath: ProxyHelperConstants.installedHelperPath)
             && !self.hasQuarantine(atPath: ProxyHelperConstants.installedPlistPath)
+            && !self.hasProvenance(atPath: ProxyHelperConstants.installedHelperPath)
+            && !self.hasProvenance(atPath: ProxyHelperConstants.installedPlistPath)
     }
 
     static func hasQuarantine(atPath path: String) -> Bool {
         getxattr(path, "com.apple.quarantine", nil, 0, 0, 0) >= 0
+    }
+
+    /// macOS 15+ 给下载来源的可执行文件打 com.apple.provenance 标记，`xattr -c` 清不掉，
+    /// launchd 见带标记的守护进程二进制会拒载（bootstrap 报 5: Input/output error）。
+    static func hasProvenance(atPath path: String) -> Bool {
+        getxattr(path, "com.apple.provenance", nil, 0, 0, 0) >= 0
     }
 
     static func helperSourceAvailable() -> Bool {
@@ -158,7 +166,7 @@ enum ProxyHelperInstaller {
         try plist.write(to: url, atomically: true, encoding: .utf8)
     }
 
-    private static func installShellCommand(
+    static func installShellCommand(
         sourceBinary: String,
         sourcePlist: String,
         prefixCommands: [String] = []) -> String
@@ -182,18 +190,28 @@ enum ProxyHelperInstaller {
         /bin/chmod 755 \(destBinary)
         /usr/bin/xattr -c \(destBinary) 2>/dev/null || true
         /usr/bin/xattr -d com.apple.quarantine \(destBinary) 2>/dev/null || true
+        /usr/bin/xattr -d com.apple.provenance \(destBinary) 2>/dev/null || true
         /bin/rm -f \(destPlist)
         /bin/cp -X \(plist) \(destPlist)
         /usr/sbin/chown root:wheel \(destPlist)
         /bin/chmod 644 \(destPlist)
         /usr/bin/xattr -c \(destPlist) 2>/dev/null || true
         /usr/bin/xattr -d com.apple.quarantine \(destPlist) 2>/dev/null || true
+        /usr/bin/xattr -d com.apple.provenance \(destPlist) 2>/dev/null || true
         if /usr/bin/xattr -p com.apple.quarantine \(destBinary) >/dev/null 2>&1; then
             echo "Failed to remove quarantine attribute from helper binary." >&2
             exit 1
         fi
         if /usr/bin/xattr -p com.apple.quarantine \(destPlist) >/dev/null 2>&1; then
             echo "Failed to remove quarantine attribute from helper plist." >&2
+            exit 1
+        fi
+        if /usr/bin/xattr -p com.apple.provenance \(destBinary) >/dev/null 2>&1; then
+            echo "Failed to remove provenance attribute from helper binary." >&2
+            exit 1
+        fi
+        if /usr/bin/xattr -p com.apple.provenance \(destPlist) >/dev/null 2>&1; then
+            echo "Failed to remove provenance attribute from helper plist." >&2
             exit 1
         fi
         /bin/launchctl enable system/\(label) >/dev/null 2>&1 || true
