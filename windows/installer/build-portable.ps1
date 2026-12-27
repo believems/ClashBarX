@@ -1,12 +1,10 @@
-﻿# ClashBarX 绿色便携版构建（M4-4）
-# 用法：powershell -File build-portable.ps1 [-Version 1.0.0] [-Lite]
-# 产出：windows/dist/ClashBarX-<版本>-portable-win-x64.zip（自包含 .NET，解压即用、免安装免管理员）
-#       加 -Lite：windows/dist/ClashBarX-<版本>-portable-win-x64-lite.zip（框架依赖发布，体积小；
-#       用户需自备 .NET 8 Desktop Runtime——对齐 build-installer.ps1 -Lite 的口径）
+﻿# ClashBarX 绿色便携版构建 —— Avalonia + NativeAOT 轨（v1.3.0 起）
+# 用法：powershell -File build-portable.ps1 [-Version 1.3.0] [-DotNet <dotnet.exe>]
+# 产出：windows/dist/ClashBarX-<版本>-portable-win-x64.zip（NativeAOT 单文件，解压即用、免安装免管理员）
+# 以 WPF 轨 windows/installer/build-portable.ps1 为底改造：产物切 windows AOT publish；lite 档取消。
 param(
-    [string]$Version = "1.0.0",
-    [string]$DotNet = "",
-    [switch]$Lite
+    [string]$Version = "",
+    [string]$DotNet = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -18,34 +16,38 @@ if (-not $DotNet) {
 }
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)  # windows/installer -> 仓库根
-$windowsRoot = Join-Path $repoRoot "windows"
-$projectPath = Join-Path $windowsRoot "src\ClashBarX.App\ClashBarX.App.csproj"
-$publishFlavor = if ($Lite) { "win-x64-lite" } else { "win-x64" }
-$publishDir = Join-Path $windowsRoot "src\ClashBarX.App\bin\Release\net8.0-windows\publish\$publishFlavor"
-$distDir = Join-Path $windowsRoot "dist"
-$flavorLabel = if ($Lite) { "-lite" } else { "" }
-$zipPath = Join-Path $distDir "ClashBarX-$Version-portable-win-x64$flavorLabel.zip"
+$projectPath = Join-Path $repoRoot "windows\src\ClashBarX\ClashBarX.csproj"
+$publishDir = Join-Path $repoRoot "windows\src\ClashBarX\bin\Release\net8.0\win-x64\publish"
+$distDir = Join-Path $repoRoot "windows\dist"
+$zipPath = Join-Path $distDir "ClashBarX-$Version-portable-win-x64.zip"
 
-if ($Lite) {
-    Write-Host "[portable] 发布框架依赖构建（win-x64 lite，需 .NET 8 Desktop Runtime）…"
-    & $DotNet publish $projectPath -c Release -r win-x64 --self-contained false `
-        /p:Version=$Version /p:PublishDir=$publishDir
-} else {
-    Write-Host "[portable] 发布自包含构建（win-x64 self-contained）…"
-    & $DotNet publish $projectPath -c Release -r win-x64 --self-contained true `
-        /p:Version=$Version /p:PublishDir=$publishDir
+if (-not $Version) {
+    $m = [regex]::Match((Get-Content $projectPath -Raw), '<Version>([^<]+)</Version>')
+    $Version = if ($m.Success) { $m.Groups[1].Value } else { "1.3.0" }
+    $zipPath = Join-Path $distDir "ClashBarX-$Version-portable-win-x64.zip"
 }
+
+Write-Host "[portable] 发布 NativeAOT 构建（win-x64，单文件零运行时依赖）…"
+& $DotNet publish $projectPath -c Release -r win-x64 -p:PublishAot=true /p:Version=$Version
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish 失败" }
 
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 
-Write-Host "[portable] 打包 zip（解压到任意目录即可运行；数据在 %APPDATA%\ClashBarX）…"
-Compress-Archive -Path (Join-Path $publishDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
+#  staging 剔 pdb 调试符号后打 zip（绿色包不带调试符号）
+$staging = Join-Path $env:TEMP "cbx-portable-staging-$Version"
+if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $staging | Out-Null
+Copy-Item -Path (Join-Path $publishDir "*") -Destination $staging -Recurse -Force -Exclude "*.pdb"
 
+Write-Host "[portable] 打包 zip（解压到任意目录即可运行；数据在 %APPDATA%\ClashBarX）…"
+Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $zipPath -CompressionLevel Optimal
+Remove-Item $staging -Recurse -Force
+
+# sha256 分工（T1 P2）：本地构建产 .sha256 供 verify-install.ps1 端到端校验；
+# CI 上 release-both.yml 的 Generate sha256 步独立重算覆盖为准（不信任构建内产物，防脚本异常时假绿）。
 $hash = (Get-FileHash $zipPath -Algorithm SHA256).Hash
-$hashPath = "$zipPath.sha256"
-"$hash  $(Split-Path $zipPath -Leaf)" | Set-Content -Path $hashPath -NoNewline
+"$hash  $(Split-Path $zipPath -Leaf)" | Set-Content -Path "$zipPath.sha256" -NoNewline
 
 $size = "{0:N1} MB" -f ((Get-Item $zipPath).Length / 1MB)
 Write-Host "[portable] 完成：$zipPath（$size）"

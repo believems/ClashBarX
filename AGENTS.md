@@ -85,7 +85,7 @@ Scripts/            构建、打包、DMG、发布说明生成、CHANGELOG 解�
 
 - 提交信息沿用仓库风格：`<emoji> <type>: <中文摘要>`，例如 `✨ feat: 更新 v0.3.6，修复系统代理 Helper 安装问题`。
 - 只有在用户明确要求时才提交 git；不要主动 commit、push 或打 tag。
-- 版本发布由 GitHub Actions 驱动：`.github/workflows/release-dmg.yml`（tag 触发，构建 universal 单包自备内核 DMG）与 `release-dmg-beta.yml`（从 `alpha` 分支手动触发，发布 prerelease）；Mac 侧另有 `release-both.yml` 统一发双平台（Windows 走 `windows-avalonia` 产 setup/portable）。不发布 Homebrew Cask。
+- 版本发布由 GitHub Actions 驱动：`.github/workflows/release-dmg.yml`（tag 触发，构建 universal 单包自备内核 DMG）与 `release-dmg-beta.yml`（从 `alpha` 分支手动触发，发布 prerelease）；Mac 侧另有 `release-both.yml` 统一发双平台（Windows 走 `windows` 产 setup/portable，v1.4.0 起 exe=`ClashBarX.exe`）。不发布 Homebrew Cask。
 - 每个版本需要在 `CHANGELOG.md` 顶部补一节：版本标题、徽章行、一段 `>` 摘要，再按「✨ 新增功能 / 🚀 优化改进 / 🐞 修复问题」分类，每条前置对应徽章图片；归档后须过双解析器（`GITHUB_REPOSITORY=believems/ClashBarX Scripts/generate_release_notes.sh`＋`Scripts/parse-changelog.mjs`），格式不一致会解析失败。
 - 发版时需要同步更新 `CHANGELOG.md`（文档站已于 2026-12-20 删除，无其他配套内容）。
 
