@@ -173,6 +173,9 @@
     <sys:String x:Key="ProcessRefreshChoices">Refresh processes</sys:String>
     <sys:String x:Key="ProcessDelete">Delete</sys:String>
     <sys:String x:Key="ProcessSave">Save</sys:String>
+    <sys:String x:Key="ProcessValueWatermark">Process name/path</sys:String>
+    <sys:String x:Key="ProcessMatchKind">Match kind</sys:String>
+    <sys:String x:Key="ProcessTargetPolicy">Target policy</sys:String>
     <sys:String x:Key="ProxyCopyCommand">Copy proxy command</sys:String>
     <sys:String x:Key="ModeRule">Rule</sys:String>
     <sys:String x:Key="ModeGlobal">Global</sys:String>

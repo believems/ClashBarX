@@ -97,4 +97,82 @@ public class ProcessOverridesViewModelTests
         vm.RefreshChoices();
         Assert.Equal(2, vm.Choices.Count);
     }
+
+    [Fact]
+    public void EditKind_往返_BuildDraft反映新kind()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.Load(Book(true, 0, Entry("a.exe")));
+        vm.Entries[0].Kind = ProcessKinds.Path;
+        Assert.Equal(ProcessKinds.Path, vm.BuildDraft().Records[0].Key.Kind);
+    }
+
+    [Fact]
+    public void EditValue_往返_BuildDraft反映新值()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.Load(Book(true, 0, Entry("a.exe")));
+        vm.Entries[0].Value = "C:\\b.exe";
+        Assert.Equal("C:\\b.exe", vm.BuildDraft().Records[0].Key.Value);
+    }
+
+    [Fact]
+    public void EditTarget_group目标带kind_非硬编码basic()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.Load(Book(true, 0, Entry("a.exe")));
+        vm.Entries[0].SelectedTarget = new ProcessTarget(ProcessTarget.Group, "PROXY");
+        ProcessTarget? target = vm.BuildDraft().Records[0].Target;
+        Assert.Equal(ProcessTarget.Group, target?.Kind);
+        Assert.Equal("PROXY", target?.Name);
+    }
+
+    [Fact]
+    public void EditTarget_node目标保留kind()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.Load(Book(true, 0, Entry("a.exe")));
+        vm.Entries[0].SelectedTarget = new ProcessTarget(ProcessTarget.Node, "n1");
+        ProcessTarget? target = vm.BuildDraft().Records[0].Target;
+        Assert.Equal(ProcessTarget.Node, target?.Kind);
+        Assert.Equal("n1", target?.Name);
+    }
+
+    [Fact]
+    public void LoadTargets_暴露会话目标集()
+    {
+        var vm = new ProcessOverridesViewModel
+        {
+            ReadTargets = () => new List<ProcessTarget>
+            {
+                ProcessTarget.Direct, ProcessTarget.Reject,
+                new(ProcessTarget.Group, "PROXY"), new(ProcessTarget.Node, "n1"),
+            },
+        };
+        vm.LoadTargets();
+        Assert.Equal(4, vm.Targets.Count);
+        Assert.Contains(vm.Targets, t => t.Kind == ProcessTarget.Group && t.Name == "PROXY");
+    }
+
+    [Fact]
+    public void AddEntry_resolve目标_group按名解析()
+    {
+        var vm = new ProcessOverridesViewModel
+        {
+            ReadTargets = () => new List<ProcessTarget> { ProcessTarget.Direct, new(ProcessTarget.Group, "PROXY") },
+        };
+        vm.LoadTargets();
+        vm.AddEntry(ProcessKinds.Name, "x.exe", "PROXY");
+        Assert.Equal(ProcessTarget.Group, vm.Entries[0].SelectedTarget.Kind);
+        Assert.Equal("PROXY", vm.Entries[0].SelectedTarget.Name);
+    }
+
+    [Fact]
+    public void Kinds_六类键暴露()
+    {
+        var vm = new ProcessOverridesViewModel();
+        Assert.Equal(6, vm.Kinds.Count);
+        Assert.Contains(ProcessKinds.Name, vm.Kinds);
+        Assert.Contains(ProcessKinds.Path, vm.Kinds);
+    }
 }

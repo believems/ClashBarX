@@ -1450,9 +1450,18 @@ public partial class MainWindow : Window
 
     private void OnProcessAddEntryClick(object? sender, RoutedEventArgs e)
     {
-        if (ProcessSection is { } vm && ProcessPickerBox.SelectedItem is ProcessChoiceViewModel choice)
+        if (ProcessSection is not { } vm)
+        {
+            return;
+        }
+
+        if (ProcessPickerBox.SelectedItem is ProcessChoiceViewModel choice)
         {
             vm.AddEntry(ProcessKinds.Path, choice.Path, "DIRECT", choice.Path);
+        }
+        else
+        {
+            vm.AddEntry(ProcessKinds.Name, "", "DIRECT");
         }
     }
 

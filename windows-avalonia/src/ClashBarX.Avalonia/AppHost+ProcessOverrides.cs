@@ -30,9 +30,29 @@ internal sealed partial class AppHost
             EnumerateProcesses = () => ProcessEnumerator.Enumerate()
                 .Select(p => new ProcessChoiceViewModel(p.Pid, p.Path)).ToList(),
             SaveRequested = book => _ = SaveProcessBookAsync(book),
+            ReadTargets = ReadSessionTargets,
         };
+        _processSection.LoadTargets();
         _processSection.Load(_processBook);
         _mainWindow.SetProcessSection(_processSection);
+    }
+
+    /// <summary>W7 会话目标集（ProcessSource.Targets：direct/reject＋生效配置 group/node 全集）；坏配置兜底 basic 二元。</summary>
+    private IReadOnlyList<ProcessTarget> ReadSessionTargets()
+    {
+        try
+        {
+            string? path = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+            if (path is not null && File.Exists(path))
+            {
+                return new ProcessSource(File.ReadAllText(path)).Targets;
+            }
+        }
+        catch (Exception error) when (error is ProcessIssueException or IOException)
+        {
+        }
+
+        return new[] { ProcessTarget.Direct, ProcessTarget.Reject };
     }
 
     /// <summary>W7 D2：账本前插合成（规则覆写后、tun 前）。解析失败阻断不降级（throw 穿透启动链）。</summary>

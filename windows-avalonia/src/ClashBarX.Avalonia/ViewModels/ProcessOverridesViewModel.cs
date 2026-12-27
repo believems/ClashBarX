@@ -8,30 +8,56 @@ namespace ClashBarX.Avalonia.ViewModels;
 /// <summary>进程选择项（枚举产物 pid＋路径）。</summary>
 public sealed record ProcessChoiceViewModel(int Pid, string Path);
 
-/// <summary>账本条目行 VM（kind/value/target/enabled）。</summary>
+/// <summary>账本条目行 VM（kind/value/target/enabled 全可编辑；target 带 kind 不再硬编码 basic）。</summary>
 public sealed class ProcessEntryViewModel : INotifyPropertyChanged
 {
     private bool _enabled;
-    private string _target;
+    private string _kind;
+    private string _value;
+    private ProcessTarget _selectedTarget;
 
-    public ProcessEntryViewModel(ProcessEntry entry)
+    public ProcessEntryViewModel(ProcessEntry entry, IReadOnlyList<string>? kinds = null, ObservableCollection<ProcessTarget>? targets = null)
     {
         Id = entry.Id;
-        Kind = entry.Key.Kind;
-        Value = entry.Key.Value;
         Original = entry.Original;
-        _enabled = entry.Enabled;
-        _target = entry.Target?.Name ?? "DIRECT";
         AppName = entry.AppName;
         Path = entry.Path;
+        Kinds = kinds ?? ProcessKinds.All;
+        Targets = targets ?? new ObservableCollection<ProcessTarget>();
+        _kind = entry.Key.Kind;
+        _value = entry.Key.Value;
+        _enabled = entry.Enabled;
+        _selectedTarget = entry.Target ?? ProcessTarget.Direct;
     }
 
     public Guid Id { get; }
-    public string Kind { get; }
-    public string Value { get; }
     public ProcessKey? Original { get; }
     public string? AppName { get; }
     public string? Path { get; }
+
+    /// <summary>共享匹配类型集（父 VM 注入，kind ComboBox 数据源）。</summary>
+    public IReadOnlyList<string> Kinds { get; }
+
+    /// <summary>共享会话目标集（父 VM 注入同一实例，target ComboBox 数据源；LoadTargets 刷新随动）。</summary>
+    public ObservableCollection<ProcessTarget> Targets { get; }
+
+    public string Kind
+    {
+        get => _kind;
+        set => SetProperty(ref _kind, value);
+    }
+
+    public string Value
+    {
+        get => _value;
+        set => SetProperty(ref _value, value);
+    }
+
+    public ProcessTarget SelectedTarget
+    {
+        get => _selectedTarget;
+        set => SetProperty(ref _selectedTarget, value);
+    }
 
     public bool Enabled
     {
@@ -39,15 +65,9 @@ public sealed class ProcessEntryViewModel : INotifyPropertyChanged
         set => SetProperty(ref _enabled, value);
     }
 
-    public string Target
-    {
-        get => _target;
-        set => SetProperty(ref _target, value);
-    }
-
     public ProcessEntry ToEntry() =>
         new(Id, Original, new ProcessKey(Kind, Value, Array.Empty<string>()),
-            new ProcessTarget(ProcessTarget.Basic, Target), Enabled, AppName, Path);
+            SelectedTarget, Enabled, AppName, Path);
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -65,7 +85,7 @@ public sealed class ProcessEntryViewModel : INotifyPropertyChanged
 }
 
 /// <summary>W7 进程覆写账本 VM（源：AppViewModel+ProcessOverrides 等价语义：draft/revision/save）。
-/// 保存委托/枚举委托/读账本委托注入（可测）。</summary>
+/// 保存委托/枚举委托/读账本委托/读目标集委托注入（可测）。Kinds 六类键＋Targets 会话目标集（direct/reject/group/node）。</summary>
 public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
 {
     private bool _enabled;
@@ -75,9 +95,13 @@ public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
     public Func<ProcessBook>? ReadBook { get; set; }
     public Func<IReadOnlyList<ProcessChoiceViewModel>>? EnumerateProcesses { get; set; }
     public Func<ProcessBook, Task<bool>>? SaveRequested { get; set; }
+    public Func<IReadOnlyList<ProcessTarget>>? ReadTargets { get; set; }
 
     public ObservableCollection<ProcessEntryViewModel> Entries { get; } = new();
     public ObservableCollection<ProcessChoiceViewModel> Choices { get; } = new();
+    public ObservableCollection<ProcessTarget> Targets { get; } = new();
+
+    public IReadOnlyList<string> Kinds { get; } = ProcessKinds.All;
 
     public bool Enabled
     {
@@ -104,11 +128,24 @@ public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
         Entries.Clear();
         foreach (ProcessEntry entry in book.Records)
         {
-            Entries.Add(new ProcessEntryViewModel(entry));
+            Entries.Add(new ProcessEntryViewModel(entry, Kinds, Targets));
         }
 
         OnPropertyChanged(nameof(Enabled));
         OnPropertyChanged(nameof(Revision));
+    }
+
+    /// <summary>装载会话目标集（ProcessSource.Targets：direct/reject＋group/node 全集）。</summary>
+    public void LoadTargets()
+    {
+        Targets.Clear();
+        IReadOnlyList<ProcessTarget> targets = ReadTargets?.Invoke() ?? new[] { ProcessTarget.Direct, ProcessTarget.Reject };
+        foreach (ProcessTarget target in targets)
+        {
+            Targets.Add(target);
+        }
+
+        OnPropertyChanged(nameof(Targets));
     }
 
     public void RefreshChoices()
@@ -129,8 +166,8 @@ public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
     {
         var entry = new ProcessEntry(Guid.NewGuid(), null,
             new ProcessKey(kind, value, Array.Empty<string>()),
-            new ProcessTarget(ProcessTarget.Basic, target), true, null, path);
-        Entries.Add(new ProcessEntryViewModel(entry));
+            ResolveTarget(target), true, null, path);
+        Entries.Add(new ProcessEntryViewModel(entry, Kinds, Targets));
     }
 
     public void RemoveEntry(Guid id)
@@ -160,6 +197,29 @@ public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
         }
 
         return ok;
+    }
+
+    private ProcessTarget ResolveTarget(string name)
+    {
+        if (name == ProcessTarget.Direct.Name)
+        {
+            return ProcessTarget.Direct;
+        }
+
+        if (name == ProcessTarget.Reject.Name)
+        {
+            return ProcessTarget.Reject;
+        }
+
+        foreach (ProcessTarget target in Targets)
+        {
+            if (target.Name == name)
+            {
+                return target;
+            }
+        }
+
+        return new ProcessTarget(ProcessTarget.Node, name);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

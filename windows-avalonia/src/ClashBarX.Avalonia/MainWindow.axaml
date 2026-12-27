@@ -1,6 +1,7 @@
 ﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
+        xmlns:proc="clr-namespace:ClashBarX.Core.Process;assembly=ClashBarX.Core"
         xmlns:local="clr-namespace:ClashBarX.Avalonia"
         x:Class="ClashBarX.Avalonia.MainWindow"
         Width="880" Height="600" CanResize="False"
@@ -2054,9 +2055,26 @@
                                                                         Click="OnProcessRemoveEntryClick" Tag="{Binding Id}" />
                                                                 <ToggleButton Classes="switch mini" DockPanel.Dock="Right"
                                                                               IsChecked="{Binding Enabled}" Margin="0,0,8,0" />
-                                                                <StackPanel Spacing="2" VerticalAlignment="Center">
-                                                                    <TextBlock FontSize="12" Text="{Binding Value}" />
-                                                                    <TextBlock Classes="sub" Text="{Binding Kind}" />
+                                                                <StackPanel Spacing="4" VerticalAlignment="Center">
+                                                                    <TextBox Classes="sm" FontSize="12" Text="{Binding Value}"
+                                                                             Watermark="{DynamicResource ProcessValueWatermark}"
+                                                                             AutomationProperties.Name="{DynamicResource ProcessValueWatermark}" />
+                                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                        <ComboBox Classes="sm" MinWidth="160"
+                                                                                  ItemsSource="{Binding Kinds}"
+                                                                                  SelectedItem="{Binding Kind}"
+                                                                                  AutomationProperties.Name="{DynamicResource ProcessMatchKind}" />
+                                                                        <ComboBox Classes="sm" MinWidth="120"
+                                                                                  ItemsSource="{Binding Targets}"
+                                                                                  SelectedItem="{Binding SelectedTarget}"
+                                                                                  AutomationProperties.Name="{DynamicResource ProcessTargetPolicy}">
+                                                                            <ComboBox.ItemTemplate>
+                                                                                <DataTemplate x:DataType="proc:ProcessTarget">
+                                                                                    <TextBlock Text="{Binding Name}" />
+                                                                                </DataTemplate>
+                                                                            </ComboBox.ItemTemplate>
+                                                                        </ComboBox>
+                                                                    </StackPanel>
                                                                 </StackPanel>
                                                             </DockPanel>
                                                         </Border>
