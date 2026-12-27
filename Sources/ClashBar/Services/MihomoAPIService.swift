@@ -77,6 +77,7 @@ enum Endpoint {
     case closeConnection(id: String)
     case flushFakeIPCache
     case flushDNSCache
+    case restartCore
     case upgradeCore
     case upgradeGeo
 
@@ -92,7 +93,7 @@ enum Endpoint {
             .patch
         case .closeAllConnections, .closeConnection:
             .delete
-        case .flushFakeIPCache, .flushDNSCache, .upgradeCore, .upgradeGeo:
+        case .flushFakeIPCache, .flushDNSCache, .restartCore, .upgradeCore, .upgradeGeo:
             .post
         }
     }
@@ -125,6 +126,7 @@ enum Endpoint {
         case let .closeConnection(id): "/connections/\(id.urlPathSegmentEscaped)"
         case .flushFakeIPCache: "/cache/fakeip/flush"
         case .flushDNSCache: "/cache/dns/flush"
+        case .restartCore: "/restart"
         case .upgradeCore: "/upgrade"
         case .upgradeGeo: "/upgrade/geo"
         }
@@ -328,8 +330,16 @@ final class MihomoAPIService: MihomoAPITransporting, @unchecked Sendable {
                 }
 
                 guard 200..<300 ~= http.statusCode else {
-                    let message = String(data: data, encoding: .utf8) ?? "unknown error"
+                    let detail = String(data: data.prefix(512), encoding: .utf8)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    let message = detail.isEmpty || detail.hasPrefix("<")
+                        ? HTTPURLResponse.localizedString(forStatusCode: http.statusCode)
+                        : detail
                     throw APIError.statusCode(http.statusCode, message)
+                }
+                // A redirect to an HTML sign-in page can also finish with HTTP 200.
+                if data.prefix(128).first(where: { $0 > 32 }) == UInt8(ascii: "<") {
+                    throw APIError.invalidResponse
                 }
                 return data
             } catch {

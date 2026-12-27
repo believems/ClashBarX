@@ -29,6 +29,7 @@ extension AppViewModel {
     }
 
     func toggleSystemProxy(_ enabled: Bool) async {
+        guard !self.showsDashboard, !self.isCoreActionProcessing else { return }
         isProxySyncing = true
         self.systemProxyEnableIntentInFlight = enabled
         self.clearSystemProxyOpenFailureHint()
@@ -37,6 +38,10 @@ extension AppViewModel {
 
         do {
             if enabled {
+                if !ProxyHelperInstaller.installedHelperIsCurrent() {
+                    appendLog(level: "info", message: tr("log.system_proxy.helper_installing"))
+                    try await self.systemProxyService.installOrUpdateHelper()
+                }
                 let target = try await resolveSystemProxyTargetFromRuntimeConfig()
                 try await applySystemProxy(enabled: true, host: target.host, ports: target.ports)
                 try await self.applyCurrentSystemProxyExceptionsIfNeeded()
@@ -217,25 +222,34 @@ extension AppViewModel {
         }
     }
 
-    func refreshGroupLatency(_ group: ProxyGroup) async {
-        guard !groupLatencyLoading.contains(group.name) else { return }
+    /// v1.4.0 件C：全组测速聚合结果，供网络恢复判定「坏订阅不无限重启」。
+    enum LatencyResult {
+        case unavailable, allTimedOut, reachable
+    }
+
+    @discardableResult
+    func refreshGroupLatency(_ group: ProxyGroup) async -> Bool {
+        guard !groupLatencyLoading.contains(group.name) else { return false }
         groupLatencyLoading.insert(group.name)
         defer { groupLatencyLoading.remove(group.name) }
 
         let testURL = group.testUrl?.trimmedNonEmpty ?? defaultHealthcheckURL
         let timeout = group.timeout.flatMap { $0 > 0 ? $0 : nil } ?? defaultHealthcheckTimeoutMilliseconds
+        var anyReachable = false
         await runRefresh {
             do {
                 let response: GroupDelayMeasurement = try await self.clientOrThrow().request(
                     .groupDelay(name: group.name, url: testURL, timeout: timeout))
                 self.applyMeasuredNodeDelays(Self.groupDelayResult(members: group.all, measured: response.values))
+                anyReachable = !response.values.isEmpty
                 // 测速后立即刷新代理组，同步各策略组实际选中的节点。
                 await self.refreshProxyGroups()
-            } catch let APIError.statusCode(code, _) where Self.delayTestFailureStatusCodes.contains(code) {
+            } catch where DelayMeasurement.isTestFailure(error) {
                 // Every member failed the test: record them all as timeouts.
                 self.applyMeasuredNodeDelays(Self.groupDelayResult(members: group.all, measured: [:]))
             }
         }
+        return anyReachable
     }
 
     /// mihomo's group delay endpoint only reports members that passed the test. Record the
@@ -248,8 +262,9 @@ extension AppViewModel {
         return result
     }
 
-    func refreshAllGroupLatencies(includeHiddenGroups: Bool = false) async {
-        guard !self.isTestingAllGroupLatencies else { return }
+    @discardableResult
+    func refreshAllGroupLatencies(includeHiddenGroups: Bool = false) async -> LatencyResult {
+        guard !self.isTestingAllGroupLatencies else { return .unavailable }
         self.isTestingAllGroupLatencies = true
         defer { self.isTestingAllGroupLatencies = false }
 
@@ -259,13 +274,29 @@ extension AppViewModel {
         let groups = includeHiddenGroups
             ? modeScopedGroups
             : modeScopedGroups.filter { $0.hidden != true }
-        await withTaskGroup(of: Void.self) { taskGroup in
+        var reachableCount = 0
+        var testedCount = 0
+        await withTaskGroup(of: Bool?.self) { taskGroup in
             for group in groups {
                 taskGroup.addTask { [weak self] in
                     await self?.refreshGroupLatency(group)
                 }
             }
+            for await reachable in taskGroup {
+                guard let reachable else { continue }
+                testedCount += 1
+                if reachable { reachableCount += 1 }
+            }
         }
+        if testedCount == 0 { return .unavailable }
+        let result: LatencyResult = reachableCount > 0 ? .reachable : .allTimedOut
+        if result == .allTimedOut, !self.showsDashboard, self.networkReachabilityStatus == .online,
+           !self.shouldResumeCoreAfterNetworkRecovery
+        {
+            self.shouldResumeCoreAfterNetworkRecovery = true
+            self.scheduleAutoStartForNetworkRecoveryIfNeeded()
+        }
+        return result
     }
 
     /// True while `node` is being measured, either on its own or as a member of any group test
@@ -310,16 +341,13 @@ extension AppViewModel {
                 // 空值同样记为 0：不让界面继续展示上一次成功的旧延迟（上游 #128）。
                 let value = response.value ?? 0
                 self.applyMeasuredNodeDelays([node: value])
-            } catch let APIError.statusCode(code, _) where Self.delayTestFailureStatusCodes.contains(code) {
+            } catch where DelayMeasurement.isTestFailure(error) {
                 // The node itself failed the test (unreachable or timed out): show it as a
                 // timeout instead of treating the controller as unhealthy.
                 self.applyMeasuredNodeDelays([node: 0])
             }
         }
     }
-
-    /// mihomo answers 503 when the delay test fails and 504 when it times out.
-    private static let delayTestFailureStatusCodes: Set<Int> = [503, 504]
 
     /// The remote subscription provider that supplies `node`, if any. The built-in "default"
     /// provider (vehicle type Compatible) wraps config-level proxies, which /proxies already serves.

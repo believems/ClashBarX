@@ -7,7 +7,7 @@
 ClashBar 是原生 macOS 菜单栏代理客户端（SwiftUI + AppKit），网络能力由 `mihomo` 内核提供，通过 mihomo 的 External Controller HTTP / WebSocket API 管理配置、节点、规则、连接与系统代理。
 
 - 语言与工具链：Swift 6.2（`// swift-tools-version: 6.2`）、SwiftPM、macOS 13+
-- 依赖：无第三方 Swift 包，全部基于系统框架（AppKit、SwiftUI、Network、ServiceManagement）
+- 依赖：唯一三方 Swift 包为 **Yams**（YAML 解析，`from: "5.4.0"`，订阅合并/规则合并引擎在用），其余全部基于系统框架（AppKit、SwiftUI、Network、ServiceManagement）；不新增其他三方依赖
 - 体积目标：无 Core 的单架构 `.app` 约 3 MB（发布为 universal 双架构约 8 MB），避免引入重量级依赖
 
 ## 常用命令

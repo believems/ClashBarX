@@ -1,0 +1,153 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct ProcessPicker: TranslatingView {
+    @EnvironmentObject var appViewModel: AppViewModel
+    let active: Bool
+    let records: [ProcessEntry]
+    let cancel: () -> Void
+    let select: ([ProcessEntry]) -> Void
+    @State private var source = 0
+    @State private var query = ""
+    @State private var refresh = UUID()
+    @State private var choices: [ProcessChoice] = []
+    @State private var selection: [ProcessEntry] = []
+    @State private var loading = false
+    @State private var missing = false
+    @State private var request = UUID()
+    @State private var chooseFile = false
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack {
+                Button(self.tr("process.back"), action: self.cancel)
+                Spacer()
+                Button(self.tr("ui.action.refresh")) { self.refresh = UUID() }
+                Button(self.tr("process.manual")) {
+                    self.select([ProcessEntry(key: ProcessKey(.name, ""), target: nil)])
+                }
+            }
+            Picker(self.tr("process.sourceTitle"), selection: self.$source) {
+                Text(self.tr("process.apps")).tag(0)
+                Text(self.tr("process.running")).tag(1)
+                Text(self.tr("process.connections")).tag(2)
+            }.pickerStyle(.segmented).labelsHidden()
+            TextField(self.tr("process.search"), text: self.$query)
+            if self.source == 2, self.missing { Text(self.tr("process.missing")).font(.caption) }
+            if self.loading { ProgressView().controlSize(.small) }
+            ScrollView {
+                LazyVStack(spacing: 4) {
+                    ForEach(self.choices.filter(self.matches)) { item in
+                        self.choice(item)
+                    }
+                }
+            }
+            HStack {
+                Button(self.tr("process.other")) { self.chooseFile = true }
+                Spacer()
+                Button(self.tr("process.next", self.selection.count)) { self.select(self.selection) }
+                    .disabled(self.selection.isEmpty)
+            }
+        }
+        .task(id: self.refresh) { await self.load() }
+        .onChange(of: self.source) { _ in self.refresh = UUID() }
+        .onChange(of: self.active) { _ in self.refresh = UUID() }
+        .onDisappear { self.setStreaming(false) }
+        .onReceive(self.appViewModel.connectionsStore.$connections.dropFirst()) { connections in
+            guard self.source == 2, self.active, !self.appViewModel.isRemoteTarget else { return }
+            self.request = UUID()
+            self.show(connections)
+        }
+        .fileImporter(
+            isPresented: self.$chooseFile,
+            allowedContentTypes: [.applicationBundle],
+            allowsMultipleSelection: true)
+        { result in
+            if let urls = try? result.get() {
+                let extra = urls.map(ProcessChoice.init(application:))
+                self.query = ""
+                self.choices = ProcessChoice.distinct(extra + self.choices)
+                for item in extra where self.existing(item) == nil && !self.selected(item) {
+                    self.selection.append(item.entry)
+                }
+            }
+        }
+    }
+
+    private func existing(_ item: ProcessChoice) -> ProcessEntry? {
+        self.records.first { $0.key == item.key || $0.original == item.key }
+    }
+
+    private func selected(_ item: ProcessChoice) -> Bool {
+        self.selection.contains { $0.key == item.key }
+    }
+
+    private func matches(_ item: ProcessChoice) -> Bool {
+        self.query.isEmpty || item.name.localizedCaseInsensitiveContains(self.query)
+            || item.path?.localizedCaseInsensitiveContains(self.query) == true
+    }
+
+    private func choice(_ item: ProcessChoice) -> some View {
+        let existing = self.existing(item)
+        return Button {
+            if let existing {
+                self.select([existing])
+            } else if self.selected(item) {
+                self.selection.removeAll { $0.key == item.key }
+            } else {
+                self.selection.append(item.entry)
+            }
+        } label: {
+            HStack {
+                Image(systemName: existing != nil ? "pencil" : self.selected(item) ? "checkmark.square.fill" : "square")
+                VStack(alignment: .leading) {
+                    Text(item.name)
+                    Text(item.path ?? item.key.value).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }.lineLimit(1).truncationMode(.middle).frame(height: 40).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .accessibilityValue(self.selected(item) ? self.tr("process.selected") : "")
+    }
+
+    private func setStreaming(_ enabled: Bool) {
+        let model = self.appViewModel
+        guard model.processConnectionPickerVisible != enabled else { return }
+        model.processConnectionPickerVisible = enabled
+        model.updateDataAcquisitionPolicy()
+    }
+
+    private func show(_ connections: [ConnectionSummary]) {
+        let choices = ProcessChoice.connections(connections)
+        self.choices = ProcessChoice.distinct(choices)
+        self.missing = choices.isEmpty || choices.count < connections.count
+        self.loading = false
+    }
+
+    private func load() async {
+        self.setStreaming(self.active && self.source == 2 && !self.appViewModel.isRemoteTarget)
+        guard self.active else { return }
+        self.loading = true
+        self.choices = []
+        let values: [ProcessChoice]
+        switch self.source {
+        case 0:
+            let task = Task.detached { ProcessChoice.installed() }
+            values = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        case 1:
+            let task = Task.detached { ProcessChoice.executables() }
+            let programs = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+            values = ProcessChoice.running() + programs
+        default:
+            let id = UUID()
+            self.request = id
+            let snapshot = try? await self.appViewModel.currentProcessConnections()
+            guard !Task.isCancelled, id == self.request, self.active, self.source == 2 else { return }
+            self.show(snapshot ?? [])
+            return
+        }
+        guard !Task.isCancelled else { return }
+        self.choices = ProcessChoice.distinct(values)
+        self.loading = false
+    }
+}

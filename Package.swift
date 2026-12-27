@@ -14,7 +14,7 @@ let package = Package(
     ],
     dependencies: [
         // 规则合并引擎（flowke T9）需要解析 mihomo 的 YAML 配置。
-        .package(url: "https://github.com/jpsim/Yams.git", from: "5.4.0"),
+        .package(url: "https://github.com/jpsim/Yams.git", from: "6.2.2"),
     ],
     targets: [
         .target(

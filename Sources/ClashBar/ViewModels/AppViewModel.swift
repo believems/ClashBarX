@@ -458,6 +458,7 @@ final class AppViewModel: ObservableObject {
 
     var isTunToggleEnabled: Bool {
         (self.isRemoteTarget || self.isRuntimeRunning) && !self.isCoreActionProcessing && !self.isTunSyncing
+            && (!self.showsDashboard || self.remoteConfig != nil)
     }
 
     var autoStartCoreEnabled: Bool {
@@ -501,6 +502,24 @@ final class AppViewModel: ObservableObject {
     let proxyGroupIconCache: ProxyGroupIconCache
     var apiClient: MihomoAPIService?
 
+    // 件H（mh567 3ec72ab9 移植）：进程覆写账本、编辑会话与运行态核验。
+    let processStorage: ProcessStorage
+    var processRouteRecovery: ProcessRouteRecovery?
+    @Published var processBook = ProcessBook()
+    @Published var processSession: ProcessSession?
+    var processConnectionPickerVisible = false
+    var processProviderRequest = UUID()
+    var processCatalog: ProcessCatalog?
+    let processReload = ProcessReloadCoordinator()
+    var processProviderMonitor: Task<Void, Never>?
+    var suspendedProcessDrafts: [String: ProcessSession] = [:]
+    var processMutationGeneration = 0
+    /// 件H：本次 App 进程的引导标识——运行态记录只认同一次引导内启动的核。
+    let coreBootIdentifier = UUID().uuidString
+    @Published var processSourceVersion = UUID()
+    @Published var processMessage: String?
+    @Published var processSaving = false
+
     var mediumFrequencyTask: Task<Void, Never>?
     var lowFrequencyTask: Task<Void, Never>?
     let streamCoordinator = StreamCoordinator()
@@ -532,7 +551,38 @@ final class AppViewModel: ObservableObject {
     var lastAPIRefreshErrorFingerprint: String?
     var didStart = false
     var activatedTabRefreshGeneration: Int = 0
-    var configFileSignatureSnapshot: [String: String] = [:]
+    var settingsUpdateGeneration: Int = 0
+    var configFileSignatureSnapshot: [String: ConfigFileSignature] = [:]
+
+    var canUseController: Bool {
+        self.isRemoteTarget || self.isRuntimeRunning
+    }
+
+    // v1.4.0 件D（上游 4e8d41bb 移植）：纯远程模式与会话暂存态。
+    @Published var isRemoteOnly = false
+    @Published var remoteConfig: ConfigSnapshot?
+    @Published var remotePortEdits: [ProxyPortKey: String] = [:]
+    @Published var dashboardError: String?
+    var localSessionBeforePreview: LocalSessionState?
+    var localControllerBeforePreview: (address: String, secret: String?, ui: (enabled: Bool, name: String?))?
+    var restoringLocalSession: LocalSessionState?
+    var webUITask: Task<Void, Never>?
+    var startupLatencyTask: Task<Void, Never>?
+    var managedSystemProxy: (host: String, ports: SystemProxyPorts)?
+    var hasStartedLocalSession = false
+
+    /// 仪表盘态＝纯远程模式，或当前目标本身就是远程机器。
+    var showsDashboard: Bool { self.isRemoteOnly || self.isRemoteTarget }
+
+    /// 纯远程模式但当前还在本地目标：需要先选一台远程机器。
+    var needsRemoteMachine: Bool { self.isRemoteOnly && !self.isRemoteTarget }
+
+    /// 尚未选定远程机器时，流量之外的面板都依赖本地内核，只保留代理与系统两页。
+    var availableTabs: [RootTab] {
+        if self.needsRemoteMachine { return [.proxy, .system] }
+        return RootTab.allCases
+    }
+
     var pendingConfigChangeRestart = false
     var isLatestAppReleaseCheckInFlight = false
     var lastAppReleaseCheckAt: Date?
@@ -546,6 +596,7 @@ final class AppViewModel: ObservableObject {
     @AppStorage("clashbar.proxy.node.hide_unavailable") var hideUnavailableProxyNodes: Bool = false
     @AppStorage("clashbar.proxy.switch.close_connections") var closeConnectionsOnProxySwitch: Bool = false
     let selectedConfigKey = "clashbar.config.selected.filename"
+    let suspendedLocalSessionKey = "clashbar.local_session.suspended"
     let legacySelectedConfigKey = "clashbar.config.selected"
     let remoteConfigSourcesKey = "clashbar.config.remote.sources.v1"
     let remoteConfigSubscriptionsKey = "clashbar.config.remote.subscriptions.v2"
@@ -612,6 +663,8 @@ final class AppViewModel: ObservableObject {
         self.tunPermissionService = dependencies.tunPermissionService
         self.launchAtLoginService = dependencies.launchAtLoginService
         self.workingDirectoryManager = dependencies.workingDirectoryManager
+        self.processStorage = ProcessStorage(
+            directory: dependencies.workingDirectoryManager.stateDirectoryURL)
         self.networkReachabilityMonitor = dependencies.networkReachabilityMonitor
         self.ssidMonitorService = dependencies.ssidMonitorService
         self.remoteMachineStore = dependencies.remoteMachineStore

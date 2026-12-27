@@ -14,13 +14,37 @@ enum MachineConnectionStatus: Equatable {
     }
 }
 
+/// v1.4.0 件D A1：应用启动模式——本地自管，或纯远程仪表盘（本地核永不启动）。
+enum StartupMode: String, CaseIterable {
+    case local
+    case dashboard
+
+    var titleKey: String {
+        self == .dashboard ? "ui.startup.dashboard" : "ui.startup.local"
+    }
+}
+
 @MainActor
 final class RemoteMachineStore: ObservableObject {
     private static let storageKey = "clashbar.remote.machines"
     private static let activeTargetKey = "clashbar.remote.active_target_id"
 
+    private static let startupModeKey = "clashbar.startup.mode"
+
     private let defaults: UserDefaults
     private let session: URLSession
+
+    /// v1.4.0 件D A1：启动模式持久化。
+    @Published var startupMode: StartupMode? {
+        didSet { self.defaults.set(self.startupMode?.rawValue, forKey: Self.startupModeKey) }
+    }
+
+    /// Never fall back to the local controller in dashboard mode.
+    var dashboardMachine: RemoteMachine? {
+        if case let .remote(machine) = self.activeTarget { return machine }
+        return self.machines.first
+    }
+
     private let storageURL: URL?
 
     @Published var machines: [RemoteMachine] = []
@@ -51,6 +75,7 @@ final class RemoteMachineStore: ObservableObject {
         self.storageURL = storageURL
         self.machines = Self.loadMachines(from: defaults, storageURL: storageURL)
         self.activeTargetID = Self.loadActiveTargetID(from: defaults)
+        self.startupMode = defaults.string(forKey: Self.startupModeKey).flatMap(StartupMode.init(rawValue:))
     }
 
     deinit {
@@ -220,8 +245,10 @@ final class RemoteMachineStore: ObservableObject {
         return UUID(uuidString: string)
     }
 
+    static let probeTimeoutInterval: TimeInterval = 4
+
     private static func probe(machine: RemoteMachine, session: URLSession) async -> MachineConnectionStatus {
-        let timeoutInterval: TimeInterval = 1
+        let timeoutInterval = Self.probeTimeoutInterval
         let address = machine.controllerAddress
         let base = address.contains("://") ? address : "http://\(address)"
         guard let url = URL(string: "\(base)/version") else {
@@ -241,18 +268,7 @@ final class RemoteMachineStore: ObservableObject {
             guard let httpResponse = response as? HTTPURLResponse else {
                 return .failed(reason: "No HTTP response")
             }
-            if httpResponse.statusCode == 401 {
-                return .failed(reason: "Auth failed (401)")
-            }
-            guard httpResponse.statusCode == 200 else {
-                return .failed(reason: "HTTP \(httpResponse.statusCode)")
-            }
-            if let json = try? JSONDecoder().decode([String: String].self, from: data),
-               let version = json["version"]
-            {
-                return .connected(version: version)
-            }
-            return .connected(version: "OK")
+            return Self.parseVersionProbeResponse(data: data, statusCode: httpResponse.statusCode)
         } catch is CancellationError {
             return .unknown
         } catch let error as URLError {
@@ -271,5 +287,18 @@ final class RemoteMachineStore: ObservableObject {
         } catch {
             return .failed(reason: error.localizedDescription)
         }
+    }
+
+    static func parseVersionProbeResponse(data: Data, statusCode: Int) -> MachineConnectionStatus {
+        if statusCode == 401 {
+            return .failed(reason: "Auth failed (401)")
+        }
+        guard statusCode == 200 else {
+            return .failed(reason: "HTTP \(statusCode)")
+        }
+        guard let info = try? JSONDecoder().decode(VersionInfo.self, from: data) else {
+            return .failed(reason: "Invalid /version response")
+        }
+        return .connected(version: info.version)
     }
 }

@@ -38,6 +38,8 @@ struct SystemTabView: TranslatingView {
     let scope: ContentScope
     @AppStorage("clashbar.proxy.traffic_overview.visible") var showTrafficOverview: Bool = true
     @State private var isExceptionsExpanded = false
+    /// 件H：进程覆写管理面板切换。
+    @State private var managingProcesses = false
 
     init(scope: ContentScope) {
         self.scope = scope
@@ -466,7 +468,10 @@ struct SystemTabView: TranslatingView {
             : self.tr("ui.section.system_proxy_exceptions")
 
         return VStack(alignment: .leading, spacing: T.space6) {
-            if self.scope == .appSettings {
+            if self.scope == .appSettings, self.managingProcesses {
+                ProcessPanel { self.managingProcesses = false }
+            }
+            if self.scope == .appSettings, !self.managingProcesses {
                 self.settingsSection(
                     isRemote ? self.tr("ui.section.local_app_settings") : self.tr("ui.section.basic_settings"))
                 {
@@ -481,6 +486,17 @@ struct SystemTabView: TranslatingView {
                         symbol: "arrow.triangle.branch",
                         isOn: self.$appViewModel.autoEnableSystemProxyOnLaunch,
                         help: self.tr("ui.settings.auto_enable_system_proxy.help"))
+                    self.settingsSelectionRow(.init(
+                        title: self.tr("ui.settings.app_mode"),
+                        symbol: "rectangle.connected.to.line.below",
+                        valueText: self.tr((self.appViewModel.remoteMachineStore.startupMode ?? .local).titleKey),
+                        options: StartupMode.allCases,
+                        optionTitle: { self.tr($0.titleKey) },
+                        isSelected: { (self.appViewModel.remoteMachineStore.startupMode ?? .local) == $0 },
+                        onSelect: { selection in
+                            Task { await self.appViewModel.setAppMode(selection) }
+                        }))
+                        .disabled(!self.appViewModel.canSwitchMachine)
                     self.settingsSelectionRow(.init(
                         title: self.tr("ui.settings.menu_bar_style"),
                         symbol: "menubar.rectangle",
@@ -510,6 +526,10 @@ struct SystemTabView: TranslatingView {
                         optionTitle: self.appearanceModeLabel,
                         isSelected: { self.appViewModel.appearanceMode == $0 },
                         onSelect: self.appViewModel.setAppearanceMode))
+                    self.processOverrideEntryCard
+                }
+                .task(id: self.appViewModel.processSourceKey) {
+                    await self.appViewModel.openProcessSession()
                 }
             }
 
@@ -849,9 +869,45 @@ struct SystemTabView: TranslatingView {
     }
 }
 
-// MARK: - Type + MemoryGuardSection
+// MARK: - Type + ProcessOverrideEntryCard
 
 extension SystemTabView {
+    /// 件H：进程覆写账本入口卡（上游 SystemTabView processCard 适配本仓行组件形态）。
+    var processOverrideEntryCard: some View {
+        let count = self.appViewModel.processBook.records.count
+        let invalid = self.appViewModel.processSession?.invalid.count ?? 0
+        return Button {
+            self.managingProcesses = true
+        } label: {
+            HStack {
+                Label(self.tr("process.title"), systemImage: "app.badge")
+                Spacer(minLength: 0)
+                if self.appViewModel.isRemoteTarget {
+                    Text(self.tr("process.local"))
+                        .font(.app(size: T.FontSize.caption))
+                        .foregroundStyle(nativeSecondaryLabel)
+                } else {
+                    if invalid > 0 {
+                        Label(String(invalid), systemImage: "exclamationmark.triangle")
+                            .font(.app(size: T.FontSize.caption))
+                            .foregroundStyle(nativeWarning)
+                    }
+                    Text(self.tr(self.appViewModel.processBook.enabled ? "process.on" : "process.off", count))
+                        .font(.app(size: T.FontSize.caption))
+                        .foregroundStyle(nativeSecondaryLabel)
+                    Image(systemName: "chevron.right")
+                        .font(.app(size: T.FontSize.caption))
+                        .foregroundStyle(nativeSecondaryLabel)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, T.space2)
+    }
+
+    // MARK: - MemoryGuardSection
+
     /// 内存守护开关＝档位非零的布尔视图；开启时落最低档 500MB（用户随后可换档）。
     private var memoryGuardOn: Binding<Bool> {
         Binding(

@@ -187,6 +187,7 @@ enum SystemProxyServiceError: LocalizedError {
     case helperNotBundled
     case helperRequiresInstallToApplications
     case helperNotRegistered
+    case helperNeedsReinstall
     case helperNeedsUpdate(installed: Int, expected: Int)
     case helperStartTimedOut
     case helperAuthorizationCancelled
@@ -209,6 +210,9 @@ enum SystemProxyServiceError: LocalizedError {
                 "Move ClashBar.app to /Applications and reopen it."
         case .helperNotRegistered:
             "Privileged helper is not installed."
+        case .helperNeedsReinstall:
+            "Privileged helper is installed but in an invalid state (version file missing or " +
+                "download provenance not cleared). Toggle system proxy to reinstall it."
         case let .helperNeedsUpdate(installed, expected):
             "Privileged helper version is outdated (installed v\(installed), expected v\(expected))."
         case .helperStartTimedOut:
@@ -262,7 +266,7 @@ protocol SystemProxyServicing: Sendable {
     func installOrUpdateHelper() async throws
     func readHelperHealthSnapshot() async -> SystemProxyHelperHealthSnapshot
     func isConfigured(host: String, ports: SystemProxyPorts) async throws -> Bool
-    func clearBlocking(timeout: TimeInterval)
+    func clearBlocking(timeout: TimeInterval) -> Bool
 }
 
 struct SystemProxyService: SystemProxyServicing {
@@ -341,6 +345,10 @@ struct SystemProxyService: SystemProxyServicing {
                 error = SystemProxyServiceError.helperNeedsUpdate(
                     installed: installedVersion,
                     expected: ProxyHelperConstants.helperVersion)
+            } else if FileManager.default.isExecutableFile(atPath: ProxyHelperConstants.installedHelperPath),
+                      FileManager.default.fileExists(atPath: ProxyHelperConstants.installedPlistPath)
+            {
+                error = SystemProxyServiceError.helperNeedsReinstall
             } else {
                 error = SystemProxyServiceError.helperNotRegistered
                 do {
@@ -356,20 +364,28 @@ struct SystemProxyService: SystemProxyServicing {
                 error: error)
         }
 
-        if !processRunning {
-            processRunning = await (try? self.triggerHelperDemandLaunchAndWait()) ?? false
+        // v1.4.0 件G G3：XPC ping 实测代替进程存在判定——launchd 按需拉起且真实通信才算健康。
+        do {
+            try await self.invokeHelperPing()
+            return self.healthSnapshot(
+                helperInstalled: true,
+                processRunning: true,
+                installedVersion: installedVersion,
+                error: nil)
+        } catch {
+            return self.healthSnapshot(
+                helperInstalled: true,
+                processRunning: false,
+                installedVersion: installedVersion,
+                error: error)
         }
-        return self.healthSnapshot(
-            helperInstalled: true,
-            processRunning: processRunning,
-            installedVersion: installedVersion,
-            error: processRunning ? nil : SystemProxyServiceError.helperStartTimedOut)
     }
 
     func isConfigured(host: String, ports: SystemProxyPorts) async throws -> Bool {
         try self.validateHost(host)
         let resolvedPorts = try self.validateAndResolvePorts(ports, requiresEnabledPort: true)
-        try await self.ensureHelperReadyForUse()
+        // v1.4.0 件G G3：仅在恢复已开启代理时调用，允许与显式开关同权的修复。
+        try await self.ensureHelperReadyForUse(installIfNeeded: true)
         return try await self.invokeBooleanQuery { helper, completion in
             helper.isSystemProxyConfigured(
                 host: host,
@@ -420,17 +436,31 @@ struct SystemProxyService: SystemProxyServicing {
         try self.validateHelperSigningRequirements()
     }
 
-    private func ensureHelperReadyForUse() async throws {
-        guard ProxyHelperInstaller.installedHelperIsCurrent() else {
-            if let installedVersion = ProxyHelperInstaller.installedHelperVersion(),
-               installedVersion != ProxyHelperConstants.helperVersion
-            {
-                throw SystemProxyServiceError.helperNeedsUpdate(
-                    installed: installedVersion,
-                    expected: ProxyHelperConstants.helperVersion)
+    private func ensureHelperReadyForUse(installIfNeeded: Bool = false) async throws {
+        guard !ProxyHelperInstaller.installedHelperIsCurrent() else { return }
+        // v1.4.0 件G G3：恢复路径与显式开关同权自愈——重装一次后再验；失败才按判定拆分上报。
+        if installIfNeeded {
+            try await self.installOrUpdateHelper()
+            guard ProxyHelperInstaller.installedHelperIsCurrent() else {
+                throw SystemProxyServiceError.helperInstallFailed("Helper version was not recorded.")
             }
-            throw SystemProxyServiceError.helperNotRegistered
+            return
         }
+        // 判定拆分：文件在但 version 缺失/校验不满足＝「需重装」，文件都不在才是「未安装」，
+        // 避免把可重装态误报成未安装（客户 2026-12-26 实证）。
+        if let installedVersion = ProxyHelperInstaller.installedHelperVersion(),
+           installedVersion != ProxyHelperConstants.helperVersion
+        {
+            throw SystemProxyServiceError.helperNeedsUpdate(
+                installed: installedVersion,
+                expected: ProxyHelperConstants.helperVersion)
+        }
+        let filesPresent = FileManager.default.isExecutableFile(atPath: ProxyHelperConstants.installedHelperPath)
+            && FileManager.default.fileExists(atPath: ProxyHelperConstants.installedPlistPath)
+        if filesPresent {
+            throw SystemProxyServiceError.helperNeedsReinstall
+        }
+        throw SystemProxyServiceError.helperNotRegistered
     }
 
     private func healthSnapshot(
@@ -462,6 +492,8 @@ struct SystemProxyService: SystemProxyServicing {
             return .appNotInApplications
         case .helperNotRegistered:
             return .helperNotRegistered
+        case .helperNeedsReinstall:
+            return .helperNeedsUpdate
         case .helperNeedsUpdate:
             return .helperNeedsUpdate
         case .helperStartTimedOut:
@@ -729,8 +761,9 @@ struct SystemProxyService: SystemProxyServicing {
         }
     }
 
-    func clearBlocking(timeout: TimeInterval = 2.0) {
+    func clearBlocking(timeout: TimeInterval = 2.0) -> Bool {
         let semaphore = DispatchSemaphore(value: 0)
+        let result = ResultBox()
 
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             let connection = self.makeConnection()
@@ -743,13 +776,15 @@ struct SystemProxyService: SystemProxyServicing {
                 return
             }
 
-            helper.clearSystemProxy { _, _ in
+            helper.clearSystemProxy { success, _ in
+                result.value = success
                 connection.invalidate()
                 semaphore.signal()
             }
         }
 
         _ = semaphore.wait(timeout: .now() + timeout)
+        return result.value
     }
 
     private func makeConnection() -> NSXPCConnection {
@@ -793,4 +828,9 @@ struct SystemProxyService: SystemProxyServicing {
 
         return dict[kSecCodeInfoTeamIdentifier as String] as? String
     }
+}
+
+/// v1.4.0 件I C6：XPC 回调跨并发边界传值的极小可变盒。
+final class ResultBox: @unchecked Sendable {
+    var value = false
 }

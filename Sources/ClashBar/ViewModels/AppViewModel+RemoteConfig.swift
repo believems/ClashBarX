@@ -38,10 +38,11 @@ extension AppViewModel {
             }
         }
 
+        let expected = ConfigFileSignature(url: targetURL)
         do {
             let userAgent = await remoteSubscriptionUserAgent()
             let data = try await downloadRemoteConfigData(from: remoteURL, userAgent: userAgent)
-            try writeConfigData(data, to: targetURL)
+            try await self.installConfigData(data, at: targetURL, expected: expected)
 
             let now = Date()
             let subscription = RemoteConfigSubscription(
@@ -101,6 +102,8 @@ extension AppViewModel {
             self.setRemoteConfigMenuState(for: fileName, phase: .refreshing)
 
             let targetURL = configDirectory.appendingPathComponent(fileName, isDirectory: false)
+            let expected = ConfigFileSignature(url: targetURL)
+            let previousData = expected.size >= 0 ? try? Data(contentsOf: targetURL) : nil
             do {
                 let data = try await downloadRemoteConfigData(from: remoteURL, userAgent: userAgent)
                 let completedAt = Date()
@@ -112,7 +115,8 @@ extension AppViewModel {
                     self.setRemoteConfigMenuState(for: fileName, phase: .idle)
                     continue
                 }
-                let didWrite = try self.writeConfigData(data, to: targetURL)
+                try await self.installConfigData(data, at: targetURL, expected: expected)
+                let didWrite = previousData != data
                 self.remoteConfigSubscriptions[fileName] = refreshedSubscription
                 if didWrite {
                     updatedFileNames.insert(fileName)
@@ -298,7 +302,10 @@ extension AppViewModel {
                 return
             }
             let targetURL = configDirectory.appendingPathComponent(fileName, isDirectory: false)
-            let didWrite = try self.writeConfigData(data, to: targetURL)
+            let expected = ConfigFileSignature(url: targetURL)
+            let previousData = expected.size >= 0 ? try? Data(contentsOf: targetURL) : nil
+            try await self.installConfigData(data, at: targetURL, expected: expected)
+            let didWrite = previousData != data
 
             self.remoteConfigSubscriptions[fileName] = refreshedSubscription
             self.persistRemoteConfigSubscriptions()
@@ -306,10 +313,6 @@ extension AppViewModel {
             if didWrite {
                 self.refreshConfigStateAfterMutation()
                 self.syncConfigSignatureSnapshotToMonitorBaseline()
-
-                if self.shouldAutoReloadCurrentConfig(updatedFileNames: [fileName]) {
-                    await self.reloadConfig()
-                }
             }
 
             self.setRemoteConfigMenuState(

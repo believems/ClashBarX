@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import ProxyHelperShared
 
 @MainActor
 extension AppViewModel {
@@ -17,8 +18,8 @@ extension AppViewModel {
         case restart
     }
 
-    func startCore(trigger: StartTrigger = .manual) async {
-        guard !self.isRemoteTarget, !isCoreActionProcessing else { return }
+    func startCore(trigger: StartTrigger = .manual, skipProcessOverrides: Bool = false) async {
+        guard !self.showsDashboard, !isCoreActionProcessing else { return }
         if trigger == .manual {
             shouldResumeCoreAfterNetworkRecovery = false
         }
@@ -36,7 +37,8 @@ extension AppViewModel {
             }
 
             settingsOverlay = try await prepareTunOverlayForCoreStartup(settingsOverlay)
-            let launch = try self.prepareCoreLaunchConfig(configPath: configPath)
+            let launch = try self.prepareCoreLaunchConfig(
+                configPath: configPath, skipProcessOverrides: skipProcessOverrides)
 
             guard await self.validateCoreLaunchConfig(launch) else {
                 preserveLocalSettingsOnNextSync = false
@@ -114,7 +116,7 @@ extension AppViewModel {
     }
 
     func stopCore(trigger: StopTrigger = .manual) async {
-        guard !self.isRemoteTarget, !isCoreActionProcessing else { return }
+        guard !self.showsDashboard, !isCoreActionProcessing else { return }
         if trigger == .manual {
             shouldResumeCoreAfterNetworkRecovery = false
         }
@@ -129,6 +131,7 @@ extension AppViewModel {
         cancelProviderRefresh(reason: "stop requested")
         await self.processManager.stop()
         cancelPolling()
+        apiClient = nil
         statusText = "Stopped"
         apiStatus = .unknown
         clearProxyPresentation()
@@ -136,69 +139,175 @@ extension AppViewModel {
     }
 
     func restartCore(trigger: ProviderRefreshTrigger = .restart) async {
-        guard !self.isRemoteTarget, !isCoreActionProcessing else { return }
-        coreActionState = .restarting
-        defer { coreActionState = .idle }
+        guard !self.showsDashboard, !isCoreActionProcessing else { return }
         preserveLocalSettingsOnNextSync = true
-        cancelProviderRefresh(reason: "restart requested")
+        await self.launchSelectedCore(trigger: trigger)
+    }
+
+    /// v1.4.0 件B B3（上游 b0bc7fee launchSelectedCore 融合）：统一启动/重载入口，
+    /// 空文件重验＋字节一致性断言＋失败接 last-good 回滚；就绪判定保留我库握手体系。
+    func launchSelectedCore(trigger: ProviderRefreshTrigger, skipProcessOverrides: Bool = false) async {
+        self.coreActionState = trigger == .start ? .starting : .restarting
+        defer { self.coreActionState = .idle }
+        guard let path = await self.resolveSelectedConfigPath() else {
+            self.reportCoreRestartFailure(message: tr("log.start.no_config"))
+            return
+        }
+
+        let file = URL(fileURLWithPath: path)
+        let overlay = self.currentEditableSettingsSnapshot()
+        var attempted: LocalConfigRevision?
         do {
-            guard let configPath = await resolveSelectedConfigPath() else {
-                self.reportCoreRestartFailure(message: tr("log.start.no_config"))
-                return
+            var revision = try LocalConfigRevision(file: file)
+            if revision.isBlank {
+                // Editors can briefly truncate the file before writing its contents.
+                try await Task.sleep(for: .milliseconds(500))
+                revision = try LocalConfigRevision(file: file)
             }
-
-            let launch = try self.prepareCoreLaunchConfig(configPath: configPath)
-            guard await self.validateCoreLaunchConfig(launch) else {
-                preserveLocalSettingsOnNextSync = false
-                return
-            }
-
-            let launchController = applyExternalControllerFromSelectedConfigFile(configPath: configPath)
-            let recoverySnapshotBeforeRestart = self.currentCoreFeatureRecoverySnapshot()
-            await self.prepareCoreFeatureRecoveryBeforeCoreTransition(
-                fallbackRecovery: recoverySnapshotBeforeRestart,
-                transitionKind: .restart,
-                disableRuntimeTunBeforeStop: false)
-            let settingsOverlay = self.overlayApplyingPendingCoreFeatureRecovery(currentEditableSettingsSnapshot())
-            await self.processManager.stop()
-            try await self.cleanOrphanedCoreBeforeLaunch()
-            _ = try await self.processManager.start(
-                configPath: launch.path,
-                workingDirectory: launch.workingDirectory,
-                controller: launchController)
-            self.markRuleOverrideApplied(launch)
-
-            statusText = tr("ui.core.status.starting_handshake")
-            let readiness = await self.waitForCoreReadiness()
-            guard readiness == .ready else {
-                if readiness == .timedOut {
-                    self.reportCoreRestartFailure(
-                        message: tr("log.core.handshake.timeout", Int(CoreReadinessHandshake.defaultTimeout)))
-                }
-                return
-            }
-
-            await self.completeCoreBootstrap(
-                configPath: configPath,
-                settingsOverlay: settingsOverlay,
-                options: CoreBootstrapOptions(
-                    overlaySyncingKey: "restart-overlay",
-                    providerTrigger: trigger,
-                    refreshProxyGroupsAfterBootstrap: true,
-                    refreshSystemProxyBeforeOverlay: false,
-                    refreshSystemProxyAfterBootstrap: true,
-                    autoTestGroupLatencies: false))
+            attempted = revision
+            try await self.launchCore(
+                file,
+                revision: revision,
+                overlay: overlay,
+                trigger: trigger,
+                skipProcessOverrides: skipProcessOverrides)
         } catch {
             preserveLocalSettingsOnNextSync = false
-            let message = if let cleanupError = error as? CoreOrphanCleanupError,
-                             cleanupError == CoreOrphanCleanupError.authorizationDeclined
-            {
-                tr("log.core.orphan.auth_declined")
-            } else {
-                tr("log.restart.failed", self.coreErrorMessage(error))
+            guard !error.isRequestCancellation, !Task.isCancelled else { return }
+            let reason = self.coreErrorMessage(error)
+            self.appendLog(
+                level: "error",
+                message: self.tr("log.config.apply_failed", file.lastPathComponent, reason))
+            if let attempted, !(error is MihomoBinaryResolutionError) {
+                do {
+                    if let previous = try await self.recoverableConfig(after: attempted) {
+                        if !self.processManager.isRunning {
+                            let saved = try LocalConfigRevision(file: previous)
+                            try await self.launchCore(previous, revision: saved, overlay: overlay, trigger: trigger)
+                        }
+                        self.announceConfigRecovery(previous)
+                        return
+                    }
+                } catch {
+                    preserveLocalSettingsOnNextSync = false
+                    guard !error.isRequestCancellation, !Task.isCancelled else { return }
+                    let failure = self.tr("log.config.recovery_failed", self.coreErrorMessage(error))
+                    self.reportCoreRestartFailure(message: "\(reason)\n\(failure)")
+                    return
+                }
             }
-            self.reportCoreRestartFailure(message: message)
+            if case MihomoConfigValidationError.failed = error {
+                self.presentConfigValidationFailedAlert(fileName: file.lastPathComponent, details: reason)
+            } else {
+                self.reportCoreRestartFailure(message: reason)
+            }
         }
+    }
+
+    private func launchCore(
+        _ file: URL,
+        revision: LocalConfigRevision,
+        overlay: EditableSettingsSnapshot,
+        trigger: ProviderRefreshTrigger,
+        skipProcessOverrides: Bool = false) async throws
+    {
+        if revision.isBlank {
+            throw MihomoConfigValidationError.failed(exitCode: 1, details: self.tr("log.config.empty"))
+        }
+        let signature = ConfigFileSignature(url: file)
+        do {
+            // Validate immutable bytes so a truncate during mihomo -t cannot invalidate this read.
+            try await self.validateCandidate(revision.data, beside: file)
+        } catch {
+            if trigger == .configSwitch {
+                try await Task.sleep(for: .milliseconds(750))
+                guard self.configService.isSelected(file), signature == ConfigFileSignature(url: file),
+                      (try? LocalConfigRevision(file: file)) == revision else { throw CancellationError() }
+            }
+            throw error
+        }
+        try Task.checkCancellation()
+        guard self.configService.isSelected(file), signature.isStable(at: file),
+              try Data(contentsOf: file) == revision.data else { throw CancellationError() }
+
+        self.preserveLocalSettingsOnNextSync = true
+        let launch = try self.prepareCoreLaunchConfig(
+            configPath: file.path, skipProcessOverrides: skipProcessOverrides)
+        guard await self.validateCoreLaunchConfig(launch) else {
+            throw MihomoConfigValidationError.failed(
+                exitCode: 1,
+                details: self.tr("app.config.validation_failed.startup", file.lastPathComponent))
+        }
+
+        let launchController = applyExternalControllerFromSelectedConfigFile(configPath: file.path)
+        let recoverySnapshotBeforeRestart = self.currentCoreFeatureRecoverySnapshot()
+        await self.prepareCoreFeatureRecoveryBeforeCoreTransition(
+            fallbackRecovery: recoverySnapshotBeforeRestart,
+            transitionKind: .restart,
+            disableRuntimeTunBeforeStop: false)
+        let settingsOverlay = self.overlayApplyingPendingCoreFeatureRecovery(overlay)
+        await self.processManager.stop()
+        self.apiClient = nil
+        CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager).clear()
+        try await self.cleanOrphanedCoreBeforeLaunch()
+        let startStatus = try await self.processManager.start(
+            configPath: launch.path,
+            workingDirectory: launch.workingDirectory,
+            controller: launchController)
+        self.markRuleOverrideApplied(launch)
+        // 件H D1：两段式事务第一段——启动即登记运行态，指纹留空待就绪确认。
+        let runtimeStore = CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager)
+        let pendingState: CoreRuntimeState?
+        if case let .running(pid) = startStatus {
+            let snapshot = CoreProcessIdentity.snapshot(pid: pid)
+            pendingState = CoreRuntimeState(
+                schemaVersion: CoreRuntimeState.currentSchemaVersion,
+                bootIdentifier: self.coreBootIdentifier,
+                pid: pid,
+                processStartTime: snapshot?.startTime ?? 0,
+                binaryPath: snapshot?.executablePath ?? "",
+                configPath: launch.path,
+                configFingerprint: "",
+                controller: launchController)
+            try? runtimeStore.save(pendingState!)
+        } else {
+            pendingState = nil
+        }
+
+        statusText = tr("ui.core.status.starting_handshake")
+        let readiness = await self.waitForCoreReadiness()
+        guard readiness == .ready else {
+            if readiness == .timedOut {
+                throw MihomoConfigValidationError.timedOut(
+                    seconds: Int(CoreReadinessHandshake.defaultTimeout),
+                    details: tr("log.core.handshake.timeout", Int(CoreReadinessHandshake.defaultTimeout)))
+            }
+            throw CancellationError()
+        }
+        // 件H D1：第二段——就绪即确认指纹；账本参与时 /rules 读回 fail-closed。
+        if var pending = pendingState {
+            pending.configFingerprint = (try? CoreRuntimeState.fingerprint(ofContentsAt: launch.path)) ?? ""
+            try? runtimeStore.confirm(pending)
+        }
+        if launch.isProcessOverridden, let yaml = try? String(contentsOfFile: launch.path, encoding: .utf8) {
+            do {
+                try await self.confirmProcessRules(yaml)
+            } catch {
+                self.appendLog(level: "error", message: self.tr("process.unverified"))
+                try? runtimeStore.invalidateConfigFingerprint(for: startStatus)
+            }
+        }
+
+        await self.completeCoreBootstrap(
+            configPath: file.path,
+            settingsOverlay: settingsOverlay,
+            options: CoreBootstrapOptions(
+                overlaySyncingKey: "restart-overlay",
+                providerTrigger: trigger,
+                refreshProxyGroupsAfterBootstrap: true,
+                refreshSystemProxyBeforeOverlay: false,
+                refreshSystemProxyAfterBootstrap: true,
+                autoTestGroupLatencies: false))
     }
 
     private func reportCoreRestartFailure(message: String) {
@@ -240,10 +349,24 @@ extension AppViewModel {
         NSApplication.shared.terminate(nil)
     }
 
+    /// v1.4.0 件D A7：纯远程模式挂起全部本地监视链。
+    func suspendLocalMonitoring() {
+        self.stopNetworkReachabilityMonitoring()
+        self.stopConfigDirectoryMonitoring()
+        self.stopRemoteConfigAutoUpdateTask()
+        self.stopRemoteConfigMenuRefreshTimer()
+        self.ssidStrategyApplyTask?.cancel()
+        self.ssidStrategyApplyTask = nil
+    }
+
     func shutdownForTermination() {
+        guard self.hasStartedLocalSession, !self.isRemoteOnly else { return }
         self.prepareForTermination()
         self.shutdownProxyGuard()
-        self.systemProxyService.clearBlocking(timeout: 0.35)
+        // v1.4.0 件I C6/D4（BOSS 2026-12-26 拍对齐上游）：退出清理结果落 key——
+        // 清理成功才在下次启动恢复代理；失败不恢复，残留由启动检测接管。
+        let cleared = self.systemProxyService.clearBlocking(timeout: 2.0)
+        self.defaults.set(cleared, forKey: self.systemProxyEnabledOnQuitKey)
         if processManager.isRunning {
             self.processManager.stopImmediately()
         }

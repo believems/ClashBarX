@@ -32,8 +32,12 @@ struct ConnectionsTabView: TranslatingView {
                 - 12
     }
 
-    private static var textWidthCache: [String: CGFloat] = [:]
-    private static let textWidthCacheLimit = 2048
+    /// v1.4.0 件I E5（评审 P2-6，对齐上游）：NSCache 自动成本回收替代手控 Dictionary。
+    private static let textWidthCache: NSCache<NSString, NSNumber> = {
+        let cache = NSCache<NSString, NSNumber>()
+        cache.countLimit = 512
+        return cache
+    }()
 
     private static func rateText(_ bytesPerSecond: Double) -> String {
         // Sub-byte trickles read as idle rather than "0B/s".
@@ -160,7 +164,7 @@ struct ConnectionsTabView: TranslatingView {
             if showsCount {
                 self.fractionSummaryBadge(
                     current: self.viewModel.visibleConnections.count,
-                    total: min(self.connectionsStore.connections.count, 120))
+                    total: self.connectionsStore.connections.count)
                     .fixedSize()
             }
 
@@ -491,19 +495,15 @@ struct ConnectionsTabView: TranslatingView {
     }
 
     func connectionsMonospacedTextWidth(_ text: String, size: CGFloat, weight: NSFont.Weight) -> CGFloat {
-        let cacheKey = "\(text)\0\(size)\0\(weight.rawValue)"
-        if let cached = Self.textWidthCache[cacheKey] {
-            return cached
+        let cacheKey = "\(text)\0\(size)\0\(weight.rawValue)" as NSString
+        if let cached = Self.textWidthCache.object(forKey: cacheKey) {
+            return cached.doubleValue
         }
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedSystemFont(ofSize: size, weight: weight),
         ]
         let width = ceil((text as NSString).size(withAttributes: attributes).width)
-        // Keyed by text content, so a panel left open only ever grows this table; clear it once full.
-        if Self.textWidthCache.count >= Self.textWidthCacheLimit {
-            Self.textWidthCache.removeAll(keepingCapacity: true)
-        }
-        Self.textWidthCache[cacheKey] = width
+        Self.textWidthCache.setObject(NSNumber(value: width), forKey: cacheKey)
         return width
     }
 

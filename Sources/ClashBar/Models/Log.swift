@@ -68,3 +68,15 @@ struct GroupDelayMeasurement: Decodable, Equatable {
         self.values = (try? container.decode([String: Int].self)) ?? [:]
     }
 }
+
+extension DelayMeasurement {
+    /// v1.4.0 件F F1（#131）：测速失败三态判定——超时（URLError 或 504/408 或报文含
+    /// timeout/delay test）记为本次超时；401/403/404 是鉴权或不存在，不算测速失败。
+    static func isTestFailure(_ error: Error) -> Bool {
+        if let error = error as? URLError { return error.code == .timedOut }
+        guard case let APIError.statusCode(code, message) = error, code != 401, code != 403,
+              code != 404 else { return false }
+        let detail = message.lowercased()
+        return code == 504 || code == 408 || detail.contains("timeout") || detail.contains("delay test")
+    }
+}

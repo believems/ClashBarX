@@ -310,7 +310,7 @@ struct ProxyTabView: TranslatingView {
             leadingTint: self.nativeSecondaryLabel)
         {
             dismiss()
-            self.appViewModel.importLocalConfigFile()
+            Task { [weak appViewModel = self.appViewModel] in await appViewModel?.importLocalConfigFile() }
         }
         AttachedPopoverMenuItem(
             title: self.tr("ui.quick.import_remote_config"),

@@ -72,7 +72,7 @@ final class FilterEnumTests: XCTestCase {
 }
 
 final class ConnectionSnapshotDecodingTests: XCTestCase {
-    func testRetainsLimitButReportsTotalCount() throws {
+    func testRetainsAllLocallyButReportsTotalCount() throws {
         let items = (0..<200).map {
             #"{"id":"\#($0)","metadata":{"network":"tcp"}}"#
         }.joined(separator: ",")
@@ -80,8 +80,13 @@ final class ConnectionSnapshotDecodingTests: XCTestCase {
 
         let snapshot = try JSONDecoder().decode(ConnectionsSnapshot.self, from: json)
 
-        XCTAssertEqual(snapshot.connections.count, ConnectionsSnapshot.retainedConnectionLimit)
+        // 件A15：解码层全量保留，本地仪表盘展示截 120、远程仪表盘全量（上游有意设计）。
+        XCTAssertEqual(snapshot.connections.count, 200)
         XCTAssertEqual(snapshot.totalCount, 200)
+        XCTAssertEqual(
+            snapshot.retainedConnections(forDashboard: false).count,
+            ConnectionsSnapshot.retainedConnectionLimit)
+        XCTAssertEqual(snapshot.retainedConnections(forDashboard: true).count, 200)
     }
 
     func testDecodesAlternativeKeySpellings() throws {

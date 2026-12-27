@@ -92,7 +92,7 @@ assert_arch() {
 }
 
 assert_arch "ClashBar executable" "$app_path/Contents/MacOS/ClashBar"
-assert_arch "Proxy Helper executable" "$app_path/Contents/Library/HelperTools/com.clashbar.helper"
+assert_arch "Proxy Helper executable" "$app_path/Contents/Library/HelperTools/com.clashbar.proxyhelper"
 
 if ! codesign --verify --deep --strict "$app_path"; then
   echo "Code signature verification failed: $app_path" >&2

@@ -7,6 +7,8 @@ struct RemoteMachine: Identifiable, Codable, Equatable, Hashable {
     var port: Int
     var secret: String?
     var useHTTPS: Bool
+    /// v1.4.0 件D A18：该机器自带 WebUI 的目录名（xd 等），nil＝未配置。
+    var externalUIName: String?
 
     var controllerAddress: String {
         if self.useHTTPS {

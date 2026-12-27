@@ -82,7 +82,7 @@ extension AppViewModel {
     }
 
     func persistEditableSettingsSnapshot() {
-        guard !suppressSettingsPersistence, !self.isRemoteTarget else { return }
+        guard !suppressSettingsPersistence, !self.showsDashboard else { return }
         self.encodeToDefaults(currentEditableSettingsSnapshot(), key: editableSettingsSnapshotKey)
     }
 
