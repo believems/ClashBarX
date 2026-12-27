@@ -12,7 +12,7 @@
     <sys:String x:Key="TabNetwork">Network</sys:String>
     <sys:String x:Key="TabSettings">Settings</sys:String>
 
-    <sys:String x:Key="NetworkSystemProxyTitle">System Proxy</sys:String>
+    <sys:String x:Key="NetworkSystemProxyTitle">System Proxy Bypass</sys:String>
     <sys:String x:Key="NetworkSystemProxyEnable">Enable</sys:String>
     <sys:String x:Key="NetworkBypassHint">Bypass list (written to Windows proxy exceptions; only listed hosts skip the proxy)</sys:String>
     <sys:String x:Key="NetworkBypassAdd">Add</sys:String>
@@ -184,6 +184,8 @@
     <sys:String x:Key="ProcessKeepOff">Keep off</sys:String>
     <sys:String x:Key="ProcessAddConfirm">Add</sys:String>
     <sys:String x:Key="ProcessCancelAdding">Cancel</sys:String>
+    <sys:String x:Key="ProcessSearchWatermark">Search process path…</sys:String>
+    <sys:String x:Key="ProcessRefreshing">Refreshing…</sys:String>
     <sys:String x:Key="ProxyCopyCommand">Copy proxy command</sys:String>
     <sys:String x:Key="ModeRule">Rule</sys:String>
     <sys:String x:Key="ModeGlobal">Global</sys:String>

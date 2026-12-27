@@ -220,4 +220,72 @@ public class ProcessOverridesViewModelTests
         vm.AddEntry(ProcessKinds.Name, "a.exe", "DIRECT");
         Assert.False(vm.ShouldPromptEnableOnAdd);
     }
+
+    [Fact]
+    public void SetChoices_填充全集与过滤集()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.SetChoices(new List<ProcessChoiceViewModel> { new(1, "C:\\a.exe"), new(2, "C:\\b.exe") });
+        Assert.Equal(2, vm.Choices.Count);
+        Assert.Equal(2, vm.FilteredChoices.Count);
+    }
+
+    [Fact]
+    public void SearchText_按路径过滤_大小写不敏感()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.SetChoices(new List<ProcessChoiceViewModel>
+        {
+            new(1, "C:\\Windows\\notepad.exe"), new(2, "C:\\Tools\\NOTEpad.exe"), new(3, "C:\\other.exe"),
+        });
+        vm.SearchText = "notepad";
+        Assert.Equal(2, vm.FilteredChoices.Count);
+        Assert.Equal(3, vm.Choices.Count);
+    }
+
+    [Fact]
+    public void SearchText_清空_恢复全显()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.SetChoices(new List<ProcessChoiceViewModel> { new(1, "C:\\a.exe"), new(2, "C:\\b.exe") });
+        vm.SearchText = "a.exe";
+        Assert.Single(vm.FilteredChoices);
+        vm.SearchText = "";
+        Assert.Equal(2, vm.FilteredChoices.Count);
+    }
+
+    [Fact]
+    public void IsRefreshing_默认false_可切换()
+    {
+        var vm = new ProcessOverridesViewModel();
+        Assert.False(vm.IsRefreshing);
+        vm.IsRefreshing = true;
+        Assert.True(vm.IsRefreshing);
+    }
+
+    [Fact]
+    public void PickerDisplayPath_未选为空_选中反映路径()
+    {
+        var vm = new ProcessOverridesViewModel();
+        Assert.Equal("", vm.PickerDisplayPath);
+        vm.SelectedChoice = new ProcessChoiceViewModel(1, "C:\\a.exe");
+        Assert.Equal("C:\\a.exe", vm.PickerDisplayPath);
+        vm.SelectedChoice = null;
+        Assert.Equal("", vm.PickerDisplayPath);
+    }
+
+    [Fact]
+    public void SetChoices_按路径去重并排序()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.SetChoices(new List<ProcessChoiceViewModel>
+        {
+            new(1, "C:\\Windows\\svchost.exe"), new(2, "C:\\Windows\\svchost.exe"),
+            new(3, "C:\\Windows\\svchost.exe"), new(4, "C:\\a.exe"), new(5, "C:\\b.exe"),
+        });
+        Assert.Equal(3, vm.Choices.Count);
+        Assert.Equal("C:\\a.exe", vm.Choices[0].Path);
+        Assert.Equal("C:\\b.exe", vm.Choices[1].Path);
+        Assert.Equal("C:\\Windows\\svchost.exe", vm.Choices[2].Path);
+    }
 }

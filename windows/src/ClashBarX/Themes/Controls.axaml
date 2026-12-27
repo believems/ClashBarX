@@ -820,6 +820,15 @@
         <Setter Property="MinHeight" Value="26" />
         <Setter Property="FontSize" Value="11.5" />
     </Style>
+    <!-- picker-field：可搜索进程下拉的选择框（ComboBox 面同款；弹层内嵌搜索见 MainWindow） -->
+    <Style Selector="Button.picker-field">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="Background" Value="{DynamicResource FieldBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
     <Style Selector="ComboBoxItem">
         <!-- G2/§6：字号 12.5、MinHeight 0（行高 28 按基线下拉项） -->
         <Setter Property="FontSize" Value="12.5" />

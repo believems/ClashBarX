@@ -731,7 +731,8 @@ public partial class MainWindow : Window
         }
 
         bool autoUpdate = SubscriptionAutoUpdateBox.IsChecked == true;
-        int intervalHours = (int)Math.Clamp(SubscriptionIntervalBox.Value ?? 6m, 1m, 8760m);
+        decimal parsed = decimal.TryParse(SubscriptionIntervalBox.Text?.Trim(), out decimal v) ? v : 6m;
+        int intervalHours = (int)Math.Clamp(parsed, 1m, 8760m);
         SubscriptionImportRequested?.Invoke(url, autoUpdate, intervalHours);
     }
 
@@ -1446,7 +1447,37 @@ public partial class MainWindow : Window
 
     private ProcessOverridesViewModel? ProcessSection => ProcessSectionRoot.DataContext as ProcessOverridesViewModel;
 
-    private void OnProcessRefreshChoicesClick(object? sender, RoutedEventArgs e) => ProcessSection?.RefreshChoices();
+    private async void OnProcessRefreshChoicesClick(object? sender, RoutedEventArgs e)
+    {
+        if (ProcessSection is not { } vm || vm.IsRefreshing)
+        {
+            return;
+        }
+
+        vm.IsRefreshing = true;
+        ProcessRefreshBtn.Content = TryGetString("ProcessRefreshing") ?? "刷新中…";
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            if (vm.EnumerateProcesses is { } enumerate)
+            {
+                IReadOnlyList<ProcessChoiceViewModel> list = await Task.Run(() => enumerate());
+                vm.SetChoices(list);
+            }
+
+            // 枚举极快时 busy 态不足一帧、用户无感（BOSS：以为没点上连点）——保底可见 400ms 再恢复
+            int remain = 400 - (int)watch.ElapsedMilliseconds;
+            if (remain > 0)
+            {
+                await Task.Delay(remain);
+            }
+        }
+        finally
+        {
+            vm.IsRefreshing = false;
+            ProcessRefreshBtn.Content = TryGetString("ProcessRefreshChoices") ?? "刷新进程";
+        }
+    }
 
     private void OnProcessToggleAddingClick(object? sender, RoutedEventArgs e)
     {
@@ -1472,7 +1503,7 @@ public partial class MainWindow : Window
         }
 
         bool promptEnable = vm.ShouldPromptEnableOnAdd;
-        if (ProcessPickerBox.SelectedItem is ProcessChoiceViewModel choice)
+        if (vm.SelectedChoice is { } choice)
         {
             vm.AddEntry(ProcessKinds.Path, choice.Path, "DIRECT", choice.Path);
         }
@@ -1483,6 +1514,13 @@ public partial class MainWindow : Window
 
         vm.IsAdding = false;
         await MaybePromptEnableAsync(vm, promptEnable);
+    }
+
+    /// <summary>点开可搜索下拉弹层并聚焦内嵌搜索框（搜索在列表内，对齐通用下拉搜索交互）。</summary>
+    private void OnProcessPickerOpenClick(object? sender, RoutedEventArgs e)
+    {
+        ProcessPickerPopup.IsOpen = true;
+        Dispatcher.UIThread.Post(() => ProcessSearchBox.Focus(), DispatcherPriority.Input);
     }
 
     /// <summary>首条规则且覆写关闭时提示开启（对齐 Mac ProcessPanel.firstAdd：同时开启进程覆写？仅规则模式生效）。</summary>

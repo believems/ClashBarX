@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using ClashBarX.Core.Process;
 
@@ -90,6 +91,9 @@ public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
 {
     private bool _enabled;
     private bool _isAdding;
+    private bool _isRefreshing;
+    private string _searchText = "";
+    private ProcessChoiceViewModel? _selectedChoice;
     private int _revision;
     private string _message = "";
 
@@ -100,6 +104,7 @@ public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
 
     public ObservableCollection<ProcessEntryViewModel> Entries { get; } = new();
     public ObservableCollection<ProcessChoiceViewModel> Choices { get; } = new();
+    public ObservableCollection<ProcessChoiceViewModel> FilteredChoices { get; } = new();
     public ObservableCollection<ProcessTarget> Targets { get; } = new();
 
     public IReadOnlyList<string> Kinds { get; } = ProcessKinds.All;
@@ -119,6 +124,42 @@ public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
 
     /// <summary>首添且覆写关闭须提示开启（对齐 Mac ProcessPanel.firstAdd：draft.records.isEmpty && !enabled）；添加前取值。</summary>
     public bool ShouldPromptEnableOnAdd => Entries.Count == 0 && !Enabled;
+
+    /// <summary>进程搜索词（对齐 Mac ProcessPicker.query：按路径包含过滤下拉，大小写不敏感）。</summary>
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (SetProperty(ref _searchText, value))
+            {
+                RebuildFilteredChoices();
+            }
+        }
+    }
+
+    /// <summary>刷新进行中（按钮禁用＋文案反馈，防连点）。</summary>
+    public bool IsRefreshing
+    {
+        get => _isRefreshing;
+        set => SetProperty(ref _isRefreshing, value);
+    }
+
+    /// <summary>下拉选中进程（内嵌搜索弹层的 ListBox 回写；添加规则取此）。</summary>
+    public ProcessChoiceViewModel? SelectedChoice
+    {
+        get => _selectedChoice;
+        set
+        {
+            if (SetProperty(ref _selectedChoice, value))
+            {
+                OnPropertyChanged(nameof(PickerDisplayPath));
+            }
+        }
+    }
+
+    /// <summary>选择框显示文本（选中进程路径，未选为空）。</summary>
+    public string PickerDisplayPath => _selectedChoice?.Path ?? "";
 
     public int Revision
     {
@@ -161,15 +202,40 @@ public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
 
     public void RefreshChoices()
     {
-        Choices.Clear();
         if (EnumerateProcesses is null)
         {
             return;
         }
 
-        foreach (ProcessChoiceViewModel choice in EnumerateProcesses())
+        SetChoices(EnumerateProcesses());
+    }
+
+    /// <summary>填充进程全集并按当前搜索词重建过滤集（供异步刷新在 UI 线程落数据）。
+    /// 按路径去重＋排序（对齐 Mac ProcessChoice.distinct：覆写按路径匹配，同路径多实例只留一条）。</summary>
+    public void SetChoices(IReadOnlyList<ProcessChoiceViewModel> choices)
+    {
+        Choices.Clear();
+        foreach (ProcessChoiceViewModel choice in choices
+                     .GroupBy(c => c.Path, StringComparer.OrdinalIgnoreCase)
+                     .Select(g => g.First())
+                     .OrderBy(c => c.Path, StringComparer.OrdinalIgnoreCase))
         {
             Choices.Add(choice);
+        }
+
+        RebuildFilteredChoices();
+    }
+
+    private void RebuildFilteredChoices()
+    {
+        FilteredChoices.Clear();
+        string query = _searchText.Trim();
+        foreach (ProcessChoiceViewModel choice in Choices)
+        {
+            if (query.Length == 0 || choice.Path.Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                FilteredChoices.Add(choice);
+            }
         }
     }
 
