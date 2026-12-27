@@ -1448,13 +1448,30 @@ public partial class MainWindow : Window
 
     private void OnProcessRefreshChoicesClick(object? sender, RoutedEventArgs e) => ProcessSection?.RefreshChoices();
 
-    private void OnProcessAddEntryClick(object? sender, RoutedEventArgs e)
+    private void OnProcessToggleAddingClick(object? sender, RoutedEventArgs e)
+    {
+        if (ProcessSection is { } vm)
+        {
+            vm.IsAdding = true;
+        }
+    }
+
+    private void OnProcessCancelAddingClick(object? sender, RoutedEventArgs e)
+    {
+        if (ProcessSection is { } vm)
+        {
+            vm.IsAdding = false;
+        }
+    }
+
+    private async void OnProcessAddEntryClick(object? sender, RoutedEventArgs e)
     {
         if (ProcessSection is not { } vm)
         {
             return;
         }
 
+        bool promptEnable = vm.ShouldPromptEnableOnAdd;
         if (ProcessPickerBox.SelectedItem is ProcessChoiceViewModel choice)
         {
             vm.AddEntry(ProcessKinds.Path, choice.Path, "DIRECT", choice.Path);
@@ -1462,6 +1479,26 @@ public partial class MainWindow : Window
         else
         {
             vm.AddEntry(ProcessKinds.Name, "", "DIRECT");
+        }
+
+        vm.IsAdding = false;
+        await MaybePromptEnableAsync(vm, promptEnable);
+    }
+
+    /// <summary>首条规则且覆写关闭时提示开启（对齐 Mac ProcessPanel.firstAdd：同时开启进程覆写？仅规则模式生效）。</summary>
+    private async Task MaybePromptEnableAsync(ProcessOverridesViewModel vm, bool prompt)
+    {
+        if (!prompt)
+        {
+            return;
+        }
+
+        MessageDialogResult result = await MessageDialog.ShowAsync(
+            this, Trf("ProcessEnablePrompt"), MessageDialogButtons.YesNo,
+            Trf("ProcessEnable"), Trf("ProcessKeepOff"));
+        if (result == MessageDialogResult.Yes)
+        {
+            vm.Enabled = true;
         }
     }
 
@@ -1498,7 +1535,10 @@ public partial class MainWindow : Window
             IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(pickerOptions);
             if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
             {
+                bool promptEnable = vm.ShouldPromptEnableOnAdd;
                 vm.AddEntry(ProcessKinds.Path, path, "DIRECT", path);
+                vm.IsAdding = false;
+                await MaybePromptEnableAsync(vm, promptEnable);
             }
         }
         catch (Exception error)

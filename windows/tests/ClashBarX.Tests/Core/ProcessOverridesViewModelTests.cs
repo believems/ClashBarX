@@ -175,4 +175,49 @@ public class ProcessOverridesViewModelTests
         Assert.Contains(ProcessKinds.Name, vm.Kinds);
         Assert.Contains(ProcessKinds.Path, vm.Kinds);
     }
+
+    [Fact]
+    public void IsAdding_默认收起_可切换()
+    {
+        var vm = new ProcessOverridesViewModel();
+        Assert.False(vm.IsAdding);
+        vm.IsAdding = true;
+        Assert.True(vm.IsAdding);
+        vm.IsAdding = false;
+        Assert.False(vm.IsAdding);
+    }
+
+    [Fact]
+    public void ShouldPromptEnableOnAdd_首添且关闭_true()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.Load(Book(false, 0));
+        Assert.True(vm.ShouldPromptEnableOnAdd);
+    }
+
+    [Fact]
+    public void ShouldPromptEnableOnAdd_已有条目_false()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.Load(Book(false, 0, Entry("a.exe")));
+        Assert.False(vm.ShouldPromptEnableOnAdd);
+    }
+
+    [Fact]
+    public void ShouldPromptEnableOnAdd_覆写已开启_false()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.Load(Book(true, 0));
+        Assert.False(vm.ShouldPromptEnableOnAdd);
+    }
+
+    [Fact]
+    public void ShouldPromptEnableOnAdd_添加后_false()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.Load(Book(false, 0));
+        Assert.True(vm.ShouldPromptEnableOnAdd);
+        vm.AddEntry(ProcessKinds.Name, "a.exe", "DIRECT");
+        Assert.False(vm.ShouldPromptEnableOnAdd);
+    }
 }
