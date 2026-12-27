@@ -1,7 +1,10 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using ClashBarX.Core.Config;
 using ClashBarX.Core.Logging;
+using ClashBarX.Core.L10n;
+using ClashBarX.Core.Runtime;
 
 using ClashBarX.Avalonia.Persistence;
 using ClashBarX.Avalonia.Interop;
@@ -19,6 +22,18 @@ public enum CoreLifecycleStatus
 
 /// <summary>配置 -t 预校验结果（IL3QHH：退出码 0 且未超时＝通过；Output＝合并 stdout/stderr 全文）。</summary>
 public sealed record ConfigValidationResult(bool IsValid, int ExitCode, string Output, bool TimedOut = false);
+
+/// <summary>控制器端口预检失败（W2 B4：地址无法解析 / 端口被占用；分类见 <see cref="ControllerPortPrecheckStatus"/>）。</summary>
+public sealed class MihomoControllerPrecheckException : Exception
+{
+    public ControllerPortPrecheckStatus Status { get; }
+
+    public MihomoControllerPrecheckException(string message, ControllerPortPrecheckStatus status)
+        : base(message)
+    {
+        Status = status;
+    }
+}
 
 /// <summary>
 /// mihomo 内核 sidecar 管理（源：CoreService.swift 的 MihomoProcessManager，App 层实现）。
@@ -94,7 +109,8 @@ public sealed class MihomoProcessManager : IDisposable
 
     /// <summary>
     /// 启动内核。已在运行时幂等返回当前状态；二进制缺失抛
-    /// <see cref="MihomoBinaryResolutionException"/>。
+    /// <see cref="MihomoBinaryResolutionException"/>；控制器端口预检失败抛
+    /// <see cref="MihomoControllerPrecheckException"/>（W2 B4）。
     /// </summary>
     public async Task<CoreLifecycleStatus> StartAsync(
         string configPath,
@@ -105,11 +121,49 @@ public sealed class MihomoProcessManager : IDisposable
         await _operationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (IsRunning)
+            {
+                return Status;   // 幂等路径不预检（自己的控制器端口必然被自己占用）
+            }
+
+            EnsureControllerPortBindable(controller);
+            await WaitForConfigExclusiveAccessAsync(configPath, cancellationToken).ConfigureAwait(false);
             return StartCore(configPath, workingDirectory, controller);
         }
         finally
         {
             _operationGate.Release();
+        }
+    }
+
+    /// <summary>控制器端口 bind 预检（W2 B4，对齐 Mac checkControllerPort）；失败抛分类异常。</summary>
+    private static void EnsureControllerPortBindable(string controller)
+    {
+        ControllerPortPrecheckResult result = ControllerPortPrecheck.Check(controller);
+        if (!result.Ok)
+        {
+            throw new MihomoControllerPrecheckException(
+                result.Status == ControllerPortPrecheckStatus.InvalidAddress
+                    ? CoreL10n.T("log.config.port_invalid", controller)
+                    : CoreL10n.T("log.config.port_occupied", result.Detail ?? controller),
+                result.Status);
+        }
+    }
+
+    /// <summary>启动前配置写句柄静默退避（W2，对齐 Mac hasOpenHandle 指数等待 1→8s）；预算耗尽放行留痕。</summary>
+    private async Task WaitForConfigExclusiveAccessAsync(string configPath, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(configPath) || !ConfigHandleWaiter.IsOpenElsewhere(configPath))
+        {
+            return;
+        }
+
+        OnLog?.Invoke("[mihomo start] config file locked by another process; backing off (1/2/4/8s)");
+        bool obtained = await new ConfigHandleWaiter()
+            .WaitForExclusiveAccessAsync(configPath, cancellationToken).ConfigureAwait(false);
+        if (!obtained)
+        {
+            OnLog?.Invoke("[mihomo start] config file still locked after backoff; starting anyway");
         }
     }
 
@@ -143,6 +197,9 @@ public sealed class MihomoProcessManager : IDisposable
         try
         {
             StopCore(StopTimeoutMilliseconds);
+            // W2 B4：重启与启动同语义（Mac restart→start→checkControllerPort 同序——停完才 bind 预检）
+            EnsureControllerPortBindable(controller);
+            await WaitForConfigExclusiveAccessAsync(configPath, cancellationToken).ConfigureAwait(false);
             return StartCore(configPath, workingDirectory, controller);
         }
         finally

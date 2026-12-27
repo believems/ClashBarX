@@ -102,6 +102,9 @@ internal sealed class AppHost : IDisposable
     private readonly object _configDebounceGate = new();
     private System.Threading.Timer? _configDebounceTimer;
     private readonly ConfigReloadGate _configReloadGate = new();
+    private readonly ConfigWriteLedger _configWriteLedger = new();   // W2：自有写入登记（recordConfigWrite 语义）
+    private LastGoodConfigStore? _lastGoodStore;                     // W2：last-good 回滚存储（构造时装配）
+    private bool _configEmptySilenced;                               // W2：空文件静默期（15s）单次闸
     private ProxyGuardService? _proxyGuard;
     private EventWaitHandle? _guardTriggerEvent;
     private EventWaitHandle? _exitEvent;
@@ -170,6 +173,9 @@ internal sealed class AppHost : IDisposable
         bool startMinimized = Environment.GetCommandLineArgs()
             .Contains(MinimizedArgument, StringComparer.OrdinalIgnoreCase);
 
+        // W2：文件身份解析器注入（Core 分层红线零 P/Invoke，签名三元组的 fileNumber 由 App 层供）
+        Core.Config.ConfigFileSignature.FileNumberResolver = Interop.FileIdentity.ReadFileNumber;
+
         _processManager = new MihomoProcessManager();
         _processManager.OnTermination += exitCode =>
         {
@@ -203,6 +209,14 @@ internal sealed class AppHost : IDisposable
                 }
                 : null;
         };
+        // W2：自有写入登记——订阅导入/更新落盘后记 ledger，目录监视按「自写→更新基线」处理
+        _subscriptions.ConfigWritten += path => _configWriteLedger.Record(path);
+
+        // W2：last-good 回滚存储（recovery 目录；允许回滚落点＝configs 目录与数据根的默认 config.yaml）
+        _lastGoodStore = new LastGoodConfigStore(
+            Path.Combine(ClashBarXPaths.AppDataRoot(), "recovery"),
+            Path.Combine(ClashBarXPaths.AppDataRoot(), "configs"),
+            ClashBarXPaths.AppDataRoot());
 
         // 订阅自动更新 60s tick（IL3QH9，对齐 Mac remoteConfigAutoUpdateScanInterval；
         // System.Threading.Timer 对齐 _proxyRefreshTimer 先例，回调编组进 UI 线程走既有刷新链）
@@ -999,9 +1013,10 @@ internal sealed class AppHost : IDisposable
             return;
         }
 
+        string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+        byte[]? attemptedBytes = ReadConfigBytesOrNull(configPath);   // W2：失败版本字节（回滚护栏输入）
         try
         {
-            string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
             CoreLifecycleStatus status = await _processManager!.StartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
             _ = status;
@@ -1016,10 +1031,144 @@ internal sealed class AppHost : IDisposable
         {
             AppendLog($"[startup] {error.Message}");
             NoteLaunchRestoreCoreFailure();
+            await TryRecoverLastGoodConfigAsync(configPath, attemptedBytes).ConfigureAwait(true);   // W2 B2：坏配置→回滚 last-good→重拉
         }
         finally
         {
             Dispatcher.UIThread.Post(RefreshPresentationState);
+        }
+    }
+
+    /// <summary>读取选中配置字节（W2 回滚护栏输入；读不到返回 null，恢复链放弃）。</summary>
+    private static byte[]? ReadConfigBytesOrNull(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? File.ReadAllBytes(path) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// W2 B2 启动失败回滚链（对齐 Mac recoverableConfig）：last-good 存在且与失败版本不同、
+    /// 失败后用户未再编辑（护栏①）时——staged mihomo -t 校验候选（对齐 validateCandidate）→
+    /// restoreConfig 回写（护栏③在 Core）＋被拒编辑归档（护栏②）→ 更新基线/登记 → 重拉内核。
+    /// 全链自带兜底 catch：恢复失败只留痕，不掩盖原始启动错误。
+    /// </summary>
+    private async Task TryRecoverLastGoodConfigAsync(string configPath, byte[]? attemptedBytes)
+    {
+        try
+        {
+            if (_lastGoodStore is null || attemptedBytes is null || _remoteStore?.IsRemoteTarget == true)
+            {
+                return;
+            }
+
+            LocalConfigRevision? saved = _lastGoodStore.ReadLastGood();
+            if (saved is null || saved.IsBlank || saved.Name != Path.GetFileName(configPath))
+            {
+                return;   // 无 last-good / 空白 / 记的不是当前选中配置——无从回滚
+            }
+
+            if (saved.Data.AsSpan().SequenceEqual(attemptedBytes))
+            {
+                return;   // 配置自上次成功以来未变：失败与配置无关，不回滚
+            }
+
+            byte[]? current = ReadConfigBytesOrNull(configPath);
+            if (current is null || !current.AsSpan().SequenceEqual(attemptedBytes))
+            {
+                return;   // 失败后用户已编辑：保护未保存工作（护栏①，对齐 Mac current == failure 才继续）
+            }
+
+            string? directory = Path.GetDirectoryName(Path.GetFullPath(configPath));
+            if (directory is null)
+            {
+                return;
+            }
+
+            // staged mihomo -t 校验回滚候选（对齐 Mac validateCandidate：同工作目录防相对路径漂移）
+            string staged = Path.Combine(directory, $".check-{Guid.NewGuid():N}.yaml");
+            try
+            {
+                File.WriteAllBytes(staged, saved.Data);
+                ConfigValidationResult validation = await _processManager!
+                    .ValidateConfigAsync(staged).ConfigureAwait(true);
+                if (!validation.IsValid)
+                {
+                    AppendLog(L("log.config.recovery_failed", validation.Output));
+                    return;
+                }
+            }
+            finally
+            {
+                try
+                {
+                    File.Delete(staged);
+                }
+                catch (IOException)
+                {
+                    // 临时校验文件清理失败不影响恢复链
+                }
+            }
+
+            string? archived = _lastGoodStore.RestoreConfig(saved.Data, configPath, current, archiveEdit: true);
+            if (archived is not null)
+            {
+                AppendLog(L("log.config.rejected_copy", archived));
+            }
+
+            _configWriteLedger.Record(configPath);
+            _configReloadGate.UpdateBaseline(configPath);
+            AppendLog(L("log.config.recovered", Path.GetFileName(configPath)));
+
+            // 回滚后重拉内核（对齐 Mac launchSelectedCore(trigger: .restart)）
+            if (_processManager?.IsRunning != true)
+            {
+                await StartCoreAtStartupAsync().ConfigureAwait(true);
+            }
+        }
+        catch (Exception error)
+        {
+            AppendLog(L("log.config.recovery_failed", error.Message));
+        }
+    }
+
+    /// <summary>
+    /// W2 rememberRunningConfig（对齐 Mac）：内核真跑起来且本地目标时，把选中配置记为 last-good；
+    /// 内容与既有记录一致则跳过（免重复写盘）。失败只留痕，不阻断就绪链。（经 Task.Run 后台调用）
+    /// </summary>
+    private void RememberLastGoodIfRunning()
+    {
+        try
+        {
+            if (_processManager?.IsRunning != true || _remoteStore?.IsRemoteTarget == true || _lastGoodStore is null)
+            {
+                return;
+            }
+
+            string configPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+            byte[]? bytes = ReadConfigBytesOrNull(configPath);
+            if (bytes is null)
+            {
+                return;
+            }
+
+            var revision = new LocalConfigRevision(Path.GetFileName(configPath), bytes);
+            LocalConfigRevision? existing = _lastGoodStore.ReadLastGood();
+            if (existing?.Name == revision.Name && existing.Data.AsSpan().SequenceEqual(revision.Data))
+            {
+                return;
+            }
+
+            _lastGoodStore.SaveLastGood(revision);
+        }
+        catch (Exception error)
+        {
+            FatalLog.Note("[last-good] " + error.Message);
         }
     }
 
@@ -1068,6 +1217,7 @@ internal sealed class AppHost : IDisposable
             if (status == ApiHealth.Healthy)
             {
                 Dispatcher.UIThread.Post(() => _ = ConsumeLaunchRestoreOnCoreReadyAsync());
+                _ = Task.Run(RememberLastGoodIfRunning);   // W2：内核真跑起来才记 last-good（rememberRunningConfig 语义）
             }
         };
         _poller.VersionChanged += _ => Dispatcher.UIThread.Post(() =>
@@ -1090,7 +1240,13 @@ internal sealed class AppHost : IDisposable
 
         try
         {
-            ConfigSnapshot snapshot = await _apiClient!.RequestAsync<ConfigSnapshot>(MihomoEndpoint.GetConfigs());
+            long generation = _apiClient!.Generation;
+            ConfigSnapshot snapshot = await _apiClient.RequestAsync<ConfigSnapshot>(MihomoEndpoint.GetConfigs());
+            if (_apiClient.Generation != generation)
+            {
+                return;   // W1：切机前在途的旧目标快照不落设置页（下次 healthy 重拉新目标）
+            }
+
             _coreSettingsLoaded = true;
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
@@ -1187,7 +1343,7 @@ internal sealed class AppHost : IDisposable
         _streams!.Start(
             "traffic",
             () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Traffic()),
-            HandleTrafficPayload);
+            StreamGenerationGuard.Wrap(() => _apiClient!.Generation, HandleTrafficPayload));
     }
 
     /// <summary>memory WS 流（IL3QGX：第四条流，与 traffic 同生命周期——内核运行期常开，
@@ -1197,12 +1353,14 @@ internal sealed class AppHost : IDisposable
         _streams!.Start(
             "memory",
             () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Memory()),
-            payload => MemoryStreamWire.HandleMemoryPayload(
-                payload,
-                () => _proxyPage,
-                action => Dispatcher.UIThread.Post(action),
-                () => _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty),
-                OnMemorySampleForGuard));
+            StreamGenerationGuard.Wrap(
+                () => _apiClient!.Generation,
+                payload => MemoryStreamWire.HandleMemoryPayload(
+                    payload,
+                    () => _proxyPage,
+                    action => Dispatcher.UIThread.Post(action),
+                    () => _mainWindow.SetStatusMisc(_proxyPage?.StatusMiscText ?? string.Empty),
+                    OnMemorySampleForGuard)));
     }
 
     // ---- 内核内存守护（IL3QHI，MEMORY 稿 §2.2/§2.3：memory 流常开数据面零改动，样本喂状态机） ----
@@ -1415,7 +1573,13 @@ internal sealed class AppHost : IDisposable
 
         try
         {
+            long generation = _apiClient?.Generation ?? 0;
             ProxyBoard board = await _proxyBoard!.RefreshAsync();
+            if (_apiClient is null || _apiClient.Generation != generation)
+            {
+                return;   // W1：切机后旧机响应不落 UI
+            }
+
             // TL-14：刷新重建分组会触发选中项 BringIntoView 冒泡致页自动滚到当前节点组；保偏移抑制
             _mainWindow.UpdateProxyPreservingScroll(() =>
             {
@@ -1486,9 +1650,15 @@ internal sealed class AppHost : IDisposable
     {
         try
         {
+            long generation = _apiClient?.Generation ?? 0;
             IReadOnlyDictionary<string, int> results = await _proxyBoard!
                 .TestGroupAsync(groupName)
                 .ConfigureAwait(true);
+            if (_apiClient?.Generation != generation)
+            {
+                return;   // W1：切机后旧机测速结果不落 UI
+            }
+
             _proxyPage?.ApplyGroupTestResults(groupName, results);
         }
         catch (Exception error) when (error is not OperationCanceledException)
@@ -2660,6 +2830,7 @@ internal sealed class AppHost : IDisposable
         try
         {
             _subscriptions!.Remove(fileName);
+            _lastGoodStore?.DiscardLastGood(fileName);   // W2：删配置联动清理 last-good（对齐 Mac discardLastGoodConfig）
             AppendLog(L("log.config.removed", fileName));
             RefreshConfigList();
             if (_subscriptions.GetSelectedConfigPath() == null)
@@ -3326,6 +3497,27 @@ internal sealed class AppHost : IDisposable
         }
     }
 
+    /// <summary>切换目标后清空各页数据并重启流（W1 移植冻结轨 ClearPresentationForTargetSwitch；
+    /// 旧机 WS 存活期的残留 payload 由 StreamGenerationGuard 世代护栏丢弃）。UI 线程调用。</summary>
+    private void ClearPresentationForTargetSwitch()
+    {
+        if (_streams is not null)
+        {
+            _streams.CancelAll();
+            StartTrafficStream();
+            StartMemoryStream();
+            StartConnectionsStream();
+            StartLogsStream();
+        }
+
+        _proxyPage?.Groups.Clear();
+        _rulesPage?.Rows.Clear();
+        _rulesPage?.PolicyOptions.Clear();
+        _connectionsPage?.Connections.Clear();
+        _connectionsPage?.StatisticsRows.Clear();
+        _logsPage?.ClearAll();
+    }
+
     private async Task SwitchMachineTargetAsync(Guid? machineId)
     {
         // IL3HVE B7：pre-try 的连通性探测 await 与 try 段此前均无 catch（仅 finally 复位）
@@ -3366,6 +3558,7 @@ internal sealed class AppHost : IDisposable
                 _remoteStore.SelectTarget(machineId);
                 (string controller, string? secret) = ResolveActiveController();
                 _apiClient?.UpdateCredentials(controller, secret);
+                ClearPresentationForTargetSwitch();
 
                 _coreSettingsLoaded = false;
                 if (machine is null)
@@ -3442,13 +3635,22 @@ internal sealed class AppHost : IDisposable
 
     private void OnConfigEvent(object sender, FileSystemEventArgs e)
     {
+        ScheduleConfigChangeDebounce(ConfigChangeDebounceDelay);
+    }
+
+    /// <summary>配置事件防抖（W2：350ms→1000ms 对齐 Mac B1 debounce 1s）。</summary>
+    private static readonly TimeSpan ConfigChangeDebounceDelay = TimeSpan.FromSeconds(1);
+
+    /// <summary>可变时延防抖重排（正常事件 1s；空文件静默期 15s 复判复用）。</summary>
+    private void ScheduleConfigChangeDebounce(TimeSpan delay)
+    {
         lock (_configDebounceGate)
         {
             _configDebounceTimer?.Dispose();
             _configDebounceTimer = new System.Threading.Timer(
                 _ => Dispatcher.UIThread.Post(() => _ = ApplyPendingConfigChangeAsync()),
                 null,
-                TimeSpan.FromMilliseconds(350),
+                delay,
                 Timeout.InfiniteTimeSpan);
         }
     }
@@ -3468,6 +3670,25 @@ internal sealed class AppHost : IDisposable
             }
 
             string selectedPath = _subscriptions?.GetSelectedConfigPath() ?? ClashBarXPaths.DefaultConfigPath();
+
+            // W2：自有写入命中→按「自写」处理，更新基线不重载（recordConfigWrite 语义）
+            if (_configWriteLedger.TryConsumeOwnWrite(selectedPath))
+            {
+                _configReloadGate.UpdateBaseline(selectedPath);
+                return;
+            }
+
+            // W2：空文件静默期（对齐 Mac 15s 空文件不告警）——原子写中段的瞬时空态不重载；
+            // 静默一轮后仍为空再放行判定（后续 mihomo -t 自然拒绝）
+            if (IsBlankConfigFile(selectedPath) && !_configEmptySilenced)
+            {
+                _configEmptySilenced = true;
+                ScheduleConfigChangeDebounce(TimeSpan.FromSeconds(15));
+                return;
+            }
+
+            _configEmptySilenced = false;
+
             if (!_configReloadGate.TryConsumeChange(selectedPath))
             {
                 return;
@@ -3479,6 +3700,24 @@ internal sealed class AppHost : IDisposable
         catch (Exception error)
         {
             SafeUi.Fail(Trf("ToastConfigReloadFailed", error.Message), AppendLog, _mainWindow.ShowInfoToast);
+        }
+    }
+
+    /// <summary>配置文件是否空白（零字节或仅空白字符；W2 空文件静默期判定）。</summary>
+    private static bool IsBlankConfigFile(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+            {
+                return false;   // 缺失走判定门的「不放行」语义
+            }
+
+            return new LocalConfigRevision(string.Empty, File.ReadAllBytes(path)).IsBlank;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 
@@ -4313,7 +4552,7 @@ internal sealed class AppHost : IDisposable
         _streams!.Start(
             "connections",
             () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Connections(intervalMilliseconds: 1000)),
-            async payload =>
+            StreamGenerationGuard.Wrap(() => _apiClient!.Generation, async payload =>
             {
                 try
                 {
@@ -4360,7 +4599,7 @@ internal sealed class AppHost : IDisposable
                 {
                     Dispatcher.UIThread.Post(() => AppendLog(L("log.connections.handle_failed", error.Message)));
                 }
-            });
+            }));
     }
 
     private async Task CloseConnectionAsync(string connectionId)
@@ -4483,7 +4722,7 @@ internal sealed class AppHost : IDisposable
         _streams!.Start(
             "logs",
             () => _apiClient!.CreateWebSocketConnection(MihomoEndpoint.Logs(level: null)),
-            HandleLogsPayload);
+            StreamGenerationGuard.Wrap(() => _apiClient!.Generation, HandleLogsPayload));
     }
 
     /// <summary>logs WS payload 解码+入队（lambda 体提取；无 await 的 async lambda 报 CS1998）。</summary>

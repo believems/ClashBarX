@@ -23,8 +23,8 @@ internal sealed record RemoteMachineStorage(
 /// </summary>
 public sealed class RemoteMachineStore : IDisposable
 {
-    /// <summary>探测超时（源：probe 的 timeoutInterval = 1s）。</summary>
-    public static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(1);
+    /// <summary>探测超时（W1 对齐 Mac A14a probeTimeoutInterval = 4s；原 1s 在跨网段/低电量下误判不可达）。</summary>
+    public static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(4);
 
     /// <summary>周期检查间隔（源：startPeriodicConnectivityChecks 的 5s）。</summary>
     public static readonly TimeSpan PeriodicCheckInterval = TimeSpan.FromSeconds(5);

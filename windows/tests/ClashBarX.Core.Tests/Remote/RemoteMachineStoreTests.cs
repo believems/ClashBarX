@@ -59,6 +59,13 @@ public class RemoteMachineStoreTests : IDisposable
     }
 
     [Fact]
+    public void ProbeTimeout_AlignedToFourSeconds()
+    {
+        // W1 对齐 Mac A14a probeTimeoutInterval = 4s（原 1s 在跨网段/低电量下误判不可达）
+        Assert.Equal(TimeSpan.FromSeconds(4), RemoteMachineStore.ProbeTimeout);
+    }
+
+    [Fact]
     public void UpdateMachine_ReplacesAndResetsStatus()
     {
         RemoteMachine machine = Machine();

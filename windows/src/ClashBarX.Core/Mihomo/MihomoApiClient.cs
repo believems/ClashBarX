@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using ClashBarX.Core.Json;
 using System.Diagnostics.CodeAnalysis;
@@ -16,9 +17,13 @@ public sealed class MihomoApiClient : IMihomoApiClient
     /// <summary>重试间隔（源：send 循环里的 250ms Task.sleep）。</summary>
     private static readonly TimeSpan RetryInterval = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>进程级世代计数器：跨实例单调递增（构造与 UpdateCredentials 各进一格）。</summary>
+    private static long s_generationCounter;
+
     private readonly object _credentialsLock = new();
     private string _controller;
     private string? _secret;
+    private long _generation;
 
     private readonly HttpClient _controlClient;
     private readonly HttpClient _longRunningClient;
@@ -33,6 +38,7 @@ public sealed class MihomoApiClient : IMihomoApiClient
     {
         _controller = controller;
         _secret = secret;
+        _generation = Interlocked.Increment(ref s_generationCounter);
 
         if (handler != null)
         {
@@ -55,12 +61,19 @@ public sealed class MihomoApiClient : IMihomoApiClient
         get { lock (_credentialsLock) return _controller; }
     }
 
+    /// <summary>
+    /// 世代令牌（W1，对齐 Mac A4「client === apiClient」护栏）：构造与每次 UpdateCredentials 递增。
+    /// in-flight 响应落 UI 前比对捕获值——已前进即旧目标数据，整包丢弃。
+    /// </summary>
+    public long Generation => Volatile.Read(ref _generation);
+
     public void UpdateCredentials(string controller, string? secret)
     {
         lock (_credentialsLock)
         {
             _controller = controller;
             _secret = secret;
+            _generation = Interlocked.Increment(ref s_generationCounter);
         }
     }
 
@@ -151,10 +164,24 @@ public sealed class MihomoApiClient : IMihomoApiClient
             {
                 // 源：String(data:,utf8) ?? "unknown error"。读取中断链则向上传播（外层按 networkConnectionLost 重试）
                 string message = await response.Content.ReadAsStringAsync(timeoutCts.Token).ConfigureAwait(false);
-                throw MihomoApiException.HttpError((int)response.StatusCode, message);
+                return (int)response.StatusCode switch
+                {
+                    // W2 B8：401/403 专类（secret 不匹配 / 拒绝访问是配置错误，不是一般请求失败）
+                    401 => throw MihomoApiException.AuthFailed(message),
+                    403 => throw MihomoApiException.Forbidden(message),
+                    _ => throw MihomoApiException.HttpError((int)response.StatusCode, message),
+                };
             }
 
-            return await response.Content.ReadAsByteArrayAsync(timeoutCts.Token).ConfigureAwait(false);
+            byte[] body = await response.Content.ReadAsByteArrayAsync(timeoutCts.Token).ConfigureAwait(false);
+            if (LooksLikeHtml(body))
+            {
+                // W2 B8：HTTP 200 但正文是 HTML（captive portal / 代理插页劫持）→ invalidResponse 细类，
+                // 上层按「响应不可用」处理而非 JSON 解析错误
+                throw MihomoApiException.InvalidResponseHtml(Encoding.UTF8.GetString(body));
+            }
+
+            return body;
         }
         catch (OperationCanceledException) when (!externalCancellationToken.IsCancellationRequested)
         {
@@ -162,6 +189,24 @@ public sealed class MihomoApiClient : IMihomoApiClient
             throw new TimeoutException(
                 $"mihomo request timed out ({endpoint.Timeout.TotalSeconds:0.##}s): {endpoint.Method} {uri.PathAndQuery}");
         }
+    }
+
+    /// <summary>HTML 正文前缀探测（W2 B8：跳过前导空白后首个字符为 &lt; 即按 HTML 处理，只看前 512 字节）。</summary>
+    internal static bool LooksLikeHtml(byte[] body)
+    {
+        int limit = Math.Min(body.Length, 512);
+        for (int index = 0; index < limit; index++)
+        {
+            byte current = body[index];
+            if (current is 0x20 or 0x09 or 0x0A or 0x0D)
+            {
+                continue;   // 前导空白
+            }
+
+            return current == (byte)'<';
+        }
+
+        return false;
     }
 
     internal static bool ShouldRetryInSend(Exception error, MihomoEndpoint endpoint, int attempt)

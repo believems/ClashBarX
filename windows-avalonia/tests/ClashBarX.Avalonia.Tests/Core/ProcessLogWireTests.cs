@@ -18,6 +18,18 @@ public class ProcessLogWireTests
 {
     private static readonly Action<Action> SyncPost = static action => action();
 
+    /// <summary>W2 端口预检后测试须用真实空闲端口（本机 9090 常被真机应用占用；假内核不绑端口）。</summary>
+    private static readonly string FreeController = CreateFreeController();
+
+    private static string CreateFreeController()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return $"127.0.0.1:{port}";
+    }
+
     [Fact]
     public async Task 假内核stdout与stderr经接线进日志页队列()
     {
@@ -32,7 +44,7 @@ public class ProcessLogWireTests
             using var manager = new MihomoProcessManager(binaryPath);
             ProcessLogWire.WireProcessLogForwarding(manager, () => logsPage, SyncPost);
 
-            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, "127.0.0.1:9090");
+            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, FreeController);
 
             await AppTestHelper.WaitUntilAsync(() =>
             {
@@ -69,7 +81,7 @@ public class ProcessLogWireTests
             ProcessLogWire.WireProcessLogForwarding(manager, () => logsPage, SyncPost);
 
             await Assert.ThrowsAsync<MihomoBinaryResolutionException>(
-                () => manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, "127.0.0.1:9090"));
+                () => manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, FreeController));
 
             logsPage.FlushPendingMihomoLogs();
             AppLogEntry entry = Assert.Single(logsPage.SnapshotEntries(), e => e.Message.Contains("[mihomo error]"));
@@ -93,7 +105,7 @@ public class ProcessLogWireTests
             using var manager = new MihomoProcessManager(exitCore);
             ProcessLogWire.WireProcessLogForwarding(manager, () => logsPage, SyncPost);
 
-            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, "127.0.0.1:9090");
+            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, FreeController);
 
             await AppTestHelper.WaitUntilAsync(() =>
             {

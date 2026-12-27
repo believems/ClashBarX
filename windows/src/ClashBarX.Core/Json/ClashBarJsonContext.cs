@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using ClashBarX.Core.Config;
 using ClashBarX.Core.Models;
 using ClashBarX.Core.Remote;
 using ClashBarX.Core.ServiceChecks;
@@ -40,6 +41,8 @@ namespace ClashBarX.Core.Json;
 [JsonSerializable(typeof(ServiceCheckEntry))]
 [JsonSerializable(typeof(List<ServiceCheckEntry>))]
 [JsonSerializable(typeof(RemoteMachineStorage))]
+// last-good 配置回滚持久化（W2：LastGoodConfigStore 单文件 JSON 载荷，.tmp+Move 原子写）
+[JsonSerializable(typeof(LastGoodRevision))]
 // SSID 策略规则（设置持久化 SsidStrategyRulesJson 的根类型；批3 Avalonia 轨 AOT 化补登记，
 // WPF 轨沿用反射序列化不受影响，wire 格式逐字一致）
 [JsonSerializable(typeof(SsidStrategyRule))]

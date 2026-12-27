@@ -14,6 +14,18 @@ namespace ClashBarX.Avalonia.Tests.Core;
 /// </summary>
 public class MihomoProcessManagerTests
 {
+    /// <summary>W2 端口预检后测试须用真实空闲端口（本机 9090 常被真机应用占用；假内核不绑端口）。</summary>
+    private static readonly string FreeController = CreateFreeController();
+
+    private static string CreateFreeController()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return $"127.0.0.1:{port}";
+    }
+
     [Fact]
     public async Task 启动假内核后进入运行状态()
     {
@@ -22,7 +34,7 @@ public class MihomoProcessManagerTests
         {
             using var manager = new MihomoProcessManager(binaryPath);
             var status = await manager.StartAsync(
-                Path.Combine(directory, "config.yaml"), workingDirectory: directory, controller: "127.0.0.1:9090");
+                Path.Combine(directory, "config.yaml"), workingDirectory: directory, controller: FreeController);
 
             Assert.Equal(CoreLifecycleStatus.Running, status);
             Assert.True(manager.IsRunning);
@@ -46,13 +58,13 @@ public class MihomoProcessManagerTests
         {
             using var manager = new MihomoProcessManager(binaryPath);
             string configPath = Path.Combine(directory, "config.yaml");
-            var first = await manager.StartAsync(configPath, directory, "127.0.0.1:9090");
-            var second = await manager.StartAsync(configPath, directory, "127.0.0.1:9090");
+            var first = await manager.StartAsync(configPath, directory, FreeController);
+            var second = await manager.StartAsync(configPath, directory, FreeController);
 
             Assert.Equal(first, second);
             Assert.Equal(CoreLifecycleStatus.Running, second);
             int? pid = manager.RunningProcessId;
-            await manager.StartAsync(configPath, directory, "127.0.0.1:9090");
+            await manager.StartAsync(configPath, directory, FreeController);
             Assert.Equal(pid, manager.RunningProcessId);
 
             await manager.StopAsync();
@@ -71,7 +83,7 @@ public class MihomoProcessManagerTests
         {
             var logs = new List<string>();
             using var manager = new MihomoProcessManager(binaryPath) { OnLog = logs.Add };
-            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, "127.0.0.1:9090");
+            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, FreeController);
             int pid = manager.RunningProcessId!.Value;
 
             await manager.StopAsync();
@@ -97,7 +109,7 @@ public class MihomoProcessManagerTests
             var terminations = new List<int>();
             using var manager = new MihomoProcessManager(exitCore) { OnTermination = terminations.Add };
 
-            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, "127.0.0.1:9090");
+            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, FreeController);
 
             await AppTestHelper.WaitUntilAsync(
                 () => manager.Status == CoreLifecycleStatus.Stopped, "意外退出后状态归 Stopped");
@@ -121,14 +133,14 @@ public class MihomoProcessManagerTests
             using var manager = new MihomoProcessManager(argsCore) { OnLog = logs.Add };
 
             string configPath = Path.Combine(directory, "config.yaml");
-            await manager.StartAsync(configPath, directory, "127.0.0.1:9090");
+            await manager.StartAsync(configPath, directory, FreeController);
 
             await AppTestHelper.WaitUntilAsync(
                 () => logs.Any(line => line.Contains("ctl=")), "参数回显行到达");
             string echoLine = logs.First(line => line.Contains("ctl="));
             Assert.Contains(directory, echoLine);
             Assert.Contains(configPath, echoLine);
-            Assert.Contains("127.0.0.1:9090", echoLine);
+            Assert.Contains(FreeController, echoLine);
 
             await manager.StopAsync();
         }
@@ -148,7 +160,7 @@ public class MihomoProcessManagerTests
             var logs = new List<string>();
             using var manager = new MihomoProcessManager(echoCore) { OnLog = logs.Add };
 
-            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, "127.0.0.1:9090");
+            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, FreeController);
 
             await AppTestHelper.WaitUntilAsync(
                 () => logs.Contains("line-two"), "两行输出均到达");
@@ -167,7 +179,7 @@ public class MihomoProcessManagerTests
         try
         {
             using var manager = new MihomoProcessManager(binaryPath);
-            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, "127.0.0.1:9090");
+            await manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, FreeController);
             int pid = manager.RunningProcessId!.Value;
 
             var watch = Stopwatch.StartNew();
@@ -193,7 +205,7 @@ public class MihomoProcessManagerTests
             using var manager = new MihomoProcessManager(Path.Combine(directory, "absent.exe")) { OnLog = logs.Add };
 
             await Assert.ThrowsAsync<MihomoBinaryResolutionException>(
-                () => manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, "127.0.0.1:9090"));
+                () => manager.StartAsync(Path.Combine(directory, "config.yaml"), directory, FreeController));
 
             Assert.Equal(CoreLifecycleStatus.Failed, manager.Status);
             Assert.Contains(logs, line => line.Contains("[mihomo error]"));
