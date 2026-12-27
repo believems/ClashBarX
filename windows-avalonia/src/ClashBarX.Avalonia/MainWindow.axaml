@@ -116,6 +116,21 @@
                                     Click="OnCoreRestartClick">
                                 <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
                             </Button>
+                            <!-- W4 A12：远程 reload/restart 组（仅远程目标可见；本机启停组远程时禁用） -->
+                            <Button x:Name="RemoteReloadButton" Classes="icon-btn"
+                                    ToolTip.Tip="{DynamicResource RemoteReload}"
+                                    AutomationProperties.Name="{DynamicResource RemoteReload}"
+                                    IsVisible="False"
+                                    Click="OnRemoteReloadClick">
+                                <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
+                            </Button>
+                            <Button x:Name="RemoteRestartButton" Classes="icon-btn"
+                                    ToolTip.Tip="{DynamicResource RemoteRestart}"
+                                    AutomationProperties.Name="{DynamicResource RemoteRestart}"
+                                    IsVisible="False"
+                                    Click="OnRemoteRestartClick">
+                                <Path Classes="ico sm solid" Data="{x:Static local:Geo.Refresh}" />
+                            </Button>
                         </StackPanel>
                     </Border>
                     <Button x:Name="MachineBtn" Classes="machine-btn" Click="OnMachineBtnClick"

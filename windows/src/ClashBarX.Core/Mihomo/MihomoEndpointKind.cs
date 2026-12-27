@@ -1,8 +1,8 @@
 namespace ClashBarX.Core.Mihomo;
 
 /// <summary>
-/// mihomo External Controller 的 26 个端点种类（源：MihomoAPIService.swift 的 Endpoint 枚举、
-/// windows/MIGRATION-GUIDE.md §3 端点表）。种类数量是规格红线，测试会锁定为 26。
+/// mihomo External Controller 的 27 个端点种类（源：MihomoAPIService.swift 的 Endpoint 枚举、
+/// windows/MIGRATION-GUIDE.md §3 端点表；v1.4.0 W4 增 Restart）。种类数量是规格红线，测试会锁定为 27。
 /// </summary>
 public enum MihomoEndpointKind
 {
@@ -45,4 +45,5 @@ public enum MihomoEndpointKind
     FlushDnsCache,
     UpgradeCore,
     UpgradeGeo,
+    Restart,   // v1.4.0 W4：远程内核重启（POST /restart）
 }

@@ -98,6 +98,19 @@ public sealed class RemoteMachineStore : IDisposable
     /// <summary>当前目标是否远程（源：isRemoteTarget）。</summary>
     public bool IsRemoteTarget => ActiveMachine is not null;
 
+    /// <summary>v1.4.0 W4（源：dashboardMachine）：纯远程模式的目标——激活机优先，否则首台；
+    /// dashboard 模式绝不回退本机控制器。</summary>
+    public RemoteMachine? DashboardMachine
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return ActiveMachine ?? _machines.FirstOrDefault();
+            }
+        }
+    }
+
     public void AddMachine(RemoteMachine machine)
     {
         lock (_gate)

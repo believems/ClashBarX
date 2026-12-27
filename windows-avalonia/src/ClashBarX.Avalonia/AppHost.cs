@@ -49,7 +49,7 @@ namespace ClashBarX.Avalonia;
 /// API 轮询 → 系统代理/SSID/服务连通性/守护/设置各装配 → 配置目录监视。代理/规则/连接/日志
 /// 四页与 WS 流归子批 3b/3c。Dispatcher.BeginInvoke 一律改 Dispatcher.UIThread.Post。
 /// </summary>
-internal sealed class AppHost : IDisposable
+internal sealed partial class AppHost : IDisposable
 {
     /// <summary>MVP 默认控制器地址（与 WPF 版同一常量）。</summary>
     private const string DefaultController = "127.0.0.1:9090";
@@ -262,9 +262,11 @@ internal sealed class AppHost : IDisposable
         // 合并编辑 VM 单例（订阅右键「个性化合并规则…」入口的模型，W05 窗体即时装配）
         SetupSubscriptionMergeEditor();
 
+        ApplyStartupModeAtLaunch();   // W4 A1：dashboard 纯远程不启本地核（先于启动链）
         EvaluateLaunchRestoreAtStartup();
         _ = StartCoreAtStartupAsync();
         StartApiPolling();
+        SetupNetworkRecovery();   // W3：NetworkChange 订阅＋三段式恢复
         SetupSystemProxy();
         SetupCorpProxy();
         SetupSsidStrategy();
@@ -345,6 +347,9 @@ internal sealed class AppHost : IDisposable
         _mainWindow.CoreStartRequested += () => _ = StartCoreManualAsync();
         _mainWindow.CoreStopRequested += () => _ = StopCoreManualAsync();
         _mainWindow.CoreRestartRequested += () => _ = RestartCoreManualAsync();
+        _mainWindow.RemoteReloadRequested += () => _ = RequestRemoteCoreActionAsync(RemoteCoreAction.Reload);   // W4 A12
+        _mainWindow.RemoteRestartRequested += () => _ = RequestRemoteCoreActionAsync(RemoteCoreAction.Restart);
+        _mainWindow.StartupModeToggleRequested += () => _ = OnStartupModeToggleRequestedAsync();   // W4 A1
         _mainWindow.SubscriptionRefreshRequested += OnSubscriptionRefreshRequested;
         _mainWindow.SubscriptionRefreshAllRequested += OnSubscriptionRefreshAllRequested;
         _mainWindow.SubscriptionAutoUpdateToggled += OnSubscriptionAutoUpdateToggled;
@@ -1032,6 +1037,7 @@ internal sealed class AppHost : IDisposable
             AppendLog($"[startup] {error.Message}");
             NoteLaunchRestoreCoreFailure();
             await TryRecoverLastGoodConfigAsync(configPath, attemptedBytes).ConfigureAwait(true);   // W2 B2：坏配置→回滚 last-good→重拉
+            QueueStartupFailureRecovery();   // W3-4：启动失败→三段式重试意图（≥5 清意图）
         }
         finally
         {
@@ -1631,12 +1637,9 @@ internal sealed class AppHost : IDisposable
         _proxyPage.IsTestingAllGroupLatencies = true;
         try
         {
-            List<ProxyGroupViewModel> groups = _proxyPage.Groups.ToList();
-            bool[] outcomes = await Task.WhenAll(groups.Select(group => TestGroupAndApplyAsync(group.Name)))
-                .ConfigureAwait(true);
-            AppendLog(L("log.proxy.test_all_done", groups.Count));
-            // W6-4：全组超时信号（W-C 三段式恢复订阅此钩子；当前先留痕）
-            if (outcomes.Length > 0 && outcomes.All(allTimedOut => allTimedOut))
+            bool allTimedOut = await TestAllGroupsCoreAsync().ConfigureAwait(true);
+            // W6-4/W3-5：全组超时信号→三段式网络恢复（W-C 闭合）
+            if (allTimedOut)
             {
                 NoteAllGroupsTestTimedOut();
             }
@@ -1650,6 +1653,21 @@ internal sealed class AppHost : IDisposable
         {
             _proxyPage.IsTestingAllGroupLatencies = false;
         }
+    }
+
+    /// <summary>全组测速核心（返回是否全员超时）；恢复③阶段复用，不触发 W6-4 钩子（防重入）。</summary>
+    private async Task<bool> TestAllGroupsCoreAsync()
+    {
+        if (_proxyPage is null)
+        {
+            return false;
+        }
+
+        List<ProxyGroupViewModel> groups = _proxyPage.Groups.ToList();
+        bool[] outcomes = await Task.WhenAll(groups.Select(group => TestGroupAndApplyAsync(group.Name)))
+            .ConfigureAwait(true);
+        AppendLog(L("log.proxy.test_all_done", groups.Count));
+        return outcomes.Length > 0 && outcomes.All(allTimedOut => allTimedOut);
     }
 
     /// <summary>单组测速并回填；返回是否「全员超时」（全 0，W6-4 全超时探测用）。错误/取消/陈旧世代返回 false。</summary>
@@ -1676,11 +1694,12 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    /// <summary>W6-4 全组测速超时钩子（对齐 Mac scheduleAutoStartForNetworkRecoveryIfNeeded 触发面）：
-    /// 当前留痕；批 W-C 三段式网络恢复在此接入恢复意图。</summary>
+    /// <summary>W6-4/W3-5 全组测速超时钩子（对齐 Mac scheduleAutoStartForNetworkRecoveryIfNeeded 触发面）：
+    /// 留痕＋挂恢复意图并触发三段式（W-C 闭合；远程目标不触发）。</summary>
     private void NoteAllGroupsTestTimedOut()
     {
         AppendLog(L("log.proxy.all_groups_timeout"));
+        TriggerNetworkRecoveryFromLatencyTimeout();
     }
 
     /// <summary>更新全部 provider（源：refreshAllProxyProviders——顶部按钮、进行中态、完成后回填）。</summary>
@@ -2409,6 +2428,14 @@ internal sealed class AppHost : IDisposable
         };
         _settingsPage.CoreSettings.PatchConfigAsync = async (key, value) =>
         {
+            // W4 §9-2：远程目标纯只读——仅端口草稿白名单可 PATCH 远程，其余本机设置键屏蔽
+            // （现状无远程过滤已实测：PATCH 可达远程机；加 guard 后非端口键被阻断，L3 佐证）。
+            if (_remoteStore?.IsRemoteTarget == true && !IsRemoteEditablePortKey(key))
+            {
+                AppendLog(L("log.settings.patch_blocked_remote", key));
+                return;
+            }
+
             try
             {
                 await _apiClient!.RequestNoResponseAsync(
@@ -3474,6 +3501,7 @@ internal sealed class AppHost : IDisposable
             && shortLabel is string shortText
             ? shortText
             : L("machine.local_label", ForensicMode.ControllerOverride ?? DefaultController);
+        _mainWindow.IsDashboardMode = string.Equals(_settingsStore.Load().StartupMode, "dashboard", StringComparison.Ordinal);
         _mainWindow.SetMachineTargets(
             localLabel,
             _remoteStore!.Machines.Select(machine => (machine.Id, machine.Name)).ToList(),
@@ -3511,6 +3539,34 @@ internal sealed class AppHost : IDisposable
         if (_settingsPage is not null)
         {
             _settingsPage.IsRemoteTarget = isRemote;
+            _settingsPage.CoreSettings.IsRemoteTarget = isRemote;   // W4 A9：端口草稿远程分支
+            _settingsPage.CoreSettings.ReadRemotePortsAsync = ReadRemotePortsAsync;
+        }
+    }
+
+    /// <summary>W4 A9：读远程 /configs 五端口（回读比对清草稿用）。</summary>
+    private async Task<IReadOnlyDictionary<string, int?>?> ReadRemotePortsAsync()
+    {
+        if (_apiClient is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            ConfigSnapshot config = await _apiClient.RequestAsync<ConfigSnapshot>(MihomoEndpoint.GetConfigs());
+            return new Dictionary<string, int?>
+            {
+                ["port"] = config.Port,
+                ["socks-port"] = config.SocksPort,
+                ["mixed-port"] = config.MixedPort,
+                ["redir-port"] = config.RedirPort,
+                ["tproxy-port"] = config.TproxyPort,
+            };
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            return null;
         }
     }
 
@@ -3572,10 +3628,13 @@ internal sealed class AppHost : IDisposable
             _mainWindow.SetMachineSwitching(true);
             try
             {
+                Guid? previousTarget = _remoteStore.ActiveMachineId;
+                SuspendMachineSettingsCache(previousTarget);   // W4 A9：离机挂起设置缓存
                 _remoteStore.SelectTarget(machineId);
                 (string controller, string? secret) = ResolveActiveController();
                 _apiClient?.UpdateCredentials(controller, secret);
                 ClearPresentationForTargetSwitch();
+                ResumeMachineSettingsCache(machineId);   // W4 A9：到机恢复设置缓存
 
                 _coreSettingsLoaded = false;
                 if (machine is null)
@@ -4771,6 +4830,7 @@ internal sealed class AppHost : IDisposable
         }
 
         _disposed = true;
+        DisposeNetworkRecovery();   // W3：摘 NetworkChange 订阅＋取消恢复任务
         FatalLog.SetUiSink(null);   // 日志页随壳收尾摘除，钩子转写回落文件通道
         _proxyRefreshTimer?.Dispose();
         _subscriptionAutoUpdateTimer?.Dispose();

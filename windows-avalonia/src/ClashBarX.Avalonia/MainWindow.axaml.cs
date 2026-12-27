@@ -908,6 +908,16 @@ public partial class MainWindow : Window
             };
             manageItem.Click += OnManageMachinesClick;
             menu.Items.Add(manageItem);
+            // W4 A1：启动形态切换入口（纯远程模式停本机核＋捕获会话；返回本地恢复）
+            var modeItem = new MenuItem
+            {
+                Header = IsDashboardMode
+                    ? (TryGetString("RemoteModeExit") ?? "返回本地模式")
+                    : (TryGetString("RemoteModeEnter") ?? "纯远程模式"),
+                Icon = MenuIcon.Create(Geo.Server),
+            };
+            modeItem.Click += (_, _) => StartupModeToggleRequested?.Invoke();
+            menu.Items.Add(modeItem);
             MachineBtn.ContextMenu = menu;
             MachineBtnLabel.Text = activeLabel;
         }
@@ -938,7 +948,25 @@ public partial class MainWindow : Window
         StartCoreButton.IsEnabled = !isRemote;
         StopCoreButton.IsEnabled = !isRemote;
         RestartCoreButton.IsEnabled = !isRemote;
+        // W4 A12 换挡：远程目标禁用「本机启停」组、启用「远程 reload/restart」组
+        RemoteReloadButton.IsVisible = isRemote;
+        RemoteRestartButton.IsVisible = isRemote;
+        RemoteReloadButton.IsEnabled = isRemote;
+        RemoteRestartButton.IsEnabled = isRemote;
     }
+
+    /// <summary>W4：远程 reload/restart 请求事件（AppHost 订阅走 RequestRemoteCoreActionAsync）。</summary>
+    public event Action? RemoteReloadRequested;
+    public event Action? RemoteRestartRequested;
+
+    /// <summary>W4 A1：当前是否纯远程模式（驱动机器菜单形态项文案）。</summary>
+    public bool IsDashboardMode { get; set; }
+
+    /// <summary>W4 A1：启动形态切换请求（AppHost 走 SetAppModeAsync）。</summary>
+    public event Action? StartupModeToggleRequested;
+
+    private void OnRemoteReloadClick(object? sender, RoutedEventArgs e) => RemoteReloadRequested?.Invoke();
+    private void OnRemoteRestartClick(object? sender, RoutedEventArgs e) => RemoteRestartRequested?.Invoke();
 
     // ---- 配置校验失败详情 overlay（IL3QHH，稿 §2.3：全文滚动＋复制详情＋关闭；geo 类附加提示） ----
 

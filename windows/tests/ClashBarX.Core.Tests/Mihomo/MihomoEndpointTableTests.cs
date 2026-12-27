@@ -5,7 +5,7 @@ using ClashBarX.Core.Tests.TestInfrastructure;
 namespace ClashBarX.Core.Tests.Mihomo;
 
 /// <summary>
-/// 26 端点表驱动规格测试（源：MIGRATION-GUIDE.md §3 端点表 + MihomoAPIService.swift）。
+/// 27 端点表驱动规格测试（源：MIGRATION-GUIDE.md §3 端点表 + MihomoAPIService.swift；v1.4.0 W4 增 restart）。
 /// 与指南表格的三处出入按「以 Swift 为准」红线处理并在行内注明：
 /// 1. rules 超时为 5s（指南表格写 2s，Swift 源码为 5s）；
 /// 2. flush 两端点无请求体（指南表格写同 upgrade 的空 body，Swift 源码无 body）；
@@ -103,16 +103,18 @@ public class MihomoEndpointTableTests
             { "flushDNSCache", MihomoEndpoint.FlushDnsCache, "POST", "/cache/dns/flush", Array.Empty<string>(), null, 2, false },
             { "upgradeCore", MihomoEndpoint.UpgradeCore, "POST", "/upgrade", Array.Empty<string>(), "{\"path\":\"\",\"payload\":\"\"}", 60, true },
             { "upgradeGeo", MihomoEndpoint.UpgradeGeo, "POST", "/upgrade/geo", Array.Empty<string>(), "{\"path\":\"\",\"payload\":\"\"}", 60, true },
+            // v1.4.0 W4：远程内核重启（POST /restart，无 body，默认 2s/非长会话，对齐 Swift restartCore）
+            { "restart", MihomoEndpoint.Restart, "POST", "/restart", Array.Empty<string>(), null, 2, false },
         };
 
     [Fact]
-    public void 端点种类恰好为26个()
+    public void 端点种类恰好为27个()
     {
-        Assert.Equal(26, Enum.GetValues<MihomoEndpointKind>().Length);
+        Assert.Equal(27, Enum.GetValues<MihomoEndpointKind>().Length);
     }
 
     [Fact]
-    public void 规格表覆盖全部26个端点种类()
+    public void 规格表覆盖全部27个端点种类()
     {
         var covered = new HashSet<MihomoEndpointKind>();
         foreach (var row in EndpointSpecs)

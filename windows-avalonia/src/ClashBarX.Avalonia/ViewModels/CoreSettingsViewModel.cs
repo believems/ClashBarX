@@ -37,6 +37,17 @@ public sealed class CoreSettingsViewModel : INotifyPropertyChanged
     private IDisposable? _portDebounce;
     private (string Key, string Value)? _pendingPortPatch;
 
+    /// <summary>W4 A9：远程目标态（App 层 ApplyRemoteReadonlyState 驱动）；端口编辑走草稿＋回读比对。</summary>
+    public bool IsRemoteTarget { get; set; }
+
+    /// <summary>W4 A9：远程端口回读委托（读 /configs 五端口）；注入可测。</summary>
+    public Func<Task<IReadOnlyDictionary<string, int?>?>>? ReadRemotePortsAsync { get; set; }
+
+    private readonly Dictionary<string, int> _remotePortEdits = new();
+
+    /// <summary>W4 A9：未确认的远程端口草稿（key→值；回读比对一致才清，对齐 Mac remotePortEdits）。</summary>
+    public IReadOnlyDictionary<string, int> RemotePortEdits => _remotePortEdits;
+
     /// <summary>切节点时关闭旧连接（本地偏好，源：clashbar.proxy.switch.close_connections）。</summary>
     public event Action<bool>? CloseConnectionsChanged;
 
@@ -305,7 +316,31 @@ public sealed class CoreSettingsViewModel : INotifyPropertyChanged
         // 合法 0-65535 整数才提交（0 = 关闭该端口；非法输入静默忽略）
         if (int.TryParse(value.Trim(), out int port) && port is >= 0 and <= 65535)
         {
-            await PatchAsync(key, port);
+            if (IsRemoteTarget)
+            {
+                _remotePortEdits[key] = port;   // W4 A9：先挂草稿
+                await PatchAsync(key, port);
+                await ClearRemoteDraftIfAppliedAsync(key, port);
+            }
+            else
+            {
+                await PatchAsync(key, port);
+            }
+        }
+    }
+
+    /// <summary>W4 A9：回读比对一致才清草稿（幂等；不一致保留待重试）。</summary>
+    private async Task ClearRemoteDraftIfAppliedAsync(string key, int port)
+    {
+        if (ReadRemotePortsAsync is null)
+        {
+            return;
+        }
+
+        IReadOnlyDictionary<string, int?>? read = await ReadRemotePortsAsync();
+        if (read is not null && read.TryGetValue(key, out int? actual) && actual == port)
+        {
+            _remotePortEdits.Remove(key);
         }
     }
 

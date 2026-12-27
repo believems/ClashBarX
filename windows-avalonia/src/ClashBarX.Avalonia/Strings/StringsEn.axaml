@@ -162,6 +162,10 @@
     <sys:String x:Key="CoreStart">Start Core</sys:String>
     <sys:String x:Key="CoreStop">Stop Core</sys:String>
     <sys:String x:Key="CoreRestart">Restart Core</sys:String>
+    <sys:String x:Key="RemoteReload">Reload remote config</sys:String>
+    <sys:String x:Key="RemoteRestart">Restart remote core</sys:String>
+    <sys:String x:Key="RemoteModeEnter">Pure remote mode</sys:String>
+    <sys:String x:Key="RemoteModeExit">Back to local mode</sys:String>
     <sys:String x:Key="ProxyCopyCommand">Copy proxy command</sys:String>
     <sys:String x:Key="ModeRule">Rule</sys:String>
     <sys:String x:Key="ModeGlobal">Global</sys:String>

@@ -162,6 +162,10 @@
     <sys:String x:Key="CoreStart">启动内核</sys:String>
     <sys:String x:Key="CoreStop">停止内核</sys:String>
     <sys:String x:Key="CoreRestart">重启内核</sys:String>
+    <sys:String x:Key="RemoteReload">重载远程配置</sys:String>
+    <sys:String x:Key="RemoteRestart">重启远程内核</sys:String>
+    <sys:String x:Key="RemoteModeEnter">纯远程模式</sys:String>
+    <sys:String x:Key="RemoteModeExit">返回本地模式</sys:String>
     <sys:String x:Key="ProxyCopyCommand">复制代理命令</sys:String>
     <sys:String x:Key="ModeRule">规则</sys:String>
     <sys:String x:Key="ModeGlobal">全局</sys:String>
