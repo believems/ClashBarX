@@ -1,11 +1,27 @@
 import AppKit
 import SwiftUI
 
+/// 单实例守卫（MACOS_NAMING_MIGRATION_SPEC r4 M7）：双实例共享同一数据根，迁移与状态写入互踩；
+/// 已有实例时激活它并让本进程退出。bundle id 同时被 ProxyGuardCLI 使用，抽常量共用。
+enum AppInstanceGuard {
+    static let bundleIdentifier = "com.clashbar"
+
+    static func exitIfAnotherInstanceRunning() {
+        let currentPID = ProcessInfo.processInfo.processIdentifier
+        let otherInstance = NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleIdentifier)
+            .first { $0.processIdentifier != currentPID }
+        guard let otherInstance else { return }
+        otherInstance.activate()
+        exit(0)
+    }
+}
+
 @main
 struct ClashBarApp: App {
     @NSApplicationDelegateAdaptor(ClashBarAppDelegate.self) private var appDelegate
 
     init() {
+        AppInstanceGuard.exitIfAnotherInstanceRunning()
         // --proxy-guard：自动化触发入口（有实例则通知并退出，无实例则启动后立即探测一次）。
         ProxyGuardCLI.runIfNeeded()
     }

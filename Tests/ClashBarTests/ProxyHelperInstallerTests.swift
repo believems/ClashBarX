@@ -110,8 +110,9 @@ final class ProxyHelperInstallerTests: XCTestCase {
         XCTAssertTrue(command
             .contains(
                 "/bin/cat \(AdministratorShell.shellQuoted("/tmp/src/com.clashbar.helper")) > \(AdministratorShell.shellQuoted(ProxyHelperConstants.installedHelperPath))"))
-        XCTAssertTrue(command.contains("/bin/echo $? > /tmp/clashbar-helper-install.done"))
-        XCTAssertTrue(command.contains("while [ ! -f /tmp/clashbar-helper-install.done ]"))
+        XCTAssertTrue(command.contains("/bin/echo $? > /tmp/clashbarx-helper-install.done"))
+        XCTAssertTrue(command.contains("while [ ! -f /tmp/clashbarx-helper-install.done ]"))
+        XCTAssertFalse(command.contains("/tmp/clashbar-helper-install"))
         XCTAssertFalse(command.contains("/bin/cp -X"))
     }
 

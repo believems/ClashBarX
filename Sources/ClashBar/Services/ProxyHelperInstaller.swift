@@ -190,10 +190,11 @@ enum ProxyHelperInstaller {
         let legacyHelper = "\"/Library/PrivilegedHelperTools/\(ProxyHelperConstants.legacyServiceName)\""
         let legacyPlist = "\"/Library/LaunchDaemons/\(ProxyHelperConstants.legacyServiceName).plist\""
         let legacyVersion = "\"/Library/PrivilegedHelperTools/\(ProxyHelperConstants.legacyServiceName).version\""
-        let innerPath = "/tmp/clashbar-helper-install.sh"
-        let outPath = "/tmp/clashbar-helper-install.out"
-        let errPath = "/tmp/clashbar-helper-install.err"
-        let donePath = "/tmp/clashbar-helper-install.done"
+        let tmpBase = "/tmp/clashbarx-helper-install"
+        let innerPath = "\(tmpBase).sh"
+        let outPath = "\(tmpBase).out"
+        let errPath = "\(tmpBase).err"
+        let donePath = "\(tmpBase).done"
 
         return """
         \(prefixSection)set -e

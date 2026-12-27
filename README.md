@@ -77,11 +77,11 @@ ClashBarX 是 [Sitoi/ClashBar](https://github.com/Sitoi/ClashBar) 的整合发�
 | 版本号         | 自 `v1.0.0` 起独立编号，不跟随上游               | `v0.3.x`                         |
 | 安装方式       | Releases 下载：macOS DMG + Windows 安装/便携包   | Homebrew Cask / DMG              |
 | Bundle ID      | `com.clashbar`（与上游一致）                     | `com.clashbar`                   |
-| 数据目录       | `~/.config/clashbar`（首次运行自动从旧目录迁移）| `~/Library/Application Support/clashbar` |
+| 数据目录       | `~/.config/clashbarx`（首次运行自动从旧目录迁移）| `~/Library/Application Support/clashbar` |
 
 > [!IMPORTANT]
 > ClashBarX 保留了上游的 Bundle ID 与特权助手标签，且首启会自动把旧数据目录迁移到
-> `~/.config/clashbar`。这意味着**覆盖安装即原地升级**——既有配置、订阅、设置以及
+> `~/.config/clashbarx`。这意味着**覆盖安装即原地升级**——既有配置、订阅、设置以及
 > 「登录项」里的助手授权全部保留，无需重新配置。代价是它与原版 ClashBar **不能并存**，
 > 请先卸载原版再安装。
 
@@ -139,9 +139,10 @@ Windows：
 > 应用内更新也不会跟踪到这里。若此前用 Homebrew 装过上游版本，请先
 > `brew uninstall --cask clashbar` 再安装本版本，否则 Homebrew 升级会覆盖回上游。
 
-卸载（macOS）：删除 `/Applications/ClashBarX.app`，并清理 `~/Library/Application Support/clashbar`。
-如果装过系统代理 Helper，删除 `/Library/PrivilegedHelperTools/com.clashbar.helper` 与
-`/Library/LaunchDaemons/com.clashbar.helper.plist` 后重启即可。
+卸载（macOS）：删除 `/Applications/ClashBarX.app`，并清理 `~/.config/clashbarx`（旧版残留含
+`~/Library/Application Support/clashbar` 与 `~/.config/clashbar` 一并删除）。
+如果装过系统代理 Helper，删除 `/Library/PrivilegedHelperTools/com.clashbar.proxyhelper` 与
+`/Library/LaunchDaemons/com.clashbar.proxyhelper.plist`（旧版残留为 `com.clashbar.helper` 同位路径）后重启即可。
 
 卸载（Windows）：安装版经「设置 → 应用」或开始菜单卸载项卸载；便携版直接删除解压目录。
 数据目录为 `%APPDATA%\ClashBarX`（配置、订阅与内核），按需清理。
@@ -193,8 +194,8 @@ Windows 用户：启动后主窗打开，其余流程相同（节点/模式/系�
 | 🌐 Network     | 代理端口、系统代理与自动代理守护、订阅管理、服务连通性检查 |
 | ⚙️ System      | 语言、状态栏、端口、`allow-lan` / `ipv6`、直连测试地址等 |
 
-📁 运行时数据目录：`~/.config/clashbar`（首启自动从旧目录迁移）
-🧩 内置内核会复制到：`~/.config/clashbar/core/mihomo`
+📁 运行时数据目录：`~/.config/clashbarx`（首启自动从旧目录迁移）
+🧩 内置内核会复制到：`~/.config/clashbarx/core/mihomo`
 
 ## 🛠️ 开发构建
 
