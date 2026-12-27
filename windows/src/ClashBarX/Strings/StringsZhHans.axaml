@@ -12,7 +12,7 @@
     <sys:String x:Key="TabNetwork">网络</sys:String>
     <sys:String x:Key="TabSettings">设置</sys:String>
 
-    <sys:String x:Key="NetworkSystemProxyTitle">系统代理</sys:String>
+    <sys:String x:Key="NetworkSystemProxyTitle">系统代理跳过</sys:String>
     <sys:String x:Key="NetworkSystemProxyEnable">启用</sys:String>
     <sys:String x:Key="NetworkBypassHint">绕过列表（写入 Windows 代理例外，不在列表内的地址才走代理）</sys:String>
     <sys:String x:Key="NetworkBypassAdd">新增</sys:String>

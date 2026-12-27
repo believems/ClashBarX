@@ -1310,6 +1310,8 @@
                                         </StackPanel>
                                         <Panel />
                                     </DockPanel>
+                                    <!-- 开关关闭默认收起绕过列表，开启才展开（同进程覆写卡） -->
+                                    <StackPanel Spacing="12" IsVisible="{Binding IsEnabled}">
                                     <!-- TL-107（BOSS）：删「绕过列表」inline 标签（解释已在 ⓘ tooltip） -->
                                     <ItemsControl ItemsSource="{Binding Exceptions}">
                                         <ItemsControl.ItemsPanel>
@@ -1356,6 +1358,7 @@
                                         </StackPanel>
                                         <Panel />
                                     </DockPanel>
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
 
@@ -1416,10 +1419,10 @@
                             <!-- IL3QHI：内核内存守护卡（五档选择，默认关闭 BOSS 已拍 D1；守护卡同区同型） -->
                             <Border x:Name="MemoryGuardSettingsRoot" Classes="card pad" x:DataType="vm:MemoryGuardSettingsViewModel">
                                 <DockPanel>
-                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
+                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <Path Classes="ico" Data="{x:Static local:Geo.Shield}" />
                                         <TextBlock Classes="card-title" Text="{DynamicResource MemoryGuardTitle}" />
-                                        <ContentControl Classes="infohint" Margin="5,0,0,0"
+                                        <ContentControl Classes="infohint" Margin="5,0,0,0" VerticalAlignment="Center"
                                                         ToolTip.Tip="{DynamicResource MemoryGuardHint}" />
                                     </StackPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -1474,9 +1477,9 @@
                                                   AutomationProperties.Name="{DynamicResource NetworkSubscriptionAutoUpdate}" />
                                         <TextBlock Classes="sub" VerticalAlignment="Center"
                                                    Text="{DynamicResource NetworkSubscriptionIntervalEach}" />
-                                        <NumericUpDown x:Name="SubscriptionIntervalBox" Width="96"
-                                                       Minimum="1" Maximum="8760" Value="6"
-                                                       AutomationProperties.Name="{DynamicResource NetworkSubscriptionIntervalLabel}" />
+                                        <TextBox x:Name="SubscriptionIntervalBox" Width="64" Classes="sm" Text="6"
+                                                 TextAlignment="Center" MaxLength="4"
+                                                 AutomationProperties.Name="{DynamicResource NetworkSubscriptionIntervalLabel}" />
                                         <TextBlock Classes="sub" VerticalAlignment="Center"
                                                    Text="{DynamicResource NetworkSubscriptionIntervalUnit}" />
                                     </StackPanel>
@@ -2045,6 +2048,8 @@
                                                     </StackPanel>
                                                 </DockPanel>
                                             </Border>
+                                            <!-- 开关关闭默认收起卡体，开启才展开（BOSS 拍：可与 Mac 略异） -->
+                                            <StackPanel Spacing="8" IsVisible="{Binding Enabled}">
                                             <Border Classes="rowdiv" />
                                             <ItemsControl ItemsSource="{Binding Entries}">
                                                 <ItemsControl.ItemTemplate>
@@ -2146,6 +2151,7 @@
                                                     </DockPanel>
                                                 </StackPanel>
                                             </Border>
+                                            </StackPanel>
                                         </StackPanel>
                                     </Border>
                                     <Border Classes="card" x:Name="MaintenanceCard">

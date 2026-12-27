@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using ClashBarX.Core.Process;
 
@@ -209,11 +210,15 @@ public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
         SetChoices(EnumerateProcesses());
     }
 
-    /// <summary>填充进程全集并按当前搜索词重建过滤集（供异步刷新在 UI 线程落数据）。</summary>
+    /// <summary>填充进程全集并按当前搜索词重建过滤集（供异步刷新在 UI 线程落数据）。
+    /// 按路径去重＋排序（对齐 Mac ProcessChoice.distinct：覆写按路径匹配，同路径多实例只留一条）。</summary>
     public void SetChoices(IReadOnlyList<ProcessChoiceViewModel> choices)
     {
         Choices.Clear();
-        foreach (ProcessChoiceViewModel choice in choices)
+        foreach (ProcessChoiceViewModel choice in choices
+                     .GroupBy(c => c.Path, StringComparer.OrdinalIgnoreCase)
+                     .Select(g => g.First())
+                     .OrderBy(c => c.Path, StringComparer.OrdinalIgnoreCase))
         {
             Choices.Add(choice);
         }

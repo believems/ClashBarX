@@ -273,4 +273,19 @@ public class ProcessOverridesViewModelTests
         vm.SelectedChoice = null;
         Assert.Equal("", vm.PickerDisplayPath);
     }
+
+    [Fact]
+    public void SetChoices_按路径去重并排序()
+    {
+        var vm = new ProcessOverridesViewModel();
+        vm.SetChoices(new List<ProcessChoiceViewModel>
+        {
+            new(1, "C:\\Windows\\svchost.exe"), new(2, "C:\\Windows\\svchost.exe"),
+            new(3, "C:\\Windows\\svchost.exe"), new(4, "C:\\a.exe"), new(5, "C:\\b.exe"),
+        });
+        Assert.Equal(3, vm.Choices.Count);
+        Assert.Equal("C:\\a.exe", vm.Choices[0].Path);
+        Assert.Equal("C:\\b.exe", vm.Choices[1].Path);
+        Assert.Equal("C:\\Windows\\svchost.exe", vm.Choices[2].Path);
+    }
 }

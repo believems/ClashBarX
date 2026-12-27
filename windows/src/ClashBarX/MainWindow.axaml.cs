@@ -731,7 +731,8 @@ public partial class MainWindow : Window
         }
 
         bool autoUpdate = SubscriptionAutoUpdateBox.IsChecked == true;
-        int intervalHours = (int)Math.Clamp(SubscriptionIntervalBox.Value ?? 6m, 1m, 8760m);
+        decimal parsed = decimal.TryParse(SubscriptionIntervalBox.Text?.Trim(), out decimal v) ? v : 6m;
+        int intervalHours = (int)Math.Clamp(parsed, 1m, 8760m);
         SubscriptionImportRequested?.Invoke(url, autoUpdate, intervalHours);
     }
 
