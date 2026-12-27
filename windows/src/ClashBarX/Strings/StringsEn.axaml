@@ -179,6 +179,11 @@
     <sys:String x:Key="ProcessBrowseLocal">Browse local program…</sys:String>
     <sys:String x:Key="ProcessBrowseLocalDialogTitle">Select program file</sys:String>
     <sys:String x:Key="ToastProcessPickerFailed">File picker failed: {0}</sys:String>
+    <sys:String x:Key="ProcessEnablePrompt">Enable process overrides too? Only effective in rule mode.</sys:String>
+    <sys:String x:Key="ProcessEnable">Enable overrides</sys:String>
+    <sys:String x:Key="ProcessKeepOff">Keep off</sys:String>
+    <sys:String x:Key="ProcessAddConfirm">Add</sys:String>
+    <sys:String x:Key="ProcessCancelAdding">Cancel</sys:String>
     <sys:String x:Key="ProxyCopyCommand">Copy proxy command</sys:String>
     <sys:String x:Key="ModeRule">Rule</sys:String>
     <sys:String x:Key="ModeGlobal">Global</sys:String>

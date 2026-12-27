@@ -2082,25 +2082,37 @@
                                             </ItemsControl>
                                             <Border Padding="16,8">
                                                 <StackPanel Spacing="8">
+                                                    <!-- 添加态面板（对齐 Mac ProcessPanel.adding：点「添加规则」才显进程列表/本地浏览） -->
+                                                    <StackPanel Spacing="8" IsVisible="{Binding IsAdding}">
+                                                        <DockPanel>
+                                                            <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessRefreshChoices}"
+                                                                    Click="OnProcessRefreshChoicesClick" />
+                                                            <ComboBox Classes="sm" MinWidth="120" Margin="0,0,8,0" HorizontalAlignment="Stretch"
+                                                                      x:Name="ProcessPickerBox" ItemsSource="{Binding Choices}"
+                                                                      AutomationProperties.Name="{DynamicResource ProcessPickerTitle}">
+                                                                <ComboBox.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:ProcessChoiceViewModel">
+                                                                        <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                                                                    </DataTemplate>
+                                                                </ComboBox.ItemTemplate>
+                                                            </ComboBox>
+                                                        </DockPanel>
+                                                        <DockPanel>
+                                                            <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessCancelAdding}"
+                                                                    Click="OnProcessCancelAddingClick" />
+                                                            <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessAddConfirm}"
+                                                                    Click="OnProcessAddEntryClick" Margin="0,0,8,0" />
+                                                            <Button Classes="sm" HorizontalAlignment="Left" Content="{DynamicResource ProcessBrowseLocal}"
+                                                                    Click="OnProcessBrowseLocalClick" />
+                                                        </DockPanel>
+                                                    </StackPanel>
+                                                    <!-- 常驻底栏：添加规则（开添加态面板）＋保存 -->
                                                     <DockPanel>
                                                         <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessSave}"
                                                                 Click="OnProcessSaveClick" />
-                                                        <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessAddEntry}"
-                                                                Click="OnProcessAddEntryClick" Margin="0,0,8,0" />
-                                                        <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessRefreshChoices}"
-                                                                Click="OnProcessRefreshChoicesClick" Margin="0,0,8,0" />
-                                                        <ComboBox Classes="sm" MinWidth="120" Margin="0,0,8,0" HorizontalAlignment="Stretch"
-                                                                  x:Name="ProcessPickerBox" ItemsSource="{Binding Choices}"
-                                                                  AutomationProperties.Name="{DynamicResource ProcessPickerTitle}">
-                                                            <ComboBox.ItemTemplate>
-                                                                <DataTemplate x:DataType="vm:ProcessChoiceViewModel">
-                                                                    <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
-                                                                </DataTemplate>
-                                                            </ComboBox.ItemTemplate>
-                                                        </ComboBox>
+                                                        <Button Classes="sm" HorizontalAlignment="Left" Content="{DynamicResource ProcessAddEntry}"
+                                                                Click="OnProcessToggleAddingClick" IsVisible="{Binding !IsAdding}" />
                                                     </DockPanel>
-                                                    <Button Classes="sm" HorizontalAlignment="Left" Content="{DynamicResource ProcessBrowseLocal}"
-                                                            Click="OnProcessBrowseLocalClick" />
                                                 </StackPanel>
                                             </Border>
                                         </StackPanel>

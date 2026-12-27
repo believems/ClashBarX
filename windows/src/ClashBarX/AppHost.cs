@@ -1622,15 +1622,25 @@ internal sealed partial class AppHost : IDisposable
         {
             await _apiClient!.RequestNoResponseAsync(
                 MihomoEndpoint.PatchConfigs(new JsonObject { ["mode"] = mode }));
-            AppendLog(L("log.mode.switched", mode));
-            ShowTransientMessage(L("log.tray.mode_changed", mode));
-            _mainWindow.ShowInfoToast(L("log.tray.mode_changed", mode));
+            string label = ModeLabel(mode);
+            AppendLog(L("log.mode.switched", label));
+            ShowTransientMessage(L("log.tray.mode_changed", label));
+            _mainWindow.ShowInfoToast(L("log.tray.mode_changed", label));
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
             AppendLog(L("log.mode.switch_failed", error.Message));
         }
     }
+
+    /// <summary>分流模式显示名（rule/global/direct→规则/全局/直连，随语言；toast/日志不再露英文键）。</summary>
+    private static string ModeLabel(string mode) => mode switch
+    {
+        "rule" => CoreL10n.T("tray.menu.mode_rule"),
+        "global" => CoreL10n.T("tray.menu.mode_global"),
+        "direct" => CoreL10n.T("tray.menu.mode_direct"),
+        _ => mode,
+    };
 
     /// <summary>
     /// 测全部分组（源：refreshAllGroupLatencies——UI 已按 hidden/模式过滤后的分组集，

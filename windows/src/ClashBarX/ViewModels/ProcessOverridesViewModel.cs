@@ -89,6 +89,7 @@ public sealed class ProcessEntryViewModel : INotifyPropertyChanged
 public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
 {
     private bool _enabled;
+    private bool _isAdding;
     private int _revision;
     private string _message = "";
 
@@ -108,6 +109,16 @@ public sealed class ProcessOverridesViewModel : INotifyPropertyChanged
         get => _enabled;
         set => SetProperty(ref _enabled, value);
     }
+
+    /// <summary>添加态（对齐 Mac ProcessPanel.adding：点「添加规则」才显进程列表/本地浏览，默认收起）。</summary>
+    public bool IsAdding
+    {
+        get => _isAdding;
+        set => SetProperty(ref _isAdding, value);
+    }
+
+    /// <summary>首添且覆写关闭须提示开启（对齐 Mac ProcessPanel.firstAdd：draft.records.isEmpty && !enabled）；添加前取值。</summary>
+    public bool ShouldPromptEnableOnAdd => Entries.Count == 0 && !Enabled;
 
     public int Revision
     {
