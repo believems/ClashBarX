@@ -51,10 +51,11 @@ ${changelog_section}
 
 ### 📥 下载地址 (Downloads)
 
-macOS 为 universal 单包（Apple Silicon 与 Intel 通吃，macOS 13+）：
+macOS 为 universal 单包（Apple Silicon 与 Intel 通吃，macOS 13+）；Windows 为 Avalonia + NativeAOT 单文件（setup 为安装版、portable 为绿色便携版，零运行时依赖）：
 
 | 🖥 平台架构 (Architecture) | 📦 下载（自备内核版） |
 | :--- | :--- |
 | ![macOS](https://img.shields.io/badge/macOS-13%2B_Universal-0071E3?style=flat-square&logo=apple&logoColor=white) | [ClashBarX-${version}-universal.dmg](${download_base}/ClashBarX-${version}-universal.dmg) |
+| ![Windows](https://img.shields.io/badge/Windows-x64_NativeAOT-0078D4?style=flat-square&logo=windows&logoColor=white) | [ClashBarX-${version}-setup.exe](${download_base}/ClashBarX-${version}-setup.exe) · [ClashBarX-${version}-portable-win-x64.zip](${download_base}/ClashBarX-${version}-portable-win-x64.zip) |
 
 EOF

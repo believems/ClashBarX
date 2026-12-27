@@ -42,6 +42,43 @@ final class ProcessOverrideTests: XCTestCase {
         XCTAssertEqual(try source.merge(ProcessBook()).yaml, self.yaml)
     }
 
+    func testMergeForcesProcessDetectionWhenOverridden() throws {
+        // BOSS 真机 2026-12-27：源配置 find-process-mode off＋覆写启用⇒合成输出必须 always，否则规则永不命中。
+        let offYaml = "find-process-mode: 'off'\n" + self.yaml
+        let source = try ProcessSource(offYaml)
+        XCTAssertTrue(source.detectionOff)
+        let book = ProcessBook(enabled: true, records: [
+            ProcessEntry(key: ProcessKey(.name, "steam_osx"), target: .direct),
+        ])
+        let output = try source.merge(book)
+        XCTAssertTrue(output.yaml.contains("find-process-mode: always"))
+        XCTAssertFalse(output.yaml.contains("'off'"))
+        // 账本关闭或无生效规则⇒不碰源配置的 off。
+        XCTAssertEqual(try source.merge(ProcessBook(enabled: false, records: book.records)).yaml, offYaml)
+        var paused = book
+        paused.records[0].enabled = false
+        XCTAssertEqual(try source.merge(paused).yaml, offYaml)
+    }
+
+    func testAnchorMergeForcesProcessDetection() throws {
+        // anchor 配置走字符串级路径：强制 always 的同时 anchor 原样保留。
+        let anchorYaml = """
+        providers: &p
+          a: {type: http, url: 'https://example.org/a.yaml'}
+        find-process-mode: 'off'
+        rules:
+          - DOMAIN-SUFFIX,example.org,DIRECT
+          - MATCH,DIRECT
+        """
+        let source = try ProcessSource(anchorYaml)
+        let book = ProcessBook(enabled: true, records: [
+            ProcessEntry(key: ProcessKey(.name, "steam_osx"), target: .direct),
+        ])
+        let output = try source.merge(book)
+        XCTAssertTrue(output.yaml.contains("find-process-mode: always"))
+        XCTAssertTrue(output.yaml.contains("&p"))
+    }
+
     func testTypesDuplicatesAndAmbiguity() throws {
         let rules = ProcessKind.allCases.map { "  - \($0.rawValue),Foo,DIRECT" }
         let source = try ProcessSource("rules:\n" + rules.joined(separator: "\n")

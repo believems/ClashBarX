@@ -349,6 +349,9 @@ public sealed class ProcessSource
         {
             root.Children[Scalar("rules")] = new YamlSequenceNode(
                 rules.Select(r => new YamlScalarNode(r) { Style = YamlDotNet.Core.ScalarStyle.SingleQuoted }));
+            // 覆写生效（rules 有变更⇒book.Enabled）⇒内核必须做进程匹配：源配置 off 会让规则永不命中
+            // （Mac 同族，BOSS 真机 2026-12-27 抓出）。与流量统计的 always 口径一致。
+            root.Children[Scalar("find-process-mode")] = new YamlScalarNode("always");
             string yaml = Serialize(root);
             if (!StructurallyEqual(LoadRoot(yaml), root))
             {
@@ -429,6 +432,17 @@ public sealed class ProcessSource
         }
 
         result.AddRange(lines[end..]);
+        // 与 Yams 路径同语义：顶层标量行替换；缺失则插 rules: 行前（顶层位置安全，不碰 anchor）。
+        int fpm = result.FindIndex(l => l.StartsWith("find-process-mode:", StringComparison.Ordinal));
+        if (fpm >= 0)
+        {
+            result[fpm] = "find-process-mode: always";
+        }
+        else
+        {
+            result.Insert(start, "find-process-mode: always");
+        }
+
         string yaml = string.Join("\n", result);
         if (!new ProcessSource(yaml).Rules.SequenceEqual(rules))
         {

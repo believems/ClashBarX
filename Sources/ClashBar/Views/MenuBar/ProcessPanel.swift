@@ -241,7 +241,8 @@ struct ProcessPanel: TranslatingView {
         return VStack(alignment: .leading, spacing: T.space1) {
             if !model.isRuntimeRunning { Text(self.tr("process.pending")) }
             if model.currentMode != .rule { Text(self.tr("process.mode")) }
-            if session.source.detectionOff {
+            // 账本启用时合成引擎已强制 find-process-mode: always，off 提示只在未启用时成立。
+            if session.source.detectionOff, !session.draft.enabled {
                 Text(self.tr("process.detection"))
             } else if model.isRuntimeRunning, model.currentMode == .rule {
                 ProcessConnectionNotice(store: model.connectionsStore)
