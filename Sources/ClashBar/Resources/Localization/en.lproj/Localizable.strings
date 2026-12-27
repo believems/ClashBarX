@@ -312,6 +312,8 @@
 "app.system_proxy.alert.invalid_host" = "Invalid proxy host";
 "app.system_proxy.alert.invalid_port" = "Invalid proxy port";
 "app.system_proxy.alert.helper_not_registered" = "Helper not installed";
+"app.system_proxy.preinstall.title" = "Install System Proxy Helper";
+"app.system_proxy.preinstall.confirm" = "Authorize Install";
 "app.system_proxy.alert.helper_start_timed_out" = "Helper did not respond";
 "app.system_proxy.alert.helper_authorization_cancelled" = "Administrator authorization cancelled";
 "app.system_proxy.alert.helper_install_failed" = "Helper install failed";

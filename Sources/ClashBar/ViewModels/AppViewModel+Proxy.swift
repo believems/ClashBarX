@@ -1,4 +1,5 @@
 import AppKit
+import ProxyHelperShared
 
 @MainActor
 extension AppViewModel {
@@ -28,6 +29,28 @@ extension AppViewModel {
         }
     }
 
+    /// 安装/迁移/升级 Helper 前的应用层告知（系统授权弹窗不渲染自定义文案）。
+    /// 取消＝放弃本次开关切换，不算失败。
+    private func confirmHelperPreInstall() -> Bool {
+        let informative: String = if let installed = ProxyHelperInstaller.installedHelperVersion(),
+                                     installed != ProxyHelperConstants.helperVersion
+        {
+            tr("app.system_proxy.alert.helper_needs_update")
+        } else if FileManager.default.isExecutableFile(atPath: ProxyHelperConstants.installedHelperPath),
+                  FileManager.default.fileExists(atPath: ProxyHelperConstants.installedPlistPath)
+        {
+            tr("app.system_proxy.alert.helper_needs_reinstall")
+        } else {
+            tr("app.system_proxy.alert.helper_not_registered")
+        }
+        let choice = runModalAlert(
+            style: .informational,
+            message: tr("app.system_proxy.preinstall.title"),
+            informative: informative,
+            buttons: [tr("ui.action.cancel"), tr("app.system_proxy.preinstall.confirm")])
+        return choice == .alertSecondButtonReturn
+    }
+
     func toggleSystemProxy(_ enabled: Bool) async {
         guard !self.showsDashboard, !self.isCoreActionProcessing else { return }
         isProxySyncing = true
@@ -39,6 +62,9 @@ extension AppViewModel {
         do {
             if enabled {
                 if !ProxyHelperInstaller.installedHelperIsCurrent() {
+                    // macOS 27.2+ 系统授权弹窗不渲染 osascript prompt（截图实证），
+                    // 授权前必须应用层先说明原因，否则用户莫名被要求授权。
+                    guard self.confirmHelperPreInstall() else { return }
                     appendLog(level: "info", message: tr("log.system_proxy.helper_installing"))
                     try await self.systemProxyService.installOrUpdateHelper()
                 }

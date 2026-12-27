@@ -314,6 +314,8 @@
 "app.system_proxy.alert.invalid_host" = "代理地址无效";
 "app.system_proxy.alert.invalid_port" = "代理端口无效";
 "app.system_proxy.alert.helper_not_registered" = "Helper 未安装";
+"app.system_proxy.preinstall.title" = "安装系统代理助手";
+"app.system_proxy.preinstall.confirm" = "授权安装";
 "app.system_proxy.alert.helper_start_timed_out" = "Helper 未响应";
 "app.system_proxy.alert.helper_authorization_cancelled" = "已取消管理员授权";
 "app.system_proxy.alert.helper_install_failed" = "Helper 安装失败";
