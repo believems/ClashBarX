@@ -1475,6 +1475,40 @@ public partial class MainWindow : Window
 
     private void OnProcessSaveClick(object? sender, RoutedEventArgs e) => _ = ProcessSection?.SaveAsync();
 
+    /// <summary>W7：从本地磁盘浏览程序路径添加覆写（对齐 Mac ProcessChoices.installed 本地能力，不只运行中进程）。</summary>
+    private async void OnProcessBrowseLocalClick(object? sender, RoutedEventArgs e)
+    {
+        if (ProcessSection is not { } vm)
+        {
+            return;
+        }
+
+        try
+        {
+            var pickerOptions = new FilePickerOpenOptions
+            {
+                Title = Trf("ProcessBrowseLocalDialogTitle"),
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("Programs") { Patterns = new[] { "*.exe" } },
+                    FilePickerFileTypes.All,
+                },
+            };
+            IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(pickerOptions);
+            if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+            {
+                vm.AddEntry(ProcessKinds.Path, path, "DIRECT", path);
+            }
+        }
+        catch (Exception error)
+        {
+            string message = Trf("ToastProcessPickerFailed", error.Message);
+            AppendLog(message);
+            ShowInfoToast(message, InfoBarSeverity.Error);
+        }
+    }
+
     // 模式三选（FR-P01）：Radio 选中态绑定 VM 计算属性，点击经 ApplyMode 即时 PATCH
     private void OnModeRuleClick(object? sender, RoutedEventArgs e) => _proxyPage?.ApplyMode("rule");
     private void OnModeGlobalClick(object? sender, RoutedEventArgs e) => _proxyPage?.ApplyMode("global");
