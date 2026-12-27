@@ -3,7 +3,7 @@
 > ⚠️ **本册已冻结保留（历史文档）**——WPF 保底轨于 2026-12-17 正式退役
 > （BOSS 拍板，Gitee **IL3HVD**，见 `windows/FROZEN.md`）。本文是 **WPF 期**的开工规格，
 > **不代表当前 Windows 形态**。现行形态为 Avalonia + NativeAOT，规格见
-> `windows-avalonia/`、`AVALONIA_UI_DESIGN_SPEC.md`、`AVALONIA_FR_BASELINE.md`。
+> `windows/`、`AVALONIA_UI_DESIGN_SPEC.md`、`AVALONIA_FR_BASELINE.md`。
 >
 > **本册不删除的理由**：①§1/§8 的分层红线仍是 `windows/tests/ClashBarX.Core.Tests/LayeringGuardTests.cs:5`
 > 的引用源头（**共享内核 Core 仍在，红线依然为真**）；②§9「已知接受项」是 BOSS 拍板的
