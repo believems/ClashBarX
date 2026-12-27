@@ -23,8 +23,8 @@ internal sealed record RemoteMachineStorage(
 /// </summary>
 public sealed class RemoteMachineStore : IDisposable
 {
-    /// <summary>探测超时（源：probe 的 timeoutInterval = 1s）。</summary>
-    public static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(1);
+    /// <summary>探测超时（W1 对齐 Mac A14a probeTimeoutInterval = 4s；原 1s 在跨网段/低电量下误判不可达）。</summary>
+    public static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(4);
 
     /// <summary>周期检查间隔（源：startPeriodicConnectivityChecks 的 5s）。</summary>
     public static readonly TimeSpan PeriodicCheckInterval = TimeSpan.FromSeconds(5);
@@ -97,6 +97,19 @@ public sealed class RemoteMachineStore : IDisposable
 
     /// <summary>当前目标是否远程（源：isRemoteTarget）。</summary>
     public bool IsRemoteTarget => ActiveMachine is not null;
+
+    /// <summary>v1.4.0 W4（源：dashboardMachine）：纯远程模式的目标——激活机优先，否则首台；
+    /// dashboard 模式绝不回退本机控制器。</summary>
+    public RemoteMachine? DashboardMachine
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return ActiveMachine ?? _machines.FirstOrDefault();
+            }
+        }
+    }
 
     public void AddMachine(RemoteMachine machine)
     {

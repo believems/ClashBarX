@@ -77,7 +77,7 @@ public class ConnectionsPageViewModelTests
     }
 
     [Fact]
-    public void 计数徽章按保留上限截断()
+    public void 计数徽章用真实total本地截断120()
     {
         var harness = new Harness();
         List<ConnectionSummary> connections = Enumerable.Range(0, 200)
@@ -86,8 +86,26 @@ public class ConnectionsPageViewModelTests
 
         harness.ViewModel.IngestSnapshot(Update(connections, totalCount: 500));
 
-        Assert.Equal(120, harness.ViewModel.Connections.Count);
-        Assert.Equal("120/120", harness.ViewModel.SummaryText);   // total clamp 到 120
+        Assert.Equal(120, harness.ViewModel.Connections.Count);   // 本地保留前 120
+        Assert.Equal("120/500", harness.ViewModel.SummaryText);   // W5：徽章分母用真实 total（不再 clamp）
+    }
+
+    [Fact]
+    public void 远程目标全量保留徽章真实total()
+    {
+        var viewModel = new ConnectionsPageViewModel(
+            _ => Task.CompletedTask,
+            () => Task.CompletedTask,
+            _ => { },
+            isRemoteTarget: () => true);
+        List<ConnectionSummary> connections = Enumerable.Range(0, 200)
+            .Select(i => Connection("c" + i, 0, 0))
+            .ToList();
+
+        viewModel.IngestSnapshot(Update(connections, totalCount: 500));
+
+        Assert.Equal(200, viewModel.Connections.Count);   // W5：远程全量
+        Assert.Equal("200/500", viewModel.SummaryText);
     }
 
     [Fact]

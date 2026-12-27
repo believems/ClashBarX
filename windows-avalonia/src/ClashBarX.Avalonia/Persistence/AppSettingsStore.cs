@@ -10,6 +10,7 @@ namespace ClashBarX.Avalonia.Persistence;
 /// WriteIndented 编译进 source-gen options，Load/Save 双向都走 TypeInfo 重载）。</summary>
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(AppSettings))]
+[JsonSerializable(typeof(LocalSessionState))]   // W4：本地会话快照（嵌套 AppSettings 同上下文生成）
 internal sealed partial class AppSettingsJsonContext : JsonSerializerContext;
 
 /// <summary>应用设置（会话间持久化；新字段带默认值以兼容旧 JSON）。</summary>
@@ -41,7 +42,9 @@ public sealed record AppSettings(
     string ConnectionsTransportFilter = "all",
     string ConnectionsSortKey = "",
     bool ConnectionsSortDescending = true,
-    string MemoryGuardLevel = "Off")
+    string MemoryGuardLevel = "Off",
+    bool SystemProxyQuitCleanupSucceeded = false,   // W9 D4：退出清理结果（成功+managed 前提才 true；reader 据此挂恢复意图）
+    string StartupMode = "local")   // W4 A1：启动形态 local/dashboard（dashboard 纯远程不启本地核；随数据根重定向）
 {
     public static readonly AppSettings Default = new(false);
 }

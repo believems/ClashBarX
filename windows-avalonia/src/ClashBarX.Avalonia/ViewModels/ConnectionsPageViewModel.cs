@@ -38,7 +38,6 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
     /// <summary>速率平滑权重与最低采样间隔（源：speedSmoothing / minimumSampleInterval）。</summary>
     private const double SpeedSmoothing = 0.5;
     private const double MinimumSampleInterval = 0.2;
-    private const int RetainedRowLimit = 120;
 
     /// <summary>链路分隔符（批 A 0b 原型 c2-l3 逐字；B-1 测试引此常量，防产品/测试两处硬编码漂移）。</summary>
     internal const string ChainSeparator = " → ";
@@ -47,6 +46,7 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
     private readonly Func<string, Task> _closeConnection;
     private readonly Func<Task> _closeAllConnections;
     private readonly Action<string> _log;
+    private readonly Func<bool> _isRemoteTarget;
 
     private string _filterText = string.Empty;
     private ConnectionsTransportFilter _transportFilter = ConnectionsTransportFilter.All;
@@ -75,12 +75,14 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
         Func<string, Task> closeConnection,
         Func<Task> closeAllConnections,
         Action<string> log,
-        Func<double>? now = null)
+        Func<double>? now = null,
+        Func<bool>? isRemoteTarget = null)
     {
         _closeConnection = closeConnection;
         _closeAllConnections = closeAllConnections;
         _log = log;
         _now = now ?? DefaultNow;
+        _isRemoteTarget = isRemoteTarget ?? (static () => false);   // W5：远程全量/本地截断的分岔键
         CloseConnectionCommand = new RelayCommand(parameter =>
         {
             if (parameter is ConnectionRowViewModel row)
@@ -284,7 +286,8 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
         }
 
         RebuildRows();
-        SummaryText = $"{Connections.Count}/{Math.Min(update.TotalCount, RetainedRowLimit)}";
+        // W5：徽章分母用真实 total（对齐 Mac），不再 min(total,120)
+        SummaryText = $"{Connections.Count}/{update.TotalCount}";
     }
 
     /// <summary>重建统计行（源：TrafficStatisticsView——名称/合计/上下行，空名显示「未识别」）。</summary>
@@ -353,7 +356,10 @@ public sealed class ConnectionsPageViewModel : INotifyPropertyChanged
     /// <summary>过滤 + 排序 + 悬停保序后重建行集合（源：updateVisibleConnections）。</summary>
     private void RebuildRows()
     {
-        IEnumerable<ConnectionSummary> source = _connections.Take(RetainedRowLimit);
+        // W5：远程目标全量、本地保留前 120（上游有意设计，本地不放开）
+        IEnumerable<ConnectionSummary> source = _isRemoteTarget()
+            ? _connections
+            : _connections.Take(ConnectionsSnapshot.RetainedConnectionLimit);
         string keyword = _filterText.Trim();
 
         if (keyword.Length > 0 || _transportFilter != ConnectionsTransportFilter.All)

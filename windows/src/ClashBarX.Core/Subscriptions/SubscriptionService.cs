@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Diagnostics.CodeAnalysis;
 
 namespace ClashBarX.Core.Subscriptions;
@@ -46,6 +47,12 @@ public sealed class SubscriptionService
     /// </summary>
     public Func<System.Net.IWebProxy?>? ProxyResolver { get; set; }
 
+    /// <summary>
+    /// 自有写入通知（W2，对齐 Mac recordConfigWrite 语义）：导入/更新落盘成功后回调目标路径，
+    /// 调用方登记 ConfigWriteLedger，目录监视按「自写→更新基线」处理，不触发重载。
+    /// </summary>
+    public event Action<string>? ConfigWritten;
+
     /// <summary>按次构造下载 handler：有企业代理时独立 handler（用完即弃），避免污染共享 handler。</summary>
     private HttpMessageHandler ResolveDownloadHandler()
     {
@@ -90,7 +97,12 @@ public sealed class SubscriptionService
         ValidateClashConfig(data);
 
         string fileName = InferRemoteConfigFileName(remoteUrl);
-        bool changed = WriteConfigData(data, Path.Combine(_configsDirectory, fileName));
+        string targetPath = Path.Combine(_configsDirectory, fileName);
+        bool changed = WriteConfigData(data, targetPath);
+        if (changed)
+        {
+            ConfigWritten?.Invoke(targetPath);   // W2：自有写入登记（落盘后签名快照）
+        }
 
         lock (_gate)
         {
@@ -308,7 +320,11 @@ public sealed class SubscriptionService
         return buffer.ToArray();
     }
 
-    /// <summary>Clash 配置校验（源：validateClashConfigData：UTF-8 且含 proxies 任一键）。</summary>
+    /// <summary>
+    /// Clash 配置校验（W2 强化，对齐 Mac validateClashConfigData 逐行键判定语义）：
+    /// UTF-8 → 剥 BOM/首尾空白 → HTML 前缀拒（&lt; 起始＝错误页/插页，注释里提到 proxies 键不再误判）→
+    /// JSON 形态（{ 起始）按对象键判定 → 其余按「key: 行」判定（proxies / proxy-groups / proxy-providers）。
+    /// </summary>
     internal static void ValidateClashConfig(byte[] data)
     {
         if (data.Length == 0)
@@ -326,16 +342,64 @@ public sealed class SubscriptionService
             throw new SubscriptionException("订阅内容不是有效的 UTF-8 文本");
         }
 
-        bool hasProxies = text.Contains("proxies:")
-            || text.Contains("proxy-groups:")
-            || text.Contains("proxy-providers:");
-        if (!hasProxies)
+        string content = text.TrimStart('\uFEFF').Trim();
+        if (content.StartsWith('<'))
         {
-            string preview = text.Length > 200 ? text[..200] : text;
             throw new SubscriptionException(
-                $"订阅内容不是有效的 Clash 配置（缺少 proxies 键）。内容预览：{preview}");
+                "订阅内容是 HTML 页面而非 Clash 配置（网络劫持或错误页，缺少 proxies/proxy-groups/proxy-providers 任一键）。内容预览："
+                + Preview(content));
+        }
+
+        string[] keys = { "proxies", "proxy-groups", "proxy-providers" };
+        if (content.StartsWith('{'))
+        {
+            // JSON 形态：解析成功按对象键判定；解析失败（YAML flow mapping 无引号键）按行判定兜底
+            JsonObject? item;
+            try
+            {
+                item = JsonNode.Parse(content) as JsonObject;
+            }
+            catch (JsonException)
+            {
+                item = null;
+            }
+
+            if (item is not null)
+            {
+                if (keys.Any(item.ContainsKey))
+                {
+                    return;
+                }
+
+                throw new SubscriptionException(
+                    "订阅内容是 JSON 但不含 proxies/proxy-groups/proxy-providers 任一键");
+            }
+        }
+
+        bool flowMapping = content.StartsWith('{') && content.EndsWith('}');
+        string body = flowMapping ? content[1..^1] : content;
+        char[] separators = flowMapping ? new[] { '\n', '\r', ',' } : new[] { '\n', '\r' };
+        bool hasKey = body.Split(separators)
+            .Any(line =>
+            {
+                int colon = line.IndexOf(':');
+                if (colon <= 0)
+                {
+                    return false;
+                }
+
+                string key = line[..colon].Trim();
+                return keys.Any(candidate =>
+                    key == candidate || key == $"\"{candidate}\"" || key == $"'{candidate}'");
+            });
+        if (!hasKey)
+        {
+            throw new SubscriptionException(
+                $"订阅内容不是有效的 Clash 配置（缺少 proxies 键）。内容预览：{Preview(text)}");
         }
     }
+
+    private static string Preview(string text) => text.Length > 200 ? text[..200] : text;
 
     /// <summary>原子写并做同内容跳过（源：writeConfigData；返回是否实际写入）。</summary>
     internal bool WriteConfigData(byte[] data, string targetPath)

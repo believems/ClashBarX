@@ -1,15 +1,32 @@
 namespace ClashBarX.Core.Config;
 
-/// <summary>配置文件签名（LastWriteTimeUtc + Length）——监视事件当信号、签名做判定的依据。</summary>
-public readonly record struct ConfigFileSignature(DateTime LastWriteTimeUtc, long Length)
+/// <summary>
+/// 配置文件签名（W2 升级为 LastWriteTimeUtc + Length + FileNumber 三元组，对齐 Mac B1 的
+/// {mtime, size, inode}）：mtime/size 相同而内容写入新文件（原子写 Move 覆盖＝新索引）时
+/// 身份仍可区分，写入方暂停不碰 mtime/size 的「看似无变化」不再漏判。
+/// </summary>
+public readonly record struct ConfigFileSignature(DateTime LastWriteTimeUtc, long Length, ulong FileNumber)
 {
+    /// <summary>
+    /// 文件身份解析器（W2）：Windows 等价 st_dev/st_ino 的读取注入点——由 App 层装配
+    /// （Core 分层红线：零 P/Invoke，LayeringGuardTests；Avalonia 轨启动时接
+    /// Interop/FileIdentity.ReadFileNumber）。未装配时 fileNumber 恒 0，判定退化为旧二元组语义。
+    /// </summary>
+    public static Func<string, ulong?>? FileNumberResolver { get; set; }
+
     /// <summary>读取文件当前签名；文件不存在或属性不可读返回 null（调用方按「无变化」处理，不重载）。</summary>
     public static ConfigFileSignature? Read(string path)
     {
         try
         {
             var info = new FileInfo(path);
-            return info.Exists ? new ConfigFileSignature(info.LastWriteTimeUtc, info.Length) : null;
+            if (!info.Exists)
+            {
+                return null;
+            }
+
+            ulong fileNumber = FileNumberResolver?.Invoke(path) ?? 0;
+            return new ConfigFileSignature(info.LastWriteTimeUtc, info.Length, fileNumber);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

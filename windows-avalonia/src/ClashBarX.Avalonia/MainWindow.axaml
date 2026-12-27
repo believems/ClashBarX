@@ -1,6 +1,7 @@
 ﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:ClashBarX.Avalonia.ViewModels"
+        xmlns:proc="clr-namespace:ClashBarX.Core.Process;assembly=ClashBarX.Core"
         xmlns:local="clr-namespace:ClashBarX.Avalonia"
         x:Class="ClashBarX.Avalonia.MainWindow"
         Width="880" Height="600" CanResize="False"
@@ -115,6 +116,21 @@
                                     IsVisible="False"
                                     Click="OnCoreRestartClick">
                                 <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
+                            </Button>
+                            <!-- W4 A12：远程 reload/restart 组（仅远程目标可见；本机启停组远程时禁用） -->
+                            <Button x:Name="RemoteReloadButton" Classes="icon-btn"
+                                    ToolTip.Tip="{DynamicResource RemoteReload}"
+                                    AutomationProperties.Name="{DynamicResource RemoteReload}"
+                                    IsVisible="False"
+                                    Click="OnRemoteReloadClick">
+                                <Path Classes="ico sm" Data="{x:Static local:Geo.Refresh}" />
+                            </Button>
+                            <Button x:Name="RemoteRestartButton" Classes="icon-btn"
+                                    ToolTip.Tip="{DynamicResource RemoteRestart}"
+                                    AutomationProperties.Name="{DynamicResource RemoteRestart}"
+                                    IsVisible="False"
+                                    Click="OnRemoteRestartClick">
+                                <Path Classes="ico sm solid" Data="{x:Static local:Geo.Refresh}" />
                             </Button>
                         </StackPanel>
                     </Border>
@@ -2011,6 +2027,78 @@
                                 <StackPanel Spacing="8">
                                     <TextBlock FontWeight="SemiBold" FontSize="13" Margin="4,0,0,2"
                                                Text="{DynamicResource SettingsMaintenance}" />
+                                    <!-- W7 进程覆写：入口卡＋账本列表＋编辑＋进程选择（仓库 card/srow 组件形态） -->
+                                    <Border Classes="card" x:Name="ProcessSectionRoot" x:DataType="vm:ProcessOverridesViewModel">
+                                        <StackPanel Spacing="8">
+                                            <Border Classes="srow">
+                                                <DockPanel>
+                                                    <ToggleButton Classes="switch" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                                  IsChecked="{Binding Enabled}"
+                                                                  AutomationProperties.Name="{DynamicResource ProcessOverrideTitle}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                        <Path Classes="ico" Data="{x:Static local:Geo.Devices}" />
+                                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock FontWeight="SemiBold" FontSize="12.5"
+                                                                       Text="{DynamicResource ProcessOverrideTitle}" />
+                                                            <TextBlock Classes="sub" Text="{DynamicResource ProcessOverrideHint}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                            <Border Classes="rowdiv" />
+                                            <ItemsControl ItemsSource="{Binding Entries}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ProcessEntryViewModel">
+                                                        <Border Classes="srow">
+                                                            <DockPanel>
+                                                                <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessDelete}"
+                                                                        Click="OnProcessRemoveEntryClick" Tag="{Binding Id}" />
+                                                                <ToggleButton Classes="switch mini" DockPanel.Dock="Right"
+                                                                              IsChecked="{Binding Enabled}" Margin="0,0,8,0" />
+                                                                <StackPanel Spacing="4" VerticalAlignment="Center">
+                                                                    <TextBox Classes="sm" FontSize="12" Text="{Binding Value}"
+                                                                             Watermark="{DynamicResource ProcessValueWatermark}"
+                                                                             AutomationProperties.Name="{DynamicResource ProcessValueWatermark}" />
+                                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                        <ComboBox Classes="sm" MinWidth="160"
+                                                                                  ItemsSource="{Binding Kinds}"
+                                                                                  SelectedItem="{Binding Kind}"
+                                                                                  AutomationProperties.Name="{DynamicResource ProcessMatchKind}" />
+                                                                        <ComboBox Classes="sm" MinWidth="120"
+                                                                                  ItemsSource="{Binding Targets}"
+                                                                                  SelectedItem="{Binding SelectedTarget}"
+                                                                                  AutomationProperties.Name="{DynamicResource ProcessTargetPolicy}">
+                                                                            <ComboBox.ItemTemplate>
+                                                                                <DataTemplate x:DataType="proc:ProcessTarget">
+                                                                                    <TextBlock Text="{Binding Name}" />
+                                                                                </DataTemplate>
+                                                                            </ComboBox.ItemTemplate>
+                                                                        </ComboBox>
+                                                                    </StackPanel>
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Border Classes="srow">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <ComboBox Classes="sm" MinWidth="160" x:Name="ProcessPickerBox"
+                                                              ItemsSource="{Binding Choices}"
+                                                              AutomationProperties.Name="{DynamicResource ProcessPickerTitle}">
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:ProcessChoiceViewModel">
+                                                                <TextBlock Text="{Binding Path}" />
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <Button Classes="sm" Content="{DynamicResource ProcessAddEntry}" Click="OnProcessAddEntryClick" />
+                                                    <Button Classes="sm" Content="{DynamicResource ProcessRefreshChoices}" Click="OnProcessRefreshChoicesClick" />
+                                                    <Button Classes="sm" Content="{DynamicResource ProcessSave}" Click="OnProcessSaveClick" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
                                     <Border Classes="card" x:Name="MaintenanceCard">
                                         <StackPanel x:DataType="vm:SettingsPageViewModel">
                                             <!-- TL-35：检查更新（应用升级）移入系统维护卡首位（原在常规卡致 BOSS 在维护卡找不到） -->

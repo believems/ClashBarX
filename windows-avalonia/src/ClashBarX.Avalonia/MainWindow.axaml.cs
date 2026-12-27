@@ -20,6 +20,7 @@ using Avalonia.VisualTree;
 using ClashBarX.Avalonia.Services;
 using ClashBarX.Avalonia.ViewModels;
 using ClashBarX.Core.L10n;
+using ClashBarX.Core.Process;
 using ClashBarX.Core.Updates;
 
 namespace ClashBarX.Avalonia;
@@ -908,6 +909,16 @@ public partial class MainWindow : Window
             };
             manageItem.Click += OnManageMachinesClick;
             menu.Items.Add(manageItem);
+            // W4 A1：启动形态切换入口（纯远程模式停本机核＋捕获会话；返回本地恢复）
+            var modeItem = new MenuItem
+            {
+                Header = IsDashboardMode
+                    ? (TryGetString("RemoteModeExit") ?? "返回本地模式")
+                    : (TryGetString("RemoteModeEnter") ?? "纯远程模式"),
+                Icon = MenuIcon.Create(Geo.Server),
+            };
+            modeItem.Click += (_, _) => StartupModeToggleRequested?.Invoke();
+            menu.Items.Add(modeItem);
             MachineBtn.ContextMenu = menu;
             MachineBtnLabel.Text = activeLabel;
         }
@@ -938,7 +949,25 @@ public partial class MainWindow : Window
         StartCoreButton.IsEnabled = !isRemote;
         StopCoreButton.IsEnabled = !isRemote;
         RestartCoreButton.IsEnabled = !isRemote;
+        // W4 A12 换挡：远程目标禁用「本机启停」组、启用「远程 reload/restart」组
+        RemoteReloadButton.IsVisible = isRemote;
+        RemoteRestartButton.IsVisible = isRemote;
+        RemoteReloadButton.IsEnabled = isRemote;
+        RemoteRestartButton.IsEnabled = isRemote;
     }
+
+    /// <summary>W4：远程 reload/restart 请求事件（AppHost 订阅走 RequestRemoteCoreActionAsync）。</summary>
+    public event Action? RemoteReloadRequested;
+    public event Action? RemoteRestartRequested;
+
+    /// <summary>W4 A1：当前是否纯远程模式（驱动机器菜单形态项文案）。</summary>
+    public bool IsDashboardMode { get; set; }
+
+    /// <summary>W4 A1：启动形态切换请求（AppHost 走 SetAppModeAsync）。</summary>
+    public event Action? StartupModeToggleRequested;
+
+    private void OnRemoteReloadClick(object? sender, RoutedEventArgs e) => RemoteReloadRequested?.Invoke();
+    private void OnRemoteRestartClick(object? sender, RoutedEventArgs e) => RemoteRestartRequested?.Invoke();
 
     // ---- 配置校验失败详情 overlay（IL3QHH，稿 §2.3：全文滚动＋复制详情＋关闭；geo 类附加提示） ----
 
@@ -1411,6 +1440,40 @@ public partial class MainWindow : Window
 
     /// <summary>注入 TUN 快捷区模型（代理页工具栏；开关/stack 上抛事件由 App 层接线）。</summary>
     public void SetTunSection(TunSectionViewModel viewModel) => TunSectionRoot.DataContext = viewModel;
+
+    /// <summary>W7：进程覆写 section 注入（DataContext 一行式，同 SetTunSection 定式）。</summary>
+    public void SetProcessSection(ProcessOverridesViewModel viewModel) => ProcessSectionRoot.DataContext = viewModel;
+
+    private ProcessOverridesViewModel? ProcessSection => ProcessSectionRoot.DataContext as ProcessOverridesViewModel;
+
+    private void OnProcessRefreshChoicesClick(object? sender, RoutedEventArgs e) => ProcessSection?.RefreshChoices();
+
+    private void OnProcessAddEntryClick(object? sender, RoutedEventArgs e)
+    {
+        if (ProcessSection is not { } vm)
+        {
+            return;
+        }
+
+        if (ProcessPickerBox.SelectedItem is ProcessChoiceViewModel choice)
+        {
+            vm.AddEntry(ProcessKinds.Path, choice.Path, "DIRECT", choice.Path);
+        }
+        else
+        {
+            vm.AddEntry(ProcessKinds.Name, "", "DIRECT");
+        }
+    }
+
+    private void OnProcessRemoveEntryClick(object? sender, RoutedEventArgs e)
+    {
+        if (ProcessSection is { } vm && (sender as Button)?.Tag is Guid id)
+        {
+            vm.RemoveEntry(id);
+        }
+    }
+
+    private void OnProcessSaveClick(object? sender, RoutedEventArgs e) => _ = ProcessSection?.SaveAsync();
 
     // 模式三选（FR-P01）：Radio 选中态绑定 VM 计算属性，点击经 ApplyMode 即时 PATCH
     private void OnModeRuleClick(object? sender, RoutedEventArgs e) => _proxyPage?.ApplyMode("rule");
