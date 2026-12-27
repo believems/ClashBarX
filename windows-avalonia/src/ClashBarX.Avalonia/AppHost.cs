@@ -1632,8 +1632,14 @@ internal sealed class AppHost : IDisposable
         try
         {
             List<ProxyGroupViewModel> groups = _proxyPage.Groups.ToList();
-            await Task.WhenAll(groups.Select(group => TestGroupAndApplyAsync(group.Name))).ConfigureAwait(true);
+            bool[] outcomes = await Task.WhenAll(groups.Select(group => TestGroupAndApplyAsync(group.Name)))
+                .ConfigureAwait(true);
             AppendLog(L("log.proxy.test_all_done", groups.Count));
+            // W6-4：全组超时信号（W-C 三段式恢复订阅此钩子；当前先留痕）
+            if (outcomes.Length > 0 && outcomes.All(allTimedOut => allTimedOut))
+            {
+                NoteAllGroupsTestTimedOut();
+            }
         }
         catch (Exception error)
         {
@@ -1646,7 +1652,8 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    private async Task TestGroupAndApplyAsync(string groupName)
+    /// <summary>单组测速并回填；返回是否「全员超时」（全 0，W6-4 全超时探测用）。错误/取消/陈旧世代返回 false。</summary>
+    private async Task<bool> TestGroupAndApplyAsync(string groupName)
     {
         try
         {
@@ -1656,15 +1663,24 @@ internal sealed class AppHost : IDisposable
                 .ConfigureAwait(true);
             if (_apiClient?.Generation != generation)
             {
-                return;   // W1：切机后旧机测速结果不落 UI
+                return false;   // W1：切机后旧机测速结果不落 UI
             }
 
             _proxyPage?.ApplyGroupTestResults(groupName, results);
+            return results.Count > 0 && results.Values.All(delay => delay == 0);
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
             AppendLog(L("log.proxy.group_test_failed", groupName, error.Message));
+            return false;
         }
+    }
+
+    /// <summary>W6-4 全组测速超时钩子（对齐 Mac scheduleAutoStartForNetworkRecoveryIfNeeded 触发面）：
+    /// 当前留痕；批 W-C 三段式网络恢复在此接入恢复意图。</summary>
+    private void NoteAllGroupsTestTimedOut()
+    {
+        AppendLog(L("log.proxy.all_groups_timeout"));
     }
 
     /// <summary>更新全部 provider（源：refreshAllProxyProviders——顶部按钮、进行中态、完成后回填）。</summary>
@@ -1799,8 +1815,9 @@ internal sealed class AppHost : IDisposable
     private void EvaluateLaunchRestoreAtStartup()
     {
         AppSettings saved = _settingsStore.Load();
+        // W9 D4：退出记忆改读清理结果 key（成功才挂恢复意图；失败/无前提不恢复，残留由 --cleanup-proxy 收）
         foreach (SystemProxyLaunchRestoreAction action in _launchRestore.EvaluateAtLaunch(
-                     saved.AutoEnableSystemProxyOnLaunch, saved.SystemProxyEnabled))
+                     saved.AutoEnableSystemProxyOnLaunch, saved.SystemProxyQuitCleanupSucceeded))
         {
             if (action == SystemProxyLaunchRestoreAction.LogArmed)
             {
@@ -4505,7 +4522,8 @@ internal sealed class AppHost : IDisposable
         var connectionsPage = new ConnectionsPageViewModel(
             CloseConnectionAsync,
             CloseAllConnectionsAsync,
-            message => Dispatcher.UIThread.Post(() => AppendLog(message)));
+            message => Dispatcher.UIThread.Post(() => AppendLog(message)),
+            isRemoteTarget: () => _remoteStore?.IsRemoteTarget == true);   // W5：远程全量/本地截断分岔键
         _connectionsPage = connectionsPage;
         ConnectionsViewPreferences.Restore(connectionsPage, _settingsStore.Load());
         _mainWindow.SetConnectionsPage(connectionsPage);
@@ -4776,10 +4794,17 @@ internal sealed class AppHost : IDisposable
         _poller?.Dispose();
         _apiClient?.Dispose();
 
-        // 内核随退出终结，系统代理必须一并关闭——否则注册表指向死端口、用户断网
-        if (_systemProxy?.ExpectedTarget != null)
+        // W9 D4：退出清理结果落 key——有 managed 前提且非远程才清；Disable 写后读回成功记 true，
+        // 失败/无前提/远程记 false。reader 启动时据此挂恢复意图（残留由 --cleanup-proxy 兜底收）。
+        bool quitCleanupSucceeded = _systemProxy is not null
+            && SystemProxyQuitCleanup.TryCleanup(_systemProxy, _remoteStore?.IsRemoteTarget == true);
+        try
         {
-            _systemProxy.Disable();
+            _settingsStore.Save(_settingsStore.Load() with { SystemProxyQuitCleanupSucceeded = quitCleanupSucceeded });
+        }
+        catch (Exception error)
+        {
+            FatalLog.Note("[system-proxy-quit-key] " + error.Message);
         }
 
         _systemProxy?.Dispose();

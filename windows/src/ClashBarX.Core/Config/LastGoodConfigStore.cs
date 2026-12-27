@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using ClashBarX.Core.Json;
 
 namespace ClashBarX.Core.Config;
@@ -56,8 +57,9 @@ public sealed class LastGoodConfigStore
                 return null;
             }
 
-            LastGoodRevision? revision = JsonSerializer.Deserialize<LastGoodRevision>(
-                File.ReadAllBytes(_lastGoodPath), JsonSharedOptions.Json);
+            // GetTypeInfo 显式解析 source-gen 元数据（AOT 净形，不进泛型反射入口）
+            JsonTypeInfo typeInfo = JsonSharedOptions.Json.GetTypeInfo(typeof(LastGoodRevision));
+            LastGoodRevision? revision = JsonSerializer.Deserialize(File.ReadAllBytes(_lastGoodPath), typeInfo) as LastGoodRevision;
             return revision is null ? null : new LocalConfigRevision(revision.Name, revision.Data);
         }
         catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException)
@@ -70,8 +72,9 @@ public sealed class LastGoodConfigStore
     public void SaveLastGood(LocalConfigRevision revision)
     {
         Directory.CreateDirectory(_directory);
+        JsonTypeInfo typeInfo = JsonSharedOptions.Json.GetTypeInfo(typeof(LastGoodRevision));
         byte[] payload = JsonSerializer.SerializeToUtf8Bytes(
-            new LastGoodRevision(revision.Name, revision.Data), JsonSharedOptions.Json);
+            new LastGoodRevision(revision.Name, revision.Data), typeInfo);
         string temporaryPath = _lastGoodPath + ".tmp";
         File.WriteAllBytes(temporaryPath, payload);
         File.Move(temporaryPath, _lastGoodPath, overwrite: true);

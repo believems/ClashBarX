@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using ClashBarX.Core.Models;
 
 namespace ClashBarX.Core.Json;
 
@@ -188,36 +189,115 @@ public static class FlexibleJson
     }
 
     /// <summary>
-    /// 延迟历史：数组元素取 delay（Flexible Int），收集非空值后保留末尾 limit 个；
-    /// 遇到非对象元素立即停止（源：decodeDelayHistory）。
+    /// 延迟历史 int 面（W6 双形解码后投影）：保留末尾 limit 个 delay。
+    /// 显示层与冻结轨沿用此 int 面；三元组样本与去重见 <see cref="DelayHistorySamples"/>。
     /// </summary>
     public static int[] DelayHistory(JsonElement obj, string key, int limit = 5)
     {
+        IReadOnlyList<ProxyDelaySample> samples = DelayHistorySamples(obj, key, limit);
+        var delays = new int[samples.Count];
+        for (int index = 0; index < samples.Count; index++)
+        {
+            delays[index] = samples[index].Delay;
+        }
+
+        return delays;
+    }
+
+    /// <summary>
+    /// 延迟历史三元组样本（W6 件F F2，对齐上游 mihomo delay history）：双形解码——
+    /// 旧内核 int 数组（[120,130,…]）＋新内核字典数组（[{delay,time,startedAt},…]）；
+    /// 时间窗去重（同 startedAt 视为同次测速重复上报，保留末次；旧内核无 startedAt 原样保留），
+    /// 再保留末尾 limit 个。任一形态缺失/非数组返回空表（不抛错）。
+    /// </summary>
+    public static IReadOnlyList<ProxyDelaySample> DelayHistorySamples(JsonElement obj, string key, int limit = 5)
+    {
         if (!TryGet(obj, key, out var value) || value.ValueKind != JsonValueKind.Array)
         {
-            return Array.Empty<int>();
+            return Array.Empty<ProxyDelaySample>();
         }
 
-        var samples = new List<int>();
+        var samples = new List<ProxyDelaySample>();
         foreach (var entry in value.EnumerateArray())
         {
-            if (entry.ValueKind != JsonValueKind.Object)
+            if (entry.ValueKind == JsonValueKind.Object)
             {
-                break;
+                if (FlexibleInt(entry, "delay") is int delay)
+                {
+                    samples.Add(new ProxyDelaySample(
+                        delay, FlexibleInt64(entry, "time"), FlexibleInt64(entry, "startedAt")));
+                }
             }
-
-            if (FlexibleInt(entry, "delay") is int delay)
+            else if (FlexibleIntValue(entry) is int intDelay)
             {
-                samples.Add(delay);
+                samples.Add(new ProxyDelaySample(intDelay, null, null));   // 旧内核 int 数组形态
             }
         }
 
-        if (limit > 0 && samples.Count > limit)
+        List<ProxyDelaySample> deduped = DedupByStartedAt(samples);
+        if (limit > 0 && deduped.Count > limit)
         {
-            return samples.GetRange(samples.Count - limit, limit).ToArray();
+            return deduped.GetRange(deduped.Count - limit, limit);
         }
 
-        return samples.ToArray();
+        return deduped;
+    }
+
+    /// <summary>同 startedAt 保留末次（原位），无 startedAt 原样保留（旧内核回退）。</summary>
+    private static List<ProxyDelaySample> DedupByStartedAt(List<ProxyDelaySample> samples)
+    {
+        var lastIndexByStartedAt = new Dictionary<long, int>();
+        for (int index = 0; index < samples.Count; index++)
+        {
+            if (samples[index].StartedAt is long startedAt)
+            {
+                lastIndexByStartedAt[startedAt] = index;
+            }
+        }
+
+        var result = new List<ProxyDelaySample>(samples.Count);
+        for (int index = 0; index < samples.Count; index++)
+        {
+            if (samples[index].StartedAt is long startedAt)
+            {
+                if (lastIndexByStartedAt[startedAt] == index)
+                {
+                    result.Add(samples[index]);
+                }
+            }
+            else
+            {
+                result.Add(samples[index]);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>裸元素 Flexible Int（数字或数字字符串；int 数组形态用）。</summary>
+    private static int? FlexibleIntValue(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Number when value.TryGetInt64(out long longValue) => ClampToInt32(longValue),
+        JsonValueKind.String when int.TryParse(
+            value.GetString()!.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed) => parsed,
+        _ => null,
+    };
+
+    /// <summary>对象键 Flexible Int64（time/startedAt 时间戳；数字或数字字符串）。</summary>
+    private static long? FlexibleInt64(JsonElement obj, string key)
+    {
+        if (!TryGet(obj, key, out var value))
+        {
+            return null;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.Number when value.TryGetInt64(out long longValue) => longValue,
+            JsonValueKind.String when long.TryParse(
+                value.GetString()!.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed) => parsed,
+            _ => null,
+        };
     }
 
     /// <summary>

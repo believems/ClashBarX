@@ -41,7 +41,8 @@ public sealed record AppSettings(
     string ConnectionsTransportFilter = "all",
     string ConnectionsSortKey = "",
     bool ConnectionsSortDescending = true,
-    string MemoryGuardLevel = "Off")
+    string MemoryGuardLevel = "Off",
+    bool SystemProxyQuitCleanupSucceeded = false)   // W9 D4：退出清理结果（成功+managed 前提才 true；reader 据此挂恢复意图）
 {
     public static readonly AppSettings Default = new(false);
 }
