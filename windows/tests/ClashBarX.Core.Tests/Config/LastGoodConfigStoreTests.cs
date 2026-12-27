@@ -120,6 +120,11 @@ public class LastGoodConfigStoreTests : IDisposable
     [Fact]
     public void 护栏三_目标文件是symlink拒绝回滚()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return; // reparse point 为 Windows 专属攻击面，非 Windows 跳过；CI Windows runner（full-tests）真实覆盖
+        }
+
         byte[] lastGood = "port: 1"u8.ToArray();
         string outside = Path.Combine(_root, "outside.yaml");
         Write(outside, Encoding.UTF8.GetString("port: 2"u8.ToArray()));
@@ -133,6 +138,11 @@ public class LastGoodConfigStoreTests : IDisposable
     [Fact]
     public void 护栏三_祖先目录junction拒绝回滚()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return; // junction（mklink /J）为 Windows 专属攻击面，非 Windows 跳过；CI Windows runner（full-tests）真实覆盖
+        }
+
         byte[] lastGood = "port: 1"u8.ToArray();
         string outsideDir = Path.Combine(_root, "outside-dir");
         string target = Path.Combine(outsideDir, "config.yaml");
