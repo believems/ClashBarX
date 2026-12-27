@@ -504,7 +504,6 @@ final class AppViewModel: ObservableObject {
 
     // 件H（mh567 3ec72ab9 移植）：进程覆写账本、编辑会话与运行态核验。
     let processStorage: ProcessStorage
-    var processRouteRecovery: ProcessRouteRecovery?
     @Published var processBook = ProcessBook()
     @Published var processSession: ProcessSession?
     var processConnectionPickerVisible = false
