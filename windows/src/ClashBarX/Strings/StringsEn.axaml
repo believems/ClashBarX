@@ -176,6 +176,9 @@
     <sys:String x:Key="ProcessValueWatermark">Process name/path</sys:String>
     <sys:String x:Key="ProcessMatchKind">Match kind</sys:String>
     <sys:String x:Key="ProcessTargetPolicy">Target policy</sys:String>
+    <sys:String x:Key="ProcessBrowseLocal">Browse local program…</sys:String>
+    <sys:String x:Key="ProcessBrowseLocalDialogTitle">Select program file</sys:String>
+    <sys:String x:Key="ToastProcessPickerFailed">File picker failed: {0}</sys:String>
     <sys:String x:Key="ProxyCopyCommand">Copy proxy command</sys:String>
     <sys:String x:Key="ModeRule">Rule</sys:String>
     <sys:String x:Key="ModeGlobal">Global</sys:String>

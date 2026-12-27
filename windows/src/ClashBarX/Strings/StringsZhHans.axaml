@@ -176,6 +176,9 @@
     <sys:String x:Key="ProcessValueWatermark">进程名/路径</sys:String>
     <sys:String x:Key="ProcessMatchKind">匹配类型</sys:String>
     <sys:String x:Key="ProcessTargetPolicy">目标策略</sys:String>
+    <sys:String x:Key="ProcessBrowseLocal">浏览本地程序…</sys:String>
+    <sys:String x:Key="ProcessBrowseLocalDialogTitle">选择程序文件</sys:String>
+    <sys:String x:Key="ToastProcessPickerFailed">打开文件选择器失败：{0}</sys:String>
     <sys:String x:Key="ProxyCopyCommand">复制代理命令</sys:String>
     <sys:String x:Key="ModeRule">规则</sys:String>
     <sys:String x:Key="ModeGlobal">全局</sys:String>

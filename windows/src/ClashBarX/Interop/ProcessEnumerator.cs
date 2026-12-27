@@ -9,7 +9,8 @@ namespace ClashBarX.Interop;
 /// 终止经 Process.Kill＋startTime 校验防 PID 复用误杀（对齐 Mac CoreProcessIdentity）。</summary>
 public static class ProcessEnumerator
 {
-    [DllImport("kernel32.dll", SetLastError = true)]
+    // EnumProcesses 导出在 psapi.dll（kernel32 仅有 K32EnumProcesses）；写 kernel32 会 EntryPointNotFound 致刷新进程空。
+    [DllImport("psapi.dll", SetLastError = true)]
     private static extern bool EnumProcesses([Out] uint[] pProcessIds, uint cb, out uint pBytesReturned);
 
     [DllImport("kernel32.dll", SetLastError = true)]

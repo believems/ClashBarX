@@ -2049,52 +2049,58 @@
                                             <ItemsControl ItemsSource="{Binding Entries}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:ProcessEntryViewModel">
-                                                        <Border Classes="srow">
-                                                            <DockPanel>
-                                                                <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessDelete}"
+                                                        <Border Classes="srow" Height="84">
+                                                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto,*,Auto,Auto"
+                                                                  VerticalAlignment="Center">
+                                                                <TextBox Grid.Row="0" Grid.ColumnSpan="5" Classes="sm" FontSize="12"
+                                                                         Text="{Binding Value}" Margin="0,0,0,6"
+                                                                         Watermark="{DynamicResource ProcessValueWatermark}"
+                                                                         AutomationProperties.Name="{DynamicResource ProcessValueWatermark}" />
+                                                                <ComboBox Grid.Row="1" Grid.Column="0" Classes="sm" MinWidth="132" Margin="0,0,6,0"
+                                                                          ItemsSource="{Binding Kinds}"
+                                                                          SelectedItem="{Binding Kind}"
+                                                                          AutomationProperties.Name="{DynamicResource ProcessMatchKind}" />
+                                                                <ComboBox Grid.Row="1" Grid.Column="1" Classes="sm" MinWidth="96" Margin="0,0,6,0"
+                                                                          ItemsSource="{Binding Targets}"
+                                                                          SelectedItem="{Binding SelectedTarget}"
+                                                                          AutomationProperties.Name="{DynamicResource ProcessTargetPolicy}">
+                                                                    <ComboBox.ItemTemplate>
+                                                                        <DataTemplate x:DataType="proc:ProcessTarget">
+                                                                            <TextBlock Text="{Binding Name}" />
+                                                                        </DataTemplate>
+                                                                    </ComboBox.ItemTemplate>
+                                                                </ComboBox>
+                                                                <ToggleButton Grid.Row="1" Grid.Column="3" Classes="switch mini"
+                                                                              VerticalAlignment="Center" IsChecked="{Binding Enabled}" Margin="0,0,8,0" />
+                                                                <Button Grid.Row="1" Grid.Column="4" Classes="sm" VerticalAlignment="Center"
+                                                                        Content="{DynamicResource ProcessDelete}"
                                                                         Click="OnProcessRemoveEntryClick" Tag="{Binding Id}" />
-                                                                <ToggleButton Classes="switch mini" DockPanel.Dock="Right"
-                                                                              IsChecked="{Binding Enabled}" Margin="0,0,8,0" />
-                                                                <StackPanel Spacing="4" VerticalAlignment="Center">
-                                                                    <TextBox Classes="sm" FontSize="12" Text="{Binding Value}"
-                                                                             Watermark="{DynamicResource ProcessValueWatermark}"
-                                                                             AutomationProperties.Name="{DynamicResource ProcessValueWatermark}" />
-                                                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                                                        <ComboBox Classes="sm" MinWidth="160"
-                                                                                  ItemsSource="{Binding Kinds}"
-                                                                                  SelectedItem="{Binding Kind}"
-                                                                                  AutomationProperties.Name="{DynamicResource ProcessMatchKind}" />
-                                                                        <ComboBox Classes="sm" MinWidth="120"
-                                                                                  ItemsSource="{Binding Targets}"
-                                                                                  SelectedItem="{Binding SelectedTarget}"
-                                                                                  AutomationProperties.Name="{DynamicResource ProcessTargetPolicy}">
-                                                                            <ComboBox.ItemTemplate>
-                                                                                <DataTemplate x:DataType="proc:ProcessTarget">
-                                                                                    <TextBlock Text="{Binding Name}" />
-                                                                                </DataTemplate>
-                                                                            </ComboBox.ItemTemplate>
-                                                                        </ComboBox>
-                                                                    </StackPanel>
-                                                                </StackPanel>
-                                                            </DockPanel>
+                                                            </Grid>
                                                         </Border>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                            <Border Classes="srow">
-                                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                                    <ComboBox Classes="sm" MinWidth="160" x:Name="ProcessPickerBox"
-                                                              ItemsSource="{Binding Choices}"
-                                                              AutomationProperties.Name="{DynamicResource ProcessPickerTitle}">
-                                                        <ComboBox.ItemTemplate>
-                                                            <DataTemplate x:DataType="vm:ProcessChoiceViewModel">
-                                                                <TextBlock Text="{Binding Path}" />
-                                                            </DataTemplate>
-                                                        </ComboBox.ItemTemplate>
-                                                    </ComboBox>
-                                                    <Button Classes="sm" Content="{DynamicResource ProcessAddEntry}" Click="OnProcessAddEntryClick" />
-                                                    <Button Classes="sm" Content="{DynamicResource ProcessRefreshChoices}" Click="OnProcessRefreshChoicesClick" />
-                                                    <Button Classes="sm" Content="{DynamicResource ProcessSave}" Click="OnProcessSaveClick" />
+                                            <Border Padding="16,8">
+                                                <StackPanel Spacing="8">
+                                                    <DockPanel>
+                                                        <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessSave}"
+                                                                Click="OnProcessSaveClick" />
+                                                        <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessAddEntry}"
+                                                                Click="OnProcessAddEntryClick" Margin="0,0,8,0" />
+                                                        <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessRefreshChoices}"
+                                                                Click="OnProcessRefreshChoicesClick" Margin="0,0,8,0" />
+                                                        <ComboBox Classes="sm" MinWidth="120" Margin="0,0,8,0" HorizontalAlignment="Stretch"
+                                                                  x:Name="ProcessPickerBox" ItemsSource="{Binding Choices}"
+                                                                  AutomationProperties.Name="{DynamicResource ProcessPickerTitle}">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:ProcessChoiceViewModel">
+                                                                    <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                    </DockPanel>
+                                                    <Button Classes="sm" HorizontalAlignment="Left" Content="{DynamicResource ProcessBrowseLocal}"
+                                                            Click="OnProcessBrowseLocalClick" />
                                                 </StackPanel>
                                             </Border>
                                         </StackPanel>
