@@ -90,6 +90,30 @@ public class ProcessOverrideTests
     }
 
     [Fact]
+    public void off配置_覆写启用_强制always()
+    {
+        // BOSS 真机 2026-12-27 Mac 同族：源配置 off＋覆写启用⇒合成输出必须 always，否则规则永不命中。
+        string offYaml = "find-process-mode: 'off'\n" + PlainYaml;
+        var source = new ProcessSource(offYaml);
+        Assert.True(source.DetectionOff);
+        ProcessOutput output = source.Merge(Book(true, Entry("app.exe", "DIRECT")));
+        Assert.Contains("find-process-mode: always", output.Yaml);
+        Assert.DoesNotContain("'off'", output.Yaml);
+        // 账本关闭⇒不碰源配置的 off。
+        Assert.Equal(offYaml, source.Merge(Book(false, Entry("app.exe", "DIRECT"))).Yaml);
+    }
+
+    [Fact]
+    public void off配置_anchor路径_强制always保anchor()
+    {
+        string offAnchor = "find-process-mode: 'off'\n" + AnchorYaml;
+        var source = new ProcessSource(offAnchor);
+        ProcessOutput output = source.Merge(Book(true, Entry("app.exe", "DIRECT")));
+        Assert.Contains("find-process-mode: always", output.Yaml);
+        Assert.Contains("&base", output.Yaml);
+    }
+
+    [Fact]
     public void 重复键_fail_closed拒()
     {
         string yaml = "mode: rule\nmode: global\nrules:\n  - 'MATCH,DIRECT'\n";

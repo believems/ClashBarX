@@ -369,6 +369,9 @@ struct ProcessSource: Sendable {
             return try self.mergePreservingAnchors(prefix: prefix, removed: removed, invalid: invalid)
         }
         root["rules"] = Node(rules.map { Node($0, .implicit, .singleQuoted) })
+        // 覆写生效（rules 有变更⇒book.enabled）⇒内核必须做进程匹配：源配置 off 会让规则永不命中
+        // （BOSS 真机 2026-12-27 抓出）。与流量统计的 always 口径一致。
+        root["find-process-mode"] = Node("always")
         let yaml = try Yams.serialize(node: root, width: -1, allowUnicode: true)
         guard try Yams.compose(yaml: yaml) == root else { throw ProcessIssue.source }
         return ProcessOutput(yaml: yaml, rules: rules, invalid: invalid)
@@ -412,6 +415,12 @@ struct ProcessSource: Sendable {
             result.append(lines[lineIndex])
         }
         result.append(contentsOf: lines[end...])
+        // 与 Yams 路径同语义：顶层标量行替换；缺失则插 rules: 行前（顶层位置安全，不碰 anchor）。
+        if let fpm = result.firstIndex(where: { $0.hasPrefix("find-process-mode:") }) {
+            result[fpm] = "find-process-mode: always"
+        } else {
+            result.insert("find-process-mode: always", at: start)
+        }
         let yaml = result.joined(separator: "\n")
         guard try ProcessSource(yaml).rules == rules else { throw ProcessIssue.source }
         return ProcessOutput(yaml: yaml, rules: rules, invalid: invalid)
