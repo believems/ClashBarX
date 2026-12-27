@@ -2085,17 +2085,48 @@
                                                     <!-- 添加态面板（对齐 Mac ProcessPanel.adding：点「添加规则」才显进程列表/本地浏览） -->
                                                     <StackPanel Spacing="8" IsVisible="{Binding IsAdding}">
                                                         <DockPanel>
-                                                            <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessRefreshChoices}"
+                                                            <Button Classes="sm" DockPanel.Dock="Right" x:Name="ProcessRefreshBtn"
+                                                                    Content="{DynamicResource ProcessRefreshChoices}"
+                                                                    IsEnabled="{Binding !IsRefreshing}"
                                                                     Click="OnProcessRefreshChoicesClick" />
-                                                            <ComboBox Classes="sm" MinWidth="120" Margin="0,0,8,0" HorizontalAlignment="Stretch"
-                                                                      x:Name="ProcessPickerBox" ItemsSource="{Binding Choices}"
-                                                                      AutomationProperties.Name="{DynamicResource ProcessPickerTitle}">
-                                                                <ComboBox.ItemTemplate>
-                                                                    <DataTemplate x:DataType="vm:ProcessChoiceViewModel">
-                                                                        <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
-                                                                    </DataTemplate>
-                                                                </ComboBox.ItemTemplate>
-                                                            </ComboBox>
+                                                            <!-- 可搜索下拉：点开弹层顶部内嵌搜索框＋下方过滤列表（搜索在列表内，非独立框） -->
+                                                            <Grid Margin="0,0,8,0">
+                                                                <Button Classes="sm picker-field" x:Name="ProcessPickerField"
+                                                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                                        Click="OnProcessPickerOpenClick"
+                                                                        AutomationProperties.Name="{DynamicResource ProcessPickerTitle}">
+                                                                    <DockPanel>
+                                                                        <Path DockPanel.Dock="Right" Data="M 0,0 L 4,4 L 8,0"
+                                                                              Stroke="{DynamicResource SecondaryTextBrush}" StrokeThickness="1.2"
+                                                                              Width="8" Height="4" Stretch="None" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                                        <TextBlock Text="{Binding PickerDisplayPath}" TextTrimming="CharacterEllipsis"
+                                                                                   VerticalAlignment="Center" Foreground="{DynamicResource PrimaryTextBrush}" />
+                                                                    </DockPanel>
+                                                                </Button>
+                                                                <Popup x:Name="ProcessPickerPopup" PlacementTarget="ProcessPickerField" Placement="Bottom"
+                                                                       IsLightDismissEnabled="True" MaxHeight="280"
+                                                                       Width="{Binding #ProcessPickerField.Bounds.Width}">
+                                                                    <Border Background="{DynamicResource MenuBackgroundBrush}"
+                                                                            BorderBrush="{DynamicResource MenuStrokeBrush}"
+                                                                            BorderThickness="1" CornerRadius="8" Padding="4">
+                                                                        <DockPanel>
+                                                                            <TextBox DockPanel.Dock="Top" Classes="sm" FontSize="12" x:Name="ProcessSearchBox"
+                                                                                     Text="{Binding SearchText}" Margin="0,0,0,4"
+                                                                                     Watermark="{DynamicResource ProcessSearchWatermark}"
+                                                                                     AutomationProperties.Name="{DynamicResource ProcessSearchWatermark}" />
+                                                                            <ListBox x:Name="ProcessListBox" MaxHeight="220"
+                                                                                     ItemsSource="{Binding FilteredChoices}"
+                                                                                     SelectedItem="{Binding SelectedChoice}">
+                                                                                <ListBox.ItemTemplate>
+                                                                                    <DataTemplate x:DataType="vm:ProcessChoiceViewModel">
+                                                                                        <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                                                                                    </DataTemplate>
+                                                                                </ListBox.ItemTemplate>
+                                                                            </ListBox>
+                                                                        </DockPanel>
+                                                                    </Border>
+                                                                </Popup>
+                                                            </Grid>
                                                         </DockPanel>
                                                         <DockPanel>
                                                             <Button Classes="sm" DockPanel.Dock="Right" Content="{DynamicResource ProcessCancelAdding}"

@@ -184,6 +184,8 @@
     <sys:String x:Key="ProcessKeepOff">保持关闭</sys:String>
     <sys:String x:Key="ProcessAddConfirm">添加</sys:String>
     <sys:String x:Key="ProcessCancelAdding">取消</sys:String>
+    <sys:String x:Key="ProcessSearchWatermark">搜索进程路径…</sys:String>
+    <sys:String x:Key="ProcessRefreshing">刷新中…</sys:String>
     <sys:String x:Key="ProxyCopyCommand">复制代理命令</sys:String>
     <sys:String x:Key="ModeRule">规则</sys:String>
     <sys:String x:Key="ModeGlobal">全局</sys:String>

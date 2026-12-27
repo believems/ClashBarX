@@ -184,6 +184,8 @@
     <sys:String x:Key="ProcessKeepOff">Keep off</sys:String>
     <sys:String x:Key="ProcessAddConfirm">Add</sys:String>
     <sys:String x:Key="ProcessCancelAdding">Cancel</sys:String>
+    <sys:String x:Key="ProcessSearchWatermark">Search process path…</sys:String>
+    <sys:String x:Key="ProcessRefreshing">Refreshing…</sys:String>
     <sys:String x:Key="ProxyCopyCommand">Copy proxy command</sys:String>
     <sys:String x:Key="ModeRule">Rule</sys:String>
     <sys:String x:Key="ModeGlobal">Global</sys:String>
