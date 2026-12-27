@@ -671,6 +671,8 @@
 "process.restore" = "Restore Original";
 "process.reload" = "Reload Configuration";
 "process.more" = "More Actions";
+"process.empty" = "No process rules yet. Add your first one.";
+"process.noMatch" = "No matching rules. Try another keyword or clear the filter.";
 "process.apply" = "Apply (%d)";
 "process.manual" = "Manual";
 "process.sourceTitle" = "Source";

@@ -671,6 +671,8 @@
 "process.restore" = "恢复原始规则";
 "process.reload" = "重新加载配置";
 "process.more" = "更多操作";
+"process.empty" = "还没有进程规则，添加第一条试试。";
+"process.noMatch" = "没有匹配的规则，换个关键词或清除筛选。";
 "process.apply" = "应用更改 (%d)";
 "process.manual" = "手动输入";
 "process.sourceTitle" = "添加来源";

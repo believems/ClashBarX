@@ -879,31 +879,33 @@ extension SystemTabView {
         return Button {
             self.managingProcesses = true
         } label: {
-            HStack {
-                Label(self.tr("process.title"), systemImage: "app.badge")
+            HStack(spacing: T.space8) {
+                self.settingsRowLabel(symbol: "app.badge", title: self.tr("process.title"))
+                    .layoutPriority(1)
                 Spacer(minLength: 0)
-                if self.appViewModel.isRemoteTarget {
-                    Text(self.tr("process.local"))
-                        .font(.app(size: T.FontSize.caption))
-                        .foregroundStyle(nativeSecondaryLabel)
-                } else {
-                    if invalid > 0 {
-                        Label(String(invalid), systemImage: "exclamationmark.triangle")
-                            .font(.app(size: T.FontSize.caption))
-                            .foregroundStyle(nativeWarning)
+                HStack(spacing: T.space2) {
+                    if self.appViewModel.isRemoteTarget {
+                        Text(self.tr("process.local"))
+                    } else {
+                        if invalid > 0 {
+                            Label(String(invalid), systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(nativeWarning)
+                        }
+                        Text(self.tr(self.appViewModel.processBook.enabled ? "process.on" : "process.off", count))
                     }
-                    Text(self.tr(self.appViewModel.processBook.enabled ? "process.on" : "process.off", count))
-                        .font(.app(size: T.FontSize.caption))
-                        .foregroundStyle(nativeSecondaryLabel)
                     Image(systemName: "chevron.right")
-                        .font(.app(size: T.FontSize.caption))
-                        .foregroundStyle(nativeSecondaryLabel)
+                        .font(.app(size: T.FontSize.caption, weight: .semibold))
+                        .foregroundStyle(nativeTertiaryLabel)
                 }
+                .font(.app(size: T.FontSize.caption, weight: .medium))
+                .foregroundStyle(nativeSecondaryLabel)
+                .lineLimit(1)
+                .truncationMode(.tail)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.vertical, T.space2)
+        .menuRowPadding(vertical: T.space4)
     }
 
     // MARK: - MemoryGuardSection

@@ -284,9 +284,13 @@ extension ProcessOverrideTests {
             XCTAssertEqual(try ProcessSource.runtimeYAML(yaml, mode: .string("rule"), ordinary: true), yaml)
         }
         XCTAssertThrowsError(try ProcessSource.runtimeYAML(minimal, mode: .string("global")))
-        XCTAssertThrowsError(try ProcessSource(minimal).merge(ProcessBook(enabled: true, records: [
+        // v1.4.0 真机返工语义演进：block 风格 anchor 配置走字符串路径（不重写 YAML 树，
+        // mode anchor 原样保留），merge 可用；上游原断言「anchor 一律拒」在此演进为保真断言。
+        let merged = try ProcessSource(minimal).merge(ProcessBook(enabled: true, records: [
             ProcessEntry(key: self.chat, target: .reject),
-        ])))
+        ]))
+        XCTAssertTrue(merged.yaml.contains("mode: &m rule"))
+        XCTAssertTrue(merged.rules.first?.hasPrefix("PROCESS-") == true)
     }
 
     func testAnchorSafetyWithoutMergeKey() throws {
@@ -483,7 +487,8 @@ final class ProcessOverrideWiringTests: XCTestCase {
                 return .applied
             }
         }
-        for _ in 0..<100 where attempts.value < 2 { await Task.yield() }
+        // 带上限条件等待（100 次 yield 在负载下偶发不够，flake 隐患加固）。
+        for _ in 0..<2000 where attempts.value < 2 { await Task.yield() }
         XCTAssertEqual(attempts.value, 2)
         caller.cancel()
         let result = await caller.value
@@ -509,5 +514,48 @@ final class ProcessOverrideWiringTests: XCTestCase {
         }
         let retry = await reload.run(catalog) { .applied }
         XCTAssertEqual(retry, .skipped)
+    }
+}
+
+/// v1.4.0 件H 真机返工回归：anchor/merge key 型配置（lsr 产物常态）的合成保真。
+/// 上游 safe() 一刀切拒 anchor 使此类配置永远合成失败（BOSS 2026-12-27 真机实证）。
+final class ProcessAnchorConfigTests: XCTestCase {
+    private let anchorYAML = """
+    providers: &p { type: http, interval: 86400 }
+    proxy-providers:
+      link1: { <<: *p, url: 'https://example.com/sub', path: ./link1.yaml }
+    proxy-groups:
+      - { name: G1, type: select, use: [link1] }
+    rules:
+      - 'DOMAIN-SUFFIX,example.org,DIRECT'
+      - 'MATCH,G1'
+    """
+
+    func testMergeKeepsAnchorsAndMergeKeys() throws {
+        let source = try ProcessSource(self.anchorYAML)
+        var book = ProcessBook()
+        book.enabled = true
+        book.records = [ProcessEntry(key: ProcessKey(.name, "Helper"), target: ProcessTarget(.basic, "REJECT"))]
+        let output = try source.merge(book)
+        XCTAssertEqual(output.rules.count, 3)
+        XCTAssertEqual(output.rules.first, "PROCESS-NAME,Helper,REJECT")
+        XCTAssertTrue(output.yaml.contains("&p"))
+        XCTAssertTrue(output.yaml.contains("<<:"))
+        let reparsed = try ProcessSource(output.yaml)
+        XCTAssertEqual(reparsed.rules, output.rules)
+    }
+
+    func testDuplicateKeysStillRejected() throws {
+        let yaml = """
+        mode: rule
+        mode: global
+        rules:
+          - 'MATCH,DIRECT'
+        """
+        var book = ProcessBook()
+        book.enabled = true
+        book.records = [ProcessEntry(key: ProcessKey(.name, "Helper"), target: ProcessTarget(.basic, "REJECT"))]
+        // 重复键在 Yams parser 层（init compose）或结构门层拒均可（fail-closed 语义不变）。
+        XCTAssertThrowsError(try ProcessSource(yaml).merge(book))
     }
 }

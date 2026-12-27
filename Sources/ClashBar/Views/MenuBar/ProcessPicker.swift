@@ -1,6 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+// swiftlint:disable:next type_name
+private typealias T = MenuBarLayoutTokens
+
 struct ProcessPicker: TranslatingView {
     @EnvironmentObject var appViewModel: AppViewModel
     let active: Bool
@@ -16,39 +19,62 @@ struct ProcessPicker: TranslatingView {
     @State private var missing = false
     @State private var request = UUID()
     @State private var chooseFile = false
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(spacing: 6) {
-            HStack {
-                Button(self.tr("process.back"), action: self.cancel)
+        VStack(spacing: T.space4) {
+            HStack(spacing: T.space6) {
+                Button(action: self.cancel) {
+                    Image(systemName: "chevron.left")
+                }
+                .buttonStyle(IconButtonStyle(size: 20))
+                .accessibilityLabel(self.tr("process.back"))
                 Spacer()
                 Button(self.tr("ui.action.refresh")) { self.refresh = UUID() }
+                    .appBorderedButtonStyle()
                 Button(self.tr("process.manual")) {
                     self.select([ProcessEntry(key: ProcessKey(.name, ""), target: nil)])
                 }
+                .appBorderedButtonStyle()
             }
-            Picker(self.tr("process.sourceTitle"), selection: self.$source) {
-                Text(self.tr("process.apps")).tag(0)
-                Text(self.tr("process.running")).tag(1)
-                Text(self.tr("process.connections")).tag(2)
-            }.pickerStyle(.segmented).labelsHidden()
+            self.sourceSegment
             TextField(self.tr("process.search"), text: self.$query)
-            if self.source == 2, self.missing { Text(self.tr("process.missing")).font(.caption) }
+                .appTextField()
+            if self.source == 2, self.missing {
+                Text(self.tr("process.missing"))
+                    .font(.app(size: T.FontSize.caption))
+                    .foregroundStyle(nativeSecondaryLabel)
+            }
             if self.loading { ProgressView().controlSize(.small) }
-            ScrollView {
-                LazyVStack(spacing: 4) {
-                    ForEach(self.choices.filter(self.matches)) { item in
-                        self.choice(item)
+            if self.choices.filter(self.matches).isEmpty, !self.loading {
+                Text(self.tr("process.noMatch"))
+                    .font(.app(size: T.FontSize.caption))
+                    .foregroundStyle(nativeSecondaryLabel)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, T.space6)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: T.space2) {
+                        ForEach(self.choices.filter(self.matches)) { item in
+                            self.choice(item)
+                        }
                     }
                 }
+                .frame(height: min(CGFloat(self.choices.filter(self.matches).count) * 42 + 8, 240))
             }
-            HStack {
+            HStack(spacing: T.space4) {
                 Button(self.tr("process.other")) { self.chooseFile = true }
+                    .appBorderedButtonStyle()
                 Spacer()
                 Button(self.tr("process.next", self.selection.count)) { self.select(self.selection) }
+                    .appBorderedButtonStyle()
                     .disabled(self.selection.isEmpty)
             }
         }
+        .font(.app(size: T.FontSize.callout))
+        .controlSize(.small)
+        .menuRowPadding()
+        .groupedSection()
         .task(id: self.refresh) { await self.load() }
         .onChange(of: self.source) { _ in self.refresh = UUID() }
         .onChange(of: self.active) { _ in self.refresh = UUID() }
@@ -72,6 +98,42 @@ struct ProcessPicker: TranslatingView {
                 }
             }
         }
+    }
+
+    /// 来源三段＝面板模式切换器同款中性轨道＋ raised 选中段。
+    private var sourceSegment: some View {
+        HStack(spacing: 3) {
+            self.sourceButton(self.tr("process.apps"), tag: 0)
+            self.sourceButton(self.tr("process.running"), tag: 1)
+            self.sourceButton(self.tr("process.connections"), tag: 2)
+        }
+        .padding(3)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(NeutralFill.track))
+    }
+
+    private func sourceButton(_ title: String, tag: Int) -> some View {
+        let selected = self.source == tag
+        return Button {
+            self.source = tag
+        } label: {
+            Text(title)
+                .font(.app(size: T.FontSize.caption, weight: selected ? .semibold : .medium))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+                .frame(height: 24)
+                .foregroundStyle(selected ? nativePrimaryLabel : nativeSecondaryLabel)
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(InteractiveFill.raisedSegment(self.colorScheme))
+                    }
+                }
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func existing(_ item: ProcessChoice) -> ProcessEntry? {
@@ -98,16 +160,26 @@ struct ProcessPicker: TranslatingView {
                 self.selection.append(item.entry)
             }
         } label: {
-            HStack {
+            HStack(spacing: T.space6) {
                 Image(systemName: existing != nil ? "pencil" : self.selected(item) ? "checkmark.square.fill" : "square")
-                VStack(alignment: .leading) {
+                    .foregroundStyle(existing != nil || self.selected(item) ? nativeAccent : nativeSecondaryLabel)
+                VStack(alignment: .leading, spacing: T.space1) {
                     Text(item.name)
-                    Text(item.path ?? item.key.value).font(.caption).foregroundStyle(.secondary)
+                        .font(.app(size: T.FontSize.body, weight: .medium))
+                        .foregroundStyle(nativePrimaryLabel)
+                    Text(item.path ?? item.key.value)
+                        .font(.app(size: T.FontSize.caption))
+                        .foregroundStyle(nativeSecondaryLabel)
                 }
                 Spacer(minLength: 0)
-            }.lineLimit(1).truncationMode(.middle).frame(height: 40).contentShape(Rectangle())
-        }.buttonStyle(.plain)
-            .accessibilityValue(self.selected(item) ? self.tr("process.selected") : "")
+            }
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .frame(height: 40)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(self.selected(item) ? self.tr("process.selected") : "")
     }
 
     private func setStreaming(_ enabled: Bool) {

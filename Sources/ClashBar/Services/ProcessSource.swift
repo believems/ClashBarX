@@ -362,10 +362,58 @@ struct ProcessSource: Sendable {
         guard rules != self.rules else { return ProcessOutput(yaml: self.yaml, rules: rules, invalid: invalid) }
         let parser = try Yams.Parser(yaml: self.yaml)
         defer { withExtendedLifetime(parser) {} }
-        guard var root = try parser.singleRoot(), Self.safe(root) else { throw ProcessIssue.source }
+        guard var root = try parser.singleRoot() else { throw ProcessIssue.source }
+        guard Self.safe(root) else {
+            // anchor/merge key 型配置（lsr 产物常态）：不重写 YAML 树，字符串级增删 rules 行。
+            guard Self.noDuplicateKeys(root) else { throw ProcessIssue.source }
+            return try self.mergePreservingAnchors(prefix: prefix, removed: removed, invalid: invalid)
+        }
         root["rules"] = Node(rules.map { Node($0, .implicit, .singleQuoted) })
         let yaml = try Yams.serialize(node: root, width: -1, allowUnicode: true)
         guard try Yams.compose(yaml: yaml) == root else { throw ProcessIssue.source }
+        return ProcessOutput(yaml: yaml, rules: rules, invalid: invalid)
+    }
+
+    /// 字符串级 rules 段增删：只动 rules 段行，anchor/merge key 及其余段落原样保留。
+    /// 仅接受 block 风格 rules 段（flow 风格与重复键仍 fail-closed 拒，上游语义不变）。
+    private func mergePreservingAnchors(
+        prefix: [String], removed: Set<ProcessKey>, invalid: Set<UUID>) throws -> ProcessOutput
+    {
+        let offsets = Set(self.items.filter { removed.contains($0.key) }.map(\.id))
+        let rules = prefix + self.rules.indices.filter { !offsets.contains($0) }.map { self.rules[$0] }
+        guard rules != self.rules else { return ProcessOutput(yaml: self.yaml, rules: rules, invalid: invalid) }
+        let lines = self.yaml.components(separatedBy: "\n")
+        guard let start = lines.firstIndex(where: { $0.hasPrefix("rules:") }),
+              lines[start].dropFirst(6).trimmingCharacters(in: .whitespaces).isEmpty
+        else { throw ProcessIssue.source }
+        var end = start + 1
+        var ruleLineIndices: [Int] = []
+        var indent = "  "
+        while end < lines.count {
+            let line = lines[end]
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty || trimmed.hasPrefix("#") {
+                end += 1
+                continue
+            }
+            guard line.hasPrefix(" ") || line.hasPrefix("\t") else { break }
+            if trimmed.hasPrefix("- ") {
+                if ruleLineIndices.isEmpty {
+                    indent = String(line.prefix(while: { $0 == " " || $0 == "\t" }))
+                }
+                ruleLineIndices.append(end)
+            }
+            end += 1
+        }
+        guard ruleLineIndices.count == self.rules.count else { throw ProcessIssue.source }
+        var result = Array(lines[..<(start + 1)])
+        result.append(contentsOf: prefix.map { indent + "- '" + $0 + "'" })
+        for (index, lineIndex) in ruleLineIndices.enumerated() where !offsets.contains(index) {
+            result.append(lines[lineIndex])
+        }
+        result.append(contentsOf: lines[end...])
+        let yaml = result.joined(separator: "\n")
+        guard try ProcessSource(yaml).rules == rules else { throw ProcessIssue.source }
         return ProcessOutput(yaml: yaml, rules: rules, invalid: invalid)
     }
 
@@ -379,6 +427,20 @@ struct ProcessSource: Sendable {
             var keys = Set<Node>()
             return pairs.allSatisfy { key, value in
                 key.string != "<<" && keys.insert(key).inserted && Self.safe(key) && Self.safe(value)
+            }
+        }
+    }
+
+    /// 字符串路径的结构门：只拒重复键（YAML 语义未定义），anchor/alias/merge key 放行——
+    /// 该路径不重写 YAML 树，anchor 原样保留，无展开歧义。
+    private static func noDuplicateKeys(_ node: Node) -> Bool {
+        switch node {
+        case .alias, .scalar: return true
+        case let .sequence(values): return values.allSatisfy(Self.noDuplicateKeys)
+        case let .mapping(pairs):
+            var keys = Set<Node>()
+            return pairs.allSatisfy { key, value in
+                keys.insert(key).inserted && Self.noDuplicateKeys(key) && Self.noDuplicateKeys(value)
             }
         }
     }
