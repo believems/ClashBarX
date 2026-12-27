@@ -349,7 +349,7 @@ private final class SystemProxyConfigurator {
     }
 
     private func makePreferences() throws -> SCPreferences {
-        guard let preferences = SCPreferencesCreate(nil, "com.clashbar.helper" as CFString, nil) else {
+        guard let preferences = SCPreferencesCreate(nil, ProxyHelperConstants.machServiceName as CFString, nil) else {
             throw ProxyHelperError.missingPreferences
         }
         return preferences
@@ -640,6 +640,61 @@ private final class ProxyHelperService: NSObject, ProxyHelperProtocol {
         while Date() < deadline, Self.isTargetAlive(pid: pid, expectedPath: expectedPath) {
             usleep(50000)
         }
+    }
+
+    /// v1.4.0 件H（上游 mh567 移植）：带启动时间身份校验的进程终结。
+    func terminateProcess(
+        pid: Int32,
+        startTime: UInt64,
+        expectedExecutablePath: String,
+        gracePeriod: Double,
+        completion: @escaping (Int32, String?) -> Void)
+    {
+        guard pid > 1 else {
+            completion(ProxyHelperTerminationCode.invalidRequest.rawValue, "Invalid pid.")
+            return
+        }
+        guard let snapshot = CoreProcessIdentity.snapshot(pid: pid) else {
+            completion(ProxyHelperTerminationCode.success.rawValue, nil)
+            return
+        }
+        guard snapshot.startTime == startTime,
+              CoreProcessIdentity.normalizedPath(snapshot.executablePath)
+              == CoreProcessIdentity.normalizedPath(expectedExecutablePath)
+        else {
+            completion(
+                ProxyHelperTerminationCode.identityMismatch.rawValue,
+                "Process \(pid) no longer matches the recorded mihomo instance.")
+            return
+        }
+
+        guard CoreProcessIdentity.terminate(pid: pid, gracePeriod: gracePeriod) else {
+            completion(
+                ProxyHelperTerminationCode.stillRunning.rawValue,
+                "Process \(pid) is still running after SIGKILL.")
+            return
+        }
+        completion(ProxyHelperTerminationCode.success.rawValue, nil)
+    }
+
+    /// v1.4.0 件H：查询端口 TCP 监听进程属主。
+    func listenerOwner(
+        port: Int,
+        completion: @escaping (Bool, Int32, UInt64, String?, String?) -> Void)
+    {
+        guard (1...65535).contains(port) else {
+            completion(false, 0, 0, nil, "Invalid port.")
+            return
+        }
+        guard let pid = CoreProcessIdentity.listeningPIDs(port: port).first else {
+            completion(false, 0, 0, nil, nil)
+            return
+        }
+        guard let snapshot = CoreProcessIdentity.snapshot(pid: pid) else {
+            completion(true, pid, 0, nil, nil)
+            return
+        }
+        completion(true, pid, snapshot.startTime, snapshot.executablePath, nil)
     }
 
     private static func pathsMatch(_ lhs: String, _ rhs: String) -> Bool {

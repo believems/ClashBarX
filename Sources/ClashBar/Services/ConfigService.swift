@@ -286,11 +286,40 @@ struct ConfigImportService {
             return false
         }
 
-        let hasProxies = text.contains("proxies:")
-        let hasProxyGroups = text.contains("proxy-groups:")
-        let hasProxyProviders = text.contains("proxy-providers:")
+        // Ignore comments and error pages that merely mention a proxy key.
+        let whitespace = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}"))
+        let content = text.trimmingCharacters(in: whitespace)
+        guard !content.hasPrefix("<") else { return false }
+        let keys = ["proxies", "proxy-groups", "proxy-providers"]
+        if content.hasPrefix("{"),
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        {
+            return keys.contains { object[$0] != nil }
+        }
+        let flowMapping = content.hasPrefix("{") && content.hasSuffix("}")
+        let body = flowMapping ? content.dropFirst().dropLast() : content[...]
+        return body.split(whereSeparator: { $0.isNewline || (flowMapping && $0 == ",") }).contains { line in
+            guard let colon = line.firstIndex(of: ":") else { return false }
+            let key = line[..<colon].trimmingCharacters(in: .whitespaces)
+            return keys.contains { key == $0 || key == "\"\($0)\"" || key == "'\($0)'" }
+        }
+    }
 
-        return hasProxies || hasProxyGroups || hasProxyProviders
+    func validateImport(_ data: Data) throws {
+        guard !data.isEmpty else {
+            throw NSError(
+                domain: "ClashBar.ConfigImport",
+                code: 422,
+                userInfo: [NSLocalizedDescriptionKey: "Remote config response is empty"])
+        }
+
+        guard self.validateClashConfigData(data) else {
+            let message = "Invalid Clash configuration. Expected proxies, proxy-groups or proxy-providers."
+            throw NSError(
+                domain: "ClashBar.ConfigImport",
+                code: 422,
+                userInfo: [NSLocalizedDescriptionKey: message])
+        }
     }
 
     func normalizedConfigFileName(_ fileName: String, fallback: String? = nil) -> String? {
@@ -454,6 +483,10 @@ final class ConfigService {
 
     var selectedConfig: URL? {
         self.configManager.selectedConfig
+    }
+
+    func isSelected(_ file: URL) -> Bool {
+        self.selectedConfig?.resolvingSymlinksInPath().path == file.resolvingSymlinksInPath().path
     }
 
     func chooseConfigDirectory() -> URL? {

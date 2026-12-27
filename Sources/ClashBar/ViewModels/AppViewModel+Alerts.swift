@@ -110,8 +110,26 @@ extension AppViewModel {
     }
 
     func shouldPresentInitialNoCoreSetupGuide() -> Bool {
-        guard self.shouldDeferAutoStartForMissingManagedCore(),
+        guard !self.isRemoteOnly, self.shouldDeferAutoStartForMissingManagedCore(),
               !defaults.bool(forKey: initialNoCoreSetupGuideShownKey) else { return false }
         return true
+    }
+
+    /// v1.4.0 件D A1/A7（上游 4e8d41bb 移植）。
+    func confirmSwitchToRemoteMode() -> Bool {
+        self.runModalAlert(
+            style: .warning,
+            message: self.tr("ui.remote.confirm_switch"),
+            informative: self.tr("ui.remote.switch_warning"),
+            buttons: [self.tr("ui.action.cancel"), self.tr("ui.remote.switch")]) == .alertSecondButtonReturn
+    }
+
+    func chooseStartupMode() -> StartupMode {
+        let choice = self.runModalAlert(
+            style: .informational,
+            message: self.tr("ui.startup.title"),
+            informative: self.tr("ui.startup.description"),
+            buttons: [self.tr(StartupMode.local.titleKey), self.tr(StartupMode.dashboard.titleKey)])
+        return choice == .alertSecondButtonReturn ? .dashboard : .local
     }
 }

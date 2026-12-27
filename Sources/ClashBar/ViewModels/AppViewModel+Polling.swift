@@ -165,6 +165,7 @@ extension AppViewModel {
     }
 
     func updateDataAcquisitionPolicy() {
+        guard !self.needsRemoteMachine else { return }
         guard self.isRemoteTarget || self.processManager.isRunning else {
             self.ensurePeriodicTasksForCurrentVisibility()
             mediumFrequencyIntervalNanoseconds = foregroundMediumFrequencyIntervalNanoseconds
@@ -252,6 +253,7 @@ extension AppViewModel {
     }
 
     private func refreshMediumFrequency() async {
+        guard !self.needsRemoteMachine else { return }
         await runRefresh {
             let client = try self.clientOrThrow()
 
@@ -270,6 +272,10 @@ extension AppViewModel {
                 }
 
                 var firstError: Error?
+                guard client === self.apiClient, !Task.isCancelled else {
+                    providersTask.cancel()
+                    return
+                }
                 switch await proxyGroupsTask {
                 case let .success(resolvedGroups):
                     self.applyProxyGroupsWithDeferredProviders(
@@ -302,6 +308,7 @@ extension AppViewModel {
                 async let versionTask: VersionInfo = client.request(.version)
                 async let configTask: ConfigSnapshot = client.request(.getConfigs)
                 let (versionInfo, configSnapshot) = try await (versionTask, configTask)
+                guard client === self.apiClient, !Task.isCancelled else { return }
                 self.version = versionInfo.version
                 self.applyRuntimeConfigSnapshot(configSnapshot)
             }
@@ -311,14 +318,19 @@ extension AppViewModel {
     func fetchRuntimeConfigSnapshot() async throws -> ConfigSnapshot {
         let client = try clientOrThrow()
         let config: ConfigSnapshot = try await client.request(.getConfigs)
+        guard client === self.apiClient else { throw CancellationError() }
         self.applyRuntimeConfigSnapshot(config)
         return config
     }
 
-    private func applyRuntimeConfigSnapshot(_ config: ConfigSnapshot) {
+    func applyRuntimeConfigSnapshot(_ config: ConfigSnapshot) {
         // 值有变化才赋值：@Published 对相同值也会广播 objectWillChange，而中频轮询每轮都经过这里，
         // 无条件赋值会让观察 AppViewModel 的视图每轮重算一遍。
         let remoteMode = normalizeMode(config.mode)
+        if self.isRemoteTarget {
+            // v1.4.0 件D A11：远程快照是编辑草稿与设置面的基线。
+            self.remoteConfig = config
+        }
         if let remoteMode, !preserveLocalSettingsOnNextSync, currentMode != remoteMode {
             currentMode = remoteMode
         }
@@ -419,6 +431,7 @@ extension AppViewModel {
     }
 
     private func refreshLowFrequency() async {
+        guard !self.needsRemoteMachine else { return }
         switch activeMenuTab {
         case .proxy:
             await refreshProvidersAndRules()
@@ -620,6 +633,7 @@ extension AppViewModel {
     }
 
     func refreshSystemProxyStatus() async {
+        guard !self.showsDashboard, self.coreActionState != .stopping else { return }
         guard self.hasSystemProxyOpenIntent else {
             self.resetSystemProxyObservedState()
             return
@@ -715,5 +729,11 @@ extension AppViewModel {
             appendLog(level: "error", message: tr("log.action.failed", name, error.localizedDescription))
             return false
         }
+    }
+}
+
+extension Error {
+    var isRequestCancellation: Bool {
+        self is CancellationError || (self as? URLError)?.code == .cancelled
     }
 }

@@ -1,14 +1,16 @@
 import Foundation
 
 public enum ProxyHelperConstants {
-    public static let machServiceName = "com.clashbar.helper"
-    public static let daemonPlistName = "com.clashbar.helper.plist"
-    public static let helperBundleProgram = "Contents/Library/HelperTools/com.clashbar.helper"
-    public static let helperBundlePlist = "Contents/Library/LaunchDaemons/com.clashbar.helper.plist"
-    public static let installedHelperPath = "/Library/PrivilegedHelperTools/com.clashbar.helper"
-    public static let installedPlistPath = "/Library/LaunchDaemons/com.clashbar.helper.plist"
-    public static let installedVersionPath = "/Library/PrivilegedHelperTools/com.clashbar.helper.version"
-    public static let helperVersion = 6
+    /// v1.4.0 件G G1（上游 e4283c1a 同款改名）：旧服务名，迁移时清理。
+    public static let legacyServiceName = "com.clashbar.helper"
+    public static let machServiceName = "com.clashbar.proxyhelper"
+    public static let daemonPlistName = "\(machServiceName).plist"
+    public static let helperBundleProgram = "Contents/Library/HelperTools/\(machServiceName)"
+    public static let helperBundlePlist = "Contents/Library/LaunchDaemons/\(daemonPlistName)"
+    public static let installedHelperPath = "/Library/PrivilegedHelperTools/\(machServiceName)"
+    public static let installedPlistPath = "/Library/LaunchDaemons/\(daemonPlistName)"
+    public static let installedVersionPath = "\(installedHelperPath).version"
+    public static let helperVersion = 7
     public static let allowedClientBundleIdentifiers = ["com.clashbar", "ClashBar"]
     public static let allowedClientRequirement = allowedClientBundleIdentifiers
         .map { "identifier \"\($0)\"" }
@@ -36,4 +38,15 @@ public protocol ProxyHelperProtocol {
     func getSystemProxyExceptions(completion: @escaping (Bool, String?, String?) -> Void)
     func setSystemProxyExceptions(serializedExceptions: String, completion: @escaping (Bool, String?) -> Void)
     func terminateProcess(pid: Int32, expectedPath: String, completion: @escaping (Bool, String?) -> Void)
+    /// v1.4.0 件H（上游 mh567 移植）：带启动时间身份校验的进程终结，防 PID 复用误杀。
+    func terminateProcess(
+        pid: Int32,
+        startTime: UInt64,
+        expectedExecutablePath: String,
+        gracePeriod: Double,
+        completion: @escaping (Int32, String?) -> Void)
+    /// 查询端口 TCP 监听进程属主（root 视野）。
+    func listenerOwner(
+        port: Int,
+        completion: @escaping (Bool, Int32, UInt64, String?, String?) -> Void)
 }

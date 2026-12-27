@@ -143,7 +143,7 @@ private struct AppCommands: Commands {
         }
 
         CommandMenu("Panel") {
-            ForEach(Self.panelShortcuts, id: \.tab) { entry in
+            ForEach(Self.panelShortcuts.filter { self.session.availableTabs.contains($0.tab) }, id: \.tab) { entry in
                 Button(self.tr(entry.key)) { self.session.setActiveMenuTab(entry.tab) }
                     .keyboardShortcut(entry.shortcut, modifiers: [.command, .option])
             }

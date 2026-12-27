@@ -6,13 +6,13 @@ extension AppViewModel {
         if let managedProcess = self.processManager as? MihomoProcessManager {
             managedProcess.onLog = { [weak self] line in
                 Task { @MainActor in
-                    guard self?.isRemoteTarget != true else { return }
+                    guard self?.showsDashboard != true else { return }
                     self?.appendMihomoLog(level: "info", message: line)
                 }
             }
             managedProcess.onTermination = { [weak self] code in
                 Task { @MainActor in
-                    guard self?.isRemoteTarget != true else { return }
+                    guard self?.showsDashboard != true else { return }
                     let message = self?.tr("log.process.terminated", code) ?? ""
                     self?.statusText = "Failed"
                     self?.apiStatus = .failed
@@ -54,7 +54,24 @@ extension AppViewModel {
 
     func start() {
         guard !self.didStart else { return }
+        if self.remoteMachineStore.startupMode == nil {
+            // Existing installations retain local startup, including unattended login launches.
+            let hasLocalSetup = self.defaults.string(forKey: self.selectedConfigKey) != nil
+                || self.defaults.string(forKey: self.lastSuccessfulConfigPathKey) != nil || self.autoStartCore
+            self.remoteMachineStore.startupMode = hasLocalSetup ? .local : self.chooseStartupMode()
+        }
+        self.isRemoteOnly = self.remoteMachineStore.startupMode == .dashboard
         self.didStart = true
+        if self.isRemoteOnly {
+            self.activateRemoteDashboard(self.remoteMachineStore.dashboardMachine)
+            return
+        }
+        self.startLocalSession()
+    }
+
+    func startLocalSession() {
+        self.hasStartedLocalSession = true
+        self.remoteMachineStore.resetActiveTarget()
         self.bootstrapDirectoriesAndLogs()
         self.performDeferredInitialization()
         self.startProxyGuardIfNeeded()

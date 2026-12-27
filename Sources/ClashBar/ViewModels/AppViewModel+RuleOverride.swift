@@ -12,6 +12,8 @@ struct CoreLaunchConfig {
     var isMergePipelined = false
     /// 前置代理注入版（Issue #2）。
     var isCorpInjected = false
+    /// 件H：进程覆写合成产物（mh567 移植，D2 拍最高序位）。
+    var isProcessOverridden = false
 
     var isOverridden: Bool {
         self.overrideContent?.counts.isEmpty == false
@@ -21,7 +23,7 @@ struct CoreLaunchConfig {
     /// PUT /configs 重载必须推送内容而不是路径——配置目录可由用户自选，
     /// state 下的生成文件不在 mihomo 的 -d 之内，按路径加载会被拒绝。
     var isGenerated: Bool {
-        self.isOverridden || self.isCorpInjected || self.isMergePipelined
+        self.isOverridden || self.isCorpInjected || self.isMergePipelined || self.isProcessOverridden
     }
 }
 
@@ -37,7 +39,7 @@ extension AppViewModel {
     /// 规则覆写与前置代理注入在其上叠加。覆写开启且有内容时生成运行时配置，否则原样返回。
     /// 生成失败会抛出，调用方按启动失败处理——不悄悄退回原配置，免得用户以为规则已经生效。
     /// 末段统一过内网前置代理注入（Issue #2）：启用时在覆写产物之上再生成注入版。
-    func prepareCoreLaunchConfig(configPath: String) throws -> CoreLaunchConfig {
+    func prepareCoreLaunchConfig(configPath: String, skipProcessOverrides: Bool = false) throws -> CoreLaunchConfig {
         let original = CoreLaunchConfig(path: configPath, workingDirectory: nil, overrideContent: nil)
         guard !self.isRemoteTarget else { return original }
         var launch = try self.applySubscriptionMergeToLaunch(original)
@@ -66,7 +68,38 @@ extension AppViewModel {
                 throw error
             }
         }
+        // 件H（D2 已拍最高序位）：账本 PROCESS-* 条目由 ProcessSource.merge 前插，
+        // 压过手写 prepend 与订阅原规则；合成失败如实上抛，不悄悄退回原配置。
+        launch = try self.applyProcessOverridesToLaunch(launch, skip: skipProcessOverrides)
         return self.applyCorpProxyToLaunch(launch)
+    }
+
+    /// 件H：账本启用且有生效记录时，把当前 launch 配置合成进程覆写产物（state/runtime/）。
+    /// 与规则覆写产物同目录，文件名以 `runtime-process-` 前缀区分。
+    func applyProcessOverridesToLaunch(_ launch: CoreLaunchConfig, skip: Bool = false) throws -> CoreLaunchConfig {
+        guard !self.isRemoteTarget, !skip else { return launch }
+        let book = try self.processStorage.read()
+        guard book.enabled, book.records.contains(where: \.enabled) else { return launch }
+        let source = try String(contentsOfFile: launch.path, encoding: .utf8)
+        let merged = try ProcessSource(source).merge(book, dynamic: self.processCatalog?.available ?? [])
+        guard let output = merged.yaml.isEmpty ? nil : merged, !merged.rules.isEmpty, output.yaml != source
+        else { return launch }
+
+        let stateDirectory = self.workingDirectoryManager.stateDirectoryURL
+            .appendingPathComponent("runtime", isDirectory: true)
+        let directory = try self.workingDirectoryManager.normalizeAndValidateWithinRoot(stateDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let name = "runtime-process-\(URL(fileURLWithPath: launch.path).lastPathComponent)"
+        let target = try self.workingDirectoryManager.normalizeAndValidateWithinRoot(
+            directory.appendingPathComponent(name, isDirectory: false))
+        try Data(output.yaml.utf8).write(to: target, options: .atomic)
+        return CoreLaunchConfig(
+            path: target.path,
+            workingDirectory: launch.workingDirectory,
+            overrideContent: launch.overrideContent,
+            isMergePipelined: launch.isMergePipelined,
+            isCorpInjected: launch.isCorpInjected,
+            isProcessOverridden: true)
     }
 
     func validateCoreLaunchConfig(_ launch: CoreLaunchConfig) async -> Bool {

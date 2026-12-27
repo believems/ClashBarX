@@ -98,7 +98,7 @@ extension AppViewModel {
     }
 
     func applySSIDStrategyForCurrentSSIDIfNeeded() async {
-        guard self.ssidStrategyEnabled, !self.isRemoteTarget else { return }
+        guard self.ssidStrategyEnabled, !self.showsDashboard else { return }
 
         guard self.isSSIDStrategyAuthorized else {
             self.logSSIDStrategyAuthorizationRequirementIfNeeded()
