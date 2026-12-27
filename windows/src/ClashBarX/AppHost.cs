@@ -488,6 +488,13 @@ internal sealed partial class AppHost : IDisposable
             _trayMenu = menu;
 
             _tray.LeftClick += () => Dispatcher.UIThread.Post(() => _flyoutWindow?.ToggleFromTray());
+            // 双击托盘唤主窗（不受静默启动门控）：先收飞出面板再唤主窗；双击序列尾随的第二次单击
+            // 落在 FlyoutWindow.ReopenDebounceMs 防抖窗内被自然忽略，不会把面板重新点开。
+            _tray.DoubleClick += () => Dispatcher.UIThread.Post(() =>
+            {
+                _flyoutWindow?.HideFlyout();
+                _mainWindow.ShowAndActivate();
+            });
             // TL-64：静默启动开时，二次启动唤窗不弹主窗（BOSS：静默开着双击仍出主窗）；托盘双击不受影响
             _tray.ShowRequested += () =>
             {

@@ -32,7 +32,9 @@ internal sealed class TrayIconNative : IDisposable
 
     private const uint WM_APP = 0x8000;
     private const uint WM_LBUTTONUP = 0x0202;
+    private const uint WM_LBUTTONDBLCLK = 0x0203;
     private const uint WM_RBUTTONUP = 0x0205;
+    private const uint CS_DBLCLKS = 0x0008;
 
     private const uint LR_LOADFROMFILE = 0x10;
     private const uint IMAGE_ICON = 1;
@@ -52,6 +54,9 @@ internal sealed class TrayIconNative : IDisposable
 
     /// <summary>左键单击（唤窗；也是第二实例唤窗请求的出口之一）。</summary>
     public event Action? LeftClick;
+
+    /// <summary>左键双击（唤主窗；须窗类带 CS_DBLCLKS 方收 WM_LBUTTONDBLCLK，否则双击拆成两次单击）。</summary>
+    public event Action? DoubleClick;
 
     /// <summary>右键单击（托盘菜单），参数为当前光标屏幕坐标（旧版回调协议不带坐标，须现取）。</summary>
     public event Action<int, int>? RightClick;
@@ -283,6 +288,7 @@ internal sealed class TrayIconNative : IDisposable
         var wndClass = new WNDCLASSEXW
         {
             cbSize = (uint)Marshal.SizeOf<WNDCLASSEXW>(),
+            style = CS_DBLCLKS,
             lpfnWndProc = &WndProc,
             hInstance = GetModuleHandleW(null),
             lpszClassName = WindowClassName,
@@ -324,6 +330,10 @@ internal sealed class TrayIconNative : IDisposable
                 if (mouse == WM_LBUTTONUP)
                 {
                     self.LeftClick?.Invoke();
+                }
+                else if (mouse == WM_LBUTTONDBLCLK)
+                {
+                    self.DoubleClick?.Invoke();
                 }
                 else if (mouse == WM_RBUTTONUP)
                 {
