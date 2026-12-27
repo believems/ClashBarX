@@ -41,6 +41,14 @@ extension AppViewModel {
     }
 
     func boolValue(for setting: EditableCoreSetting) -> Bool {
+        if let config = self.remoteConfig {
+            switch setting {
+            case .allowLan: return config.allowLan ?? false
+            case .ipv6: return config.ipv6 ?? false
+            case .tcpConcurrent: return config.tcpConcurrent ?? false
+            case .logLevel: break
+            }
+        }
         guard let keyPath = self.boolStateKeyPath(for: setting) else {
             assertionFailure("Setting \(setting.configKey) does not store a Bool")
             return false
@@ -49,6 +57,7 @@ extension AppViewModel {
     }
 
     func stringValue(for setting: EditableCoreSetting) -> String {
+        if self.isRemoteTarget { return self.remoteConfig?.logLevel ?? ConfigLogLevel.info.rawValue }
         guard let keyPath = self.stringStateKeyPath(for: setting) else {
             assertionFailure("Setting \(setting.configKey) does not store a String")
             return ""
@@ -80,13 +89,35 @@ extension AppViewModel {
         await self.patchSingleConfig(setting.configKey, value: .string(normalized))
     }
 
+    /// v1.4.0 件D A9：远程端口编辑草稿（显示草稿值，未编辑时显示远程快照值）。
+    func remotePortText(_ key: ProxyPortKey) -> String {
+        if let draft = self.remotePortEdits[key] { return draft }
+        guard let config = self.remoteConfig else { return "" }
+        return key.value(in: config).map(String.init) ?? ""
+    }
+
+    func editRemotePort(_ key: ProxyPortKey, text: String) {
+        guard self.isRemoteTarget, let config = self.remoteConfig else { return }
+        self.settingsErrorMessage = nil
+        self.remotePortEdits[key] = text == key.value(in: config).map(String.init) ? nil : text
+        self.scheduleProxyPortsAutoSaveIfNeeded()
+    }
+
     func applyProxyPorts(autoSaved: Bool = false) async {
+        guard !self.needsRemoteMachine, self.coreActionState != .stopping else { return }
         if autoSaved, !ProxyPortsDraft.isAutoSavable(self.proxyPortFields) {
             return
         }
 
+        let fields: [SettingsPortField]
+        if self.isRemoteTarget {
+            guard !self.remotePortEdits.isEmpty else { return }
+            fields = self.remotePortEdits.map { SettingsPortField(key: $0.key.rawValue, value: $0.value) }
+        } else {
+            fields = self.proxyPortFields
+        }
         guard let body = self.validatedPortPatchBody(
-            fields: self.proxyPortFields,
+            fields: fields,
             errorMessageKey: "app.settings.error.port_range",
             skipEmptyValues: false)
         else { return }
@@ -97,7 +128,7 @@ extension AppViewModel {
     }
 
     func scheduleProxyPortsAutoSaveIfNeeded() {
-        guard !suppressSettingsPersistence else { return }
+        guard !self.needsRemoteMachine, !suppressSettingsPersistence else { return }
         guard settingsSyncingKey == nil else {
             self.proxyPortsAutoSavePending = true
             return
@@ -321,5 +352,59 @@ extension AppViewModel {
         }
 
         return body
+    }
+}
+
+extension EditableSettingsSnapshot {
+    /// Subscription files still control ports and log level on hot reload.
+    var coreSettingsPatch: [String: ConfigPatchValue] {
+        [
+            "mode": .string(self.mode.rawValue),
+            "allow-lan": .bool(self.allowLan),
+            "ipv6": .bool(self.ipv6),
+            "tcp-concurrent": .bool(self.tcpConcurrent),
+        ]
+    }
+}
+
+@MainActor
+extension AppViewModel {
+    func restoreCoreSettingsAfterUpdate(_ snapshot: EditableSettingsSnapshot, target: MachineTarget) async throws {
+        var body = snapshot.coreSettingsPatch
+        let tun = await self.tunOverlayPatchBody(enabled: snapshot.tunEnabled)
+        body["tun"] = .object(tun)
+        try Task.checkCancellation()
+        guard target == self.remoteMachineStore.activeTarget,
+              self.canUseController else { throw APIError.invalidResponse }
+        let client = try self.clientOrThrow()
+        for attempt in 0..<2 {
+            try await client.requestNoResponse(.patchConfigs(body: body.mapValues(\.jsonValue)))
+            let config: ConfigSnapshot = try await client.request(.getConfigs)
+            try Task.checkCancellation()
+            guard client === self.apiClient, target == self.remoteMachineStore.activeTarget, self.canUseController
+            else { throw APIError.invalidResponse }
+            if self.normalizeMode(config.mode) == snapshot.mode,
+               config.allowLan == snapshot.allowLan,
+               config.ipv6 == snapshot.ipv6,
+               config.tcpConcurrent == snapshot.tcpConcurrent,
+               (config.tunEnabled ?? false) == snapshot.tunEnabled
+            {
+                self.applyRuntimeConfigSnapshot(config)
+                break
+            }
+            guard attempt == 0 else {
+                throw NSError(domain: "ClashBar.Settings", code: 409, userInfo: [
+                    NSLocalizedDescriptionKey: self.tr("app.settings.error.restore_mismatch"),
+                ])
+            }
+            try await Task.sleep(for: .milliseconds(300))
+            guard client === self.apiClient, self.canUseController else { throw APIError.invalidResponse }
+        }
+        self.currentMode = snapshot.mode
+        self.settingsAllowLan = snapshot.allowLan
+        self.settingsIPv6 = snapshot.ipv6
+        self.settingsTCPConcurrent = snapshot.tcpConcurrent
+        self.isTunEnabled = snapshot.tunEnabled
+        self.persistEditableSettingsSnapshot()
     }
 }

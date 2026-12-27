@@ -5,6 +5,25 @@ struct SettingsPortField: Equatable {
     let value: String
 }
 
+/// v1.4.0 件D A9（上游 4e8d41bb 移植）：远程端口编辑的键与取值。
+enum ProxyPortKey: String, CaseIterable {
+    case http = "port"
+    case socks = "socks-port"
+    case mixed = "mixed-port"
+    case redir = "redir-port"
+    case tproxy = "tproxy-port"
+
+    func value(in config: ConfigSnapshot) -> Int? {
+        switch self {
+        case .http: config.port
+        case .socks: config.socksPort
+        case .mixed: config.mixedPort
+        case .redir: config.redirPort
+        case .tproxy: config.tproxyPort
+        }
+    }
+}
+
 enum RuntimeVisualStatus {
     case stopped
     case starting
@@ -29,6 +48,7 @@ enum CoreActionState {
     case starting
     case stopping
     case restarting
+    case reloading
 }
 
 enum CoreUpgradeState: Equatable {
@@ -58,7 +78,7 @@ enum ConfigLogLevel: String, CaseIterable, Identifiable {
     }
 }
 
-enum ConfigPatchValue {
+enum ConfigPatchValue: Equatable {
     case bool(Bool)
     case int(Int)
     case string(String)

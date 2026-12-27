@@ -37,6 +37,20 @@ extension AppViewModel {
         }
         streamCoordinator.onDisconnect = { [weak self] key, message in
             guard let self else { return }
+            if self.isRemoteTarget {
+                switch key {
+                case StreamKind.traffic.key:
+                    self.resetPendingTrafficSnapshotState()
+                    self.traffic = TrafficSnapshot(up: 0, down: 0)
+                case StreamKind.memory.key:
+                    self.memory = MemorySnapshot(inuse: 0)
+                case StreamKind.connections.key:
+                    self.connectionsStore.connections = []
+                    self.connectionsStore.connectionsCount = 0
+                default:
+                    break
+                }
+            }
             let label = StreamKind.allCases.first(where: { $0.key == key })?.label ?? key
             self.appendLog(
                 level: "error", message: tr("log.stream.disconnected", tr(label), message))
@@ -188,6 +202,7 @@ extension AppViewModel {
     }
 
     func logsStreamLevelFilter() -> String? {
+        if self.isRemoteTarget { return self.remoteConfig?.logLevel?.trimmedNonEmpty }
         let runtimeLevel = self.logLevel.trimmed.lowercased()
         if ConfigLogLevel(rawValue: runtimeLevel) != nil {
             return runtimeLevel
@@ -271,11 +286,14 @@ extension AppViewModel {
         }
 
         guard self.activeMenuTab == .connections else { return }
-        if !self.connectionsStore.showsStatistics,
-           let connections = update.connections,
-           self.connectionsStore.connections != connections
-        {
-            self.connectionsStore.connections = connections
+        if !self.connectionsStore.showsStatistics {
+            // v1.4.0 件E A15：远程仪表盘全量，本地状态区保留有界尾部。
+            let retained = self.isRemoteTarget
+                ? update.connections
+                : update.connections.map { Array($0.prefix(ConnectionsSnapshot.retainedConnectionLimit)) }
+            if let connections = retained, self.connectionsStore.connections != connections {
+                self.connectionsStore.connections = connections
+            }
         }
         if self.connectionsStore.showsStatistics,
            let statistics = update.statistics,

@@ -320,3 +320,27 @@ extension AppViewModel {
         return hostSegment
     }
 }
+
+extension AppViewModel {
+    /// v1.4.0 件B（上游 b0bc7fee 移植）：从配置字节解析 external-controller 监听地址，
+    /// 非法值必须抛错而不是回落 9090——防误连到恰好应答的无关服务。
+    func localController(from data: Data) throws -> String {
+        guard let raw = String(data: data, encoding: .utf8)
+        else { throw CocoaError(.fileReadInapplicableStringEncoding) }
+        guard let address = self.parseYAMLScalarValue(forKey: "external-controller", fromConfigContent: raw)
+        else { return self.defaultControllerAddress }
+        guard let components = URLComponents(string: "http://\(address)"),
+              let host = components.host, !host.isEmpty,
+              let port = components.port, (1...65535).contains(port),
+              components.user == nil, components.password == nil, components.path.isEmpty,
+              components.query == nil, components.fragment == nil
+        else { throw LocalControllerError.invalidAddress }
+        let literal = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        if literal.lowercased() == "localhost" { return "127.0.0.1:\(port)" }
+        var ipv4 = in_addr()
+        var ipv6 = in6_addr()
+        guard inet_pton(AF_INET, literal, &ipv4) == 1 || inet_pton(AF_INET6, literal, &ipv6) == 1
+        else { throw LocalControllerError.invalidAddress }
+        return address
+    }
+}

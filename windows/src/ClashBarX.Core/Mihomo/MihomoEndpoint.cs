@@ -65,7 +65,8 @@ public sealed class MihomoEndpoint
         MihomoEndpointKind.CloseAllConnections or MihomoEndpointKind.CloseConnection => MihomoHttpMethod.Delete,
 
         MihomoEndpointKind.FlushFakeIpCache or MihomoEndpointKind.FlushDnsCache
-            or MihomoEndpointKind.UpgradeCore or MihomoEndpointKind.UpgradeGeo => MihomoHttpMethod.Post,
+            or MihomoEndpointKind.UpgradeCore or MihomoEndpointKind.UpgradeGeo
+            or MihomoEndpointKind.Restart => MihomoHttpMethod.Post,
 
         _ => throw new InvalidOperationException($"unknown endpoint kind: {Kind}"),
     };
@@ -93,7 +94,7 @@ public sealed class MihomoEndpoint
         or MihomoEndpointKind.UpgradeCore
         or MihomoEndpointKind.UpgradeGeo;
 
-    // ---- 工厂（26 个，签名对齐 Swift Endpoint 的 case） ----
+    // ---- 工厂（27 个，签名对齐 Swift Endpoint 的 case；v1.4.0 W4 增 Restart） ----
 
     public static MihomoEndpoint Version() => new(MihomoEndpointKind.Version, new());
     public static MihomoEndpoint Traffic() => new(MihomoEndpointKind.Traffic, new());
@@ -146,6 +147,9 @@ public sealed class MihomoEndpoint
     public static MihomoEndpoint UpgradeCore() => new(MihomoEndpointKind.UpgradeCore, new());
     public static MihomoEndpoint UpgradeGeo() => new(MihomoEndpointKind.UpgradeGeo, new());
 
+    /// <summary>v1.4.0 W4：远程内核重启（POST /restart，无 body；源：Endpoint.restartCore）。</summary>
+    public static MihomoEndpoint Restart() => new(MihomoEndpointKind.Restart, new());
+
     // ---- 计算属性 ----
 
     private string BuildPath() => Kind switch
@@ -174,6 +178,7 @@ public sealed class MihomoEndpoint
         MihomoEndpointKind.FlushDnsCache => "/cache/dns/flush",
         MihomoEndpointKind.UpgradeCore => "/upgrade",
         MihomoEndpointKind.UpgradeGeo => "/upgrade/geo",
+        MihomoEndpointKind.Restart => "/restart",
         _ => throw new InvalidOperationException($"unknown endpoint kind: {Kind}"),
     };
 

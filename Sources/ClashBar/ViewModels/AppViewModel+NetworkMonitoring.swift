@@ -99,7 +99,10 @@ extension AppViewModel {
         }
     }
 
-    private func scheduleAutoStartForNetworkRecoveryIfNeeded() {
+    /// v1.4.0 件C（上游 bcb7fe25 移植）：网络恢复三段式——
+    /// ①探测直连可达（指数退避）→②核内 proxyDelay(DIRECT) 验证→③providers+全组测速，
+    /// 3 批重试后直连复验再放行 partial_recovery；启动失败 ≥5 次清恢复意图，永不无限重试。
+    func scheduleAutoStartForNetworkRecoveryIfNeeded() {
         guard !self.isRemoteTarget else { return }
         self.networkAutoStopTask?.cancel()
         self.networkAutoStopTask = nil
@@ -107,49 +110,120 @@ extension AppViewModel {
         self.networkAutoStartTask?.cancel()
         self.networkAutoStartTask = Task { [weak self] in
             guard let self else { return }
-            var didLog = false
+            var retrySeconds = 1
+            var startAttempts = 0
+            var failedBatches = 0
+            while self.canResumeAfterNetworkLoss {
+                guard await self.waitForInternetBeforeRecovery() else { return }
 
-            for _ in 0..<120 {
-                if Task.isCancelled {
-                    return
-                }
-                guard self.networkReachabilityStatus == .online,
-                      self.shouldResumeCoreAfterNetworkRecovery else { return }
-
-                if self.isCoreActionProcessing {
-                    do {
-                        try await Task.sleep(nanoseconds: 250_000_000)
-                    } catch {
-                        return
-                    }
-                    continue
+                if !self.isRuntimeRunning {
+                    self.appendLog(level: "info", message: self.tr("log.network.online_auto_start"))
+                    await self.startCore(trigger: .networkRecovery)
+                    guard self.canResumeAfterNetworkLoss else { return }
                 }
 
                 if self.isRuntimeRunning {
-                    if self.pendingCoreFeatureRecoveryState?.shouldRecoverAnyFeature == true {
-                        await self.restoreCoreFeaturesAfterStartupIfNeeded()
+                    guard let client = try? self.clientOrThrow() else { return }
+                    let connected = await self.verifyCoreConnectivity(client)
+                    guard self.canResumeAfterNetworkLoss else { return }
+                    guard client === self.apiClient, !self.isCoreActionProcessing else { continue }
+                    if !connected {
+                        failedBatches = 0
+                        if retrySeconds == 1 {
+                            self.appendLog(level: "warning", message: self.tr("log.network.waiting_for_core"))
+                        }
+                        try? await Task.sleep(for: .seconds(retrySeconds))
+                        retrySeconds = min(30, retrySeconds * 2)
+                        continue
                     }
+
+                    let refreshProviders = failedBatches == 0 || self.providerRefreshStatus.phase == .failed
+                    guard let latency = await self.refreshRecoveredCore(client, refreshProviders: refreshProviders)
+                    else { continue }
+                    if latency == .allTimedOut || self.providerRefreshStatus.phase == .failed {
+                        failedBatches += 1
+                        if failedBatches < 3 {
+                            try? await Task.sleep(for: .seconds(1 << failedBatches))
+                            continue
+                        }
+                        // A broken subscription must not cause endless restarts on a healthy link.
+                        guard await self.verifyCoreConnectivity(client) else {
+                            failedBatches = 0
+                            continue
+                        }
+                        guard self.canResumeAfterNetworkLoss, client === self.apiClient else { return }
+                        self.appendLog(level: "warning", message: self.tr("log.network.partial_recovery"))
+                    }
+                    guard self.canResumeAfterNetworkLoss, client === self.apiClient else { return }
                     self.shouldResumeCoreAfterNetworkRecovery = false
                     return
                 }
 
-                self.shouldResumeCoreAfterNetworkRecovery = false
-                if !didLog {
-                    didLog = true
-                    self.appendLog(level: "info", message: self.tr("log.network.online_auto_start"))
-                }
-                await self.startCore(trigger: .networkRecovery)
-                if self.isRuntimeRunning {
+                // Bound actual launch failures independently of time spent waiting for a route.
+                startAttempts += 1
+                guard startAttempts < 5 else {
+                    self.shouldResumeCoreAfterNetworkRecovery = false
                     return
                 }
-
-                self.shouldResumeCoreAfterNetworkRecovery = true
-                do {
-                    try await Task.sleep(nanoseconds: 500_000_000)
-                } catch {
-                    return
-                }
+                try? await Task.sleep(for: .seconds(1 << startAttempts))
             }
         }
+    }
+
+    private func waitForInternetBeforeRecovery() async -> Bool {
+        var seconds = 1
+        while self.canResumeAfterNetworkLoss {
+            if await NetworkRecoveryProbe.canReachInternet() {
+                while self.canResumeAfterNetworkLoss, self.isCoreActionProcessing {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+                return self.canResumeAfterNetworkLoss
+            }
+            guard self.canResumeAfterNetworkLoss else { return false }
+            if seconds == 1 {
+                self.appendLog(level: "warning", message: self.tr("log.network.waiting_for_internet"))
+            }
+            try? await Task.sleep(for: .seconds(seconds))
+            seconds = min(30, seconds * 2)
+        }
+        return false
+    }
+
+    private func refreshRecoveredCore(_ client: MihomoAPIService, refreshProviders: Bool) async -> LatencyResult? {
+        if refreshProviders {
+            self.startPolling()
+            await self.restoreCoreFeaturesAfterStartupIfNeeded()
+            guard self.canResumeAfterNetworkLoss, client === self.apiClient else { return nil }
+            self.enqueueProviderRefresh(trigger: .start)
+            await self.providerRefreshTask?.value
+            guard self.canResumeAfterNetworkLoss, client === self.apiClient else { return nil }
+            await self.refreshProxyGroups()
+        }
+        guard self.canResumeAfterNetworkLoss, client === self.apiClient else { return nil }
+        let result = await self.refreshAllGroupLatencies()
+        guard self.canResumeAfterNetworkLoss, client === self.apiClient else { return nil }
+        return result
+    }
+
+    private func verifyCoreConnectivity(_ client: MihomoAPIService) async -> Bool {
+        for endpoint in NetworkRecoveryProbe.endpoints {
+            guard self.canResumeAfterNetworkLoss, client === self.apiClient, self.canUseController else { return false }
+            do {
+                let delay: DelayMeasurement = try await client.request(
+                    .proxyDelay(name: "DIRECT", url: endpoint, timeout: 3000))
+                if let value = delay.value, value > 0 { return true }
+            } catch APIError.statusCode(404, _) {
+                // Older controllers without the delay endpoint still need a fresh post-start check.
+                return await NetworkRecoveryProbe.canReachInternet()
+            } catch {
+                continue
+            }
+        }
+        return false
+    }
+
+    private var canResumeAfterNetworkLoss: Bool {
+        !Task.isCancelled && !self.isRemoteTarget && self.networkReachabilityStatus == .online
+            && self.shouldResumeCoreAfterNetworkRecovery
     }
 }

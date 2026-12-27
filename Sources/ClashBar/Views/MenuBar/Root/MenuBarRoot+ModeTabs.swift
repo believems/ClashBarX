@@ -6,8 +6,17 @@ private typealias T = MenuBarLayoutTokens
 extension MenuBarRootView {
     var modeAndTabSection: some View {
         VStack(spacing: T.space6) {
-            self.modeSwitcher
+            if !self.appViewModel.needsRemoteMachine {
+                self.modeSwitcher
+            }
             self.topTabs
+            if self.appViewModel.isRemoteTarget, let error = self.appViewModel.dashboardError {
+                Label(error, systemImage: "wifi.exclamationmark")
+                    .font(.app(size: T.FontSize.caption, weight: .medium))
+                    .foregroundStyle(nativeWarning)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, T.space8)
+            }
         }
         .padding(.bottom, T.space4)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -28,7 +37,7 @@ extension MenuBarRootView {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(NeutralFill.track))
         .frame(width: contentWidth)
-        .disabled(!self.appViewModel.isModeSwitchEnabled)
+        .disabled(!self.appViewModel.isModeSwitchEnabled || self.appViewModel.modeSwitchInFlight)
     }
 
     func modeButton(_ title: String, mode: CoreMode) -> some View {
@@ -37,8 +46,8 @@ extension MenuBarRootView {
         return Button {
             // Taps during an in-flight switch are dropped here instead of disabling the buttons,
             // which would grey them all for a moment and read as flicker.
-            guard self.appViewModel.isModeSwitchEnabled, self.switchingMode == nil,
-                  mode != self.appViewModel.currentMode else { return }
+            guard self.appViewModel.isModeSwitchEnabled, !self.appViewModel.modeSwitchInFlight,
+                  self.switchingMode == nil, mode != self.appViewModel.currentMode else { return }
 
             self.switchingMode = mode
             Task { @MainActor in
@@ -85,6 +94,7 @@ extension MenuBarRootView {
             selected: selected,
             selectionNamespace: self.segmentedSelectionNamespace))
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .disabled(!self.appViewModel.availableTabs.contains(tab))
     }
 }
 

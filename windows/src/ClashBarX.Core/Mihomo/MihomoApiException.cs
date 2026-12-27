@@ -25,6 +25,18 @@ public sealed class MihomoApiException : Exception
     /// <summary>响应不是合法的 HTTP 应答（对应 APIError.invalidResponse）。</summary>
     public static MihomoApiException InvalidResponse() => new("Invalid API response", null, null);
 
+    /// <summary>HTTP 200 但响应体是 HTML（captive portal / 代理插页劫持；W2 B8 分类，对应 invalidResponse 细类）。</summary>
+    public static MihomoApiException InvalidResponseHtml(string body) =>
+        new("Invalid API response: HTML payload", null, body);
+
+    /// <summary>Controller 认证失败（401；W2 B8 分类，secret 不匹配等）。</summary>
+    public static MihomoApiException AuthFailed(string body) =>
+        new($"API authentication failed (401): {body}", 401, body);
+
+    /// <summary>Controller 拒绝访问（403；W2 B8 分类）。</summary>
+    public static MihomoApiException Forbidden(string body) =>
+        new($"API request forbidden (403): {body}", 403, body);
+
     /// <summary>非 2xx 状态码（对应 APIError.statusCode）。</summary>
     public static MihomoApiException HttpError(int statusCode, string body) =>
         new($"API request failed ({statusCode}): {body}", statusCode, body);

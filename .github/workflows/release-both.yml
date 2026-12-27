@@ -94,7 +94,7 @@ jobs:
 
           # 干跑（dispatch dry_run=true）：版本读 csproj，不推 tag、不发 release；build-windows 用_dispatch 分支 checkout
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${{ inputs.dry_run }}" == "true" ]]; then
-            version="$(grep -oP '(?<=<Version>)[^<]+' windows-avalonia/src/ClashBarX.Avalonia/ClashBarX.Avalonia.csproj | head -n 1)"
+            version="$(grep -oP '(?<=<Version>)[^<]+' windows/src/ClashBarX/ClashBarX.csproj | head -n 1)"
             version="${version:-1.3.0}"
             tag="dry-run-${version}"
             echo "Dry-run: version=${version} (no tag push, no release)"
@@ -310,11 +310,11 @@ jobs:
         run: choco install innosetup --no-progress -y
 
       # 测试与构建同 job；失败即阻塞 release——测试是发版门槛（对齐 macOS 侧语义）
-      # v1.3.0 起 Windows 资产切 Avalonia + NativeAOT 轨；WPF 轨已退役冻结（IL3HVD），
-      # 留仓库作 Avalonia 的行为参考源，不发资产。
+      # v1.3.0 起 Windows 资产切 Avalonia + NativeAOT 轨；
+      # WPF 源码已删除下线（2026-12-27）。
       - name: Run all tests
         shell: pwsh
-        run: dotnet test windows-avalonia/ClashBarX.Avalonia.sln --configuration Release
+        run: dotnet test windows/ClashBarX.sln --configuration Release
 
       # IL3HVN 第一层：Avalonia 直接 ProjectReference 引用共享内核 ClashBarX.Core，
       # 其 539 用例原先从不参与发版把关（上面那步只跑 Avalonia.Tests 的 12 个环境隔离用例）。
@@ -327,7 +327,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          powershell -NoProfile -ExecutionPolicy Bypass -File windows-avalonia/installer/build-portable.ps1 `
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows/installer/build-portable.ps1 `
             -Version "${{ needs.prepare-version.outputs.version }}"
 
       - name: Build setup installer
@@ -336,7 +336,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           $iscc = (Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "${env:ProgramFiles}\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
           if (-not $iscc) { throw "ISCC.exe not found" }
-          powershell -NoProfile -ExecutionPolicy Bypass -File windows-avalonia/installer/build-installer.ps1 `
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows/installer/build-installer.ps1 `
             -Version "${{ needs.prepare-version.outputs.version }}" -IsccPath "$iscc"
 
       - name: Generate sha256
@@ -344,7 +344,7 @@ jobs:
         # （本地脚本侧车仅供开发机 verify-install.ps1；此处不信任构建内产物，防脚本异常时假绿）。
         shell: pwsh
         run: |
-          $dist = "windows-avalonia/dist"
+          $dist = "windows/dist"
           Get-ChildItem "$dist\*.exe", "$dist\*.zip" | ForEach-Object {
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
             "$hash  $($_.Name)" | Set-Content -Path "$($_.FullName).sha256" -NoNewline
@@ -356,9 +356,9 @@ jobs:
         with:
           name: win-release
           path: |
-            windows-avalonia/dist/*.exe
-            windows-avalonia/dist/*.zip
-            windows-avalonia/dist/*.sha256
+            windows/dist/*.exe
+            windows/dist/*.zip
+            windows/dist/*.sha256
           if-no-files-found: error
 
   release:

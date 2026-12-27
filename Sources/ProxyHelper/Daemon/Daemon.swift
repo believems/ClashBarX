@@ -31,8 +31,13 @@ private enum ProxyHelperError: LocalizedError {
 }
 
 private final class SystemProxyConfigurator {
+    /// MACOS_NAMING_MIGRATION_SPEC r4 §1.2：备份目录更名 com.clashbarx.helper；
+    /// 旧目录保留只读回溯（老用户已有备份不被丢弃），写方向只写新目录。
+    private static let legacyBackupURL = URL(
+        fileURLWithPath: "/Library/Application Support/com.clashbar.helper/system-proxy-backup.plist",
+        isDirectory: false)
     private let backupDirectory = URL(
-        fileURLWithPath: "/Library/Application Support/com.clashbar.helper",
+        fileURLWithPath: "/Library/Application Support/com.clashbarx.helper",
         isDirectory: true)
     private var backupURL: URL { self.backupDirectory.appendingPathComponent("system-proxy-backup.plist") }
 
@@ -74,7 +79,7 @@ private final class SystemProxyConfigurator {
                 current[identifier] = self.configuration(for: proxyProtocol)
             }
             let backup = try SystemProxyBackup.prepare(
-                previous: self.readBackup(),
+                previous: self.readBackup()?.backup,
                 current: current,
                 target: .init(
                     host: host,
@@ -104,16 +109,16 @@ private final class SystemProxyConfigurator {
     }
 
     func clearSystemProxy() throws {
-        var restoredBackup = false
+        var restoredBackupURL: URL?
         try self.withMutableProxyServices(
             includeAllServices: true,
             afterCommit: {
-                if restoredBackup {
-                    try FileManager.default.removeItem(at: self.backupURL)
-                }
+                guard let restoredBackupURL else { return }
+                // r4 I2：删除指向实际读取的备份文件；移除失败不阻塞「代理已还原」的成功语义。
+                try? FileManager.default.removeItem(at: restoredBackupURL)
             },
             { services, currentServiceIDs in
-                if let backup = try self.readBackup() {
+                if let (backup, sourceURL) = try self.readBackup() {
                     for service in services {
                         guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
                               let proxyProtocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies),
@@ -124,7 +129,7 @@ private final class SystemProxyConfigurator {
                             throw self.systemConfigurationError(action: "Restore proxy configuration")
                         }
                     }
-                    restoredBackup = true
+                    restoredBackupURL = sourceURL
                 } else {
                     for service in services where SCNetworkServiceGetEnabled(service) {
                         guard let identifier = SCNetworkServiceGetServiceID(service) as String?,
@@ -143,9 +148,14 @@ private final class SystemProxyConfigurator {
             })
     }
 
-    private func readBackup() throws -> SystemProxyBackup? {
-        guard FileManager.default.fileExists(atPath: self.backupURL.path) else { return nil }
-        return try PropertyListDecoder().decode(SystemProxyBackup.self, from: Data(contentsOf: self.backupURL))
+    /// r4 I2：返回备份与实际读取路径——clearSystemProxy 的删除必须指向它，
+    /// 回读旧目录时新目录本就无文件，固定删新路径会抛 fileNoSuchFile 且旧备份残留。
+    private func readBackup() throws -> (backup: SystemProxyBackup, sourceURL: URL)? {
+        for url in [self.backupURL, Self.legacyBackupURL] {
+            guard FileManager.default.fileExists(atPath: url.path) else { continue }
+            return try (PropertyListDecoder().decode(SystemProxyBackup.self, from: Data(contentsOf: url)), url)
+        }
+        return nil
     }
 
     private func writeBackup(_ backup: SystemProxyBackup) throws {
@@ -349,7 +359,7 @@ private final class SystemProxyConfigurator {
     }
 
     private func makePreferences() throws -> SCPreferences {
-        guard let preferences = SCPreferencesCreate(nil, "com.clashbar.helper" as CFString, nil) else {
+        guard let preferences = SCPreferencesCreate(nil, ProxyHelperConstants.machServiceName as CFString, nil) else {
             throw ProxyHelperError.missingPreferences
         }
         return preferences
@@ -640,6 +650,61 @@ private final class ProxyHelperService: NSObject, ProxyHelperProtocol {
         while Date() < deadline, Self.isTargetAlive(pid: pid, expectedPath: expectedPath) {
             usleep(50000)
         }
+    }
+
+    /// v1.4.0 件H（上游 mh567 移植）：带启动时间身份校验的进程终结。
+    func terminateProcess(
+        pid: Int32,
+        startTime: UInt64,
+        expectedExecutablePath: String,
+        gracePeriod: Double,
+        completion: @escaping (Int32, String?) -> Void)
+    {
+        guard pid > 1 else {
+            completion(ProxyHelperTerminationCode.invalidRequest.rawValue, "Invalid pid.")
+            return
+        }
+        guard let snapshot = CoreProcessIdentity.snapshot(pid: pid) else {
+            completion(ProxyHelperTerminationCode.success.rawValue, nil)
+            return
+        }
+        guard snapshot.startTime == startTime,
+              CoreProcessIdentity.normalizedPath(snapshot.executablePath)
+              == CoreProcessIdentity.normalizedPath(expectedExecutablePath)
+        else {
+            completion(
+                ProxyHelperTerminationCode.identityMismatch.rawValue,
+                "Process \(pid) no longer matches the recorded mihomo instance.")
+            return
+        }
+
+        guard CoreProcessIdentity.terminate(pid: pid, gracePeriod: gracePeriod) else {
+            completion(
+                ProxyHelperTerminationCode.stillRunning.rawValue,
+                "Process \(pid) is still running after SIGKILL.")
+            return
+        }
+        completion(ProxyHelperTerminationCode.success.rawValue, nil)
+    }
+
+    /// v1.4.0 件H：查询端口 TCP 监听进程属主。
+    func listenerOwner(
+        port: Int,
+        completion: @escaping (Bool, Int32, UInt64, String?, String?) -> Void)
+    {
+        guard (1...65535).contains(port) else {
+            completion(false, 0, 0, nil, "Invalid port.")
+            return
+        }
+        guard let pid = CoreProcessIdentity.listeningPIDs(port: port).first else {
+            completion(false, 0, 0, nil, nil)
+            return
+        }
+        guard let snapshot = CoreProcessIdentity.snapshot(pid: pid) else {
+            completion(true, pid, 0, nil, nil)
+            return
+        }
+        completion(true, pid, snapshot.startTime, snapshot.executablePath, nil)
     }
 
     private static func pathsMatch(_ lhs: String, _ rhs: String) -> Bool {

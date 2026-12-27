@@ -30,13 +30,40 @@ public sealed class ProxyBoardService
     public const string DefaultHealthcheckUrl = "https://www.gstatic.com/generate_204";
     public const int DefaultHealthcheckTimeoutMilliseconds = 5000;
 
-    private static readonly string[] DelayTestFailureStatusHints = { "503", "504" };
-
     private readonly IMihomoApiClient _client;
 
     public ProxyBoardService(IMihomoApiClient client)
     {
         _client = client;
+    }
+
+    /// <summary>
+    /// 测速失败三态判定（W6 件F F1，对齐 Mac DelayMeasurement.isTestFailure）：
+    /// 超时（TimeoutException）或 HTTP 504/408 或报文含 timeout/delay test 记为本次超时；
+    /// 401/403/404 是鉴权/不存在，不算测速失败（错误码透传，不记 0）。
+    /// 503 保留为既有 Windows 行为（IL3QH3 D1 A 案）的超集——Mac 验收真值表不含 503，叠加不冲突。
+    /// </summary>
+    internal static bool IsTestFailure(Exception error)
+    {
+        if (error is TimeoutException)
+        {
+            return true;
+        }
+
+        if (error is MihomoApiException { StatusCode: int code } api)
+        {
+            if (code is 401 or 403 or 404)
+            {
+                return false;
+            }
+
+            string detail = (api.ResponseBody ?? api.Message).ToLowerInvariant();
+            return code is 503 or 504 or 408
+                || detail.Contains("timeout")
+                || detail.Contains("delay test");
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -189,10 +216,9 @@ public sealed class ProxyBoardService
                 member => member,
                 member => measured.TryGetValue(member, out int delay) ? delay : 0);
         }
-        catch (MihomoApiException error) when (error.StatusCode is int code
-            && DelayTestFailureStatusHints.Any(hint => code.ToString() == hint))
+        catch (Exception error) when (IsTestFailure(error))
         {
-            // 全员失败：全部记 0（源：delayTestFailureStatusCodes 分支）
+            // 真超时：全员记 0（W6 三态——TimeoutException/504/408/报文 timeout；401/403/404 透传不捕获）
             return group.All.ToDictionary(member => member, _ => 0);
         }
     }
@@ -225,10 +251,9 @@ public sealed class ProxyBoardService
                 .ConfigureAwait(false);
             return measurement.Value;
         }
-        catch (MihomoApiException error) when (error.StatusCode is int code
-            && DelayTestFailureStatusHints.Any(hint => code.ToString() == hint))
+        catch (Exception error) when (IsTestFailure(error))
         {
-            return 0;   // 失败记 0，与组测速同口径，显示为超时（IL3QH3：null 只来自本分支，不承载「未测过」语义）
+            return 0;   // 真超时记 0，与组测速同口径（W6 三态；401/403/404 等错误码透传不捕获）
         }
     }
 

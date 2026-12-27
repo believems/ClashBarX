@@ -45,3 +45,38 @@ final class NetworkReachabilityMonitor {
         self.monitor = nil
     }
 }
+
+/// v1.4.0 件C（上游 bcb7fe25 移植）：绕过系统代理的直连探测，
+/// 恢复流程先确认真互联网可达再动内核，坏订阅不再引发无限重启。
+enum NetworkRecoveryProbe {
+    static let endpoints = [
+        "https://www.gstatic.com/generate_204",
+        "https://captive.apple.com/hotspot-detect.html",
+    ]
+
+    static func canReachInternet(using injectedSession: URLSession? = nil) async -> Bool {
+        let configuration = URLSessionFactory.makeEphemeralConfiguration(options: .init(
+            timeoutIntervalForRequest: 3,
+            timeoutIntervalForResource: 5))
+        // The local proxy may still be configured while its core is stopped.
+        configuration.connectionProxyDictionary = [:]
+        let session = injectedSession ?? URLSession(configuration: configuration)
+        defer { if injectedSession == nil { session.invalidateAndCancel() } }
+
+        for endpoint in self.endpoints {
+            guard !Task.isCancelled, let url = URL(string: endpoint) else { return false }
+            guard let (data, response) = try? await session.data(from: url),
+                  let http = response as? HTTPURLResponse,
+                  http.url == url
+            else { continue }
+            if self.isSuccessful(status: http.statusCode, data: data) { return true }
+        }
+        return false
+    }
+
+    static func isSuccessful(status: Int, data: Data) -> Bool {
+        if status == 204 { return true }
+        guard status == 200, let html = String(data: data, encoding: .utf8) else { return false }
+        return html.localizedCaseInsensitiveContains("<body>Success</body>")
+    }
+}

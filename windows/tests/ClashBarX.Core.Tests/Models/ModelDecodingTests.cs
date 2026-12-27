@@ -181,7 +181,7 @@ public class ModelDecodingTests
     }
 
     [Fact]
-    public void 连接快照_保留上限与全量计数()
+    public void 连接快照_解码全量与显示分岔()
     {
         var connections = Enumerable.Range(0, 200)
             .Select(i => $"{{\"id\":\"c{i}\"}}")
@@ -190,14 +190,50 @@ public class ModelDecodingTests
 
         var snapshot = Deserialize<ConnectionsSnapshot>(json);
 
+        // W5：解码保留全量（统计链吃全量），显示层按目标分岔截断
         Assert.Equal(200, snapshot.TotalCount);
-        Assert.Equal(120, snapshot.Connections.Count);
+        Assert.Equal(200, snapshot.Connections.Count);
         Assert.Equal("c0", snapshot.Connections[0].Id);
-        Assert.Equal("c119", snapshot.Connections[119].Id);
+        Assert.Equal("c199", snapshot.Connections[199].Id);
         Assert.Equal(888, snapshot.UploadTotal);
         Assert.Equal(999, snapshot.DownloadTotal);
         // 快照内解析时不计算时间戳（源：parseStartTimestamp: false）
         Assert.All(snapshot.Connections, connection => Assert.Null(connection.StartTimestamp));
+
+        // 远程（dashboard）全量、本地保留前 120
+        Assert.Equal(200, snapshot.RetainedConnections(forDashboard: true).Count);
+        IReadOnlyList<ConnectionSummary> local = snapshot.RetainedConnections(forDashboard: false);
+        Assert.Equal(120, local.Count);
+        Assert.Equal("c119", local[119].Id);
+    }
+
+    [Fact]
+    public void 连接快照_远程150全保留本地150保留120()
+    {
+        var connections = Enumerable.Range(0, 150)
+            .Select(i => $"{{\"id\":\"c{i}\"}}")
+            .ToArray();
+        string json = $$"""{"connections":[{{string.Join(",", connections)}}]}""";
+
+        var snapshot = Deserialize<ConnectionsSnapshot>(json);
+
+        Assert.Equal(150, snapshot.TotalCount);
+        Assert.Equal(150, snapshot.RetainedConnections(forDashboard: true).Count);
+        Assert.Equal(120, snapshot.RetainedConnections(forDashboard: false).Count);
+    }
+
+    [Fact]
+    public void 连接快照_不足上限时本地不截断()
+    {
+        var connections = Enumerable.Range(0, 50)
+            .Select(i => $"{{\"id\":\"c{i}\"}}")
+            .ToArray();
+        string json = $$"""{"connections":[{{string.Join(",", connections)}}]}""";
+
+        var snapshot = Deserialize<ConnectionsSnapshot>(json);
+
+        Assert.Equal(50, snapshot.RetainedConnections(forDashboard: false).Count);
+        Assert.Same(snapshot.Connections, snapshot.RetainedConnections(forDashboard: true));
     }
 
     [Fact]

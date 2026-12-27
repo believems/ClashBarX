@@ -24,12 +24,9 @@ struct ConnectionsSnapshot: Decodable, Equatable, Sendable {
             return
         }
 
-        // Retain at most `retainedConnectionLimit` summaries but keep counting the
-        // full payload so the header can still show the true connection total.
-        var retained: [ConnectionSummary] = []
-        retained.reserveCapacity(min(
-            Self.retainedConnectionLimit,
-            connectionsContainer.count ?? Self.retainedConnectionLimit))
+        // v1.4.0 件E A15：解码保留全量，显示层按目标决定截断（远程全量、本地 120）。
+        var all: [ConnectionSummary] = []
+        all.reserveCapacity(connectionsContainer.count ?? 0)
 
         var totalCount = 0
         while !connectionsContainer.isAtEnd {
@@ -37,13 +34,16 @@ struct ConnectionsSnapshot: Decodable, Equatable, Sendable {
                 from: connectionsContainer.superDecoder(),
                 parseStartTimestamp: false)
             totalCount += 1
-            if retained.count < Self.retainedConnectionLimit {
-                retained.append(connection)
-            }
+            all.append(connection)
         }
 
-        self.connections = retained
+        self.connections = all
         self.totalCount = totalCount
+    }
+
+    /// Dashboard shows every connection; the compact status area keeps the bounded tail.
+    func retainedConnections(forDashboard: Bool) -> [ConnectionSummary] {
+        forDashboard ? self.connections : Array(self.connections.prefix(Self.retainedConnectionLimit))
     }
 }
 

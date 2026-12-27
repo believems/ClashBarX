@@ -4,12 +4,17 @@ import Yams
 struct WorkingDirectoryManager {
     let homeDirectory: URL
 
+    /// 迁移全流程（merge＋rename）单飞锁（MACOS_NAMING_MIGRATION_SPEC r4 I5）：
+    /// 调用点横跨 MainActor 与 MihomoProcessManager（@unchecked Sendable）线程，
+    /// NSLock 是唯一能同步覆盖该混合模型的原语；跨实例共享（迁移是全局单次语义）。
+    private static let migrationLock = NSLock()
+
     init(homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser) {
         self.homeDirectory = homeDirectory
     }
 
     var rootDirectoryURL: URL {
-        self.homeDirectory.appendingPathComponent(".config/clashbar", isDirectory: true)
+        self.homeDirectory.appendingPathComponent(".config/clashbarx", isDirectory: true)
     }
 
     var previousRootDirectoryURL: URL {
@@ -20,8 +25,15 @@ struct WorkingDirectoryManager {
         self.homeDirectory.appendingPathComponent("Library/Application Support/clashbar", isDirectory: true)
     }
 
+    /// 迁移源按「新 → 旧」排序（MACOS_NAMING_MIGRATION_SPEC r4 C1）：mergeDirectory 是
+    /// 目标不存在才 copy（先到先得）——最新活跃数据必须先落盘，旧快照的同名文件被跳过；
+    /// 顺序不可重排，否则用户当前配置会被历史快照遮蔽。
     var legacyRootDirectoryURLs: [URL] {
-        [self.previousRootDirectoryURL, self.legacyRootDirectoryURL]
+        [
+            self.homeDirectory.appendingPathComponent(".config/clashbar", isDirectory: true),
+            self.previousRootDirectoryURL,
+            self.legacyRootDirectoryURL,
+        ]
     }
 
     var configDirectoryURL: URL {
@@ -77,6 +89,9 @@ struct WorkingDirectoryManager {
     }
 
     private func migrateLegacyDirectoriesIfNeeded(fileManager: FileManager) throws {
+        Self.migrationLock.lock()
+        defer { Self.migrationLock.unlock() }
+        // 锁内双检（r4 I5）：另一线程可能已完成迁移并把源目录 rename 走。
         let existingSources = self.legacyRootDirectoryURLs.filter {
             fileManager.fileExists(atPath: $0.path)
         }
@@ -87,6 +102,13 @@ struct WorkingDirectoryManager {
             withIntermediateDirectories: true)
         for source in existingSources {
             try self.mergeDirectory(from: source, to: self.rootDirectoryURL, fileManager: fileManager)
+        }
+        // merge 全部成功后才统一 rename（r4 D1/M1/C-推演）：循环内一源失败则整批重跑，
+        // 幂等续 merge；rename 只改名内容不动，天然可逆。先清旧 .bak 防手动恢复源目录后 moveItem 抛错。
+        for source in existingSources {
+            let backupURL = URL(fileURLWithPath: source.path + ".migrated.bak")
+            try? fileManager.removeItem(at: backupURL)
+            try fileManager.moveItem(at: source, to: backupURL)
         }
     }
 
@@ -106,9 +128,18 @@ struct WorkingDirectoryManager {
                 }
                 try self.mergeDirectory(from: sourceItem, to: destinationItem, fileManager: fileManager)
             } else if !fileManager.fileExists(atPath: destinationItem.path) {
-                try fileManager.copyItem(at: sourceItem, to: destinationItem)
+                try self.copyFileAtomic(from: sourceItem, to: destinationItem, fileManager: fileManager)
             }
         }
+    }
+
+    /// r4 I1：copyItem 非原子，中断留半截文件且重跑被「目标已存在」跳过永久残缺。
+    /// 先落 `.partial` 再同卷 rename（原子）；重跑清残留重拷，覆盖「copy 成功但 rename 前崩溃」窗口。
+    private func copyFileAtomic(from source: URL, to destination: URL, fileManager: FileManager) throws {
+        let partialURL = URL(fileURLWithPath: destination.path + ".partial")
+        try? fileManager.removeItem(at: partialURL)
+        try fileManager.copyItem(at: source, to: partialURL)
+        try fileManager.moveItem(at: partialURL, to: destination)
     }
 
     func normalizeAndValidateWithinRoot(_ url: URL, mustBeDirectory: Bool? = nil) throws -> URL {
@@ -286,11 +317,40 @@ struct ConfigImportService {
             return false
         }
 
-        let hasProxies = text.contains("proxies:")
-        let hasProxyGroups = text.contains("proxy-groups:")
-        let hasProxyProviders = text.contains("proxy-providers:")
+        // Ignore comments and error pages that merely mention a proxy key.
+        let whitespace = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}"))
+        let content = text.trimmingCharacters(in: whitespace)
+        guard !content.hasPrefix("<") else { return false }
+        let keys = ["proxies", "proxy-groups", "proxy-providers"]
+        if content.hasPrefix("{"),
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        {
+            return keys.contains { object[$0] != nil }
+        }
+        let flowMapping = content.hasPrefix("{") && content.hasSuffix("}")
+        let body = flowMapping ? content.dropFirst().dropLast() : content[...]
+        return body.split(whereSeparator: { $0.isNewline || (flowMapping && $0 == ",") }).contains { line in
+            guard let colon = line.firstIndex(of: ":") else { return false }
+            let key = line[..<colon].trimmingCharacters(in: .whitespaces)
+            return keys.contains { key == $0 || key == "\"\($0)\"" || key == "'\($0)'" }
+        }
+    }
 
-        return hasProxies || hasProxyGroups || hasProxyProviders
+    func validateImport(_ data: Data) throws {
+        guard !data.isEmpty else {
+            throw NSError(
+                domain: "ClashBar.ConfigImport",
+                code: 422,
+                userInfo: [NSLocalizedDescriptionKey: "Remote config response is empty"])
+        }
+
+        guard self.validateClashConfigData(data) else {
+            let message = "Invalid Clash configuration. Expected proxies, proxy-groups or proxy-providers."
+            throw NSError(
+                domain: "ClashBar.ConfigImport",
+                code: 422,
+                userInfo: [NSLocalizedDescriptionKey: message])
+        }
     }
 
     func normalizedConfigFileName(_ fileName: String, fallback: String? = nil) -> String? {
@@ -454,6 +514,10 @@ final class ConfigService {
 
     var selectedConfig: URL? {
         self.configManager.selectedConfig
+    }
+
+    func isSelected(_ file: URL) -> Bool {
+        self.selectedConfig?.resolvingSymlinksInPath().path == file.resolvingSymlinksInPath().path
     }
 
     func chooseConfigDirectory() -> URL? {

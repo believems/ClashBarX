@@ -59,6 +59,87 @@ public class MihomoApiClientTests : IDisposable
     }
 
     [Fact]
+    public void UpdateCredentials递增世代令牌()
+    {
+        long before = _client.Generation;
+        _client.UpdateCredentials("127.0.0.1:9091", "other");
+
+        Assert.True(_client.Generation > before, "W1：切机换凭据必须使世代前进，旧世代护栏才可丢弃 in-flight 响应");
+    }
+
+    [Fact]
+    public void 新实例世代严格大于既有实例世代()
+    {
+        long before = _client.Generation;
+        using var replacement = new MihomoApiClient(Controller, "s3cret");
+
+        Assert.True(replacement.Generation > before, "W1：进程级计数器跨实例单调，client 重建后旧捕获值全部失效");
+    }
+
+    [Fact]
+    public async Task W2_401响应分类为认证失败专类()
+    {
+        var handler = StubHttpMessageHandler.Script(new StubHttpMessageHandler.ScriptStep(
+            Response: StubHttpMessageHandler.Text("Unauthorized", HttpStatusCode.Unauthorized)));
+        using var client = new MihomoApiClient(Controller, "s3cret", handler);
+
+        MihomoApiException error = await Assert.ThrowsAsync<MihomoApiException>(
+            () => client.RequestNoResponseAsync(MihomoEndpoint.Version()));
+
+        Assert.Equal(401, error.StatusCode);
+        Assert.Contains("authentication failed", error.Message);
+    }
+
+    [Fact]
+    public async Task W2_403响应分类为拒绝访问专类()
+    {
+        var handler = StubHttpMessageHandler.Script(new StubHttpMessageHandler.ScriptStep(
+            Response: StubHttpMessageHandler.Text("Forbidden", HttpStatusCode.Forbidden)));
+        using var client = new MihomoApiClient(Controller, "s3cret", handler);
+
+        MihomoApiException error = await Assert.ThrowsAsync<MihomoApiException>(
+            () => client.RequestNoResponseAsync(MihomoEndpoint.Version()));
+
+        Assert.Equal(403, error.StatusCode);
+        Assert.Contains("forbidden", error.Message);
+    }
+
+    [Fact]
+    public async Task W2_HTTP200但正文是HTML抛invalidResponse细类()
+    {
+        var handler = StubHttpMessageHandler.Script(new StubHttpMessageHandler.ScriptStep(
+            Response: StubHttpMessageHandler.Text("<html><body>captive portal</body></html>", HttpStatusCode.OK)));
+        using var client = new MihomoApiClient(Controller, "s3cret", handler);
+
+        MihomoApiException error = await Assert.ThrowsAsync<MihomoApiException>(
+            () => client.RequestNoResponseAsync(MihomoEndpoint.Version()));
+
+        Assert.Null(error.StatusCode);
+        Assert.Contains("HTML", error.Message);
+    }
+
+    [Fact]
+    public async Task W2_正常JSON200不受HTML探测影响()
+    {
+        var handler = StubHttpMessageHandler.RespondJson("{\"version\":\"1.18.8\"}");
+        using var client = new MihomoApiClient(Controller, "s3cret", handler);
+
+        VersionInfo version = await client.RequestAsync<VersionInfo>(MihomoEndpoint.Version());
+
+        Assert.Equal("1.18.8", version.Version);
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0x20, 0x20, (byte)'<', (byte)'h' }, true)]    // 前导空白后 < 
+    [InlineData(new byte[] { (byte)'p', (byte)'o', (byte)'r', (byte)'t' }, false)]
+    [InlineData(new byte[] { 0x09, 0x0A, (byte)'{' }, false)]
+    [InlineData(new byte[] { }, false)]
+    public void W2_HTML前缀探测真值表(byte[] body, bool expected)
+    {
+        Assert.Equal(expected, MihomoApiClient.LooksLikeHtml(body));
+    }
+
+    [Fact]
     public async Task 空密钥同样不发送Authorization头()
     {
         var handler = StubHttpMessageHandler.RespondJson("{}");

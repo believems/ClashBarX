@@ -95,6 +95,45 @@ final class ProxyHelperInstallerTests: XCTestCase {
             XCTAssertTrue(command.contains("xattr -p com.apple.quarantine \(quoted)"), target)
             XCTAssertTrue(command.contains("xattr -p com.apple.provenance \(quoted)"), target)
         }
+        // 落盘必须在 launchd 派生的干净上下文（下载来源进程树里 cp/xattr -d 清不掉 provenance），
+        // 用 cat 重写＋sentinel 回传退出码；不得再用 cp 直接落盘目标。
+        XCTAssertTrue(command.contains("launchctl submit -l \(ProxyHelperConstants.machServiceName).install"))
+        // 作业 label 必须随服务名派生（件G 改名不彻底回归锁：曾硬编码旧名）。
+        XCTAssertTrue(command.contains("launchctl submit -l com.clashbar.proxyhelper.install"))
+        // v1.4.0 件G G2：改名迁移段——旧服务名 bootout＋旧三件清理（幂等，|| true）。
+        XCTAssertTrue(command.contains("launchctl bootout system/com.clashbar.helper >/dev/null 2>&1 || true"))
+        let legacy = ProxyHelperConstants.legacyServiceName
+        XCTAssertTrue(command.contains(
+            "/bin/rm -f \"/Library/PrivilegedHelperTools/\(legacy)\" \"/Library/LaunchDaemons/\(legacy).plist\" \"/Library/PrivilegedHelperTools/\(legacy).version\""))
+        XCTAssertEqual(ProxyHelperConstants.machServiceName, "com.clashbar.proxyhelper")
+        XCTAssertEqual(ProxyHelperConstants.helperVersion, 7)
+        XCTAssertTrue(command
+            .contains(
+                "/bin/cat \(AdministratorShell.shellQuoted("/tmp/src/com.clashbar.helper")) > \(AdministratorShell.shellQuoted(ProxyHelperConstants.installedHelperPath))"))
+        XCTAssertTrue(command.contains("/bin/echo $? > /tmp/clashbarx-helper-install.done"))
+        XCTAssertTrue(command.contains("while [ ! -f /tmp/clashbarx-helper-install.done ]"))
+        XCTAssertFalse(command.contains("/tmp/clashbar-helper-install"))
+        XCTAssertFalse(command.contains("/bin/cp -X"))
+    }
+
+    func testSystemProxyToggleWiresHelperInstall() throws {
+        // 回归锁：v1.3.3 曾出现 installOrUpdateHelper() 零调用点→点开关不自愈（客户实证）。
+        // 锁定 toggleSystemProxy 的 enabled 分支在就绪判定不满足时调用 installOrUpdateHelper。
+        let source = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/ClashBar/ViewModels/AppViewModel+Proxy.swift")
+        let text = try String(contentsOf: source, encoding: .utf8)
+        guard let toggleRange = text.range(of: "func toggleSystemProxy") else {
+            return XCTFail("toggleSystemProxy not found")
+        }
+        let body = text[toggleRange.lowerBound...]
+        guard let installCall = body.range(of: "installOrUpdateHelper()") else {
+            return XCTFail("toggleSystemProxy must call installOrUpdateHelper when helper not current")
+        }
+        guard let guardCall = body.range(of: "installedHelperIsCurrent()") else {
+            return XCTFail("toggleSystemProxy must gate install on installedHelperIsCurrent")
+        }
+        XCTAssertLessThan(guardCall.lowerBound, installCall.lowerBound)
     }
 
     func testQuarantineDetectionViaSetxattr() throws {

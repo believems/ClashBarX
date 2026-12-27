@@ -230,7 +230,20 @@ extension AppViewModel {
     }
 
     func applySystemProxy(enabled: Bool, host: String, ports: SystemProxyPorts) async throws {
+        self.managedSystemProxy = enabled ? (host, ports) : nil
         try await self.systemProxyService.apply(enabled: enabled, host: host, ports: ports)
+    }
+
+    /// v1.4.0 件D A8：仅释放本应用设置的系统代理，返回释放前是否处于开启态。
+    func releaseManagedSystemProxy() async throws -> Bool {
+        guard let target = self.managedSystemProxy,
+              try await self.isSystemProxyConfigured(host: target.host, ports: target.ports)
+        else {
+            self.managedSystemProxy = nil
+            return false
+        }
+        try await self.applySystemProxy(enabled: false, host: target.host, ports: .disabled)
+        return true
     }
 
     func readSystemProxyEnabledState() async throws -> Bool {
@@ -261,7 +274,7 @@ extension AppViewModel {
     func handleApplicationDidBecomeActive() {
         self.refreshLaunchAtLoginStatus()
         self.handleSSIDStrategyAppDidBecomeActive()
-        guard !self.isRemoteTarget, self.hasSystemProxyOpenIntent else { return }
+        guard !self.showsDashboard, self.hasSystemProxyOpenIntent else { return }
 
         Task { [weak self] in
             guard let self else { return }
@@ -311,7 +324,7 @@ extension AppViewModel {
     }
 
     func ensureSystemProxyConsistencyOnFirstLaunchIfNeeded() async {
-        guard !didCheckSystemProxyConsistencyOnLaunch, isRuntimeRunning else { return }
+        guard !self.showsDashboard, !didCheckSystemProxyConsistencyOnLaunch, isRuntimeRunning else { return }
         guard self.hasSystemProxyOpenIntent else {
             self.resetSystemProxyObservedState()
             didCheckSystemProxyConsistencyOnLaunch = true
@@ -387,6 +400,7 @@ extension AppViewModel {
         case .helperStartTimedOut: return tr("app.system_proxy.error.helper_start_timed_out")
         case .helperAuthorizationCancelled: return tr("app.system_proxy.error.helper_authorization_cancelled")
         case .helperNotRegistered: return tr("app.system_proxy.error.helper_not_registered")
+        case .helperNeedsReinstall: return tr("app.system_proxy.error.helper_needs_reinstall")
         case let .helperNeedsUpdate(installed, expected):
             return tr("app.system_proxy.error.helper_needs_update", installed, expected)
         case let .helperInstallFailed(message): return tr("app.system_proxy.error.helper_install_failed", message)
@@ -404,6 +418,7 @@ extension AppViewModel {
         case .helperNotBundled: return tr("app.system_proxy.alert.helper_not_bundled")
         case .helperRequiresInstallToApplications: return tr("app.system_proxy.alert.helper_install_location")
         case .helperNotRegistered: return tr("app.system_proxy.alert.helper_not_registered")
+        case .helperNeedsReinstall: return tr("app.system_proxy.alert.helper_needs_reinstall")
         case .helperNeedsUpdate: return tr("app.system_proxy.alert.helper_needs_update")
         case .helperStartTimedOut: return tr("app.system_proxy.alert.helper_start_timed_out")
         case .helperAuthorizationCancelled: return tr("app.system_proxy.alert.helper_authorization_cancelled")

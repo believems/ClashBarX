@@ -32,6 +32,7 @@ extension AppViewModel {
     }
 
     func selectConfig() async {
+        guard !self.showsDashboard else { return }
         let previousSelectedURL = configService.selectedConfig
         let previousSelectedPath = configService.selectedConfig?.path
         guard configService.chooseConfigDirectory() != nil else { return }
@@ -67,6 +68,7 @@ extension AppViewModel {
     }
 
     func selectConfigFile(named fileName: String) async {
+        guard !self.showsDashboard else { return }
         let previousSelectedURL = configService.selectedConfig
         let previousSelectedPath = configService.selectedConfig?.path
         guard let matched = configService.availableConfigs.first(where: { $0.lastPathComponent == fileName }) else {
@@ -80,6 +82,7 @@ extension AppViewModel {
         if processManager.isRunning,
            previousCanonicalPath != targetCanonicalPath
         {
+            guard !self.showsDashboard, !Task.isCancelled else { return }
             let validationFailure = await self.configValidationFailureDetails(configPath: matched.path)
             let currentCanonicalPath = self.configService.selectedConfig?.standardizedFileURL
                 .resolvingSymlinksInPath().path
@@ -102,7 +105,7 @@ extension AppViewModel {
         await restartCoreIfNeededForConfigSwitch(previousPath: previousSelectedPath, nextPath: nextSelectedPath)
     }
 
-    func importLocalConfigFile() {
+    func importLocalConfigFile() async {
         guard let configDirectory = ensureConfigDirectoryAvailable() else { return }
 
         self.prepareModalWindowPresentation()
@@ -139,20 +142,17 @@ extension AppViewModel {
 
         do {
             let data = try Data(contentsOf: sourceURL)
-            try writeConfigData(data, to: targetURL)
+            // v1.4.0 件B D3：导入走 installConfigData 原子链（校验→写入→PUT→恢复→失败回写旧字节）。
+            try await self.installConfigData(data, at: targetURL, expected: ConfigFileSignature(url: targetURL))
 
             self.removeRemoteConfigSubscription(for: fileName)
             self.refreshConfigStateAfterMutation()
-            self.syncConfigSignatureSnapshotToMonitorBaseline()
+            if !isOverwrite { self.reloadConfigFileList() }
             appendLog(level: "info", message: tr("log.config.import_local.success", fileName))
-
-            if isOverwrite, self.shouldAutoReloadCurrentConfig(updatedFileNames: [fileName]) {
-                Task { [weak self] in await self?.reloadConfig() }
-            }
         } catch {
             appendLog(
                 level: "error",
-                message: tr("log.config.import_local.failed", fileName, error.localizedDescription))
+                message: tr("log.config.import_local.failed", fileName, self.coreErrorMessage(error)))
         }
     }
 }

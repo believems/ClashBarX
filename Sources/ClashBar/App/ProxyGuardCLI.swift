@@ -10,7 +10,8 @@ enum ProxyGuardCLI {
         guard ProcessInfo.processInfo.arguments.contains(ProxyGuardConstants.cliTriggerArgument) else { return }
 
         let currentPID = ProcessInfo.processInfo.processIdentifier
-        let otherInstance = NSRunningApplication.runningApplications(withBundleIdentifier: "com.clashbar")
+        let otherInstance = NSRunningApplication
+            .runningApplications(withBundleIdentifier: AppInstanceGuard.bundleIdentifier)
             .first { $0.processIdentifier != currentPID }
 
         if otherInstance != nil {

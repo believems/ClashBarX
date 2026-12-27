@@ -8,6 +8,8 @@ extension AppViewModel {
         self.coreUpgradeFeedbackClearTask?.cancel()
         self.coreUpgradeFeedbackClearTask = nil
         self.coreUpgradeState = .running
+        // v1.4.0 件B B6：升级期间作废旧代际轮询结果，防旧状态覆盖升级过程。
+        self.settingsUpdateGeneration += 1
         let settingsOverlay = self.currentEditableSettingsSnapshot()
         let previousVersion = self.version.trimmed
         let preservedTunStack = self.isRemoteTarget ? self.tunStack : nil
@@ -28,6 +30,11 @@ extension AppViewModel {
             }
         } catch {
             self.preserveLocalSettingsOnNextSync = false
+            self.statusItemBanner = StatusItemBanner(
+                symbolName: "exclamationmark.triangle.fill",
+                title: self.tr("log.core_upgrade.failed"),
+                primaryDetail: self.coreErrorMessage(error),
+                secondaryDetail: nil)
             self.applyCoreUpgradeState(self.coreUpgradeState(from: error))
         }
     }

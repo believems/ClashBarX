@@ -7,7 +7,7 @@
 ClashBar 是原生 macOS 菜单栏代理客户端（SwiftUI + AppKit），网络能力由 `mihomo` 内核提供，通过 mihomo 的 External Controller HTTP / WebSocket API 管理配置、节点、规则、连接与系统代理。
 
 - 语言与工具链：Swift 6.2（`// swift-tools-version: 6.2`）、SwiftPM、macOS 13+
-- 依赖：无第三方 Swift 包，全部基于系统框架（AppKit、SwiftUI、Network、ServiceManagement）
+- 依赖：唯一三方 Swift 包为 **Yams**（YAML 解析，`from: "5.4.0"`，订阅合并/规则合并引擎在用），其余全部基于系统框架（AppKit、SwiftUI、Network、ServiceManagement）；不新增其他三方依赖
 - 体积目标：无 Core 的单架构 `.app` 约 3 MB（发布为 universal 双架构约 8 MB），避免引入重量级依赖
 
 ## 常用命令
@@ -53,7 +53,7 @@ Scripts/            构建、打包、DMG、发布说明生成、CHANGELOG 解�
 - 与 mihomo 的所有 HTTP 调用都走 `MihomoAPIService` 的 `Endpoint` 枚举；新增接口就在枚举里加 case，并补 `method` / `path` / `queryItems` / `body` / `timeoutInterval`。
 - WebSocket 长连接统一由 `StreamCoordinator` 管理重连与去抖，不要在 View 层自己建任务。
 - 系统代理与 TUN 需要特权：App 通过 `AdministratorShell`（osascript 管理员授权）安装 `ProxyHelper` 到 `/Library/PrivilegedHelperTools`，XPC 走 `ProxyHelperShared` 协议。改动 Helper 时同时考虑版本号（`ProxyHelperConstants.helperVersion`）与升级重装路径。
-- 运行时数据目录：`~/.config/clashbar`（`~/Library/Application Support/clashbar` 为 legacy 迁移来源），内置内核复制到 `~/.config/clashbar/core/mihomo`。
+- 运行时数据目录：`~/.config/clashbarx`（`~/.config/clashbar`、`~/config/clashbar`、`~/Library/Application Support/clashbar` 为 legacy 迁移来源，首启自动合并并 rename 为 `.migrated.bak`），内置内核复制到 `~/.config/clashbarx/core/mihomo`。
 
 ## 编码约定
 
@@ -85,7 +85,7 @@ Scripts/            构建、打包、DMG、发布说明生成、CHANGELOG 解�
 
 - 提交信息沿用仓库风格：`<emoji> <type>: <中文摘要>`，例如 `✨ feat: 更新 v0.3.6，修复系统代理 Helper 安装问题`。
 - 只有在用户明确要求时才提交 git；不要主动 commit、push 或打 tag。
-- 版本发布由 GitHub Actions 驱动：`.github/workflows/release-dmg.yml`（tag 触发，构建 universal 单包自备内核 DMG）与 `release-dmg-beta.yml`（从 `alpha` 分支手动触发，发布 prerelease）；Mac 侧另有 `release-both.yml` 统一发双平台（Windows 走 `windows-avalonia` 产 setup/portable）。不发布 Homebrew Cask。
+- 版本发布由 GitHub Actions 驱动：`.github/workflows/release-dmg.yml`（tag 触发，构建 universal 单包自备内核 DMG）与 `release-dmg-beta.yml`（从 `alpha` 分支手动触发，发布 prerelease）；Mac 侧另有 `release-both.yml` 统一发双平台（Windows 走 `windows` 产 setup/portable，v1.4.0 起 exe=`ClashBarX.exe`）。不发布 Homebrew Cask。
 - 每个版本需要在 `CHANGELOG.md` 顶部补一节：版本标题、徽章行、一段 `>` 摘要，再按「✨ 新增功能 / 🚀 优化改进 / 🐞 修复问题」分类，每条前置对应徽章图片；归档后须过双解析器（`GITHUB_REPOSITORY=believems/ClashBarX Scripts/generate_release_notes.sh`＋`Scripts/parse-changelog.mjs`），格式不一致会解析失败。
 - 发版时需要同步更新 `CHANGELOG.md`（文档站已于 2026-12-20 删除，无其他配套内容）。
 
