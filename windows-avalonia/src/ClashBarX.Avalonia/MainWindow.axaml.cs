@@ -20,6 +20,7 @@ using Avalonia.VisualTree;
 using ClashBarX.Avalonia.Services;
 using ClashBarX.Avalonia.ViewModels;
 using ClashBarX.Core.L10n;
+using ClashBarX.Core.Process;
 using ClashBarX.Core.Updates;
 
 namespace ClashBarX.Avalonia;
@@ -1439,6 +1440,31 @@ public partial class MainWindow : Window
 
     /// <summary>注入 TUN 快捷区模型（代理页工具栏；开关/stack 上抛事件由 App 层接线）。</summary>
     public void SetTunSection(TunSectionViewModel viewModel) => TunSectionRoot.DataContext = viewModel;
+
+    /// <summary>W7：进程覆写 section 注入（DataContext 一行式，同 SetTunSection 定式）。</summary>
+    public void SetProcessSection(ProcessOverridesViewModel viewModel) => ProcessSectionRoot.DataContext = viewModel;
+
+    private ProcessOverridesViewModel? ProcessSection => ProcessSectionRoot.DataContext as ProcessOverridesViewModel;
+
+    private void OnProcessRefreshChoicesClick(object? sender, RoutedEventArgs e) => ProcessSection?.RefreshChoices();
+
+    private void OnProcessAddEntryClick(object? sender, RoutedEventArgs e)
+    {
+        if (ProcessSection is { } vm && ProcessPickerBox.SelectedItem is ProcessChoiceViewModel choice)
+        {
+            vm.AddEntry(ProcessKinds.Path, choice.Path, "DIRECT", choice.Path);
+        }
+    }
+
+    private void OnProcessRemoveEntryClick(object? sender, RoutedEventArgs e)
+    {
+        if (ProcessSection is { } vm && (sender as Button)?.Tag is Guid id)
+        {
+            vm.RemoveEntry(id);
+        }
+    }
+
+    private void OnProcessSaveClick(object? sender, RoutedEventArgs e) => _ = ProcessSection?.SaveAsync();
 
     // 模式三选（FR-P01）：Radio 选中态绑定 VM 计算属性，点击经 ApplyMode 即时 PATCH
     private void OnModeRuleClick(object? sender, RoutedEventArgs e) => _proxyPage?.ApplyMode("rule");

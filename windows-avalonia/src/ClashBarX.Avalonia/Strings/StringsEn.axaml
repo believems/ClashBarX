@@ -166,6 +166,13 @@
     <sys:String x:Key="RemoteRestart">Restart remote core</sys:String>
     <sys:String x:Key="RemoteModeEnter">Pure remote mode</sys:String>
     <sys:String x:Key="RemoteModeExit">Back to local mode</sys:String>
+    <sys:String x:Key="ProcessOverrideTitle">Process overrides</sys:String>
+    <sys:String x:Key="ProcessOverrideHint">Prepend rules by process name/path (highest precedence)</sys:String>
+    <sys:String x:Key="ProcessPickerTitle">Pick process</sys:String>
+    <sys:String x:Key="ProcessAddEntry">Add rule</sys:String>
+    <sys:String x:Key="ProcessRefreshChoices">Refresh processes</sys:String>
+    <sys:String x:Key="ProcessDelete">Delete</sys:String>
+    <sys:String x:Key="ProcessSave">Save</sys:String>
     <sys:String x:Key="ProxyCopyCommand">Copy proxy command</sys:String>
     <sys:String x:Key="ModeRule">Rule</sys:String>
     <sys:String x:Key="ModeGlobal">Global</sys:String>

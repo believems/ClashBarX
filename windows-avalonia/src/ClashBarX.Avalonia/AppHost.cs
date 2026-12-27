@@ -264,6 +264,7 @@ internal sealed partial class AppHost : IDisposable
 
         ApplyStartupModeAtLaunch();   // W4 A1：dashboard 纯远程不启本地核（先于启动链）
         EvaluateLaunchRestoreAtStartup();
+        SetupProcessOverrides();   // W7：账本＋事务存储须先于启动链——ResolveCoreLaunchConfig 同步段前插要用
         _ = StartCoreAtStartupAsync();
         StartApiPolling();
         SetupNetworkRecovery();   // W3：NetworkChange 订阅＋三段式恢复
@@ -1026,6 +1027,7 @@ internal sealed partial class AppHost : IDisposable
             CoreLifecycleStatus status = await _processManager!.StartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
             _ = status;
             _configReloadGate.UpdateBaseline(configPath);
+            NoteCoreStartedForProcessTransaction(launchPath);   // W7：启动成功写运行态（pending 指纹）
         }
         catch (MihomoBinaryResolutionException)
         {
@@ -1854,6 +1856,8 @@ internal sealed partial class AppHost : IDisposable
             {
                 return;
             }
+
+            _ = VerifyProcessRulesOnReadyAsync();   // W7：readiness /rules 读回 fail-closed 核验→confirm
 
             if (!_launchRestore.NoteCoreBootstrapCompleted().Contains(SystemProxyLaunchRestoreAction.ApplyRestore))
             {
@@ -3126,6 +3130,8 @@ internal sealed partial class AppHost : IDisposable
             }
         }
 
+        // W7 D2：进程覆写账本前插（规则覆写产物之后、tun 之前；解析失败阻断不降级）
+        (launchPath, workingDirectory) = ApplyProcessOverridesToLaunch(launchPath, workingDirectory);
         (launchPath, workingDirectory) = ApplyCorpProxyToLaunch(launchPath, workingDirectory);
         (launchPath, workingDirectory) = ApplyTunPolicyToLaunch(launchPath, workingDirectory);
         if (workingDirectory is null
@@ -3418,6 +3424,7 @@ internal sealed partial class AppHost : IDisposable
 
         try
         {
+            InvalidateProcessTransaction();   // W7：停止 invalidate 运行态指纹
             await _processManager.StopAsync();
             AppendLog(L("log.core.stopped"));
             _mainWindow.ShowInfoToast(L("log.core.stopped"));
@@ -3463,7 +3470,9 @@ internal sealed partial class AppHost : IDisposable
         try
         {
             (string launchPath, string? workingDirectory) = ResolveCoreLaunchConfig(configPath);
+            InvalidateProcessTransaction();   // W7：重载 invalidate
             await _processManager!.RestartAsync(launchPath, workingDirectory, ForensicMode.ControllerOverride ?? DefaultController);
+            NoteCoreStartedForProcessTransaction(launchPath);
             if (isGuardTriggered)
             {
                 // IL3QHI：守护触发改日志口径，通知归触发方 balloon（不弹手动 toast）
