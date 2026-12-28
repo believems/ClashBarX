@@ -29,7 +29,23 @@ public enum CoreProcessIdentity {
 
         var info = proc_bsdinfo()
         let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        let startTime: UInt64
+        let uid: UInt32
+        if proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size {
+            startTime = UInt64(info.pbi_start_tvsec) * 1_000_000 + UInt64(info.pbi_start_tvusec)
+            uid = info.pbi_ruid
+        } else {
+            // setuid 内核的 PROC_PIDTBSDINFO 可被拒绝；KERN_PROC_PID 仍提供内核记录的真实身份。
+            var process = kinfo_proc()
+            var length = MemoryLayout<kinfo_proc>.size
+            var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+            guard sysctl(&mib, 4, &process, &length, nil, 0) == 0,
+                  length == MemoryLayout<kinfo_proc>.size, process.kp_proc.p_pid == pid else { return nil }
+            let started = process.kp_proc.p_un.__p_starttime
+            guard started.tv_sec > 0, started.tv_usec >= 0 else { return nil }
+            startTime = UInt64(started.tv_sec) * 1_000_000 + UInt64(started.tv_usec)
+            uid = process.kp_eproc.e_pcred.p_ruid
+        }
 
         var pathBuffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
         let pathLength = proc_pidpath(pid, &pathBuffer, UInt32(pathBuffer.count))
@@ -38,12 +54,11 @@ public enum CoreProcessIdentity {
                 bytes: pathBuffer.prefix(while: { $0 != 0 }).map { UInt8(bitPattern: $0) },
                 encoding: .utf8)
             : nil
-        let startTime = UInt64(info.pbi_start_tvsec) * 1_000_000 + UInt64(info.pbi_start_tvusec)
         return CoreProcessInfo(
             pid: pid,
             startTime: startTime,
             executablePath: executablePath,
-            uid: info.pbi_ruid)
+            uid: uid)
     }
 
     public static func normalizedPath(_ path: String?) -> String? {

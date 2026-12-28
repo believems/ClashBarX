@@ -20,6 +20,8 @@ extension AppViewModel {
 
     func startCore(trigger: StartTrigger = .manual, skipProcessOverrides: Bool = false) async {
         guard !self.showsDashboard, !isCoreActionProcessing else { return }
+        let previousStatus = self.processManager.status
+        let previousAPIStatus = self.apiStatus
         if trigger == .manual {
             shouldResumeCoreAfterNetworkRecovery = false
         }
@@ -29,7 +31,6 @@ extension AppViewModel {
         settingsOverlay = self.overlayApplyingPendingCoreFeatureRecovery(settingsOverlay)
         preserveLocalSettingsOnNextSync = true
         do {
-            try await self.cleanOrphanedCoreBeforeLaunch()
             guard let configPath = await resolveSelectedConfigPath() else {
                 let message = tr("log.start.no_config")
                 self.reportCoreStartFailure(message: message, trigger: trigger, markFailedOnManual: false)
@@ -55,6 +56,7 @@ extension AppViewModel {
             }
 
             let launchController = applyExternalControllerFromSelectedConfigFile(configPath: configPath)
+            try await self.cleanOrphanedCoreBeforeLaunch()
             statusText = "Starting"
             _ = try await self.processManager.start(
                 configPath: launch.path,
@@ -66,6 +68,8 @@ extension AppViewModel {
             let readiness = await self.waitForCoreReadiness()
             guard readiness == .ready else {
                 preserveLocalSettingsOnNextSync = false
+                await self.reconcileCoreAfterFailedLaunch(
+                    previousStatus: previousStatus, previousAPIStatus: previousAPIStatus)
                 if readiness == .timedOut {
                     self.reportCoreStartFailure(
                         message: tr("log.core.handshake.timeout", Int(CoreReadinessHandshake.defaultTimeout)),
@@ -87,6 +91,10 @@ extension AppViewModel {
                     autoTestGroupLatencies: true))
         } catch {
             preserveLocalSettingsOnNextSync = false
+            await self.reconcileCoreAfterFailedLaunch(
+                previousStatus: previousStatus,
+                previousAPIStatus: previousAPIStatus)
+            guard !error.isRequestCancellation, !Task.isCancelled else { return }
             let message = if let cleanupError = error as? CoreOrphanCleanupError,
                              cleanupError == CoreOrphanCleanupError.authorizationDeclined
             {
@@ -129,9 +137,11 @@ extension AppViewModel {
             disableRuntimeTunBeforeStop: trigger == .networkLoss)
         self.cancelDeferredEditableSettingsOverlaySync()
         cancelProviderRefresh(reason: "stop requested")
-        await self.processManager.stop()
+        // 与 launchCore 同序：先拆自家连接再杀内核，避免服务端半关残留（见 launchCore 注释）。
         cancelPolling()
         apiClient = nil
+        try? await Task.sleep(for: .milliseconds(300))
+        await self.processManager.stop()
         statusText = "Stopped"
         apiStatus = .unknown
         clearProxyPresentation()
@@ -147,9 +157,14 @@ extension AppViewModel {
     /// v1.4.0 件B B3（上游 b0bc7fee launchSelectedCore 融合）：统一启动/重载入口，
     /// 空文件重验＋字节一致性断言＋失败接 last-good 回滚；就绪判定保留我库握手体系。
     func launchSelectedCore(trigger: ProviderRefreshTrigger, skipProcessOverrides: Bool = false) async {
+        let previousStatus = self.processManager.status
+        let previousAPIStatus = self.apiStatus
         self.coreActionState = trigger == .start ? .starting : .restarting
         defer { self.coreActionState = .idle }
         guard let path = await self.resolveSelectedConfigPath() else {
+            await self.reconcileCoreAfterFailedLaunch(
+                previousStatus: previousStatus,
+                previousAPIStatus: previousAPIStatus)
             self.reportCoreRestartFailure(message: tr("log.start.no_config"))
             return
         }
@@ -173,6 +188,9 @@ extension AppViewModel {
                 skipProcessOverrides: skipProcessOverrides)
         } catch {
             preserveLocalSettingsOnNextSync = false
+            await self.reconcileCoreAfterFailedLaunch(
+                previousStatus: previousStatus,
+                previousAPIStatus: previousAPIStatus)
             guard !error.isRequestCancellation, !Task.isCancelled else { return }
             let reason = self.coreErrorMessage(error)
             self.appendLog(
@@ -190,6 +208,8 @@ extension AppViewModel {
                     }
                 } catch {
                     preserveLocalSettingsOnNextSync = false
+                    await self.reconcileCoreAfterFailedLaunch(
+                        previousStatus: previousStatus, previousAPIStatus: previousAPIStatus)
                     guard !error.isRequestCancellation, !Task.isCancelled else { return }
                     let failure = self.tr("log.config.recovery_failed", self.coreErrorMessage(error))
                     self.reportCoreRestartFailure(message: "\(reason)\n\(failure)")
@@ -246,14 +266,37 @@ extension AppViewModel {
             transitionKind: .restart,
             disableRuntimeTunBeforeStop: false)
         let settingsOverlay = self.overlayApplyingPendingCoreFeatureRecovery(overlay)
-        await self.processManager.stop()
+        // 先拆自家控制器连接（Providers 刷新/轮询/WS 流/API 客户端）再杀内核：客户端主动关，
+        // 减少重启窗口的断流错误日志与半关残留 socket。残留本身无害——root 内核可绑回
+        // 自家残留（bind 探测会误报是 v1.4.0 预检缺陷，已改 connect 探测，见 checkControllerPort）。
+        // 300ms 宽限等 loopback FIN/Close 握手在内核存活期间完成。
+        self.cancelProviderRefresh(reason: "restart requested")
+        self.cancelPolling()
         self.apiClient = nil
+        try await Task.sleep(for: .milliseconds(300))
+        await self.processManager.stop()
         CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager).clear()
         try await self.cleanOrphanedCoreBeforeLaunch()
-        let startStatus = try await self.processManager.start(
-            configPath: launch.path,
-            workingDirectory: launch.workingDirectory,
-            controller: launchController)
+        let startStatus: CoreLifecycleStatus
+        do {
+            startStatus = try await self.processManager.start(
+                configPath: launch.path,
+                workingDirectory: launch.workingDirectory,
+                controller: launchController)
+        } catch LocalControllerError.unavailablePort {
+            // 仅清理身份已核验的自家孤儿；外来监听者保留并等待释放。
+            self.processManager.stopImmediately()
+            try await self.cleanOrphanedCoreBeforeLaunch()
+            appendLog(level: "info", message: tr("log.core.port_release_waiting"))
+            guard try await self.processManager.waitForControllerPortAvailability(launchController, timeout: 2) else {
+                throw LocalControllerError.unavailablePort
+            }
+            try Task.checkCancellation()
+            startStatus = try await self.processManager.start(
+                configPath: launch.path,
+                workingDirectory: launch.workingDirectory,
+                controller: launchController)
+        }
         self.markRuleOverrideApplied(launch)
         // 件H D1：两段式事务第一段——启动即登记运行态，指纹留空待就绪确认。
         let runtimeStore = CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager)
@@ -308,6 +351,35 @@ extension AppViewModel {
                 refreshSystemProxyBeforeOverlay: false,
                 refreshSystemProxyAfterBootstrap: true,
                 autoTestGroupLatencies: false))
+    }
+
+    func reconcileCoreAfterFailedLaunch(previousStatus: CoreLifecycleStatus, previousAPIStatus: APIHealth) async {
+        if case let .running(previousPID) = previousStatus,
+           case let .running(currentPID) = self.processManager.status,
+           currentPID == previousPID, self.processManager.isRunning
+        {
+            self.statusText = "Running"
+            self.apiStatus = previousAPIStatus
+            if self.apiClient == nil {
+                self.ensureAPIClient()
+                self.startPolling()
+            }
+            return
+        }
+
+        self.cancelCoreBootstrap()
+        self.cancelProviderRefresh(reason: "stop requested")
+        self.cancelPolling()
+        self.apiClient = nil
+        if self.processManager.isRunning {
+            await self.processManager.stop()
+        }
+        CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager).clear()
+        self.statusText = "Failed"
+        self.apiStatus = .failed
+        self.isTunEnabled = false
+        self.clearProxyPresentation()
+        self.resetTrafficPresentation()
     }
 
     private func reportCoreRestartFailure(message: String) {

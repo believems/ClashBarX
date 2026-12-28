@@ -131,9 +131,9 @@ final class ServiceDirectSession: @unchecked Sendable {
             queue: nil)
         { [weak self] _ in
             guard let self else { return }
-            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
-            Self.untrackLiveSession(pid: process.processIdentifier)
-            try? FileManager.default.removeItem(at: directory)
+            if self.process.isRunning { kill(self.process.processIdentifier, SIGKILL) }
+            Self.untrackLiveSession(pid: self.process.processIdentifier)
+            try? FileManager.default.removeItem(at: self.directory)
         }
     }
 

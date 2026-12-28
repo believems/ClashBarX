@@ -30,6 +30,9 @@ protocol MihomoControlling: AnyObject, Sendable {
     @discardableResult
     func restart(configPath: String, workingDirectory: URL?, controller: String) async throws
         -> CoreLifecycleStatus
+    /// 有界等待控制器端口无活 LISTEN（吸收内核停止后 LISTEN 回收的毫秒级滞后）。
+    /// 返回是否在超时内变为无监听。
+    func waitForControllerPortAvailability(_ controller: String, timeout: TimeInterval) async throws -> Bool
 }
 
 extension MihomoControlling {
@@ -218,12 +221,14 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
     private var stdoutHandle: FileHandle?
     private var stderrHandle: FileHandle?
     private var intentionalStop = false
+    private var activeController: String?
     private let lock = NSLock()
     private let fileManager: FileManager
     private let workingDirectoryManager: WorkingDirectoryManager
     private let lifecycleQueue: DispatchQueue
     private let validationQueue: DispatchQueue
     private let configValidationTimeout: TimeInterval
+    private let controllerPortProbe: @Sendable (String) -> ControllerPortProbeResult
 
     var onLog: ((String) -> Void)?
     var onTermination: ((Int32) -> Void)?
@@ -255,11 +260,13 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
         fileManager: FileManager = .default,
         configValidationTimeout: TimeInterval = 10,
         lifecycleQueue: DispatchQueue? = nil,
-        validationQueue: DispatchQueue? = nil)
+        validationQueue: DispatchQueue? = nil,
+        controllerPortProbe: @escaping @Sendable (String) -> ControllerPortProbeResult = ControllerPortProbe.probe)
     {
         self.workingDirectoryManager = workingDirectoryManager
         self.fileManager = fileManager
         self.configValidationTimeout = configValidationTimeout
+        self.controllerPortProbe = controllerPortProbe
         self.lifecycleQueue = lifecycleQueue
             ?? DispatchQueue(label: "com.clashbar.mihomo-process.operations", qos: .userInitiated)
         self.validationQueue = validationQueue
@@ -334,27 +341,57 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
         }
     }
 
-    /// v1.4.0 件B B4：启动前本地预检控制器端口可绑定，不向其发送凭据。
+    /// 只在明确无监听时放行，不把连接超时或系统调用失败当成端口空闲。
     private func checkControllerPort(_ controller: String) throws {
         guard let parts = URLComponents(string: "http://\(controller)"),
-              let host = parts.host?.trimmingCharacters(in: CharacterSet(charactersIn: "[]")),
-              let port = parts.port, (1...65535).contains(port) else { throw LocalControllerError.invalidAddress }
-        var hints = addrinfo()
-        hints.ai_flags = AI_NUMERICHOST | AI_NUMERICSERV
-        hints.ai_socktype = SOCK_STREAM
-        var result: UnsafeMutablePointer<addrinfo>?
-        let address = host.lowercased() == "localhost" ? "127.0.0.1" : host
-        guard getaddrinfo(address, String(port), &hints, &result) == 0, let result else {
-            throw LocalControllerError.invalidAddress
+              parts.host != nil, let port = parts.port, (1...65535).contains(port)
+        else { throw LocalControllerError.invalidAddress }
+        for attempt in 0..<3 {
+            switch self.controllerPortProbe(controller) {
+            case .available:
+                return
+            case let .failed(code):
+                self.onLog?("[controller port] probe \(controller) failed: \(String(cString: strerror(code)))")
+                throw LocalControllerError.probeFailed(code)
+            case .occupied:
+                if attempt < 2 {
+                    usleep(150_000)
+                }
+            }
         }
-        defer { freeaddrinfo(result) }
-        let info = result.pointee
-        let fd = socket(info.ai_family, SOCK_STREAM, 0)
-        guard fd >= 0 else { throw LocalControllerError.unavailablePort }
-        defer { close(fd) }
-        var reuse: Int32 = 1
-        _ = setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, socklen_t(MemoryLayout.size(ofValue: reuse)))
-        guard Darwin.bind(fd, info.ai_addr, info.ai_addrlen) == 0 else { throw LocalControllerError.unavailablePort }
+        self.onLog?("[controller port] \(controller) has an active listener")
+        throw LocalControllerError.unavailablePort
+    }
+
+    @discardableResult
+    private func waitForControllerPortRelease(_ controller: String, timeout: TimeInterval) throws -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            switch self.controllerPortProbe(controller) {
+            case .available: return true
+            case let .failed(code): throw LocalControllerError.probeFailed(code)
+            case .occupied: break
+            }
+            if Date() >= deadline { return false }
+            usleep(100_000)
+        } while true
+    }
+
+    func waitForControllerPortAvailability(_ controller: String, timeout: TimeInterval) async throws -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            try Task.checkCancellation()
+            let result = try await self.runBlockingOperation(on: self.lifecycleQueue) {
+                self.controllerPortProbe(controller)
+            }
+            switch result {
+            case .available: return true
+            case let .failed(code): throw LocalControllerError.probeFailed(code)
+            case .occupied: break
+            }
+            if Date() >= deadline { return false }
+            try await Task.sleep(for: .milliseconds(100))
+        } while true
     }
 
     func start(configPath: String, workingDirectory: URL? = nil, controller: String) throws -> CoreLifecycleStatus {
@@ -399,6 +436,7 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
             self.lock.withLock {
                 self.process = proc
                 self.status = .running(pid: proc.processIdentifier)
+                self.activeController = controller
             }
             let startMessage =
                 "[mihomo started] pid=\(proc.processIdentifier) " +
@@ -431,9 +469,20 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
     }
 
     func stop() {
-        let running: Process? = self.lock.withLock {
+        let (running, controller): (Process?, String?) = self.lock.withLock {
             self.intentionalStop = true
-            return self.process
+            return (self.process, self.activeController)
+        }
+
+        func finish(_ process: Process) {
+            self.handleProcessTermination(process, code: process.terminationStatus)
+            if let controller {
+                do {
+                    try self.waitForControllerPortRelease(controller, timeout: 1.5)
+                } catch {
+                    self.onLog?("[controller port] release probe failed: \(error)")
+                }
+            }
         }
 
         guard let running else {
@@ -446,7 +495,7 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
         }
 
         guard running.isRunning else {
-            self.handleProcessTermination(running, code: running.terminationStatus)
+            finish(running)
             return
         }
 
@@ -454,14 +503,14 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
         running.terminate()
 
         if self.waitForProcessExit(running, timeout: 2.0) {
-            self.handleProcessTermination(running, code: running.terminationStatus)
+            finish(running)
             return
         }
 
         self.onLog?("[mihomo stop] force kill pid=\(running.processIdentifier)")
         _ = Darwin.kill(running.processIdentifier, SIGKILL)
         _ = self.waitForProcessExit(running, timeout: 1.0)
-        self.handleProcessTermination(running, code: running.terminationStatus)
+        finish(running)
     }
 
     func stopImmediately() {
@@ -850,8 +899,9 @@ enum CoreReadinessHandshake {
     }
 }
 
-enum LocalControllerError: Error {
+enum LocalControllerError: Error, Equatable {
     case invalidAddress
     case unavailablePort
     case stopFailed
+    case probeFailed(Int32)
 }

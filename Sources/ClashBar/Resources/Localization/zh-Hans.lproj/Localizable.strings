@@ -54,6 +54,8 @@
 "ui.action.unpin" = "取消固定";
 "ui.action.close" = "关闭";
 "ui.action.ok" = "确定";
+"ui.header.open_webui" = "打开 WebUI";
+"ui.header.controller_lan_warning" = "external-controller 为 0.0.0.0，局域网内可访问。";
 "ui.action.flush_fakeip_cache" = "清理 FakeIP 缓存";
 "ui.action.flush_dns_cache" = "清理 DNS 缓存";
 "ui.action.open_core_directory" = "打开内核目录";
@@ -364,6 +366,9 @@
 "app.core.alert.start_failed.title" = "启动内核失败";
 "app.core.alert.restart_failed.title" = "重启内核失败";
 "app.core.alert.process_terminated.title" = "内核异常退出";
+"app.core.error.controller_invalid" = "外部控制器地址无效，请检查 external-controller 设置。";
+"app.core.error.controller_occupied" = "外部控制器端口已有程序监听，请停止占用进程或修改 external-controller 后重试。";
+"app.core.error.controller_probe_failed" = "无法确认外部控制器端口是否空闲：%@。请检查网络或端口设置后重试。";
 "app.core.error.binary_not_found" = "当前版本未内置 mihomo。请先将名为“mihomo”的可执行文件复制到以下目录，再重新启动 ClashBarX Core：\n%@";
 "app.core.setup_required.title" = "安装 Mihomo 内核";
 "app.core.setup_required.message" = "当前版本不内置 mihomo。首次使用前，请将名为“mihomo”的可执行文件复制到以下目录：\n%@\n\nClashBarX 之后会从该目录读取内核。";
@@ -416,9 +421,10 @@
 "ui.core.orphan.auth_prompt" = "ClashBarX 需要清理上次异常退出的内核进程";
 "log.core.orphan.auth_declined" = "已取消管理员授权，残留内核进程未清理，本次不启动内核";
 "log.core.orphan.helper_escalated" = "常规清理未能清掉残留内核进程，改用管理员授权兜底: %@";
-"log.core.orphan.install_failed" = "残留内核已清理，但安装新版 Helper 失败: %@";
+"log.core.orphan.install_failed" = "安装或修复 Helper 失败，尚未完成残留内核清理: %@";
 "log.core.handshake.waiting" = "正在等待内核就绪…";
 "log.core.handshake.timeout" = "内核就绪握手超时（%d 秒），外部控制端口无响应";
+"log.core.port_release_waiting" = "控制器端口仍有占用，等待释放…";
 
 "log.geo_update.updated" = "Geo 数据库更新成功";
 "log.geo_update.failed" = "Geo 数据库更新失败: %@";

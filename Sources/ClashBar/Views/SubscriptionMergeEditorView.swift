@@ -122,7 +122,7 @@ final class SubscriptionMergeEditorWindowController: NSObject, NSWindowDelegate 
                 styleMask: [.titled, .closable, .miniaturizable, .resizable],
                 backing: .buffered,
                 defer: false)
-            window.identifier = ClashBarAppDelegate.managedModalWindowIdentifier
+            window.identifier = ClashBarAppDelegate.managedEditorWindowIdentifier
             window.title = L10n.t("ui.merge.editor.window_title", language: appViewModel.uiLanguage)
             window.isReleasedWhenClosed = false
             window.delegate = self

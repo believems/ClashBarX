@@ -54,8 +54,8 @@ private struct SettingsWindowSuppressor: NSViewRepresentable {
             super.viewDidMoveToWindow()
             guard let window else { return }
             window.alphaValue = 0
+            // 只 orderOut：装配途中 close() 宿主窗口破坏引用计数（issue #4，NSThemeFrame 二次释放崩溃）。
             window.orderOut(nil)
-            window.close()
         }
     }
 }

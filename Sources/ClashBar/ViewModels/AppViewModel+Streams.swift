@@ -33,7 +33,10 @@ extension AppViewModel {
             if self.networkReachabilityStatus == .offline {
                 return false
             }
-            return self.isRemoteTarget || self.processManager.isRunning
+            // 核心切换（启动/重启/停止）进行中不自动重连：连接由「先拆自家连接→再停内核」
+            // 的顺序显式管理（launchCore），此刻重连会被随后的停内核再次掐断，
+            // 徒增服务端 TIME_WAIT 残留；流在 bootstrap 完成后统一重启。
+            return (self.isRemoteTarget || self.processManager.isRunning) && !self.isCoreActionProcessing
         }
         streamCoordinator.onDisconnect = { [weak self] key, message in
             guard let self else { return }

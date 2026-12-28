@@ -52,6 +52,8 @@
 "ui.action.cancel" = "Cancel";
 "ui.action.close" = "Close";
 "ui.action.ok" = "OK";
+"ui.header.open_webui" = "Open WebUI";
+"ui.header.controller_lan_warning" = "external-controller is 0.0.0.0 and can be accessed from your LAN.";
 "ui.action.flush_fakeip_cache" = "Flush FakeIP Cache";
 "ui.action.flush_dns_cache" = "Flush DNS Cache";
 "ui.action.open_core_directory" = "Open Core Directory";
@@ -362,6 +364,9 @@
 "app.core.alert.start_failed.title" = "Core Start Failed";
 "app.core.alert.restart_failed.title" = "Core Restart Failed";
 "app.core.alert.process_terminated.title" = "Core Terminated Unexpectedly";
+"app.core.error.controller_invalid" = "The external controller address is invalid. Check external-controller in the configuration.";
+"app.core.error.controller_occupied" = "Another process is listening on the controller port. Stop it or change external-controller, then retry.";
+"app.core.error.controller_probe_failed" = "Could not determine whether the controller port is free: %@. Check the network or port settings, then retry.";
 "app.core.error.binary_not_found" = "No mihomo core was found. Copy an executable named \"mihomo\" to %@, then start ClashBarX Core again.";
 "app.core.setup_required.title" = "Install Mihomo Core";
 "app.core.setup_required.message" = "This build does not bundle mihomo. Before first use, copy an executable named \"mihomo\" into:\n%@\n\nClashBarX will load the core from that folder.";
@@ -414,9 +419,10 @@
 "ui.core.orphan.auth_prompt" = "ClashBarX needs to clean up core processes left over from a previous crash";
 "log.core.orphan.auth_declined" = "Administrator authorization was cancelled; the residual core process was not cleaned, so the core was not started this time";
 "log.core.orphan.helper_escalated" = "The previous cleanup route did not clear the residual core process; falling back to administrator authorization: %@";
-"log.core.orphan.install_failed" = "Residual core processes were cleaned, but installing the updated helper failed: %@";
+"log.core.orphan.install_failed" = "Helper installation or repair failed; residual core cleanup is incomplete: %@";
 "log.core.handshake.waiting" = "Waiting for the core to become ready…";
 "log.core.handshake.timeout" = "Core readiness handshake timed out (%d s); the external controller port is not responding";
+"log.core.port_release_waiting" = "Controller port is still occupied; waiting for it to be released…";
 
 "log.geo_update.updated" = "Geo database updated successfully";
 "log.geo_update.failed" = "Geo database update failed: %@";

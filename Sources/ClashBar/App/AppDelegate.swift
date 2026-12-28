@@ -2,7 +2,8 @@ import AppKit
 
 @MainActor
 final class ClashBarAppDelegate: NSObject, NSApplicationDelegate {
-    static let managedModalWindowIdentifier = NSUserInterfaceItemIdentifier("ClashBar.ManagedModalWindow")
+    /// 只标记订阅合并编辑器窗口（非模态）；命名避免与 NSApp.modalWindow 混淆。
+    static let managedEditorWindowIdentifier = NSUserInterfaceItemIdentifier("ClashBar.ManagedEditorWindow")
     let appViewModel = AppViewModel(dependencies: .live)
     private var statusItemController: StatusItemController?
     private var windowObservers: [any NSObjectProtocol] = []
@@ -60,14 +61,7 @@ final class ClashBarAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         self.suppressNonPanelWindows()
-        self.restoreManagedModalWindowIfNeeded()
         self.appViewModel.handleApplicationDidBecomeActive()
-    }
-
-    func restoreManagedModalWindowIfNeeded() {
-        guard let window = NSApp.modalWindow,
-              window.identifier == Self.managedModalWindowIdentifier else { return }
-        window.makeKeyAndOrderFront(nil)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -129,7 +123,7 @@ final class ClashBarAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func suppressWindowIfNeeded(_ window: NSWindow) {
-        if window.identifier == Self.managedModalWindowIdentifier || window === NSApp.modalWindow {
+        if window.identifier == Self.managedEditorWindowIdentifier || window === NSApp.modalWindow {
             return
         }
         if window is NSPanel {
@@ -147,8 +141,10 @@ final class ClashBarAppDelegate: NSObject, NSApplicationDelegate {
         if window.sheetParent != nil {
             return
         }
+        // 只 orderOut，绝不 close() 不属于自己的窗口：Settings 场景窗被 SwiftUI 强持有，
+        // close() 的 release 语义把 NSThemeFrame 提前送进 autorelease 双重释放
+        // （EXC_BAD_ACCESS，客户 issue #4 两份 .ips 逐帧一致）。
         window.orderOut(nil)
-        window.close()
     }
 
     private func suppressNonPanelWindows() {

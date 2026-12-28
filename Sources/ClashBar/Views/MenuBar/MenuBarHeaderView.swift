@@ -225,8 +225,8 @@ struct MenuBarHeaderView: TranslatingView {
         Image(systemName: "exclamationmark.triangle.fill")
             .font(.app(size: T.FontSize.caption, weight: .semibold))
             .foregroundStyle(nativeWarning)
-            .help("external-controller is 0.0.0.0 and can be accessed from your LAN.")
-            .accessibilityLabel("Warning: external-controller is bound to 0.0.0.0")
+            .help(self.tr("ui.header.controller_lan_warning"))
+            .accessibilityLabel(self.tr("ui.header.controller_lan_warning"))
     }
 
     var headerControllerWebUIButton: some View {
@@ -236,8 +236,8 @@ struct MenuBarHeaderView: TranslatingView {
             Image(systemName: "safari")
         }
         .buttonStyle(IconButtonStyle(size: 20))
-        .help("Open WebUI")
-        .accessibilityLabel("Open WebUI")
+        .help(self.tr("ui.header.open_webui"))
+        .accessibilityLabel(self.tr("ui.header.open_webui"))
         .disabled(self.isSwitchingMachine)
     }
 
