@@ -2,15 +2,22 @@
 
 set -euo pipefail
 
-if [[ $# -lt 2 || $# -gt 3 ]]; then
-  echo "Usage: $0 <tag> <version> [output_path]" >&2
+if [[ $# -lt 2 || $# -gt 4 ]]; then
+  echo "Usage: $0 <tag> <version> [output_path] [platforms]" >&2
+  echo "  platforms: 'all' (default, macOS+Windows 下载行) or 'mac' (仅 macOS，Windows 行不生成)" >&2
   exit 1
 fi
 
 tag="$1"
 version="$2"
 output_path="${3:-release.md}"
+platforms="${4:-all}"
 changelog_path="CHANGELOG.md"
+
+if [[ "$platforms" != "mac" && "$platforms" != "all" ]]; then
+  echo "Invalid platforms '${platforms}' (expected 'mac' or 'all')" >&2
+  exit 1
+fi
 
 if [[ ! -f "$changelog_path" ]]; then
   echo "Missing $changelog_path" >&2
@@ -44,6 +51,14 @@ PY
 repo_url="https://github.com/${GITHUB_REPOSITORY}"
 download_base="${repo_url}/releases/download/${tag}"
 
+if [[ "$platforms" == "mac" ]]; then
+  platform_note="macOS 为 universal 单包（Apple Silicon 与 Intel 通吃，macOS 13+）。本版本仅发布 macOS 资产：Windows 无对应缺陷不随发（其应用内更新检查按平台安装包资产过滤，不会误报本版本），待下个双平台版本对齐。"
+  windows_row=""
+else
+  platform_note="macOS 为 universal 单包（Apple Silicon 与 Intel 通吃，macOS 13+）；Windows 为 Avalonia + NativeAOT 单文件（setup 为安装版、portable 为绿色便携版，零运行时依赖）："
+  windows_row="| ![Windows](https://img.shields.io/badge/Windows-x64_NativeAOT-0078D4?style=flat-square&logo=windows&logoColor=white) | [ClashBarX-${version}-setup.exe](${download_base}/ClashBarX-${version}-setup.exe) · [ClashBarX-${version}-portable-win-x64.zip](${download_base}/ClashBarX-${version}-portable-win-x64.zip) |"
+fi
+
 cat >"$output_path" <<EOF
 ## 更新内容
 
@@ -51,11 +66,11 @@ ${changelog_section}
 
 ### 📥 下载地址 (Downloads)
 
-macOS 为 universal 单包（Apple Silicon 与 Intel 通吃，macOS 13+）；Windows 为 Avalonia + NativeAOT 单文件（setup 为安装版、portable 为绿色便携版，零运行时依赖）：
+${platform_note}
 
 | 🖥 平台架构 (Architecture) | 📦 下载（自备内核版） |
 | :--- | :--- |
 | ![macOS](https://img.shields.io/badge/macOS-13%2B_Universal-0071E3?style=flat-square&logo=apple&logoColor=white) | [ClashBarX-${version}-universal.dmg](${download_base}/ClashBarX-${version}-universal.dmg) |
-| ![Windows](https://img.shields.io/badge/Windows-x64_NativeAOT-0078D4?style=flat-square&logo=windows&logoColor=white) | [ClashBarX-${version}-setup.exe](${download_base}/ClashBarX-${version}-setup.exe) · [ClashBarX-${version}-portable-win-x64.zip](${download_base}/ClashBarX-${version}-portable-win-x64.zip) |
+${windows_row}
 
 EOF

@@ -287,7 +287,8 @@ jobs:
           Scripts/generate_release_notes.sh \
             "${{ needs.prepare-version.outputs.tag }}" \
             "${{ needs.prepare-version.outputs.version }}" \
-            release.md
+            release.md \
+            mac
 
       - name: Publish release assets
         uses: softprops/action-gh-release@v3
