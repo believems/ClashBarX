@@ -335,7 +335,7 @@ struct SystemProxyService: SystemProxyServicing {
     }
 
     func readHelperHealthSnapshot() async -> SystemProxyHelperHealthSnapshot {
-        var processRunning = (try? self.isHelperProcessRunning()) ?? false
+        let processRunning = (try? self.isHelperProcessRunning()) ?? false
         let installedVersion = ProxyHelperInstaller.installedHelperVersion()
         guard ProxyHelperInstaller.installedHelperIsCurrent() else {
             var error: Error

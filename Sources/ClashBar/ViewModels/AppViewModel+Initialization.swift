@@ -166,6 +166,18 @@ extension AppViewModel {
             }
         }
 
+        if let controllerError = error as? LocalControllerError {
+            switch controllerError {
+            case .invalidAddress:
+                return tr("app.core.error.controller_invalid")
+            case .unavailablePort:
+                return tr("app.core.error.controller_occupied")
+            case .stopFailed:
+                return tr("app.remote.local_stop_failed")
+            case let .probeFailed(code):
+                return tr("app.core.error.controller_probe_failed", String(cString: strerror(code)))
+            }
+        }
         return error.localizedDescription
     }
 }

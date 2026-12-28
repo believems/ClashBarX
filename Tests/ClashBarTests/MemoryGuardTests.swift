@@ -100,7 +100,7 @@ final class MemoryGuardTests: XCTestCase {
         XCTAssertEqual(engine.state.consecutiveRestarts, 0)
         // 再泄漏：从 1 重新计（累计 3 轮不会熔断——历史已清零）。
         var leakBase = afterCooldown + TimeInterval(MemoryGuardEngine.debounceSamples) + 60
-        for round in 0..<3 {
+        for _ in 0..<3 {
             for tick in 0..<(MemoryGuardEngine.debounceSamples - 1) {
                 _ = engine.ingest(self.over, now: leakBase + TimeInterval(tick))
             }

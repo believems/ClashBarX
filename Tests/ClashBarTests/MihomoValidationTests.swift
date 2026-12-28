@@ -1,9 +1,88 @@
 import Darwin
 import Foundation
+import ProxyHelperShared
 import XCTest
 @testable import ClashBar
 
 final class MihomoValidationTests: XCTestCase {
+    func testProcessManagerRestartsConfirmedControllerWithDistinctIdentities() async throws {
+        guard let binary = ProcessInfo.processInfo.environment["CLASHBAR_TEST_MIHOMO"] else {
+            throw XCTSkip("Set CLASHBAR_TEST_MIHOMO to run the isolated process lifecycle test")
+        }
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let directories = WorkingDirectoryManager(homeDirectory: home)
+        try directories.bootstrapDirectories()
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: binary), to: directories.managedMihomoBinaryURL)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o755], ofItemAtPath: directories.managedMihomoBinaryURL.path)
+        let controller = try "127.0.0.1:\(self.availablePort())"
+        let secret = UUID().uuidString
+        let config = directories.configDirectoryURL.appendingPathComponent("restart.yaml")
+        try """
+        mixed-port: 0
+        mode: direct
+        secret: \(secret)
+        rules: ['MATCH,DIRECT']
+        """.write(to: config, atomically: true, encoding: .utf8)
+        let manager = MihomoProcessManager(workingDirectoryManager: directories)
+        let core: any MihomoControlling = manager
+        defer { manager.stopImmediately() }
+        var previous: CoreProcessInfo?
+
+        for _ in 0..<4 {
+            let status = try await core.start(
+                configPath: config.path, workingDirectory: directories.configDirectoryURL, controller: controller)
+            guard case let .running(pid) = status else { return XCTFail("内核必须进入真实运行状态") }
+            let identity = try XCTUnwrap(CoreProcessIdentity.snapshot(pid: pid))
+            if let previous {
+                XCTAssertFalse(CoreOrphanDetection.matches(identity, recorded: previous))
+                XCTAssertFalse(CoreProcessIdentity.isRunning(pid: previous.pid))
+            }
+            let client = MihomoAPIService(controller: controller, secret: secret)
+            let deadline = Date().addingTimeInterval(5)
+            var version: VersionInfo?
+            repeat {
+                version = try? await client.request(.version)
+                if version != nil { break }
+                try await Task.sleep(for: .milliseconds(50))
+            } while Date() < deadline
+            XCTAssertNotNil(version, "必须由本轮实际运行内核完成就绪握手")
+            XCTAssertTrue(core.isRunning)
+            XCTAssertEqual(core.status, .running(pid: pid))
+            try await core.validateConfigAsync(
+                configPath: config.path,
+                workingDirectory: directories.configDirectoryURL)
+            XCTAssertEqual(core.status, .running(pid: pid), "mihomo -t 校验进程不能被当作换核结果")
+            await core.stop()
+            XCTAssertFalse(core.isRunning)
+            XCTAssertFalse(CoreProcessIdentity.isRunning(pid: pid))
+            previous = identity
+        }
+    }
+
+    private func availablePort() throws -> UInt16 {
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { throw POSIXError(.EIO) }
+        defer { close(fd) }
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = in_addr_t(INADDR_LOOPBACK).bigEndian
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        guard bound == 0 else { throw POSIXError(.EIO) }
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let named = withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &length) }
+        }
+        guard named == 0 else { throw POSIXError(.EIO) }
+        return UInt16(bigEndian: address.sin_port)
+    }
+
     func testMihomoRestoresSelectedGroupsAfterRestart() async throws {
         guard let binary = ProcessInfo.processInfo.environment["CLASHBAR_TEST_MIHOMO"] else {
             throw XCTSkip("Set CLASHBAR_TEST_MIHOMO to run the isolated Mihomo test")
