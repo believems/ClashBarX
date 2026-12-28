@@ -349,12 +349,27 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
         }
         defer { freeaddrinfo(result) }
         let info = result.pointee
-        let fd = socket(info.ai_family, SOCK_STREAM, 0)
-        guard fd >= 0 else { throw LocalControllerError.unavailablePort }
-        defer { close(fd) }
-        var reuse: Int32 = 1
-        _ = setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, socklen_t(MemoryLayout.size(ofValue: reuse)))
-        guard Darwin.bind(fd, info.ai_addr, info.ai_addrlen) == 0 else { throw LocalControllerError.unavailablePort }
+        // bind 短重试：stop 后 socket 由内核延迟回收会瞬时 EADDRINUSE；仍失败则把 errno 写日志供诊断占用者。
+        for attempt in 0..<3 {
+            let fd = socket(info.ai_family, SOCK_STREAM, 0)
+            guard fd >= 0 else { throw LocalControllerError.unavailablePort }
+            var reuse: Int32 = 1
+            _ = setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, socklen_t(MemoryLayout.size(ofValue: reuse)))
+            if Darwin.bind(fd, info.ai_addr, info.ai_addrlen) == 0 {
+                close(fd)
+                return
+            }
+            let bindErrno = errno
+            close(fd)
+            guard attempt < 2 else {
+                let diagnostic = "[controller port] bind \(address):\(port) failed after retries: "
+                    + String(cString: strerror(bindErrno))
+                    + "——被活进程占用，lsof -nP -iTCP:\(port) -sTCP:LISTEN 可查占用者"
+                self.onLog?(diagnostic)
+                throw LocalControllerError.unavailablePort
+            }
+            usleep(150_000)
+        }
     }
 
     func start(configPath: String, workingDirectory: URL? = nil, controller: String) throws -> CoreLifecycleStatus {

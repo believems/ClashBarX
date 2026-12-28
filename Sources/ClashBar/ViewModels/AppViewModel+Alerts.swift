@@ -35,6 +35,34 @@ extension AppViewModel {
 
 @MainActor
 extension AppViewModel {
+    /// 失败/引导类弹窗 fire-and-forget：弹窗跑独立 Task（modal loop 仍会调度 main queue），
+    /// async 调用链立即返回并释放状态锁。v1.4.0 重启失败弹窗曾同步 runModal 持
+    /// coreActionState 锁等用户点击，alert 被面板遮挡时 MainActor 永久卡死
+    /// （sample 实锤卡 NSAlert runModal；按钮全灰、无法停止/重启/退出，客户「崩溃」即此）。
+    private func presentAlertOffCriticalPath(
+        style: NSAlert.Style,
+        message: String,
+        informative: String,
+        buttons: [String],
+        configure: ((NSAlert) -> Void)? = nil,
+        onDismiss: ((NSApplication.ModalResponse) -> Void)? = nil)
+    {
+        let alert = NSAlert()
+        alert.alertStyle = style
+        alert.messageText = message
+        alert.informativeText = informative
+        for title in buttons {
+            alert.addButton(withTitle: title)
+        }
+        configure?(alert)
+        self.prepareModalWindowPresentation()
+        self.configureModalWindow(alert.window)
+        Task { @MainActor in
+            let response = alert.runModal()
+            onDismiss?(response)
+        }
+    }
+
     func presentCoreFailureAlert(
         title: String,
         message: String,
@@ -52,7 +80,7 @@ extension AppViewModel {
         self.lastCoreFailureAlertKey = dedupeKey
         self.lastCoreFailureAlertAt = now
 
-        self.runModalAlert(
+        self.presentAlertOffCriticalPath(
             style: style,
             message: title,
             informative: message,
@@ -68,19 +96,19 @@ extension AppViewModel {
         }
         informativeParts.append(tr("app.config.validation_failed.hint.common"))
 
-        let response = self.runModalAlert(
+        self.presentAlertOffCriticalPath(
             style: .critical,
             message: tr("app.config.validation_failed.title"),
             informative: informativeParts.joined(separator: "\n\n"),
             buttons: [tr("ui.action.ok"), tr("ui.action.copy_details")])
         { alert in
             alert.setScrollableDetails(trimmedDetails.isEmpty ? self.tr("ui.common.unknown") : trimmedDetails)
-        }
-
-        if response == .alertSecondButtonReturn {
-            let pasteboard = NSPasteboard.general
-            pasteboard.clearContents()
-            pasteboard.setString(trimmedDetails, forType: .string)
+        } onDismiss: { response in
+            if response == .alertSecondButtonReturn {
+                let pasteboard = NSPasteboard.general
+                pasteboard.clearContents()
+                pasteboard.setString(trimmedDetails, forType: .string)
+            }
         }
     }
 
@@ -99,14 +127,16 @@ extension AppViewModel {
         didPresentInitialNoCoreSetupGuide = true
         defaults.set(true, forKey: initialNoCoreSetupGuideShownKey)
 
-        let response = self.runModalAlert(
+        self.presentAlertOffCriticalPath(
             style: .informational,
             message: tr("app.core.setup_required.title"),
             informative: tr("app.core.setup_required.message", workingDirectoryManager.coreDirectoryURL.path),
-            buttons: [tr("ui.action.open_core_directory"), tr("ui.action.ok")])
-        if response == .alertFirstButtonReturn {
-            self.showCoreDirectoryInFinder()
-        }
+            buttons: [tr("ui.action.open_core_directory"), tr("ui.action.ok")],
+            onDismiss: { response in
+                if response == .alertFirstButtonReturn {
+                    self.showCoreDirectoryInFinder()
+                }
+            })
     }
 
     func shouldPresentInitialNoCoreSetupGuide() -> Bool {
