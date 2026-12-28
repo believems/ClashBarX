@@ -707,6 +707,8 @@ extension AppViewModel {
             }
             self.lastAPIRefreshErrorFingerprint = nil
         } catch {
+            // 取消（含守卫丢弃跨代结果）不是 API 健康问题：不降级、不记错误日志。
+            if error is CancellationError { return }
             if self.apiStatus != .degraded {
                 self.apiStatus = .degraded
             }

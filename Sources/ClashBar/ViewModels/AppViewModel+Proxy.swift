@@ -263,14 +263,18 @@ extension AppViewModel {
         let timeout = group.timeout.flatMap { $0 > 0 ? $0 : nil } ?? defaultHealthcheckTimeoutMilliseconds
         var anyReachable = false
         await runRefresh {
+            let client = try self.clientOrThrow()
             do {
-                let response: GroupDelayMeasurement = try await self.clientOrThrow().request(
+                let response: GroupDelayMeasurement = try await client.request(
                     .groupDelay(name: group.name, url: testURL, timeout: timeout))
+                // 请求期间 apiClient 可能已被重建（切换远程机器/内核重启）：旧客户端的结果不回写新目标。
+                guard client === self.apiClient, !Task.isCancelled else { throw CancellationError() }
                 self.applyMeasuredNodeDelays(Self.groupDelayResult(members: group.all, measured: response.values))
                 anyReachable = !response.values.isEmpty
                 // 测速后立即刷新代理组，同步各策略组实际选中的节点。
                 await self.refreshProxyGroups()
             } catch where DelayMeasurement.isTestFailure(error) {
+                guard client === self.apiClient, !Task.isCancelled else { throw CancellationError() }
                 // Every member failed the test: record them all as timeouts.
                 self.applyMeasuredNodeDelays(Self.groupDelayResult(members: group.all, measured: [:]))
             }
@@ -362,12 +366,16 @@ extension AppViewModel {
         }
 
         await runRefresh {
+            let client = try self.clientOrThrow()
             do {
-                let response: DelayMeasurement = try await self.clientOrThrow().request(endpoint)
+                let response: DelayMeasurement = try await client.request(endpoint)
+                // 请求期间 apiClient 可能已被重建（切换远程机器/内核重启）：旧客户端的结果不回写新目标。
+                guard client === self.apiClient, !Task.isCancelled else { throw CancellationError() }
                 // 空值同样记为 0：不让界面继续展示上一次成功的旧延迟（上游 #128）。
                 let value = response.value ?? 0
                 self.applyMeasuredNodeDelays([node: value])
             } catch where DelayMeasurement.isTestFailure(error) {
+                guard client === self.apiClient, !Task.isCancelled else { throw CancellationError() }
                 // The node itself failed the test (unreachable or timed out): show it as a
                 // timeout instead of treating the controller as unhealthy.
                 self.applyMeasuredNodeDelays([node: 0])
