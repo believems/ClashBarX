@@ -52,6 +52,8 @@
 "ui.action.cancel" = "Cancel";
 "ui.action.close" = "Close";
 "ui.action.ok" = "OK";
+"ui.header.open_webui" = "Open WebUI";
+"ui.header.controller_lan_warning" = "external-controller is 0.0.0.0 and can be accessed from your LAN.";
 "ui.action.flush_fakeip_cache" = "Flush FakeIP Cache";
 "ui.action.flush_dns_cache" = "Flush DNS Cache";
 "ui.action.open_core_directory" = "Open Core Directory";
