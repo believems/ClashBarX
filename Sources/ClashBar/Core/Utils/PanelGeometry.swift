@@ -110,6 +110,26 @@ struct PanelAnchorContext {
             attachmentSide: nil)
     }
 
+    /// 窗口四边带透明出血（阴影边距）时，贴菜单栏、居中于状态项的必须是玻璃而不是窗口矩形：
+    /// 先按玻璃尺寸求摆放，再把窗口原点向左下退一份出血——窗口的透明出血带因此落在
+    /// 菜单栏后面与屏幕内边距里，玻璃顶边正好贴菜单栏底边。
+    func insetAnchoredDropdownPlacement(
+        panelSize: CGSize,
+        visualInset: CGFloat,
+        options: MenuBarDropdownPlacementOptions)
+        -> PanelPlacement
+    {
+        let inset = max(0, min(visualInset, min(panelSize.width, panelSize.height) / 2))
+        let glassSize = CGSize(width: panelSize.width - inset * 2, height: panelSize.height - inset * 2)
+        let glass = self.menuBarDropdownPlacement(panelSize: glassSize, options: options)
+        let origin = CGPoint(x: glass.frame.minX - inset, y: glass.frame.minY - inset)
+
+        return PanelPlacement(
+            frame: CGRect(origin: origin, size: panelSize),
+            lockedOriginX: glass.lockedOriginX.map { $0 - inset },
+            attachmentSide: nil)
+    }
+
     func sideAttachedPlacement(
         contentSize: CGSize,
         preferredWidth: CGFloat?,

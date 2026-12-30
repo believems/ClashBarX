@@ -254,7 +254,7 @@ final class StatusItemController: NSObject {
                 x: 0,
                 y: 0,
                 width: Self.popoverWindowWidth,
-                height: self.popoverLayoutModel.resolvedPanelHeight),
+                height: self.popoverLayoutModel.resolvedPanelHeight + Self.panelShadowMargin * 2),
             styleMask: [.borderless],
             backing: .buffered,
             defer: true)
@@ -663,7 +663,11 @@ final class StatusItemController: NSObject {
     }
 
     private func applyPopoverSize(preferredHeight: CGFloat) {
-        let targetSize = NSSize(width: Self.popoverWindowWidth, height: preferredHeight)
+        // 窗口高＝面板内容（玻璃）＋上下两份出血：布局模型的面板高度是玻璃高度，
+        // 出血是玻璃阴影的透明边距，不计入面板高度。
+        let targetSize = NSSize(
+            width: Self.popoverWindowWidth,
+            height: preferredHeight + Self.panelShadowMargin * 2)
         guard let origin = self.resolvedPanelOrigin(panelSize: targetSize) else { return }
         let frame = NSRect(origin: origin, size: targetSize)
         guard frame != self.panel.frame else { return }
@@ -711,8 +715,9 @@ final class StatusItemController: NSObject {
     private func resolvedPanelOrigin(panelSize: NSSize) -> NSPoint? {
         guard let anchorContext = self.popoverAnchorContext else { return nil }
 
-        return anchorContext.menuBarDropdownPlacement(
+        return anchorContext.insetAnchoredDropdownPlacement(
             panelSize: panelSize,
+            visualInset: Self.panelShadowMargin,
             options: MenuBarDropdownPlacementOptions(
                 horizontalPadding: self.panelHorizontalPadding,
                 verticalSpacing: self.panelTopSpacing,
