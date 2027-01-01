@@ -271,7 +271,8 @@ final class ExitRegionCheckFlowTests: XCTestCase {
         model.exitRegionReport = previousReport
 
         model.requestExitRegionCheck()
-        await self.waitFor { model.isExitRegionChecking }
+        // 同步置位后 isExitRegionChecking 不再蕴含任务体已开跑，等任务体进度信号。
+        await self.waitFor { tailerBox.value?.isRunning ?? false }
         XCTAssertTrue(tailerBox.value?.isRunning ?? false, "检测中短时订阅应在运行")
 
         model.cancelExitRegionCheck()
@@ -321,12 +322,37 @@ final class ExitRegionCheckFlowTests: XCTestCase {
         XCTAssertTrue(model.exitRegionRouteStale)
 
         model.requestExitRegionCheck()
-        await self.waitFor { model.isExitRegionChecking }
+        // 同步置位后 isExitRegionChecking 不再蕴含任务体已开跑，等任务体进度信号。
+        await self.waitFor { !model.exitRegionRouteStale }
         XCTAssertFalse(model.exitRegionRouteStale, "检测开始清提示")
 
         model.cancelExitRegionCheck()
         await self.waitFor { !model.isExitRegionChecking }
         XCTAssertTrue(model.exitRegionRouteStale, "中途停止应恢复「建议重新检测」提示")
+    }
+
+    /// 重要1：检测进行中再次点击不得清掉运行中的活句柄，停止仍然有效。
+    /// 回归形态：`.run` 分支的合并 guard 在再入时清掉活句柄，停止按钮失效。
+    func testSecondClickDuringCheckKeepsLiveHandleAndStopWorks() async throws {
+        try self.makeEnvironment()
+        self.fetcher.holdNanoseconds = 8_000_000_000
+        let store = ExitCheckSiteStore(defaults: self.suiteDefaults())
+        store.acknowledgePrivacy()
+        let model = self.makeModel(store: store)
+
+        model.requestExitRegionCheck()
+        // 入口同步置位：点击返回时（无 await 间隙）检测态已生效。
+        XCTAssertTrue(model.isExitRegionChecking, "点击→置位之间不得有 await 间隙")
+        XCTAssertNotNil(model.exitRegionCheckTask)
+
+        // 再入点击（按钮此时已是「停止」；程序化再入模拟双击竞态）。
+        model.requestExitRegionCheck()
+        XCTAssertTrue(model.isExitRegionChecking, "再入点击不得打断运行中的检测")
+        XCTAssertNotNil(model.exitRegionCheckTask, "再入点击不得清掉运行中的活句柄")
+
+        model.cancelExitRegionCheck()
+        await self.waitFor { !model.isExitRegionChecking }
+        XCTAssertEqual(model.exitRegionNotice, model.tr("ui.exit_region.stopped"), "停止按钮仍然有效")
     }
 }
 

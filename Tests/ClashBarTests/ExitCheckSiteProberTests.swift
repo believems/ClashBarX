@@ -120,6 +120,7 @@ final class ExitCheckSiteProberTests: XCTestCase {
     /// 也不再把 `awaitObservationCompletion` 悬挂到观察完成或超时。
     func testObservationWaiterResumesOnCancellation() async throws {
         let gate = ObservationGate()
+        defer { gate.open() }
         let state = TunnelProbeState(
             request: TunnelProbeRequest(targetHost: "echo.test", targetPort: 443, proxyPort: 1))
         { _ in
@@ -135,7 +136,35 @@ final class ExitCheckSiteProberTests: XCTestCase {
         await waiter.value
 
         XCTAssertLessThan(Date().timeIntervalSince(started), 0.5, "取消应立即放行观察等待")
+    }
+
+    /// 重要2：超时不放行观察等待——timeout 只是下限，等待方挂到观察自行完成。
+    /// 回归形态：超时子任务先完成时 group 的隐式取消放行了等待方（把下限当成了上限）。
+    func testObservationWaiterKeepsWaitingPastTimeoutUntilObservationCompletes() async throws {
+        let gate = ObservationGate()
+        defer { gate.open() }
+        let state = TunnelProbeState(
+            request: TunnelProbeRequest(targetHost: "echo.test", targetPort: 443, proxyPort: 1))
+        { _ in
+            await gate.wait()
+        }
+        state.markEstablished(localEndpoint: .hostPort(host: "127.0.0.1", port: 51000))
+        try await Task.sleep(nanoseconds: 150_000_000)
+
+        let started = Date()
+        let completed = CompletionFlag()
+        let waiter = Task {
+            await state.awaitObservationCompletion(timeout: 1)
+            completed.set()
+        }
+        // 超过 timeout 一倍仍未返回：超时到点不得放行等待方。
+        try await Task.sleep(nanoseconds: 1_600_000_000)
+        XCTAssertFalse(completed.isSet, "超时到点后等待方仍应挂起等待观察完成")
+
         gate.open()
+        await waiter.value
+        XCTAssertGreaterThanOrEqual(
+            Date().timeIntervalSince(started), 1.5, "等待时长应至少覆盖超时下限，观察完成才返回")
     }
 
     /// P1（件O 探测器）：`duringTunnel` 挂起不响应取消时，取消后探测器短时限内返回。
@@ -150,6 +179,7 @@ final class ExitCheckSiteProberTests: XCTestCase {
             timeout: 3,
             useTLS: false)
         let gate = ObservationGate()
+        defer { gate.open() }
         let prober = NWConnectionExitCheckSiteProber()
         let task = Task {
             await prober.probe(request) { _ in await gate.wait() }
@@ -161,7 +191,6 @@ final class ExitCheckSiteProberTests: XCTestCase {
 
         XCTAssertLessThan(Date().timeIntervalSince(started), 1.0, "观察挂起时取消也应在短时限内返回")
         XCTAssertEqual(outcome.kind, .failed)
-        gate.open()
     }
 
     /// P6：Host 头对非默认端口携带端口（默认端口 443／80 不带）。
@@ -435,6 +464,20 @@ extension [Substring] {
 }
 
 /// 测试用观察闸：`wait` 挂起直到 `open`（模拟不响应取消的 duringTunnel 观察）。
+/// 异步完成标志盒（测试观察任务是否已返回）。
+private final class CompletionFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+
+    var isSet: Bool {
+        self.lock.withLock { self.done }
+    }
+
+    func set() {
+        self.lock.withLock { self.done = true }
+    }
+}
+
 private final class ObservationGate: @unchecked Sendable {
     private let lock = NSLock()
     private var waiter: CheckedContinuation<Void, Never>?

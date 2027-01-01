@@ -33,6 +33,13 @@ final class ExitRegionRouteInvalidationTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        // 桩静态量跨用例存活，逐项复位避免时延／计数漂移污染后续用例（次要3）。
+        ProviderUpdateStubProtocol.shouldFailUpdates.set(false)
+        ProviderUpdateStubProtocol.putDelayNanoseconds.set(0)
+        ProviderUpdateStubProtocol.getDelayNanoseconds.set(0)
+        ProviderUpdateStubProtocol.proxyProviderCount.set(0)
+        ProviderUpdateStubProtocol.putCount.set(0)
+        ProviderUpdateStubProtocol.putSuccessCount.set(0)
         for (key, value) in self.savedDefaults {
             if let value {
                 UserDefaults.standard.set(value, forKey: key)
@@ -143,14 +150,74 @@ final class ExitRegionRouteInvalidationTests: XCTestCase {
         let model = try self.makeModel()
 
         model.enqueueProviderRefresh(trigger: .start)
-        // 等首个 provider 更新真正成功（done≥1、failed=0），再取消批量——
-        // 取消后剩余名称走 checkpoint 提前退出，已完成成功项仍触发失效。
-        try await self.waitForPutSuccess(atLeast: 1)
+        // 等首个 provider 更新真正完成（progressDone≥1，操作收尾后才更新，比桩计数
+        // 更稳），再取消批量——取消后剩余名称走 checkpoint 提前退出，已完成成功项
+        // 仍触发失效。
+        try await self.waitForProgressDone(atLeast: 1, model: model)
         model.cancelProviderRefresh(reason: "superseded")
         await self.waitFor { model.exitRegionRouteStale }
 
         XCTAssertTrue(model.exitRegionRouteStale, "批量中途取消时已完成成功项应触发失效")
         XCTAssertLessThan(ProviderUpdateStubProtocol.putSuccessCount.get, 6, "批量应在完成全部前取消（走 checkpoint 提前退出）")
+    }
+
+    /// 重要3（代理侧中途取消）：代理批次中途取消时已完成成功项同样触发失效。
+    func testProxyBatchCancelledMidwayWithPartialSuccessInvalidates() async throws {
+        ProviderUpdateStubProtocol.shouldFailUpdates.set(false)
+        ProviderUpdateStubProtocol.putDelayNanoseconds.set(80_000_000)
+        ProviderUpdateStubProtocol.proxyProviderCount.set(6)
+        ProviderUpdateStubProtocol.putCount.set(0)
+        ProviderUpdateStubProtocol.putSuccessCount.set(0)
+        let model = try self.makeModel()
+
+        model.enqueueProviderRefresh(trigger: .start)
+        try await self.waitForProgressDone(atLeast: 1, model: model)
+        model.cancelProviderRefresh(reason: "superseded")
+        await self.waitFor { model.exitRegionRouteStale }
+
+        XCTAssertTrue(model.exitRegionRouteStale, "代理批次中途取消时已完成成功项应触发失效")
+        XCTAssertLessThan(ProviderUpdateStubProtocol.putSuccessCount.get, 6, "代理批次应在完成全部前取消")
+    }
+
+    /// 重要3（批次成功后组刷新期间取消）：代理批次全部成功、组刷新中途取消，
+    /// 已完成的成功项仍触发失效。
+    func testProxyBatchCancelledDuringGroupRefreshInvalidates() async throws {
+        ProviderUpdateStubProtocol.shouldFailUpdates.set(false)
+        ProviderUpdateStubProtocol.putDelayNanoseconds.set(80_000_000)
+        ProviderUpdateStubProtocol.getDelayNanoseconds.set(400_000_000)
+        ProviderUpdateStubProtocol.proxyProviderCount.set(3)
+        ProviderUpdateStubProtocol.putCount.set(0)
+        ProviderUpdateStubProtocol.putSuccessCount.set(0)
+        let model = try self.makeModel()
+
+        model.enqueueProviderRefresh(trigger: .start)
+        // 代理批次全部完成（done==3）后进入组刷新（GET /proxies 延迟 400ms），期间取消。
+        try await self.waitForProgressDone(atLeast: 3, model: model)
+        model.cancelProviderRefresh(reason: "superseded")
+        await self.waitFor { model.exitRegionRouteStale }
+
+        XCTAssertTrue(model.exitRegionRouteStale, "代理批次成功后于组刷新期间取消，应触发失效")
+    }
+
+    /// 重要3（批次成功后列表刷新期间取消）：规则批次全部成功、面板在场走列表刷新，
+    /// 中途取消时已完成成功项仍触发失效。
+    func testRuleBatchCancelledDuringListRefreshInvalidates() async throws {
+        ProviderUpdateStubProtocol.shouldFailUpdates.set(false)
+        ProviderUpdateStubProtocol.putDelayNanoseconds.set(80_000_000)
+        ProviderUpdateStubProtocol.getDelayNanoseconds.set(400_000_000)
+        ProviderUpdateStubProtocol.proxyProviderCount.set(0)
+        ProviderUpdateStubProtocol.putCount.set(0)
+        ProviderUpdateStubProtocol.putSuccessCount.set(0)
+        let model = try self.makeModel()
+        model.isPanelPresented = true
+
+        model.enqueueProviderRefresh(trigger: .start)
+        // 规则批次全部完成（done==6）后进入列表刷新（三个 GET 各延迟 400ms），期间取消。
+        try await self.waitForProgressDone(atLeast: 6, model: model)
+        model.cancelProviderRefresh(reason: "superseded")
+        await self.waitFor { model.exitRegionRouteStale }
+
+        XCTAssertTrue(model.exitRegionRouteStale, "规则批次成功后于列表刷新期间取消，应触发失效")
     }
 
     private func waitFor(_ condition: @MainActor () -> Bool, timeout: TimeInterval = 5) async {
@@ -160,9 +227,10 @@ final class ExitRegionRouteInvalidationTests: XCTestCase {
         }
     }
 
-    private func waitForPutSuccess(atLeast: Int) async throws {
+    /// 等 provider 刷新进度到位（onStep 在操作收尾后发布，比桩计数更稳，次要1）。
+    private func waitForProgressDone(atLeast: Int, model: AppViewModel) async throws {
         let deadline = Date().addingTimeInterval(5)
-        while ProviderUpdateStubProtocol.putSuccessCount.get < atLeast, Date() < deadline {
+        while model.providerRefreshStatus.progressDone < atLeast, Date() < deadline {
             try await Task.sleep(nanoseconds: 5_000_000)
         }
     }
@@ -222,6 +290,8 @@ private final class StubBox<T>: @unchecked Sendable {
 private final class ProviderUpdateStubProtocol: URLProtocol {
     static let shouldFailUpdates = StubBox<Bool>(false)
     static let putDelayNanoseconds = StubBox<UInt64>(0)
+    static let getDelayNanoseconds = StubBox<UInt64>(0)
+    static let proxyProviderCount = StubBox<Int>(0)
     static let putCount = StubBox<Int>(0)
     static let putSuccessCount = StubBox<Int>(0)
 
@@ -251,6 +321,11 @@ private final class ProviderUpdateStubProtocol: URLProtocol {
             self.respond(status: shouldFail ? 500 : 204, body: Data())
             return
         }
+        // GET 延迟（次要3／重要3 用例）：拉长组刷新与列表刷新窗口以便中途取消。
+        let getDelay = Self.getDelayNanoseconds.get
+        if getDelay > 0 {
+            Thread.sleep(forTimeInterval: Double(getDelay) / 1_000_000_000)
+        }
         switch url.path {
         case "/providers/rules":
             self.respond(
@@ -259,7 +334,15 @@ private final class ProviderUpdateStubProtocol: URLProtocol {
                     #"{"providers":{"R1":{"name":"R1","vehicleType":"HTTP"},"R2":{"name":"R2","vehicleType":"HTTP"},"R3":{"name":"R3","vehicleType":"HTTP"},"R4":{"name":"R4","vehicleType":"HTTP"},"R5":{"name":"R5","vehicleType":"HTTP"},"R6":{"name":"R6","vehicleType":"HTTP"}}}"#
                         .utf8))
         case "/providers/proxies":
-            self.respond(status: 200, body: Data(#"{"providers":{}}"#.utf8))
+            let proxyCount = Self.proxyProviderCount.get
+            if proxyCount > 0 {
+                let entries = (1...proxyCount).map { index in
+                    "\"P\(index)\":{\"name\":\"P\(index)\",\"vehicleType\":\"HTTP\"}"
+                }.joined(separator: ",")
+                self.respond(status: 200, body: Data("{\"providers\":{\(entries)}}".utf8))
+            } else {
+                self.respond(status: 200, body: Data(#"{"providers":{}}"#.utf8))
+            }
         case "/proxies":
             self.respond(status: 200, body: Data(#"{"proxies":{}}"#.utf8))
         case "/rules":

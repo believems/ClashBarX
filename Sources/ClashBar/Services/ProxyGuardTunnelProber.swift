@@ -476,33 +476,23 @@ final class TunnelProbeState: @unchecked Sendable {
         }
     }
 
+    /// 等待观察完成。取消与超时分流（重要2 修正）：
+    /// - 未取消：与原行为完全一致——等待方挂到观察自行完成（`markObservationDone`
+    ///   唤醒全部等待方）；`timeout` 只是历史下限标记，不终结等待（件 F 的
+    ///   /connections 观察带重试，合法耗时可达 ~4.25s，观察任务自带 API 超时兜底）。
+    /// - 外层任务取消：onCancel 直接放行等待方（观察任务随后自行收尾），
+    ///   不再悬挂到观察完成。
+    /// 放行动作只挂在外层 handler 上、等待方本身不响应 group 内部取消，
+    /// 超时路径的隐式取消在结构上无法放行等待方，无需依赖两个 handler 的执行顺序。
     func awaitObservationCompletion(timeout: TimeInterval) async {
         guard self.hasPendingObservation() else { return }
 
-        let done = await withTaskGroup(of: Bool.self) { group in
-            group.addTask { [weak self] in
-                guard let self else { return true }
-                // 取消时直接放行等待方（观察任务随后自行收尾），不再悬挂到观察完成
-                // 或超时；未取消路径与原行为完全一致。
-                await withTaskCancellationHandler {
-                    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                        self.registerObservationWaiter(continuation)
-                    }
-                } onCancel: {
-                    self.cancelObservationWaiter()
-                }
-                return true
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                self.registerObservationWaiter(continuation)
             }
-            group.addTask {
-                try? await Task.sleep(nanoseconds: UInt64(max(1, timeout)) * 1_000_000_000)
-                return false
-            }
-            let first = await group.next() ?? false
-            group.cancelAll()
-            return first
-        }
-        if !done {
-            // 超时放行：观察任务自带 API 超时，最终自行收尾。
+        } onCancel: {
+            self.cancelObservationWaiter()
         }
     }
 

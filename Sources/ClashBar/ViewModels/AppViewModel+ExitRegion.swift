@@ -20,11 +20,12 @@ extension AppViewModel {
             self.exitRegionCheckTask = nil
             return
         case .run:
-            guard let port = self.mixedProxyPort, !self.isExitRegionChecking else {
+            // 只有「无端口」子分支清句柄（双保险路径）；检测进行中的再入由
+            // startExitRegionCheckTask 的同步置位拦截，这里绝不能清运行中的活句柄。
+            guard let port = self.mixedProxyPort else {
                 self.exitRegionCheckTask = nil
                 return
             }
-            self.isExitRegionChecking = true
             self.exitRegionNotice = nil
             // 开始时清提示、取消时恢复（P7）：中途停止不应丢掉「建议重新检测」。
             let previousRouteStale = self.exitRegionRouteStale
@@ -97,7 +98,12 @@ extension AppViewModel {
         self.exitRegionCheckTask?.cancel()
     }
 
+    /// 入口同步置位（点击→置位之间无 await）：双击检测时第二次点击在置位后到达，
+    /// 既不会再起一个任务，也不会清掉运行中检测的活句柄；置位与任务体解耦，
+    /// 收尾由 runExitRegionCheck 的 defer 统一复位。
     private func startExitRegionCheckTask() {
+        guard !self.isExitRegionChecking else { return }
+        self.isExitRegionChecking = true
         self.exitRegionCheckTask = Task { await self.runExitRegionCheck() }
     }
 

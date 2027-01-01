@@ -202,9 +202,20 @@ extension AppViewModel {
                     generation: generation))
         }
 
+        // 批量刷新因取消提前退出前的统一判定（件O P3／重要3）：已完成部分有成功项
+        // （done > failed）同样可能改变路由，判路径标注过期；零完成或全失败不触发。
+        func invalidateRouteIfPartialProgress() {
+            if done > failed {
+                self.noteExitRegionRouteInvalidation()
+            }
+        }
+
         publishUpdatingProgress()
 
-        guard checkpoint() else { return }
+        guard checkpoint() else {
+            invalidateRouteIfPartialProgress()
+            return
+        }
 
         let proxyResult = await self.updateProvidersSequential(
             names: proxyNames,
@@ -222,14 +233,15 @@ extension AppViewModel {
         failed += proxyResult.failed
         guard proxyResult.completed else {
             // v1.5 件O P3：批量中途取消时，已完成部分有成功项同样判路径标注过期。
-            if done > failed {
-                self.noteExitRegionRouteInvalidation()
-            }
+            invalidateRouteIfPartialProgress()
             return
         }
         if !proxyNames.isEmpty {
             await self.refreshProxyGroups()
-            guard checkpoint() else { return }
+            guard checkpoint() else {
+                invalidateRouteIfPartialProgress()
+                return
+            }
         }
 
         let ruleResult = await self.updateProvidersSequential(
@@ -247,14 +259,15 @@ extension AppViewModel {
             })
         failed += ruleResult.failed
         guard ruleResult.completed else {
-            if done > failed {
-                self.noteExitRegionRouteInvalidation()
-            }
+            invalidateRouteIfPartialProgress()
             return
         }
         if self.isPanelPresented, !proxyNames.isEmpty || !ruleNames.isEmpty {
             await self.refreshProvidersAndRules()
-            guard checkpoint() else { return }
+            guard checkpoint() else {
+                invalidateRouteIfPartialProgress()
+                return
+            }
         }
 
         // v1.5 件O I-4：任一订阅更新成功即可能改变路由／组内节点（全部失败不触发）。
