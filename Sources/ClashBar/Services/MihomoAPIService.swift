@@ -45,7 +45,7 @@ enum JSONValue: Sendable {
 enum Endpoint {
     private static let proxyProvidersPath = "/providers/proxies"
     private static let ruleProvidersPath = "/providers/rules"
-    private static let coreUpgradeRequestBody: [String: String] = ["path": "", "payload": ""]
+    private static let upgradeRequestBody: [String: String] = ["path": "", "payload": ""]
 
     case version
     case traffic
@@ -80,6 +80,10 @@ enum Endpoint {
     case restartCore
     case upgradeCore
     case upgradeGeo
+    /// v1.5 件H：内存守护先触发内核垃圾回收（仅 debug 日志级别可用）。
+    case triggerCoreGC
+    /// v1.5 件K：升级内核内置面板界面。
+    case upgradeUI
 
     var method: HTTPMethod {
         switch self {
@@ -87,13 +91,13 @@ enum Endpoint {
              .proxyProvider, .proxyProviderHealthcheck, .proxyProviderProxyHealthcheck, .rules,
              .ruleProviders, .connections:
             .get
-        case .putConfigs, .switchProxy, .updateProxyProvider, .updateRuleProvider:
+        case .putConfigs, .switchProxy, .updateProxyProvider, .updateRuleProvider, .triggerCoreGC:
             .put
         case .patchConfigs:
             .patch
         case .closeAllConnections, .closeConnection:
             .delete
-        case .flushFakeIPCache, .flushDNSCache, .restartCore, .upgradeCore, .upgradeGeo:
+        case .flushFakeIPCache, .flushDNSCache, .restartCore, .upgradeCore, .upgradeGeo, .upgradeUI:
             .post
         }
     }
@@ -125,10 +129,12 @@ enum Endpoint {
         case .connections, .closeAllConnections: "/connections"
         case let .closeConnection(id): "/connections/\(id.urlPathSegmentEscaped)"
         case .flushFakeIPCache: "/cache/fakeip/flush"
+        case .triggerCoreGC: "/debug/gc"
         case .flushDNSCache: "/cache/dns/flush"
         case .restartCore: "/restart"
         case .upgradeCore: "/upgrade"
         case .upgradeGeo: "/upgrade/geo"
+        case .upgradeUI: "/upgrade/ui"
         }
     }
 
@@ -161,8 +167,8 @@ enum Endpoint {
             }
         case let .switchProxy(_, target):
             try? JSONSerialization.data(withJSONObject: ["name": target])
-        case .upgradeCore, .upgradeGeo:
-            try? JSONSerialization.data(withJSONObject: Self.coreUpgradeRequestBody)
+        case .upgradeCore, .upgradeGeo, .upgradeUI:
+            try? JSONSerialization.data(withJSONObject: Self.upgradeRequestBody)
         default:
             nil
         }
@@ -176,11 +182,14 @@ enum Endpoint {
              let .proxyDelay(_, _, timeout),
              let .proxyProviderProxyHealthcheck(_, _, _, timeout):
             max(5, TimeInterval(timeout) / 1000.0 + 2)
-        case .upgradeCore, .upgradeGeo:
+        case .upgradeCore, .upgradeGeo, .upgradeUI:
             60
         case .switchProxy:
             // Selecting a dead node in a fallback group makes mihomo re-test it synchronously
             // (up to 5s) before answering.
+            10
+        case .triggerCoreGC:
+            // FreeOSMemory stops the core world briefly; allow for that pause.
             10
         case .putConfigs, .updateProxyProvider, .updateRuleProvider:
             30
@@ -201,7 +210,8 @@ enum Endpoint {
              .updateProxyProvider,
              .updateRuleProvider,
              .upgradeCore,
-             .upgradeGeo:
+             .upgradeGeo,
+             .upgradeUI:
             true
         default:
             false

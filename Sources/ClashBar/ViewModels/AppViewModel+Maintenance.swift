@@ -68,6 +68,57 @@ extension AppViewModel {
         }
     }
 
+    /// v1.5 件K：升级内核内置面板界面（POST /upgrade/ui），结果以日志与按钮状态反馈。
+    func upgradeDashboardUI() async {
+        guard !self.isDashboardUIUpgradeInFlight else { return }
+
+        self.dashboardUIUpgradeFeedbackClearTask?.cancel()
+        self.dashboardUIUpgradeFeedbackClearTask = nil
+        self.dashboardUIUpgradeState = .running
+        do {
+            try await self.clientOrThrow().requestNoResponse(.upgradeUI)
+            self.applyDashboardUIUpgradeState(.succeeded)
+        } catch {
+            self.applyDashboardUIUpgradeState(.failed(message: self.coreErrorMessage(error)))
+        }
+    }
+
+    var isDashboardUIUpgradeInFlight: Bool {
+        if case .running = self.dashboardUIUpgradeState {
+            return true
+        }
+        return false
+    }
+
+    private func applyDashboardUIUpgradeState(_ state: DashboardUIUpgradeState) {
+        self.dashboardUIUpgradeState = state
+
+        switch state {
+        case .idle, .running:
+            return
+        case .succeeded:
+            self.appendLog(level: "info", message: tr("log.dashboard_ui_upgrade.updated"))
+        case let .failed(message):
+            self.appendLog(level: "error", message: tr("log.dashboard_ui_upgrade.failed", message))
+        }
+
+        self.scheduleDashboardUIUpgradeFeedbackAutoClear()
+    }
+
+    private func scheduleDashboardUIUpgradeFeedbackAutoClear() {
+        self.dashboardUIUpgradeFeedbackClearTask?.cancel()
+        self.dashboardUIUpgradeFeedbackClearTask = Task { [weak self] in
+            do {
+                try await Task.sleep(nanoseconds: 4_000_000_000)
+            } catch {
+                return
+            }
+
+            guard let self, !self.isDashboardUIUpgradeInFlight else { return }
+            self.dashboardUIUpgradeState = .idle
+        }
+    }
+
     func flushDNSCache() async {
         await runNoResponseAction(tr("log.action_name.flush_dns_cache")) {
             try await self.clientOrThrow().requestNoResponse(.flushDNSCache)

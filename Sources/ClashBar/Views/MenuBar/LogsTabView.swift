@@ -38,7 +38,11 @@ struct LogsTabView: TranslatingView {
             }
         }
         .onAppear { self.refreshData() }
-        .onChange(of: self.logsStore.errorLogs) { _ in self.refreshData() }
+        .onChange(of: self.logsStore.errorLogs) { _ in
+            // 件I：暂停期间 Store 照常接收，可见列表与计数冻结；恢复时一次性追上最新。
+            guard !self.viewModel.isRefreshPaused else { return }
+            self.refreshData()
+        }
         .onChange(of: self.viewModel.selectedSources) { _ in self.refreshData() }
         .onChange(of: self.viewModel.selectedLevels) { _ in self.refreshData() }
         .onChange(of: self.viewModel.searchText) { _ in self.refreshData() }
@@ -61,7 +65,9 @@ struct LogsTabView: TranslatingView {
 
                 self.coreLogLevelMenu
 
-                self.fractionSummaryBadge(current: filteredCount, total: self.logsStore.errorLogs.count)
+                self.fractionSummaryBadge(
+                    current: filteredCount,
+                    total: self.viewModel.pausedDisplayTotalCount ?? self.logsStore.errorLogs.count)
             }
             self.logsSecondaryControlRow
             self.filterTextField(self.tr("ui.placeholder.search_logs"), text: self.$viewModel.searchText)
@@ -73,6 +79,8 @@ struct LogsTabView: TranslatingView {
             self.logsLevelFilterButtons
 
             Spacer(minLength: 0)
+
+            self.refreshPauseToggleIcon
 
             self.compactTopIcon(
                 "doc.on.doc",
@@ -95,6 +103,22 @@ struct LogsTabView: TranslatingView {
             .disabled(self.logsStore.errorLogs.isEmpty)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var refreshPauseToggleIcon: some View {
+        let paused = self.viewModel.isRefreshPaused
+        return self.compactTopIcon(
+            paused ? "play" : "pause",
+            label: self.tr(paused ? "ui.action.resume_refresh" : "ui.action.pause_refresh"))
+        {
+            self.setRefreshPaused(!paused)
+        }
+    }
+
+    private func setRefreshPaused(_ paused: Bool) {
+        self.viewModel.setRefreshPaused(paused)
+        guard !paused else { return }
+        self.refreshData()
     }
 
     var logsSourceFilterButtons: some View {

@@ -79,6 +79,8 @@ struct ConnectionsTabView: TranslatingView {
             self.refreshData()
         }
         .onChange(of: self.connectionsStore.connections) { connections in
+            // 件I：暂停期间 Store 照常接收，但速率样本与可见列表冻结；恢复时一次性追上最新。
+            guard !self.viewModel.isRefreshPaused else { return }
             self.viewModel.ingestSnapshot(connections)
             self.refreshData()
         }
@@ -164,9 +166,11 @@ struct ConnectionsTabView: TranslatingView {
             if showsCount {
                 self.fractionSummaryBadge(
                     current: self.viewModel.visibleConnections.count,
-                    total: self.connectionsStore.connections.count)
+                    total: self.viewModel.pausedDisplayTotalCount ?? self.connectionsStore.connections.count)
                     .fixedSize()
             }
+
+            self.refreshPauseToggleIcon
 
             self.compactTopIcon(
                 "xmark",
@@ -176,6 +180,23 @@ struct ConnectionsTabView: TranslatingView {
                 await self.appViewModel.closeAllConnections()
             }
         }
+    }
+
+    private var refreshPauseToggleIcon: some View {
+        let paused = self.viewModel.isRefreshPaused
+        return self.compactTopIcon(
+            paused ? "play" : "pause",
+            label: self.tr(paused ? "ui.action.resume_refresh" : "ui.action.pause_refresh"))
+        {
+            self.setRefreshPaused(!paused)
+        }
+    }
+
+    private func setRefreshPaused(_ paused: Bool) {
+        self.viewModel.setRefreshPaused(paused)
+        guard !paused else { return }
+        self.viewModel.ingestSnapshot(self.connectionsStore.connections)
+        self.refreshData()
     }
 
     func connectionsFilterMenu(showsSymbol: Bool) -> some View {

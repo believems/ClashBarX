@@ -772,6 +772,9 @@ struct SystemTabView: TranslatingView {
                 }
 
                 ServiceChecksSectionView()
+
+                // 件E（CORE_UPGRADE_SPEC r6）：出口 IP 与 AI 地区检测，与服务连通性区块并列。
+                ExitRegionSectionView()
             }
 
             if self.scope == .appSettings {
@@ -844,6 +847,33 @@ struct SystemTabView: TranslatingView {
                             .disabled(!self.geoUpdateActionEnabled)
                             .opacity(self.geoUpdateActionEnabled ? 1 : 0.62)
 
+                            // 件K：升级内核内置面板（POST /upgrade/ui）。设计稿原定「内核通道」旁，
+                            // 件C 落地前先置于系统维护区（内核版本与升级能力所在语境），届时归位。
+                            Button {
+                                Task { await self.appViewModel.upgradeDashboardUI() }
+                            } label: {
+                                HStack(spacing: T.space4) {
+                                    Group {
+                                        if self.appViewModel.isDashboardUIUpgradeInFlight {
+                                            ProgressView()
+                                                .controlSize(.mini)
+                                        } else if let symbol = self.dashboardUIUpgradeFeedbackSymbol {
+                                            Image(systemName: symbol)
+                                                .foregroundStyle(self.dashboardUIUpgradeFeedbackColor)
+                                        } else {
+                                            Image(systemName: "square.and.arrow.down.on.square")
+                                        }
+                                    }
+                                    .frame(width: 16, height: 16)
+                                    Text(self.tr("ui.action.upgrade_dashboard_ui"))
+                                }
+                                .frame(maxWidth: .infinity, alignment: .center)
+                            }
+                            .appBorderedButtonStyle()
+                            .controlSize(.small)
+                            .disabled(!self.dashboardUIUpgradeActionEnabled)
+                            .opacity(self.dashboardUIUpgradeActionEnabled ? 1 : 0.62)
+
                             Button {
                                 self.appViewModel.showCoreDirectoryInFinder()
                             } label: {
@@ -872,6 +902,33 @@ struct SystemTabView: TranslatingView {
 // MARK: - Type + ProcessOverrideEntryCard
 
 extension SystemTabView {
+    /// v1.5 件K：升级面板按钮的可用与反馈态（放 extension 以控制 struct 主体行数）。
+    var dashboardUIUpgradeActionEnabled: Bool {
+        self.appViewModel.isRuntimeRunning && !self.appViewModel.isDashboardUIUpgradeInFlight
+    }
+
+    var dashboardUIUpgradeFeedbackSymbol: String? {
+        switch self.appViewModel.dashboardUIUpgradeState {
+        case .idle, .running:
+            nil
+        case .succeeded:
+            "checkmark.circle"
+        case .failed:
+            "exclamationmark.triangle"
+        }
+    }
+
+    var dashboardUIUpgradeFeedbackColor: Color {
+        switch self.appViewModel.dashboardUIUpgradeState {
+        case .succeeded:
+            nativePositive.opacity(T.Opacity.solid)
+        case .failed:
+            nativeCritical.opacity(T.Opacity.solid)
+        default:
+            nativeSecondaryLabel
+        }
+    }
+
     /// 件H：进程覆写账本入口卡（上游 SystemTabView processCard 适配本仓行组件形态）。
     var processOverrideEntryCard: some View {
         let count = self.appViewModel.processBook.records.count

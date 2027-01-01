@@ -122,6 +122,8 @@ final class ConnectionsViewModel: ObservableObject {
     @Published var hoveredConnectionID: String?
     /// While the pointer is over the list, rows keep their positions so the target does not jump away.
     @Published var isReorderingPaused = false
+    /// v1.5 件I：暂停刷新＝冻结当前显示的数据源快照（数据接收与存储照常），恢复后读取最新。
+    @Published private(set) var isRefreshPaused = false
     @Published private(set) var visibleConnections: [ConnectionSummary] = []
     @Published private(set) var speeds: [String: ConnectionSpeed] = [:]
 
@@ -133,12 +135,27 @@ final class ConnectionsViewModel: ObservableObject {
     }
 
     private var samples: [String: TrafficSample] = [:]
+    /// 暂停期间替代 Store 最新值的数据源；非暂停路径每次记录，供暂停瞬间冻结当前显示。
+    private var lastIngestedConnections: [ConnectionSummary] = []
+    private var frozenConnections: [ConnectionSummary]?
 
     /// Weight of the newest measurement; the rest carries over so ranks do not swap on one-second spikes.
     private static let speedSmoothing = 0.5
     private static let minimumSampleInterval: TimeInterval = 0.2
 
     init() {}
+
+    func setRefreshPaused(_ paused: Bool) {
+        guard self.isRefreshPaused != paused else { return }
+        self.frozenConnections = paused ? self.lastIngestedConnections : nil
+        self.isRefreshPaused = paused
+    }
+
+    /// 暂停期间给计数徽章的冻结总数；非暂停时返回 nil（由调用方读 Store 最新值）。
+    var pausedDisplayTotalCount: Int? {
+        guard self.isRefreshPaused else { return nil }
+        return self.frozenConnections?.count
+    }
 
     /// Derives speeds from consecutive cumulative snapshots, as mihomo reports only byte totals per
     /// connection. Divides by the real elapsed time because the stream interval is not guaranteed.
@@ -185,7 +202,13 @@ final class ConnectionsViewModel: ObservableObject {
         from connections: [ConnectionSummary],
         searchText: (ConnectionSummary) -> String)
     {
-        let source = connections.prefix(120)
+        let source: ArraySlice<ConnectionSummary>
+        if let frozen = self.frozenConnections {
+            source = frozen.prefix(120)
+        } else {
+            source = connections.prefix(120)
+            self.lastIngestedConnections = connections
+        }
         let keyword = self.filterText.trimmed
 
         let filtered: [ConnectionSummary] = if keyword.isEmpty, self.transportFilter == .all {

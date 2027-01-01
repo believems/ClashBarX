@@ -1,4 +1,27 @@
+import AppKit
 import Foundation
+
+/// 服务行「复制测试网址」的反馈决策（纯函数，时间参数注入供测试）。
+enum ServiceCheckCopyFeedback {
+    /// 复制后图标显示对勾的时长。
+    static let feedbackDuration: TimeInterval = 1.6
+
+    /// 网址是本地存储值，与探测目标无关：复制动作不因远程目标而禁用。
+    static func isCopyAvailable(isRemoteTarget: Bool) -> Bool { true }
+
+    /// 复制后 `feedbackDuration` 内显示对勾提示「已复制」。
+    static func isShowingCopiedMark(now: Date, copiedAt: Date?) -> Bool {
+        guard let copiedAt else { return false }
+        return now.timeIntervalSince(copiedAt) < self.feedbackDuration
+    }
+
+    /// 把条目的完整网址写入剪贴板。
+    @MainActor
+    static func copyURL(_ entry: ServiceCheckEntry, to pasteboard: NSPasteboard = .general) {
+        pasteboard.clearContents()
+        pasteboard.setString(entry.url.absoluteString, forType: .string)
+    }
+}
 
 /// 面板可见期间的刷新调度决策（纯函数，时间与间隔全部参数注入供测试）。
 enum ServiceCheckSchedule {
