@@ -750,6 +750,9 @@ struct SystemTabView: TranslatingView {
 
                 // 件E（CORE_UPGRADE_SPEC r6）：出口 IP 与 AI 地区检测，与服务连通性区块并列。
                 ExitRegionSectionView()
+
+                // v1.5 件L L2.3c1：AI 出口地区锁定（启用确认、设置、持续状态与能力边界）。
+                self.regionLockSection
             }
 
             if self.scope == .appSettings {

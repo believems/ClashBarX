@@ -364,6 +364,12 @@ struct ProxyTabView: TranslatingView {
             if let prompt = self.appViewModel.manualSelectionFirstCheckPrompt {
                 self.manualSelectionFirstCheckBar(prompt)
             }
+            // v1.5 件L L2.3c1（D12）：未启用且检测到候选组时提示一键开启（进入开启确认，不自动开启）。
+            if let suggestion = self.appViewModel.regionLockCandidateSuggestion,
+               !self.appViewModel.showsDashboard
+            {
+                self.regionLockCandidateBar(suggestion)
+            }
             // v1.5 评审 S1：手选账本写入降级的持续提示（内存保护仍在，磁盘未落盘）。
             if self.appViewModel.manualSelectionPersistenceDegraded {
                 self.manualSelectionPersistenceBanner()
@@ -388,6 +394,21 @@ struct ProxyTabView: TranslatingView {
                 proxyProvidersSection
             }
             proxyGroupsSection
+            // v1.5 件L L2.3c1（D18／D21）：账号地区不一致与嗅探改写行内提示（不用横幅）。
+            if let mismatch = self.regionLockAccountMismatchText {
+                self.regionLockInlineHint(mismatch, symbol: "exclamationmark.circle")
+            }
+            if self.appViewModel.regionLockSnifferRewritePerformed {
+                self.regionLockInlineHint(
+                    self.tr("ui.proxy.region_lock_sniffer_hint"),
+                    symbol: "network.badge.shield.half.filled")
+            }
+            // v1.5 件L L2.3c1（补充A）：仅提醒期间主动检测发现出口偏离的行内提示。
+            if let mismatch = self.appViewModel.regionLockNotifyOnlyMismatch {
+                self.regionLockInlineHint(
+                    self.tr("app.regionlock.drift", mismatch.expected, mismatch.measured),
+                    symbol: "exclamationmark.circle")
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
     }

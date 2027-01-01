@@ -434,6 +434,8 @@ extension AppViewModel {
         }
 
         self.updateManualSelectionFirstCheckPrompt(current: current, configID: configID)
+        // v1.5 件L L2.3c1（D12）：候选一键开启提示随快照更新（组名签名变化才重算）。
+        self.updateRegionLockCandidateSuggestion(currentGroupNames: Array(current.keys), configID: configID)
         self.manualSelectionBaseline = current
         // v1.5 件F：同一快照转投故障切换判定（令牌独立去重；第一次采样只建基线）。
         self.consumeFailoverSnapshot(current: current, fetchToken: fetchToken)

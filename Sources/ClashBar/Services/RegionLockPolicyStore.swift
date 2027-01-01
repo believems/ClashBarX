@@ -14,6 +14,14 @@ enum RegionLockDriftAction: String, Codable, Equatable, Sendable {
     case notifyRecheckAndBlock
 }
 
+/// v1.5 件L L2.3c1：仅提醒记录（设计稿 :283/:296/:403——关闭严格模式解除锁定转仅提醒）。
+/// 仅提醒不是锁定：不阻断、不改选、不后台探测，只在用户主动出口检测完成后比较实测国家。
+struct RegionLockNotifyOnlyRecord: Codable, Equatable, Sendable {
+    let group: String
+    let option: String
+    let country: String
+}
+
 /// 单个配置的地区锁定策略记录：配置项表整份提交，字段默认值按 D13～D20 的确认值。
 struct RegionLockPolicyRecord: Codable, Equatable, Sendable {
     static let currentSchemaVersion = 1
@@ -112,15 +120,19 @@ final class RegionLockPolicyStore {
         var configs: [String: RegionLockPolicyRecord]
         /// 协同修正（重要2 持久化）：解除后待回放的配置集合；旧文件缺字段视为空。
         var postUnlockReplayPending: Set<String> = []
+        /// v1.5 件L L2.3c1：仅提醒记录（配置稳定 ID 键）；旧文件缺字段视为空。
+        var notifyOnly: [String: RegionLockNotifyOnlyRecord] = [:]
 
         init(
             schemaVersion: Int,
             configs: [String: RegionLockPolicyRecord],
-            postUnlockReplayPending: Set<String> = [])
+            postUnlockReplayPending: Set<String> = [],
+            notifyOnly: [String: RegionLockNotifyOnlyRecord] = [:])
         {
             self.schemaVersion = schemaVersion
             self.configs = configs
             self.postUnlockReplayPending = postUnlockReplayPending
+            self.notifyOnly = notifyOnly
         }
 
         init(from decoder: Decoder) throws {
@@ -129,6 +141,8 @@ final class RegionLockPolicyStore {
             self.configs = try container.decode([String: RegionLockPolicyRecord].self, forKey: .configs)
             self.postUnlockReplayPending = try container.decodeIfPresent(
                 Set<String>.self, forKey: .postUnlockReplayPending) ?? []
+            self.notifyOnly = try container.decodeIfPresent(
+                [String: RegionLockNotifyOnlyRecord].self, forKey: .notifyOnly) ?? [:]
         }
     }
 
@@ -142,6 +156,8 @@ final class RegionLockPolicyStore {
     private var cachedPolicies: [String: RegionLockPolicyRecord]
     /// 协同修正（重要2 持久化）：解除后待回放标记（内存镜像，写入成功才更新）。
     private var cachedPostUnlockReplayPending: Set<String>
+    /// v1.5 件L L2.3c1：仅提醒记录（内存镜像，写入成功才更新；与策略同文件原子提交）。
+    private var cachedNotifyOnly: [String: RegionLockNotifyOnlyRecord]
     /// 协同复验（次要建议1）：清除写盘失败后本进程已抑制重复回放的配置（进程内、
     /// 不落盘——磁盘标记仍在，下次启动自然重试）。
     private var postUnlockReplaySuppressed: Set<String> = []
@@ -169,9 +185,11 @@ final class RegionLockPolicyStore {
         case let .loaded(state):
             self.cachedPolicies = state.configs
             self.cachedPostUnlockReplayPending = state.postUnlockReplayPending
+            self.cachedNotifyOnly = state.notifyOnly
         case let .failed(reason):
             self.cachedPolicies = [:]
             self.cachedPostUnlockReplayPending = []
+            self.cachedNotifyOnly = [:]
             self.pendingLoadDiagnostic = reason
         }
     }
@@ -203,7 +221,8 @@ final class RegionLockPolicyStore {
         guard !self.cachedPostUnlockReplayPending.contains(configID) else { return true }
         var next = self.cachedPostUnlockReplayPending
         next.insert(configID)
-        return self.persistIfPossible(configs: self.cachedPolicies, postUnlockReplayPending: next)
+        return self.persistIfPossible(
+            configs: self.cachedPolicies, postUnlockReplayPending: next, notifyOnly: self.cachedNotifyOnly)
     }
 
     /// 回放轮收束（确认完成或整轮跳过）后清除并落盘。写盘失败：内存与磁盘保持一致
@@ -214,7 +233,9 @@ final class RegionLockPolicyStore {
         guard self.cachedPostUnlockReplayPending.contains(configID) else { return true }
         var next = self.cachedPostUnlockReplayPending
         next.remove(configID)
-        if self.persistIfPossible(configs: self.cachedPolicies, postUnlockReplayPending: next) {
+        if self.persistIfPossible(
+            configs: self.cachedPolicies, postUnlockReplayPending: next, notifyOnly: self.cachedNotifyOnly)
+        {
             self.postUnlockReplaySuppressed.remove(configID)
             return true
         }
@@ -231,19 +252,55 @@ final class RegionLockPolicyStore {
         var next = self.cachedPolicies
         next[configID] = normalized
         return self.persistIfPossible(
-            configs: next, postUnlockReplayPending: self.cachedPostUnlockReplayPending)
+            configs: next,
+            postUnlockReplayPending: self.cachedPostUnlockReplayPending,
+            notifyOnly: self.cachedNotifyOnly)
     }
 
     /// 移除该配置的策略记录（「解除后待回放」标记不受影响——与策略记录同文件但
     /// 语义独立，停核解除先删策略再置标记正是依赖这一点）。
+    /// v1.5 件L L2.3c1：notifyOnly 非 nil 时同一次原子提交写入仅提醒记录（关闭严格
+    /// 模式解除转仅提醒）；nil 时清除既有记录（普通解除不保留仅提醒）。
     @discardableResult
-    func removePolicy(configID: String) -> Bool {
+    func removePolicy(configID: String, notifyOnly: RegionLockNotifyOnlyRecord? = nil) -> Bool {
         self.flushLoadDiagnosticIfNeeded()
         guard self.cachedPolicies[configID] != nil else { return false }
         var next = self.cachedPolicies
         next.removeValue(forKey: configID)
+        var nextNotifyOnly = self.cachedNotifyOnly
+        if let notifyOnly {
+            nextNotifyOnly[configID] = notifyOnly
+        } else {
+            nextNotifyOnly.removeValue(forKey: configID)
+        }
         return self.persistIfPossible(
-            configs: next, postUnlockReplayPending: self.cachedPostUnlockReplayPending)
+            configs: next,
+            postUnlockReplayPending: self.cachedPostUnlockReplayPending,
+            notifyOnly: nextNotifyOnly)
+    }
+
+    // MARK: - 仅提醒记录（v1.5 件L L2.3c1）
+
+    /// 该配置的仅提醒记录；无记录或状态文件损坏返回 nil。
+    func notifyOnlyRecord(configID: String) -> RegionLockNotifyOnlyRecord? {
+        self.flushLoadDiagnosticIfNeeded()
+        return self.cachedNotifyOnly[configID]
+    }
+
+    /// 写入／清除仅提醒记录（与策略记录同文件、同一次原子提交；写入成功才更新内存）。
+    @discardableResult
+    func setNotifyOnlyRecord(configID: String, _ record: RegionLockNotifyOnlyRecord?) -> Bool {
+        self.flushLoadDiagnosticIfNeeded()
+        var next = self.cachedNotifyOnly
+        if let record {
+            next[configID] = record
+        } else {
+            next.removeValue(forKey: configID)
+        }
+        return self.persistIfPossible(
+            configs: self.cachedPolicies,
+            postUnlockReplayPending: self.cachedPostUnlockReplayPending,
+            notifyOnly: next)
     }
 
     // MARK: - Persistence
@@ -276,15 +333,19 @@ final class RegionLockPolicyStore {
     }
 
     private func persistIfPossible(
-        configs: [String: RegionLockPolicyRecord], postUnlockReplayPending: Set<String>) -> Bool
+        configs: [String: RegionLockPolicyRecord],
+        postUnlockReplayPending: Set<String>,
+        notifyOnly: [String: RegionLockNotifyOnlyRecord]) -> Bool
     {
         do {
             try self.persist(StateFile(
                 schemaVersion: RegionLockPolicyRecord.currentSchemaVersion,
                 configs: configs,
-                postUnlockReplayPending: postUnlockReplayPending))
+                postUnlockReplayPending: postUnlockReplayPending,
+                notifyOnly: notifyOnly))
             self.cachedPolicies = configs
             self.cachedPostUnlockReplayPending = postUnlockReplayPending
+            self.cachedNotifyOnly = notifyOnly
             return true
         } catch {
             self.diagnoseOnce("\(error)")

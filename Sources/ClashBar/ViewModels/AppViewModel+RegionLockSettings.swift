@@ -1,0 +1,481 @@
+import Foundation
+
+// v1.5 件L L2.3c1（CORE_UPGRADE_SPEC 件L L3/L5）：AI 出口地区锁定的界面消费层——
+// 设置变化生效入口（产物字段重合成提交读回／探测周期字段仅写策略）、开启与改锁的
+// 确认交互状态（取消零写入）、严格模式关闭确认、相位徽标与账号地区不一致等纯判定。
+// 探测／合成／账本逻辑不在本批改动；编排执行沿用 AppViewModel+RegionLockOrchestration。
+
+/// 锁定地区选项（原始目录名＋子树候选数；0＝空池不可新选，nil＝目录不可用无法判定）。
+struct RegionLockRegionOption: Equatable, Sendable {
+    let name: String
+    let candidateCount: Int?
+
+    var isEmptyPool: Bool {
+        self.candidateCount == 0
+    }
+}
+
+/// 改锁确认请求（D16：先显示旧目标和新目标，取消零写入；经确认后才调 changeRegionLock）。
+struct RegionLockChangeRequest: Equatable, Sendable, Identifiable {
+    let id: UUID
+    let group: String
+    let oldOption: String
+    let oldCountry: String
+    let newOption: String
+    /// 建议国家码（地区名→国家码建议表；无匹配为空，必须手选）。
+    let proposedCountry: String
+
+    init(
+        group: String,
+        oldOption: String,
+        oldCountry: String,
+        newOption: String,
+        proposedCountry: String)
+    {
+        self.id = UUID()
+        self.group = group
+        self.oldOption = oldOption
+        self.oldCountry = oldCountry
+        self.newOption = newOption
+        self.proposedCountry = proposedCountry
+    }
+}
+
+/// v1.5 件L L2.3c1：仅提醒评估发现的不一致（期望与实测；供代理页行内提示持续展示）。
+struct RegionLockNotifyOnlyMismatch: Equatable, Sendable {
+    let expected: String
+    let measured: String
+}
+
+@MainActor
+extension AppViewModel {
+    // MARK: - 策略读取与设置变化生效
+
+    /// 当前本地配置的策略记录（无记录／损坏／远程按未启用处理）。
+    var regionLockPolicy: RegionLockPolicyRecord? {
+        guard let configID = self.manualSelectionConfigID else { return nil }
+        return self.regionLockPolicyStore.policy(configID: configID)
+    }
+
+    /// 设置变化生效判定：会改变受限产物的字段（粘性／同国收窄／空池阻断／排除组／
+    /// 严格模式／IPv6 校验〔影响判定指纹〕／期望国家）须重合成并提交读回；
+    /// 仅影响探测周期或本地比较的字段（频率／偏离处置／账号地区／首检标记）只写策略。
+    static func regionLockSettingsRequireResynthesis(
+        old: RegionLockPolicyRecord, new: RegionLockPolicyRecord) -> Bool
+    {
+        old.sticky != new.sticky
+            || old.alignGeneralExit != new.alignGeneralExit
+            || old.generalBlockWhenEmpty != new.generalBlockWhenEmpty
+            || old.generalExcludedGroups != new.generalExcludedGroups
+            || old.strict != new.strict
+            || old.probeIPv6 != new.probeIPv6
+            || old.country != new.country
+    }
+
+    /// 设置变化入口（系统页「AI 出口」各行写入）：意愿先行落盘，产物字段变化经编排
+    /// 重合成提交读回（settingsChanged 事件）；组／选项变化不走本入口（启用走 enable、
+    /// 改锁走 D16 确认后的 changeRegionLock）。远程目标不提供本地锁定写入口。
+    func updateRegionLockSettings(_ mutate: (inout RegionLockPolicyRecord) -> Void) async {
+        guard let configID = self.manualSelectionConfigID,
+              let current = self.regionLockPolicyStore.policy(configID: configID),
+              current.enabled, !current.group.isEmpty,
+              !self.isRemoteTarget, !self.isRemoteOnly
+        else { return }
+        var updated = current
+        mutate(&updated)
+        updated.normalizeCountryCase()
+        guard updated != current,
+              updated.group == current.group, updated.option == current.option
+        else { return }
+        if Self.regionLockSettingsRequireResynthesis(old: current, new: updated) {
+            await self.regionLockHandle(
+                .settingsChanged(record: updated), effects: self.regionLockEffectsOverride)
+        } else if !self.regionLockPolicyStore.replacePolicy(configID: configID, updated) {
+            self.appendLog(
+                level: "warning",
+                message: self.tr("log.region_lock.policy_write_failed", updated.group))
+        }
+        // v1.5 件L L2.3c1（补充B）：实测频率变更必须重排已排定的周期任务——
+        // 改「仅手动」后到点不得再静默发请求；改短／改长都按新值重排（落盘成功才推进）。
+        if updated.probeIntervalHours != current.probeIntervalHours,
+           self.regionLockPolicyStore.policy(configID: configID)?.probeIntervalHours == updated.probeIntervalHours
+        {
+            await self.regionLockHandle(
+                .probeIntervalChanged(hours: updated.probeIntervalHours),
+                effects: self.regionLockEffectsOverride)
+        }
+        self.regionLockPolicyRevision += 1
+    }
+
+    // MARK: - 开启确认（系统页开关与代理页一键开启共用）
+
+    /// 打开开启确认弹层：默认组／地区／国家取候选发现；无匹配由用户手选。取消＝不开。
+    func requestRegionLockEnable() {
+        guard !self.isRemoteTarget, !self.isRemoteOnly,
+              self.regionLockPolicy?.enabled != true
+        else { return }
+        self.regionLockEnableDraftSuggestion = self.detectRegionLockCandidates()
+        self.isRegionLockEnableSheetVisible = true
+    }
+
+    /// 开启确认后才调编排启用入口（读回成功才标记生效由编排保证）。
+    /// v1.5 件L L2.3c1 评审 I1：仅提醒记录与专用重开按钮同口径收敛——
+    /// 启用成功清除记录（含行内提示），启用失败且记录被撤销路径清掉时恢复。
+    func confirmRegionLockEnable(group: String, option: String, country: String) {
+        self.isRegionLockEnableSheetVisible = false
+        let normalized = country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard !group.isEmpty, !option.isEmpty, !normalized.isEmpty else { return }
+        // 开启即收掉候选提示条（不等下一份快照）。
+        self.regionLockCandidateSuggestion = nil
+        self.regionLockCandidateSignature = nil
+        self.regionLockSettingsNotice = nil
+        Task {
+            await self.enableRegionLockWithNotifyOnlyConvergence(
+                group: group, option: option, country: normalized)
+        }
+    }
+
+    /// 启用并收敛仅提醒记录（主开关与专用重开按钮共用）：成功清除；失败且记录已丢
+    /// （编排「首次启用不成功明确撤销」会连带清记录）则恢复尝试前的仅提醒形态。
+    /// 评审 Minor-3：恢复前比对策略修订号——窗口内记录被清除／改写（修订号变化）
+    /// 时不恢复，避免复活用户已放弃的旧记录。
+    private func enableRegionLockWithNotifyOnlyConvergence(
+        group: String, option: String, country: String) async
+    {
+        let configID = self.manualSelectionConfigID
+        let existing = configID.flatMap { self.regionLockPolicyStore.notifyOnlyRecord(configID: $0) }
+        let capturedRevision = self.regionLockPolicyRevision
+        await self.enableRegionLock(group: group, option: option, country: country)
+        guard let configID else { return }
+        if self.regionLockPolicy?.enabled == true {
+            if existing != nil {
+                self.clearRegionLockNotifyOnly()
+            }
+        } else if let existing,
+                  self.regionLockPolicyRevision == capturedRevision,
+                  self.regionLockPolicyStore.notifyOnlyRecord(configID: configID) == nil
+        {
+            self.regionLockPolicyStore.setNotifyOnlyRecord(configID: configID, existing)
+            self.regionLockPolicyRevision += 1
+        }
+    }
+
+    /// 取消开启：零写入。
+    func cancelRegionLockEnable() {
+        self.isRegionLockEnableSheetVisible = false
+    }
+
+    // MARK: - 改锁确认（D16）
+
+    /// 发起改锁确认：新选项须在原始目录内且非空池；同目标无变化不弹。
+    /// proposedCountry 供期望国家编辑入口传入草稿；缺省取国家码建议表（无匹配为空须手选）。
+    /// v1.5 件L L2.3c1 评审 M1：已锁地区变空仍可仅改期望国家（:330）——同选项且
+    /// 国家草稿非空、异于现值时豁免空池守卫。评审 M2：目录不可解析（候选数 nil）
+    /// 在此拦截并提示，不送协调器静默拒绝。
+    func requestRegionLockChange(option: String, proposedCountry: String? = nil) {
+        guard let policy = self.regionLockPolicy, policy.enabled, !policy.group.isEmpty,
+              !self.isRemoteTarget, !self.isRemoteOnly
+        else { return }
+        let options = self.regionLockLockedRegionOptions()
+        guard let target = options.first(where: { $0.name == option }) else { return }
+        let trimmedProposed = proposedCountry?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let countryOnlyChange = option == policy.option
+            && !trimmedProposed.isEmpty
+            && trimmedProposed.uppercased() != policy.country
+        if !countryOnlyChange {
+            guard !target.isEmptyPool else { return }
+            if option == policy.option { return }
+        }
+        guard target.candidateCount != nil else {
+            self.regionLockSettingsNotice = self.tr("ui.settings.region_lock_change_undeterminable", option)
+            return
+        }
+        let country = proposedCountry ?? self.regionLockSuggestedCountry(for: option) ?? ""
+        self.regionLockSettingsNotice = nil
+        self.regionLockChangeRequest = RegionLockChangeRequest(
+            group: policy.group,
+            oldOption: policy.option,
+            oldCountry: policy.country,
+            newOption: option,
+            proposedCountry: country)
+    }
+
+    /// 改锁确认可推进判定（确认弹窗 disabled 与确认入口同口径）：国家码非空；
+    /// v1.5 件L L2.3c1 第三轮复验：同选项且草稿国家与现值相同＝幂等无变化，
+    /// 不可确认（换选项同国家仍是有效改锁）。
+    static func regionLockChangeConfirmable(request: RegionLockChangeRequest, country: String) -> Bool {
+        let normalized = country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard !normalized.isEmpty else { return false }
+        if request.newOption == request.oldOption {
+            return normalized != request.oldCountry
+        }
+        return true
+    }
+
+    /// 确认改锁：国家码非空且非同选项同国家的幂等无变化才推进；确认后调编排改锁入口。
+    func confirmRegionLockChange(country: String) {
+        guard let request = self.regionLockChangeRequest, Self.regionLockChangeConfirmable(
+            request: request,
+            country: country) else { return }
+        let normalized = country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        self.regionLockChangeRequest = nil
+        Task { await self.changeRegionLock(option: request.newOption, country: normalized) }
+    }
+
+    /// 取消改锁：零写入。
+    func cancelRegionLockChange() {
+        self.regionLockChangeRequest = nil
+    }
+
+    // MARK: - 严格模式（D17：关闭明确解除锁定转仅提醒）
+
+    /// 严格模式开关写入：开启走设置入口；关闭须明确确认「解除锁定并转为仅提醒」
+    /// （设计稿 :296/:403——不存在「已锁定但放行」；仅提醒不是锁定，:283）。
+    func applyRegionLockStrictToggle(_ on: Bool) {
+        if on {
+            Task { await self.updateRegionLockSettings { $0.strict = true } }
+        } else if self.confirmRegionLockStrictOff() {
+            Task {
+                await self.disableRegionLockToNotifyOnly()
+                self.regionLockPolicyRevision += 1
+            }
+        }
+    }
+
+    /// 关闭严格模式确认（确认类弹窗沿用 runModalAlert 先例；测试注入探针）。
+    func confirmRegionLockStrictOff() -> Bool {
+        if let probe = self.regionLockStrictOffConfirmationProbe { return probe() }
+        return self.runModalAlert(
+            style: .warning,
+            message: self.tr("ui.settings.region_lock_strict_off_confirm"),
+            informative: self.tr("ui.settings.region_lock_strict.help"),
+            buttons: [self.tr("ui.action.cancel"), self.tr("ui.proxy.region_lock_unlock")])
+            == .alertSecondButtonReturn
+    }
+
+    /// 解除锁定并转仅提醒（记录与策略删除同一次原子提交；解除失败恢复旧锁并撤下记录）。
+    func disableRegionLockToNotifyOnly() async {
+        await self.regionLockHandle(.disableToNotifyOnly, effects: self.regionLockEffectsOverride)
+    }
+
+    // MARK: - 仅提醒（v1.5 件L L2.3c1 补充A：不阻断、不改选、不后台探测）
+
+    /// 当前配置的仅提醒记录（无记录／损坏／远程为 nil）。
+    var regionLockNotifyOnlyRecord: RegionLockNotifyOnlyRecord? {
+        guard let configID = self.manualSelectionConfigID else { return nil }
+        return self.regionLockPolicyStore.notifyOnlyRecord(configID: configID)
+    }
+
+    /// 仅提醒评估（只在用户主动出口检测〔件E〕收尾调用）：实测国家与记录的期望国家
+    /// 不一致→按 app.regionlock.drift 口径发一次系统通知＋行内提示；一致→清除提示；
+    /// 实测为空（失败／未知）不提示。锁定生效期间不评估（锁定优先）。
+    func evaluateRegionLockNotifyOnly(after report: ExitRegionCheckReport) {
+        guard let configID = self.manualSelectionConfigID,
+              self.regionLockPolicy?.enabled != true,
+              let record = self.regionLockPolicyStore.notifyOnlyRecord(configID: configID)
+        else {
+            self.regionLockNotifyOnlyMismatch = nil
+            return
+        }
+        guard let measured = report.exitInfo.country?.trimmedNonEmpty?.uppercased() else { return }
+        let expected = record.country.uppercased()
+        if measured == expected {
+            self.regionLockNotifyOnlyMismatch = nil
+            return
+        }
+        self.regionLockNotifyOnlyMismatch = RegionLockNotifyOnlyMismatch(expected: expected, measured: measured)
+        let title = self.tr("app.regionlock.notifier.drift.title")
+        let body = self.tr("app.regionlock.drift", expected, measured)
+        if let sink = self.regionLockNotifyOnlyNoticeSink {
+            sink(title, body)
+        } else {
+            Task { await ProxyGuardNotifier.postRegionLockNotice(title: title, body: body) }
+        }
+    }
+
+    /// 重新开启严格模式：确认后按记录的组／选项／国家走启用流程（无合格成员按既有
+    /// 流程阻断）；仅提醒记录收敛与主开关共用（成功清除／失败恢复）。
+    func applyRegionLockNotifyOnlyReenable() {
+        guard let record = self.regionLockNotifyOnlyRecord,
+              self.confirmRegionLockNotifyOnlyReenable()
+        else { return }
+        Task {
+            await self.enableRegionLockWithNotifyOnlyConvergence(
+                group: record.group, option: record.option, country: record.country)
+        }
+    }
+
+    /// 重开严格确认（测试注入探针）。
+    func confirmRegionLockNotifyOnlyReenable() -> Bool {
+        if let probe = self.regionLockNotifyOnlyReenableConfirmationProbe { return probe() }
+        guard let record = self.regionLockNotifyOnlyRecord else { return false }
+        return self.runModalAlert(
+            style: .warning,
+            message: self.tr(
+                "ui.settings.region_lock_notify_only_reenable_confirm",
+                record.group,
+                record.option,
+                record.country),
+            informative: self.tr("ui.settings.region_lock_probe_notice"),
+            buttons: [self.tr("ui.action.cancel"), self.tr("ui.settings.region_lock_enable_confirm")])
+            == .alertSecondButtonReturn
+    }
+
+    /// 清除仅提醒记录（用户主动放弃提醒）。
+    func clearRegionLockNotifyOnly() {
+        guard let configID = self.manualSelectionConfigID else { return }
+        self.regionLockPolicyStore.setNotifyOnlyRecord(configID: configID, nil)
+        self.regionLockNotifyOnlyMismatch = nil
+        self.regionLockPolicyRevision += 1
+    }
+
+    // MARK: - 目录查询（弹层打开时按需计算，不进高频 body）
+
+    /// 可选锁定分组（配置声明顺序的 select 组；候选模式表匹配项排前供核对）。
+    func regionLockSelectableGroups() -> [String] {
+        guard let context = self.regionLockCatalogContext(),
+              let root = RegionProviderContentLoader.parse(context.yaml)
+        else { return [] }
+        let order = (root["proxy-groups"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }
+        let catalog = RegionCandidateResolver.resolve(
+            configID: self.manualSelectionConfigID ?? "",
+            yaml: context.yaml,
+            providers: RegionProviderContentLoader.load(
+                yaml: context.yaml, workingDirectory: context.workingDirectory))
+        let selectGroups = order.filter {
+            RegionCandidateResolver.normalizedGroupType(catalog.groups[$0]?.type) == "select"
+        }
+        guard let table = AIExitGroupPatternTable.load() else { return selectGroups }
+        let candidates = selectGroups.filter { table.matches(name: $0) }
+        return candidates + selectGroups.filter { !candidates.contains($0) }
+    }
+
+    /// 指定分组的锁定地区选项（原始目录成员，剔除内置策略；空池标注）。
+    func regionLockRegionOptions(group: String) -> [RegionLockRegionOption] {
+        guard let catalog = self.regionLockCurrentCatalog(),
+              let info = catalog.groups[group]
+        else { return [] }
+        let names = info.members.map(\.displayName)
+            .filter { !RegionCandidateResolver.builtinPolicyNames.contains($0) }
+        return Self.regionLockRegionOptions(names: names, catalog: catalog)
+    }
+
+    /// 锁定期间的地区选项：优先当前运行产物的原始目录（D16：不能从收窄后的 all 取），
+    /// 运行产物缺失时退回候选目录。
+    func regionLockLockedRegionOptions() -> [RegionLockRegionOption] {
+        guard let policy = self.regionLockPolicy, policy.enabled, !policy.group.isEmpty else { return [] }
+        let catalog = self.regionLockCurrentCatalog()
+        let names = self.runningLaunch?.launch.regionLockMapping?.originalOptions
+            ?? catalog?.groups[policy.group]?.members.map(\.displayName)
+            ?? []
+        return Self.regionLockRegionOptions(names: names, catalog: catalog)
+    }
+
+    /// 地区选项装配（纯函数）：逐选项取子树候选数；目录不可用为 nil（无法判定空池，
+    /// 编排侧改锁仍会复核）。
+    static func regionLockRegionOptions(
+        names: [String], catalog: RegionCandidateCatalog?) -> [RegionLockRegionOption]
+    {
+        names.map { name in
+            RegionLockRegionOption(
+                name: name,
+                candidateCount: catalog.map {
+                    RegionLockProbeTargetCollector.candidateCount(option: name, catalog: $0)
+                })
+        }
+    }
+
+    /// 地区名→国家码建议（仅建议；无匹配必须手选）。
+    func regionLockSuggestedCountry(for option: String) -> String? {
+        RegionCountryTable.load()?.countryCode(for: option)
+    }
+
+    // MARK: - 界面判定（纯逻辑）
+
+    /// 该组是否为锁定组（内核受限名或原组名入参均可；远程不认领）。
+    func isRegionLockedGroup(_ kernelOrOriginalName: String) -> Bool {
+        guard let policy = self.regionLockPolicy, policy.enabled, !policy.group.isEmpty,
+              !self.isRemoteTarget
+        else { return false }
+        return self.regionLockDisplayName(kernelOrOriginalName) == policy.group
+    }
+
+    /// 相位徽标文案 key（互斥状态独立取文案；保护未生效或阻断优先于冲突提示；
+    /// 不将未经检测的选择显示成已核验出口）。locked 的文案参数为期望国家。
+    static func regionLockGroupBadgeKey(
+        phase: RegionLockPhase,
+        blockedReason: RegionLockBlockedReason?,
+        ipv4Only: Bool,
+        hasManualConflict: Bool) -> String?
+    {
+        switch phase {
+        case .idle:
+            return nil
+        case .protectionUnconfirmed:
+            return "ui.proxy.region_lock_inactive"
+        case .applyFailed:
+            return "ui.proxy.region_lock_apply_failed"
+        case .blocked:
+            return blockedReason == .unknown
+                ? "ui.proxy.region_lock_unknown"
+                : "ui.proxy.region_lock_blocked"
+        case .pendingVerification, .locked:
+            if hasManualConflict { return "ui.proxy.region_lock_conflict" }
+            if phase == .pendingVerification { return "ui.proxy.region_lock_pending" }
+            return ipv4Only ? "ui.proxy.region_lock_ipv4_only" : "ui.proxy.region_lock_badge"
+        }
+    }
+
+    /// 账号地区不一致（D18，仅本地比较）：已填写且已有实测、实测不含账号地区才提示；
+    /// 尚无实测不提示（不把未经检测的选择显示成已核验出口）。
+    var regionLockAccountRegionMismatch: Bool {
+        guard let policy = self.regionLockPolicy, policy.enabled,
+              let account = policy.accountRegion?.trimmedNonEmpty
+        else { return false }
+        let measured = self.regionLockState.measuredCountries
+        return !measured.isEmpty && !measured.contains(account.uppercased())
+    }
+
+    /// D21 嗅探改写已发生（运行产物映射说明；远程不显示上一台机器的检测结果）。
+    var regionLockSnifferRewritePerformed: Bool {
+        guard !self.isRemoteTarget else { return false }
+        return self.runningLaunch?.launch.regionLockMapping?.sniffer.performed == true
+    }
+
+    /// 通用组提示文案（hints → 本地化文本；展示原组名与手选目标／豁免原因）。
+    func regionLockHintText(_ hint: RegionLockHint) -> String {
+        switch hint.kind {
+        case .generalGroupNarrowed:
+            self.tr("app.regionlock.general_narrowed", hint.group)
+        case .generalGroupNotSameCountry:
+            self.tr("app.regionlock.general_passthrough", hint.group)
+        case .generalGroupBlocked:
+            self.tr("app.regionlock.general_blocked", hint.group)
+        case .generalGroupExcluded:
+            self.tr("app.regionlock.general_excluded", hint.group)
+        case .manualConflict:
+            self.tr("app.regionlock.manual_conflict", hint.group, hint.detail ?? "")
+        case .manualTargetUnavailable:
+            self.tr("app.regionlock.manual_target_unavailable", hint.group, hint.detail ?? "")
+        }
+    }
+
+    // MARK: - 候选提示（D12：代理页一键开启）
+
+    /// 快照消费时更新候选提示：组名签名变化才重算（候选发现要解析原始配置，不逐快照跑）；
+    /// 已启用／远程不提示。
+    func updateRegionLockCandidateSuggestion(currentGroupNames: [String], configID: String?) {
+        guard let configID, !self.isRemoteTarget, !self.isRemoteOnly,
+              self.regionLockPolicy?.enabled != true
+        else {
+            self.regionLockCandidateSuggestion = nil
+            self.regionLockCandidateSignature = nil
+            return
+        }
+        let signature = configID + "|" + currentGroupNames.sorted().joined(separator: "\u{1}")
+        guard signature != self.regionLockCandidateSignature else { return }
+        self.regionLockCandidateSignature = signature
+        let suggestion = self.detectRegionLockCandidates()
+        self.regionLockCandidateSuggestion = suggestion.group == nil ? nil : suggestion
+    }
+}

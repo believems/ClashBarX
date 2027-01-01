@@ -915,6 +915,30 @@ final class AppViewModel: ObservableObject {
     var regionLockLinkGraphCatalogCache: (configID: String?, isRemote: Bool, catalog: RegionCandidateCatalog?)?
     /// 评审 I3：目录实际合成次数（观测／测试断言缓存命中；无关键点变化时不增长）。 // v1.5 件L L2.3c2
     var regionLockLinkGraphCatalogBuildCount = 0
+    /// —— v1.5 件L L2.3c1：AI 出口地区锁定界面状态（逻辑见 AppViewModel+RegionLockSettings.swift，
+    ///    视图见 SystemTabView+RegionLock.swift 与 ProxyTabView+RegionLock.swift）——
+    /// 开启确认弹层可见性（系统页开关与代理页一键开启共用；取消＝不开）。 // v1.5 件L L2.3c1
+    @Published var isRegionLockEnableSheetVisible = false
+    /// 开启确认弹层打开时的候选建议快照（nil＝无匹配，由用户手选）。 // v1.5 件L L2.3c1
+    var regionLockEnableDraftSuggestion: RegionLockCandidateSuggestion?
+    /// 改锁确认请求（D16：先显示旧目标和新目标，取消零写入；nil＝无请求）。 // v1.5 件L L2.3c1
+    @Published var regionLockChangeRequest: RegionLockChangeRequest?
+    /// 策略写入修订号（仅写策略的设置变化也驱动界面刷新；低频）。 // v1.5 件L L2.3c1
+    @Published var regionLockPolicyRevision = 0
+    /// 代理页候选一键开启提示（D12；组名签名变化才重算，不逐快照解析配置）。 // v1.5 件L L2.3c1
+    @Published var regionLockCandidateSuggestion: RegionLockCandidateSuggestion?
+    /// 候选提示对应的组名签名（configID＋排序组名）。 // v1.5 件L L2.3c1
+    var regionLockCandidateSignature: String?
+    /// 严格模式关闭确认探针（生产 nil＝runModalAlert；测试注入应答，取消＝false）。 // v1.5 件L L2.3c1
+    var regionLockStrictOffConfirmationProbe: (@MainActor () -> Bool)?
+    /// 仅提醒评估发现的不一致（期望／实测；代理页行内提示持续展示，主动检测一致即清除）。 // v1.5 件L L2.3c1
+    @Published var regionLockNotifyOnlyMismatch: RegionLockNotifyOnlyMismatch?
+    /// 仅提醒通知出口（测试注入记录 title／body；生产 nil＝走 ProxyGuardNotifier）。 // v1.5 件L L2.3c1
+    var regionLockNotifyOnlyNoticeSink: (@MainActor (String, String) -> Void)?
+    /// 重开严格模式确认探针（生产 nil＝runModalAlert；测试注入应答，取消＝false）。 // v1.5 件L L2.3c1
+    var regionLockNotifyOnlyReenableConfirmationProbe: (@MainActor () -> Bool)?
+    /// 地区锁定设置操作被拦截时的持续提示（如目录不可判定无法改锁；成功发起新操作即清除）。 // v1.5 件L L2.3c1
+    @Published var regionLockSettingsNotice: String?
 
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager

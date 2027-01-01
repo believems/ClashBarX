@@ -295,6 +295,8 @@ extension AppViewModel {
 
     /// 订阅／provider 更新、外部重载完成。
     func regionLockNoteExternalInputChanged() {
+        // v1.5 件L L2.3c1 评审 Minor-4：输入已变化，目录不可判定等拦截提示随之失效。
+        self.regionLockSettingsNotice = nil
         Task { [weak self] in
             await self?.regionLockHandle(
                 .externalInputChanged, effects: self?.regionLockEffectsOverride)
@@ -312,6 +314,10 @@ extension AppViewModel {
 
     /// 远程目标切换（预览远程／切回本地；isRemote 取切换后的当前值）。
     func regionLockNoteRemoteTargetChanged(isRemote: Bool) {
+        // v1.5 件L L2.3c1 评审 Minor-4：切回本地后目录按本机配置重判，旧拦截提示清除。
+        if !isRemote {
+            self.regionLockSettingsNotice = nil
+        }
         Task { [weak self] in
             await self?.regionLockHandle(
                 .remoteTargetChanged(isRemote: isRemote),
@@ -346,7 +352,12 @@ extension AppViewModel {
                 self.regionLockPendingEvents.removeFirst()
                 queue.append(pending)
             }
-            let world = self.regionLockWorld(now: effects.now())
+            // v1.5 件L L2.3c1 评审 M2：仅 enable 事件装配启用空池复核事实
+            // （按 select 组遍历候选，常规事件不付这份开销）。
+            var includeEnableCounts = false
+            if case .enable = current { includeEnableCounts = true }
+            let world = self.regionLockWorld(
+                now: effects.now(), includeEnableCandidateCounts: includeEnableCounts)
             let probeActivityBefore = self.regionLockControl.activeProbe.map(\.generation)
             let intents = RegionLockCoordinator.step(
                 event: current,
@@ -410,7 +421,7 @@ extension AppViewModel {
         _ intent: RegionLockIntent, effects: RegionLockEffects) async -> [RegionLockEvent]
     {
         switch intent {
-        case .writePolicy, .removePolicy, .markPostUnlockReplay:
+        case .writePolicy, .removePolicy, .setNotifyOnly, .markPostUnlockReplay:
             return self.executeRegionLockPolicyStoreIntent(intent)
         case .applyRestricted, .applyUnrestricted, .applyRejectProduct:
             return await self.executeRegionLockApplyIntent(intent, effects: effects)
@@ -477,8 +488,11 @@ extension AppViewModel {
                 return [.policyWriteFailed]
             }
             return []
-        case .removePolicy:
-            self.regionLockPolicyStore.removePolicy(configID: configID)
+        case let .removePolicy(notifyOnly):
+            self.regionLockPolicyStore.removePolicy(configID: configID, notifyOnly: notifyOnly)
+            return []
+        case let .setNotifyOnly(record):
+            self.regionLockPolicyStore.setNotifyOnlyRecord(configID: configID, record)
             return []
         case .markPostUnlockReplay:
             // 协同修正（重要2 持久化）：与策略记录同文件原子提交；写失败仅经诊断出口
@@ -915,12 +929,13 @@ extension AppViewModel {
 
     // MARK: 世界快照装配
 
-    func regionLockWorld(now: Date) -> RegionLockWorld {
+    func regionLockWorld(now: Date, includeEnableCandidateCounts: Bool = false) -> RegionLockWorld {
         let configID = self.manualSelectionConfigID
         let policy = configID.flatMap { self.regionLockPolicyStore.policy(configID: $0) }
         var evidence = RegionLockWorld.Evidence()
         var originalOptions: [String] = []
         var optionCandidateCounts: [String: Int] = [:]
+        var enableOptionCandidateCounts: [String: [String: Int]] = [:]
         let runningNote = self.confirmedRunningLaunchForCurrentSource?.launch.regionLockMapping
         let catalog = self.regionLockCurrentCatalog()
 
@@ -975,6 +990,21 @@ extension AppViewModel {
             }
         }
 
+        // v1.5 件L L2.3c1 评审 M2：启用空池复核事实——未启用时按 select 组装配
+        // 成员候选数（目录不可解析为空，handleEnable 按不可判定拒绝）。
+        if includeEnableCandidateCounts, let catalog {
+            for (name, info) in catalog.groups
+                where RegionCandidateResolver.normalizedGroupType(info.type) == "select"
+            {
+                var counts: [String: Int] = [:]
+                for member in info.members {
+                    counts[member.displayName] = RegionLockProbeTargetCollector.candidateCount(
+                        option: member.displayName, catalog: catalog)
+                }
+                enableOptionCandidateCounts[name] = counts
+            }
+        }
+
         return RegionLockWorld(
             configID: configID,
             policy: policy,
@@ -985,6 +1015,7 @@ extension AppViewModel {
             runningNote: runningNote,
             originalOptions: originalOptions,
             optionCandidateCounts: optionCandidateCounts,
+            enableOptionCandidateCounts: enableOptionCandidateCounts,
             now: now,
             submitSequence: self.configSubmitSequence)
     }
