@@ -78,16 +78,20 @@ extension AppViewModel {
         return self.applyCoreCapabilityAdaptationToLaunch(self.applyCorpProxyToLaunch(launch))
     }
 
-    /// 件B2 内核能力适配：当前内核记录为「不支持 smart」且配置含 smart 组时，把该组
-    /// 降级为 url-test（保留 name／proxies／use／url／interval／lazy／disable-udp／
-    /// filter／hidden／icon，其余未识别字段丢弃并记告警）。用户源配置一字不改，只改
-    /// 运行时产物；无记录或无法安全改写时沿用原产物，由合成产物校验把关。
-    func applyCoreCapabilityAdaptationToLaunch(_ launch: CoreLaunchConfig) -> CoreLaunchConfig {
-        guard let record = self.coreCapabilityStore.record(
-            forBinaryAt: self.workingDirectoryManager.managedMihomoBinaryURL), !record.supportsSmartGroups,
-            let raw = try? String(
-                contentsOfFile: launch.path,
-                encoding: .utf8) else { return launch }
+    /// 件B2 内核能力适配：目标内核记录为「不支持 smart」且配置含 smart 组时，把该组
+    /// 降级为 url-test（保留字段与成员空池语义见 SmartGroupAdapter，其余未识别字段
+    /// 丢弃并记告警）。用户源配置一字不改，只改运行时产物；无记录或无法安全改写时
+    /// 沿用原产物，由合成产物校验把关。binaryURL 指定取能力记录的二进制（件B 候选
+    /// 试跑传候选路径；缺省固定查托管文件，现有调用行为不变）。
+    func applyCoreCapabilityAdaptationToLaunch(
+        _ launch: CoreLaunchConfig, binaryURL: URL? = nil) -> CoreLaunchConfig
+    {
+        let capabilityBinary = binaryURL ?? self.workingDirectoryManager.managedMihomoBinaryURL
+        guard let record = self.coreCapabilityStore.record(forBinaryAt: capabilityBinary),
+              !record.supportsSmartGroups,
+              let raw = try? String(
+                  contentsOfFile: launch.path,
+                  encoding: .utf8) else { return launch }
 
         switch SmartGroupAdapter.adapt(raw) {
         case .notNeeded:
@@ -153,6 +157,13 @@ extension AppViewModel {
         self.coreCapabilityStore.recordSmartGroupsUnsupported(
             binaryURL: self.workingDirectoryManager.managedMihomoBinaryURL,
             version: nil)
+    }
+
+    /// 件B 事务：把指定二进制（候选内核）记录为「不支持 smart」。写入失败显式返回
+    /// false——事务不得假定已写成功（未能保证重启一致时不提交）。
+    @discardableResult
+    func noteSmartGroupsUnsupported(binaryURL: URL, version: String?) -> Bool {
+        self.coreCapabilityStore.recordSmartGroupsUnsupported(binaryURL: binaryURL, version: version)
     }
 
     /// 件B2 原始配置校验点：失败可归因 smart（无论是否已有记录）时记录「不支持」并
