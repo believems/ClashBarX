@@ -401,7 +401,7 @@ enum RegionRestrictedConfigBuilder {
         _ entry: [String: Any], renames: [String: String]) -> [String: Any]
     {
         var next = entry
-        if var proxies = next["proxies"] as? [String] {
+        if let proxies = next["proxies"] as? [String] {
             next["proxies"] = proxies.map { renames[$0] ?? $0 }
         }
         if let dialer = next["dialer-proxy"] as? String, let renamed = renames[dialer] {
