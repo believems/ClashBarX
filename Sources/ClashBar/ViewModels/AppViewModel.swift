@@ -330,6 +330,8 @@ final class AppViewModel: ObservableObject {
     var manualSelectionDismissedFirstChecks: Set<String> = []
     /// 代理页首次迁移核对提示条（候选 AI 分组首次出现且无组记录时显示）。
     @Published var manualSelectionFirstCheckPrompt: ManualSelectionFirstCheckPrompt?
+    /// v1.5 评审 S1：手选账本写入降级（磁盘未落盘、内存保护仍生效）的持续提示。
+    @Published var manualSelectionPersistenceDegraded = false
     /// 守护上一次失败探测关联到的链上分组（nil＝链路未知）。
     var proxyGuardLastChainEvidence: [String]?
 
@@ -339,6 +341,8 @@ final class AppViewModel: ObservableObject {
     /// 换选判定基线（与 L1 基线同源但独立推进；第一次采样只建基线不算切换）。
     var failoverBaseline: [String: ManualSelectionGroupBaseline]?
     var failoverLastConsumedFetchToken = 0
+    /// 上一次消费快照时普通清理开关是否开启（关→变开时清空 F 基线，评审 S2）。
+    var failoverLastConsumedSwitchEnabled: Bool?
     var failoverLastSnapshotAt: Date?
     /// 最近一次守护隧道探测的关联键（清理时排除自家探测连接）。
     var failoverLastProbeEvidenceKeys: TunnelConnectionCorrelationKeys?
@@ -742,6 +746,10 @@ final class AppViewModel: ObservableObject {
         self.manualSelectionStore.onDiagnostic = { [weak self] reason in
             guard let self else { return }
             self.appendLog(level: "warning", message: self.tr("log.manual_selection.state_unreadable", reason))
+        }
+        self.manualSelectionPersistenceDegraded = self.manualSelectionStore.isPersistenceDegraded
+        self.manualSelectionStore.onPersistenceHealthChanged = { [weak self] degraded in
+            self?.manualSelectionPersistenceDegraded = degraded
         }
         self.uiLanguage = loadPersistedUILanguage()
         self.appearanceMode = loadPersistedAppearanceMode()

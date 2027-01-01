@@ -170,14 +170,16 @@ enum FailoverConnectionFilter {
     }
 
     /// 探测连接：与本进程最近一次隧道探测的关联键匹配（本机源地址＋临时源端口＋
-    /// 目标主机与端口＋网络）。
+    /// 目标主机与端口＋网络；地址键为 nil 时退化为不按地址核对）。
     static func isProbeConnection(
         _ route: ConnectionRoutesSnapshot.Route,
         keys: TunnelConnectionCorrelationKeys) -> Bool
     {
         guard let metadata = route.metadata else { return false }
-        return metadata.sourceIP?.trimmedNonEmpty == keys.sourceAddress
-            && metadata.sourcePort == keys.sourcePort
+        if let requiredAddress = keys.sourceAddress {
+            guard metadata.sourceIP?.trimmedNonEmpty == requiredAddress else { return false }
+        }
+        return metadata.sourcePort == keys.sourcePort
             && metadata.host?.trimmedNonEmpty == keys.targetHost
             && metadata.destinationPort == keys.targetPort
             && (metadata.network?.trimmedNonEmpty ?? "tcp") == keys.network

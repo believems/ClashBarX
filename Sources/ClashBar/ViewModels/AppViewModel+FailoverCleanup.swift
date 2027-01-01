@@ -23,8 +23,10 @@ extension AppViewModel {
     // MARK: - 快照监视
 
     /// 监视任务随轮询启停；不依赖面板可见性（面板关闭时它负责补取快照）。
+    /// 评审 S2：只在普通清理开关开启时启动；开关只能经面板切换，切换后最迟一个
+    /// 轮询节拍由 updateFailoverMonitorState 同步启停，节拍守卫兜底。
     func startFailoverMonitorIfNeeded() {
-        guard self.failoverMonitorTask == nil else { return }
+        guard self.closeConnectionsOnProxySwitch, self.failoverMonitorTask == nil else { return }
         self.failoverMonitorTask = Task { [weak self] in
             while !Task.isCancelled {
                 do {
@@ -35,6 +37,15 @@ extension AppViewModel {
                 guard let self, !Task.isCancelled else { return }
                 await self.failoverMonitorTick()
             }
+        }
+    }
+
+    /// 按当前开关与运行状态同步监视任务（轮询节拍调用）：开→启动、关或停核→停止。
+    func updateFailoverMonitorState() {
+        if self.closeConnectionsOnProxySwitch, self.isRuntimeRunning, !self.isRemoteTarget {
+            self.startFailoverMonitorIfNeeded()
+        } else {
+            self.stopFailoverMonitor()
         }
     }
 
@@ -63,6 +74,14 @@ extension AppViewModel {
         guard fetchToken > self.failoverLastConsumedFetchToken else { return }
         self.failoverLastConsumedFetchToken = fetchToken
         self.failoverLastSnapshotAt = Date()
+
+        // 评审 S2：普通清理开关由关变开时，关闭期间攒下的基线已过时（开关关闭时节拍
+        // 不补取、基线停在上次面板打开时的值）——清空让下一次采样只重建基线，不算切换。
+        let switchEnabled = self.closeConnectionsOnProxySwitch
+        if switchEnabled, self.failoverLastConsumedSwitchEnabled == false {
+            self.failoverBaseline = nil
+        }
+        self.failoverLastConsumedSwitchEnabled = switchEnabled
 
         guard let baseline = self.failoverBaseline else {
             self.failoverBaseline = current

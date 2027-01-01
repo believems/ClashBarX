@@ -83,6 +83,31 @@ final class TunnelCorrelationTests: XCTestCase {
             keys: keys))
     }
 
+    /// 评审 I5：地址键缺失（端点取不到可靠源地址）时，退化为按源端口/目标/网络关联——
+    /// 路由的 sourceIP 与探测端不一致也能命中；同端口并发仍无唯一匹配。
+    func testCorrelatorMatchesWithoutAddressKey() {
+        let keys = TunnelConnectionCorrelationKeys(evidence: TunnelProbeEvidence(
+            sourceAddress: nil,
+            sourcePort: 55555,
+            targetHost: "www.gstatic.com",
+            targetPort: 443,
+            network: "tcp"))
+        let routes = [
+            self.route(id: "other", chains: ["nodeX", "Other"], sourcePort: 44444),
+            self.route(id: "probe", chains: ["node", "国外AI"], sourcePort: 55555),
+        ]
+        XCTAssertEqual(TunnelConnectionCorrelator.match(routes: routes, keys: keys)?.id, "probe")
+
+        XCTAssertNil(TunnelConnectionCorrelator.match(
+            routes: [self.route(id: "port", chains: [], sourcePort: 55556)],
+            keys: keys))
+        let ambiguous = [
+            self.route(id: "a", chains: ["nodeA", "GroupA"], sourcePort: 55555),
+            self.route(id: "b", chains: ["nodeB", "GroupB"], sourcePort: 55555),
+        ]
+        XCTAssertNil(TunnelConnectionCorrelator.match(routes: ambiguous, keys: keys), "地址退化后仍要求唯一匹配")
+    }
+
     /// Inner 类型不参与关联（连接自身类型字段）。
     func testCorrelatorRejectsInnerConnection() {
         let keys = TunnelConnectionCorrelationKeys(evidence: self.evidence(port: 55555))

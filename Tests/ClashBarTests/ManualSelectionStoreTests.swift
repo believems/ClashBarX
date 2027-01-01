@@ -84,6 +84,45 @@ final class ManualSelectionStoreTests: XCTestCase {
         XCTAssertEqual(store.records(configID: "/tmp/a.yaml")["G"]?.target, "X")
     }
 
+    /// 评审 S1：写入失败的诊断在持久化成功后复位——同一持续性故障只报一次，
+    /// 新故障（再次失败）会再次诊断；降级状态可查询并回调翻转。
+    func testDiagnosticResetsAfterSuccessfulPersist() throws {
+        let directories = WorkingDirectoryManager(homeDirectory: self.home)
+        try? directories.bootstrapDirectories()
+        let fileURL = directories.stateDirectoryURL.appendingPathComponent("manual-selections.json")
+
+        var diagnostics: [String] = []
+        var healthChanges: [Bool] = []
+        let store = ManualSelectionStore(stateDirectory: directories.stateDirectoryURL)
+        store.onDiagnostic = { diagnostics.append($0) }
+        store.onPersistenceHealthChanged = { healthChanges.append($0) }
+
+        // 第一次失败：诊断一次、降级置位。
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+        _ = store.record(configID: "/tmp/a.yaml", group: "G", target: "X", origin: .user, inferred: false)
+        XCTAssertEqual(diagnostics.count, 1)
+        XCTAssertTrue(store.isPersistenceDegraded, "写入失败后内存保护仍在、状态可查询")
+        XCTAssertEqual(healthChanges, [true])
+
+        // 故障持续：不再重复诊断。
+        _ = store.record(configID: "/tmp/a.yaml", group: "H", target: "Y", origin: .user, inferred: false)
+        XCTAssertEqual(diagnostics.count, 1)
+
+        // 故障恢复（让出 json 路径）：降级复位、诊断标志复位。
+        try FileManager.default.removeItem(at: fileURL)
+        _ = store.record(configID: "/tmp/a.yaml", group: "I", target: "Z", origin: .user, inferred: false)
+        XCTAssertFalse(store.isPersistenceDegraded)
+        XCTAssertEqual(healthChanges, [true, false])
+
+        // 新故障：再次诊断（不是永远静默）。
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+        _ = store.record(configID: "/tmp/a.yaml", group: "J", target: "W", origin: .user, inferred: false)
+        XCTAssertEqual(diagnostics.count, 2, "持久化恢复后的新故障应再次诊断")
+        XCTAssertTrue(store.isPersistenceDegraded)
+        XCTAssertEqual(healthChanges, [true, false, true])
+    }
+
     // MARK: - 来源规则
 
     /// auto 不把既有 user 改写（守护不得抹掉手选）。

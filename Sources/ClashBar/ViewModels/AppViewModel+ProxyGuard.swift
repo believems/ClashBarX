@@ -165,6 +165,8 @@ final class GuardTunnelEvidenceBox: @unchecked Sendable {
     private let lock = NSLock()
     private var groups: [String]?
     private var probeKeys: TunnelConnectionCorrelationKeys?
+    /// nil＝未做关联（客户端代次已换等），false＝关联失败，true＝已关联。
+    private var correlationMatched: Bool?
 
     func setChainGroups(_ groups: [String]) {
         self.lock.lock()
@@ -189,6 +191,19 @@ final class GuardTunnelEvidenceBox: @unchecked Sendable {
         self.lock.lock()
         defer { self.lock.unlock() }
         return self.probeKeys
+    }
+
+    /// 评审 I5：关联结果（无唯一匹配时记一条便于真机诊断的日志，不含凭据）。
+    func noteCorrelationMatched(_ matched: Bool) {
+        self.lock.lock()
+        self.correlationMatched = matched
+        self.lock.unlock()
+    }
+
+    func correlationResult() -> Bool? {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.correlationMatched
     }
 }
 
@@ -237,6 +252,9 @@ extension AppViewModel {
         self.proxyGuardTask = Task { [weak self] in
             // CLI 触发的首启：先立即探一次再进入周期循环。
             if ProcessInfo.processInfo.arguments.contains(Self.cliTriggerArgument) {
+                // 评审 I2：命令行触发常发生在应用刚启动、组快照尚未轮询时——
+                // 先取一次新鲜快照，恢复的链证据与手选判定才有的可依。
+                await self?.prepareProxyGuardForCLIKickoff()
                 await self?.proxyGuardProbe()
                 guard let self, !Task.isCancelled, self.proxyGuardEnabled else { return }
             }
@@ -299,7 +317,12 @@ extension AppViewModel {
         self.isProxyGuardProbing = true
         defer { self.isProxyGuardProbing = false }
 
-        let outcome = await self.performGuardTunnelProbe(url: url, proxyPort: port)
+        // 评审 M2：API 客户端暂不可用（切换/重建中）——本轮跳过、不递增失败计数，
+        // 等客户端可用再正常推进，避免走完无意义的恢复重试。
+        guard let outcome = await self.performGuardTunnelProbe(url: url, proxyPort: port) else {
+            self.appendLog(level: "info", message: self.tr("app.proxyguard.client_unavailable"))
+            return
+        }
         if outcome.businessSucceeded {
             if self.proxyGuardConsecutiveFailures > 0 {
                 self.appendLog(level: "info", message: self.tr("app.proxyguard.recovered"))
@@ -327,8 +350,18 @@ extension AppViewModel {
         }
     }
 
+    /// 评审 I2：命令行触发的首启前置——取一次新鲜组快照；取不到则按链路未知口径
+    /// 提示（探测结果仍为准，恢复阶段拿不到链证据时自然不改选）。
+    func prepareProxyGuardForCLIKickoff() async {
+        await self.refreshProxyGroups()
+        if self.proxyGroups.isEmpty {
+            self.appendLog(level: "warning", message: self.tr("app.proxyguard.cli_snapshot_unavailable"))
+        }
+    }
+
     /// 隧道探测：探测期间取 /connections 并唯一关联本次探测的 chains（无唯一匹配＝链路未知）。
-    private func performGuardTunnelProbe(url: URL, proxyPort: Int) async -> GuardTunnelProbeOutcome {
+    /// 返回 nil＝API 客户端暂不可用（切换/重建中）：本轮跳过，不按探测失败计（评审 M2）。
+    private func performGuardTunnelProbe(url: URL, proxyPort: Int) async -> GuardTunnelProbeOutcome? {
         let targetHost = url.host?.trimmedNonEmpty ?? "www.gstatic.com"
         let isHTTPTarget = url.scheme?.lowercased() == "http"
         let request = TunnelProbeRequest(
@@ -340,8 +373,10 @@ extension AppViewModel {
             timeout: ProxyGuardConstants.probeTimeout,
             useTLS: !isHTTPTarget)
 
-        guard let client = try? self.clientOrThrow() else {
-            return GuardTunnelProbeOutcome(businessSucceeded: false, chainGroups: nil)
+        // 评审 M2：探测只认当前会话客户端；缺失（切换/重建中）本轮跳过，不自愈新建
+        // （新建客户端可能指向切换中的旧控制器，探测结果不可作数）。
+        guard let client = self.apiClient else {
+            return nil
         }
         // 关联以发起时的 apiClient 身份为准：切机/重启必重建客户端，迟到响应不作数。
         let apiClientAtStart = self.apiClient
@@ -359,8 +394,10 @@ extension AppViewModel {
                 let keys = TunnelConnectionCorrelationKeys(evidence: evidence)
                 box.setProbeKeys(keys)
                 guard let route = TunnelConnectionCorrelator.match(routes: snapshot.connections, keys: keys) else {
+                    box.noteCorrelationMatched(false)
                     return
                 }
+                box.noteCorrelationMatched(true)
                 // chains 上的策略组名（节点名不算候选组）。
                 let groups = route.chains.filter { knownGroups[$0]?.trimmedNonEmpty != nil }
                 box.setChainGroups(groups)
@@ -372,10 +409,16 @@ extension AppViewModel {
         let chainGroups = box.chainGroups()
         self.proxyGuardLastChainEvidence = chainGroups
         self.noteFailoverProbeEvidence(box.failoverProbeKeys())
+        // 评审 I5：隧道建立但连接表未唯一匹配到本次探测——链路证据缺失，便于真机
+        // 诊断（无凭据；恢复阶段自然按链路未知处理，不改选）。
+        if box.correlationResult() == false {
+            self.appendLog(level: "info", message: self.tr("app.proxyguard.correlation_failed"))
+        }
         return GuardTunnelProbeOutcome(businessSucceeded: outcome == .businessSucceeded, chainGroups: chainGroups)
     }
 
     /// 探测前置条件不满足（停核、远程、端口缺失）时返回 nil，视作失败且无证据。
+    /// 客户端不可用同样返回 nil：恢复路径沿用「失败无证据」语义（排重试等客户端回来）。
     private func performGuardTunnelProbeIfPossible() async -> GuardTunnelProbeOutcome? {
         guard self.isRuntimeRunning, !self.isRemoteTarget, let url = self.proxyGuardProbeURL,
               let port = self.mixedProxyPort, port > 0
@@ -746,7 +789,8 @@ extension AppViewModel {
     private func waitForProxyProvidersToBecomeUsable() async {
         let deadline = Date().addingTimeInterval(ProxyGuardConstants.providerReadinessTimeoutSeconds)
         while Date() < deadline {
-            if let group = self.proxyGroups.first(where: { ($0.type ?? "").lowercased().contains("selector") }),
+            // 评审 M3：组类型经归一化精确匹配（去连字符小写），避免 contains 误命中。
+            if let group = self.proxyGroups.first(where: { ManualSelectionChangeDetector.isSelector($0.type) }),
                let results = await self.measureGroupDelays(group),
                results.values.contains(where: { $0 > 0 })
             {

@@ -418,6 +418,56 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
             "改选确认后应补关旧路径连接")
     }
 
+    /// 评审 I2：命令行触发先取一次新鲜组快照——取到则无声推进，取不到按链路未知口径提示。
+    func testCLIKickoffFetchesFreshSnapshot() async throws {
+        let groups: [(name: String, type: String, now: String?, all: [String])] = [
+            ("GOOGLE", "Selector", "美国", ["美国", "日本"]),
+        ]
+        let prober = ScriptedTunnelProber(outcomes: [.businessSucceeded])
+        let (model, _) = try self.makeModel(groups: groups, delays: [:], prober: prober)
+
+        await model.prepareProxyGuardForCLIKickoff()
+        XCTAssertFalse(SelectionRouterURLProtocol.recorded(method: "GET", path: "/proxies").isEmpty, "命令行触发应先取组快照")
+        XCTAssertFalse(self.logsContain(model, fragment: "app.proxyguard.cli_snapshot_unavailable"))
+    }
+
+    /// 评审 I2：快照取不到（应用刚启动、API 未就绪）——提示链路未知口径，不崩溃。
+    func testCLIKickoffWarnsWhenSnapshotUnavailable() async throws {
+        let groups: [(name: String, type: String, now: String?, all: [String])] = [
+            ("GOOGLE", "Selector", "美国", ["美国", "日本"]),
+        ]
+        let prober = ScriptedTunnelProber(outcomes: [.businessSucceeded])
+        let (model, _) = try self.makeModel(groups: groups, delays: [:], prober: prober)
+        // 覆盖路由：/proxies 与 /providers 全部失败（快照取不到）。
+        SelectionRouterURLProtocol.reset { _ in .failure(.badServer) }
+
+        await model.prepareProxyGuardForCLIKickoff()
+        XCTAssertTrue(self.logsContain(model, fragment: "app.proxyguard.cli_snapshot_unavailable"))
+    }
+
+    /// 评审 M2：API 客户端不可用——本轮探测跳过、不递增失败计数、记日志。
+    func testProbeSkipsWhenClientUnavailable() async throws {
+        let groups: [(name: String, type: String, now: String?, all: [String])] = [
+            ("GOOGLE", "Selector", "美国", ["美国", "日本"]),
+        ]
+        let prober = ScriptedTunnelProber(outcomes: [.businessFailed, .businessFailed])
+        let (model, _) = try self.makeModel(groups: groups, delays: [:], prober: prober)
+        model.mixedPort = 7890
+
+        model.apiClient = nil
+        await model.proxyGuardProbe()
+        XCTAssertEqual(model.proxyGuardConsecutiveFailures, 0, "客户端不可用不递增失败计数")
+        XCTAssertEqual(prober.requests.count, 0, "客户端不可用不发探测")
+        XCTAssertTrue(self.logsContain(model, fragment: "app.proxyguard.client_unavailable"))
+
+        // 客户端恢复后正常推进（失败计数从零开始）。
+        let session = URLSession(configuration: .ephemeral)
+        model.apiClient = MihomoAPIService(controller: model.controller, secret: nil, session: session)
+        await model.proxyGuardProbe()
+        XCTAssertEqual(model.proxyGuardConsecutiveFailures, 1, "客户端恢复后正常计数")
+        XCTAssertEqual(prober.requests.count, 1)
+    }
+
     /// 变更阈值时重置旧计数与已排定复测。
     func testThresholdChangeResetsFailureState() throws {
         let (model, home, _) = try SelectionTestSupport.makeModel()

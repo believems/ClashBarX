@@ -37,9 +37,10 @@ struct TunnelProbeRequest: Sendable {
     }
 }
 
-/// 隧道证据：本机源地址与临时源端口、目标主机与端口、网络。
+/// 隧道证据：本机源地址（nil＝未取到可靠地址，关联退化为不按地址核对）与临时源端口、
+/// 目标主机与端口、网络。
 struct TunnelProbeEvidence: Equatable, Sendable {
-    let sourceAddress: String
+    let sourceAddress: String?
     let sourcePort: Int
     let targetHost: String
     let targetPort: Int
@@ -63,10 +64,11 @@ protocol TunnelProbing: Sendable {
         duringTunnel: @escaping @Sendable (TunnelProbeEvidence) async -> Void) async -> TunnelProbeOutcome
 }
 
-/// 唯一关联键（纯逻辑）：按本机源地址、临时源端口、目标主机与端口、网络匹配，
+/// 唯一关联键（纯逻辑）：按本机源地址（nil＝地址不可靠、不参与核对，退化为按
+/// 临时源端口、目标主机与端口、网络关联）、临时源端口、目标主机与端口、网络匹配，
 /// 并要求连接经具名入站（混合端口监听器）。
 struct TunnelConnectionCorrelationKeys: Equatable, Sendable {
-    let sourceAddress: String
+    let sourceAddress: String?
     let sourcePort: Int
     let targetHost: String
     let targetPort: Int
@@ -90,8 +92,11 @@ enum TunnelConnectionCorrelator {
         let matches = routes.filter { route in
             guard let metadata = route.metadata else { return false }
             // Inner 连接（内核自用）不属于任何一次业务探测。
+            // 源地址键为 nil 时（取不到可靠地址）退化为不按地址核对。
+            if let requiredAddress = keys.sourceAddress {
+                guard metadata.sourceIP?.trimmedNonEmpty == requiredAddress else { return false }
+            }
             guard route.type != "Inner",
-                  metadata.sourceIP?.trimmedNonEmpty == keys.sourceAddress,
                   metadata.sourcePort == keys.sourcePort,
                   metadata.host?.trimmedNonEmpty == keys.targetHost,
                   metadata.destinationPort == keys.targetPort,
@@ -417,14 +422,29 @@ final class TunnelProbeState: @unchecked Sendable {
 
     private static func evidence(endpoint: NWEndpoint, request: TunnelProbeRequest) -> TunnelProbeEvidence? {
         guard case let .hostPort(host, port) = endpoint else { return nil }
-        let address = host.debugDescription
-        guard !address.isEmpty, port.rawValue > 0 else { return nil }
+        // 源地址只认枚举具名的 IPv4/IPv6（标准文本形式）；经名称解析的端点不提供可靠
+        // 地址，取不到时留 nil——关联退化为按源端口/目标/网络核对，绝不依赖
+        // debugDescription 之类的非契约调试输出。
+        guard port.rawValue > 0 else { return nil }
         return TunnelProbeEvidence(
-            sourceAddress: address,
+            sourceAddress: Self.normalizedAddress(host),
             sourcePort: Int(port.rawValue),
             targetHost: request.targetHost,
             targetPort: request.targetPort,
             network: "tcp")
+    }
+
+    private static func normalizedAddress(_ host: NWEndpoint.Host) -> String? {
+        switch host {
+        case let .ipv4(address):
+            "\(address)"
+        case let .ipv6(address):
+            "\(address)"
+        case .name:
+            nil
+        @unknown default:
+            nil
+        }
     }
 
     private func markObservationDone() {

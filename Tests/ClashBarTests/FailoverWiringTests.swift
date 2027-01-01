@@ -299,6 +299,82 @@ final class FailoverWiringTests: XCTestCase {
         XCTAssertEqual(self.deletedConnectionIDs(), ["conn-old"])
     }
 
+    /// 评审 S2：开关关闭期间发生的换选不作数——打开开关后的第一次采样只重建基线，
+    /// 不产生清理候选；之后的真实换选才清理。
+    func testSwitchTurnedOnRebuildsBaselineWithoutCleanup() async throws {
+        let live = LiveConnectionsBox(routes: [("conn-oldB", ["nodeB", "FB"])])
+        let nowBox = SelectionTestSupport.GroupSelectionState(groups: [("FB", "Fallback", "nodeA", [])])
+        SelectionRouterURLProtocol.reset { request in
+            let method = request.httpMethod ?? "GET"
+            let path = request.url?.path ?? ""
+            if method == "GET", path == "/connections" {
+                return .success((200, live.json()))
+            }
+            if method == "DELETE", path.hasPrefix("/connections/") {
+                let id = String(path.dropFirst("/connections/".count))
+                live.remove(id: id)
+                return .success((204, Data()))
+            }
+            if method == "GET", path.hasPrefix("/proxies/") {
+                return .success((200, SelectionTestSupport.bareGroupJSON(
+                    name: "FB", type: "Fallback", now: nowBox.now(for: "FB"), all: [])))
+            }
+            return .failure(.badServer)
+        }
+        let model = try self.makeModelWithSwitchDisabled()
+
+        // 关闭期间：基线停在 nodeA，随后内核换选到 nodeB（不判定）。
+        self.consume(model, [self.group("FB", type: "Fallback", now: "nodeA", all: ["nodeA", "nodeB"])])
+        self.consume(model, [self.group("FB", type: "Fallback", now: "nodeB", all: ["nodeA", "nodeB"])])
+        XCTAssertNil(model.failoverCleanupTask, "开关关闭期间不判定")
+
+        // 打开开关（argument domain 动态切换，volatile 恢复）。
+        let defaults = UserDefaults.standard
+        let domain = UserDefaults.argumentDomain
+        let previous = defaults.volatileDomain(forName: domain)
+        var arguments = previous
+        arguments["clashbar.proxy.switch.close_connections"] = true
+        defaults.setVolatileDomain(arguments, forName: domain)
+        defer { defaults.setVolatileDomain(previous, forName: domain) }
+
+        // 开关后的第一次采样（now 仍是 nodeB）：只重建基线，不算切换。
+        self.consume(model, [self.group("FB", type: "Fallback", now: "nodeB", all: ["nodeA", "nodeB"])])
+        XCTAssertNil(model.failoverCleanupTask)
+        XCTAssertEqual(self.connectionsFetchedCount(), 0)
+        XCTAssertTrue(self.deletedConnectionIDs().isEmpty)
+
+        // 之后的真实换选（nodeB → nodeA）才清理旧路径连接。
+        nowBox.setNow("nodeA", for: "FB")
+        self.consume(model, [self.group("FB", type: "Fallback", now: "nodeA", all: ["nodeA", "nodeB"])])
+        try await self.awaitFailoverCleanupIdle(model)
+        XCTAssertEqual(self.deletedConnectionIDs(), ["conn-oldB"])
+    }
+
+    /// 评审 S2：监视启停跟随开关与运行状态（开关关闭或内核未运行则停止）。
+    func testMonitorStateFollowsSwitchAndRuntime() throws {
+        // 开关开启且本地运行：启动。
+        let enabled = try self.makeModelWithSwitchEnabled()
+        enabled.updateFailoverMonitorState()
+        XCTAssertNotNil(enabled.failoverMonitorTask)
+
+        // 开关关闭：停止。
+        let defaults = UserDefaults.standard
+        let domain = UserDefaults.argumentDomain
+        let previous = defaults.volatileDomain(forName: domain)
+        var arguments = previous
+        arguments["clashbar.proxy.switch.close_connections"] = false
+        defaults.setVolatileDomain(arguments, forName: domain)
+        defer { defaults.setVolatileDomain(previous, forName: domain) }
+        enabled.updateFailoverMonitorState()
+        XCTAssertNil(enabled.failoverMonitorTask)
+
+        // 开关开启但内核未运行：不启动。
+        let (idle, idleHome, _) = try SelectionTestSupport.makeModel(core: FailoverIdleTestCore())
+        self.home = idleHome
+        idle.updateFailoverMonitorState()
+        XCTAssertNil(idle.failoverMonitorTask, "内核未运行不应启动监视")
+    }
+
     /// 普通组清理开关关闭：监视不取数、不判定、不清理。
     func testSwitchDisabledSkipsEverything() throws {
         let live = LiveConnectionsBox(routes: [("conn-old", ["nodeA", "FB"])])
@@ -428,5 +504,32 @@ final class FailoverWiringTests: XCTestCase {
 
         await model.switchProxy(group: "GOOGLE", target: "美国")
         XCTAssertEqual(self.deletedConnectionIDs(), ["conn-old"])
+    }
+}
+
+/// 内核未运行的替身（isRuntimeRunning＝false）。
+private final class FailoverIdleTestCore: MihomoControlling, @unchecked Sendable {
+    var detectedBinaryPath: String? { nil }
+    var status: CoreLifecycleStatus { .stopped }
+    var isRunning: Bool { false }
+
+    func validateConfigAsync(configPath: String, workingDirectory: URL?) async throws {}
+    func startAsync(
+        configPath: String,
+        workingDirectory: URL?,
+        controller: String) async throws -> CoreLifecycleStatus
+    {
+        .stopped
+    }
+
+    func stop() {}
+    func stopAsync() async {}
+    func waitForControllerPortAvailability(_ controller: String, timeout: TimeInterval) async throws -> Bool { false }
+    func restartAsync(
+        configPath: String,
+        workingDirectory: URL?,
+        controller: String) async throws -> CoreLifecycleStatus
+    {
+        .stopped
     }
 }

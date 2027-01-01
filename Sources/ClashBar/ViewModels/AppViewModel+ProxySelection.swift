@@ -208,11 +208,13 @@ extension AppViewModel {
         case targetMissing
     }
 
+    /// 手选徽标（评审 M1）：先看目标是否仍在组内——不在（含成员清空的组，
+    /// 订阅更新后常见）记「手选目标已移除」；在组内且是当前选择、最新测速为 0
+    /// 记「不可用·已保持」。成员为空不压制徽标。
     func manualSelectionBadge(for group: ProxyGroup) -> ManualSelectionBadge? {
         guard let configID = self.manualSelectionConfigID,
               let record = self.manualSelectionStore.records(configID: configID)[group.name],
-              record.origin == .user,
-              !group.all.isEmpty else { return nil }
+              record.origin == .user else { return nil }
         if !group.all.contains(record.target) {
             return .targetMissing
         }

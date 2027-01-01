@@ -264,6 +264,39 @@ final class ManualSelectionWiringTests: XCTestCase {
         XCTAssertEqual(model.manualSelectionStore.records(configID: configID)["GOOGLE"]?.target, "美国")
     }
 
+    /// 评审 M1：成员清空的组（订阅更新后常见）不压制「手选目标已移除」徽标。
+    func testBadgeOnEmptyMemberGroup() throws {
+        let (model, _) = try self.makeModel()
+        let configID = try XCTUnwrap(model.manualSelectionConfigID)
+        _ = model.manualSelectionStore.record(
+            configID: configID,
+            group: "GOOGLE",
+            target: "美国",
+            origin: .user,
+            inferred: false)
+
+        let emptiedGroup = self.group("GOOGLE", type: "Selector", now: nil, all: [])
+        XCTAssertEqual(model.manualSelectionBadge(for: emptiedGroup), .targetMissing)
+    }
+
+    /// 评审 S1：账本写入降级时模型的持续提示状态翻转（代理页横幅数据源）。
+    func testPersistenceDegradedFlagFlipsOnWriteFailure() throws {
+        let (model, home) = try self.makeModel()
+        let stateDirectory = WorkingDirectoryManager(homeDirectory: home).stateDirectoryURL
+        // 用同名目录占住 json 路径，使写入必然失败。
+        let fileURL = stateDirectory.appendingPathComponent("manual-selections.json")
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+        model.proxyGroups = [self.group("GOOGLE", type: "Selector", now: "美国", all: ["美国", "日本"])]
+
+        model.keepManualSelection(group: "GOOGLE")
+        XCTAssertTrue(model.manualSelectionPersistenceDegraded, "写入降级应反映到模型状态")
+
+        // 故障恢复：状态复位。
+        try FileManager.default.removeItem(at: fileURL)
+        model.releaseManualSelection(group: "GOOGLE")
+        XCTAssertFalse(model.manualSelectionPersistenceDegraded)
+    }
+
     func testKeepAndReleaseManualSelection() throws {
         let (model, _) = try self.makeModel()
         let configID = try XCTUnwrap(model.manualSelectionConfigID)

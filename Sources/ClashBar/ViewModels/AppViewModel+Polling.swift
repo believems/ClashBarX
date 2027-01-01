@@ -6,7 +6,7 @@ extension AppViewModel {
         self.teardownStreams()
         self.ensurePeriodicTasksForCurrentVisibility()
         // v1.5 件F：故障切换监视随轮询启停，不依赖面板可见性（面板关闭时由它补取组快照）。
-        self.startFailoverMonitorIfNeeded()
+        self.updateFailoverMonitorState()
         self.updateDataAcquisitionPolicy()
     }
 
@@ -262,6 +262,8 @@ extension AppViewModel {
 
     private func refreshMediumFrequency() async {
         guard !self.needsRemoteMachine else { return }
+        // v1.5 评审 S2：开关只能经面板切换，面板打开期间每个轮询节拍同步监视启停。
+        self.updateFailoverMonitorState()
         await runRefresh {
             let client = try self.clientOrThrow()
 

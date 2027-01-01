@@ -203,7 +203,10 @@ extension AppViewModel {
         // Close against what the core actually selected: url-test and fallback groups can keep their
         // current node when the requested one is dead. If the refreshed selection still equals the
         // pre-switch one, either nothing changed or the refresh failed; skipping is safe both ways.
-        let selection = self.proxyGroups.first { $0.name == group }?.now ?? divergedActual ?? target
+        let selection = self.effectiveCoreSelectionAfterSwitch(
+            group: group,
+            target: target,
+            divergedActual: divergedActual)
         guard selection == target || selection != previous else { return }
 
         await self.closeConnections(through: group, notOn: selection, controller: controller)
@@ -261,6 +264,18 @@ extension AppViewModel {
                     errorDescription: self.tr("log.connection.close_partial_failure", failures, ids.count))
             }
         }
+    }
+
+    /// 内核实际选择的回退链（评审 M4，行为不变）：
+    /// 1. 刷新后的组状态（url-test/fallback 组在目标死节点上保留现节点的内核决定，读回可见）；
+    /// 2. 组状态缺失（刷新失败、组已不在）→ 核心操作读回的结果，diverged 时为内核保留值；
+    /// 3. 两者皆缺 → 请求目标本身（状态未知时仅按目标核对，错过则不关，宁可漏关不误关）。
+    private func effectiveCoreSelectionAfterSwitch(
+        group: String,
+        target: String,
+        divergedActual: String?) -> String
+    {
+        self.proxyGroups.first { $0.name == group }?.now ?? divergedActual ?? target
     }
 
     /// Closes `ids` with at most `maxConcurrentConnectionCloses` requests in flight, so a large batch

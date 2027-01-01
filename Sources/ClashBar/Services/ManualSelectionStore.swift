@@ -134,7 +134,14 @@ enum ManualSelectionChangeDetector {
     }
 
     static func isSelector(_ type: String?) -> Bool {
-        (type ?? "").lowercased().contains("selector")
+        self.normalizedGroupType(type) == "selector"
+    }
+
+    /// 组类型归一：去连字符小写（兼容 YAML 声明风格 url-test/load-balance 与
+    /// /proxies 实值 URLTest/LoadBalance）。类型判断一律经此归一后精确匹配，
+    /// 避免 contains 模糊匹配将来误命中新类型。
+    static func normalizedGroupType(_ type: String?) -> String {
+        (type ?? "").lowercased().replacingOccurrences(of: "-", with: "")
     }
 }
 
@@ -159,7 +166,8 @@ enum ProxyGroupYAMLDefaults {
 
 /// 手选账本：`~/.config/clashbarx/state/manual-selections.json`。
 /// 键＝本地配置稳定 ID（配置文件规范化绝对路径：不同目录的同名配置天然隔离，
-/// 配置内容更新不改变 ID、不抹掉手选）。磁盘写入失败保留内存保护并一次性告警。
+/// 配置内容更新不改变 ID、不抹掉手选）。磁盘写入失败保留内存保护，同一持续性
+/// 故障只告警一次，持久化恢复后复位（新故障再报）；降级状态可查询。
 @MainActor
 final class ManualSelectionStore {
     private struct StateFile: Codable {
@@ -172,9 +180,15 @@ final class ManualSelectionStore {
     private var cachedRecords: [String: [String: ManualSelectionRecord]]
     private var inFlightRegistry: [String: [String: ManualSelectionInFlight]] = [:]
     private var didEmitDiagnostic = false
+    /// 最近一次磁盘写入是否失败（失败时内存保护仍生效，重启会丢最近手选）。
+    private(set) var isPersistenceDegraded = false
 
-    /// 状态文件损坏、写入失败等一次性日志出口（AppViewModel 装配时接到 appendLog）。
+    /// 状态文件损坏、写入失败等持续性故障的日志出口（AppViewModel 装配时接到 appendLog；
+    /// 同一持续性故障只报一次，持久化恢复成功后复位、新故障再报）。
     var onDiagnostic: (@MainActor (String) -> Void)?
+
+    /// 写入健康状态翻转时通知（供界面显示持续提示，不依赖通知授权）。
+    var onPersistenceHealthChanged: (@MainActor (Bool) -> Void)?
 
     init(stateDirectory: URL, fileManager: FileManager = .default) {
         self.fileURL = stateDirectory.appendingPathComponent("manual-selections.json", isDirectory: false)
@@ -226,17 +240,22 @@ final class ManualSelectionStore {
         guard target.trimmedNonEmpty != nil else { return nil }
         let existing = self.cachedRecords[configID]?[group]
 
-        if let existing, existing.origin == .user, existing.target == target {
-            return existing
-        }
-        if origin == .auto, let existing, existing.origin == .user {
-            return existing
-        }
-        if origin == .user, !inferred, let existing, existing.origin == .user {
-            // 显式改选：覆盖旧 user（用户意图更新），修订递增。
-        } else if origin == .user, inferred, let existing, existing.origin == .user {
-            // 外部识别与明确保持冲突：保留保护与原目标。
-            return existing
+        // 既有 user 记录与本次写入的关系，三分支保留、一分支覆盖：
+        // - 目标相同：幂等返回（不递增修订）。
+        // - 本次为 auto（守护改选）：不覆盖用户意图。
+        // - 本次为推断 user（外部识别）：与明确手选冲突时保留保护与原目标。
+        // 其余（显式 user 改选，或无既有 user——不存在、既有为 auto）：按本次来源写入
+        // （显式 user 覆盖旧 user/auto，修订递增；auto 更新 auto；推断 user 覆盖 auto）。
+        if let existing, existing.origin == .user {
+            if existing.target == target {
+                return existing
+            }
+            if origin == .auto {
+                return existing
+            }
+            if origin == .user, inferred {
+                return existing
+            }
         }
 
         let next = ManualSelectionRecord(
@@ -352,10 +371,22 @@ final class ManualSelectionStore {
                 at: self.fileURL.deletingLastPathComponent(),
                 withIntermediateDirectories: true)
             try data.write(to: self.fileURL, options: .atomic)
+            // 持久化恢复：复位诊断标志与降级状态，下一次新故障会再次告警。
+            if self.isPersistenceDegraded {
+                self.setPersistenceDegraded(false)
+            }
+            self.didEmitDiagnostic = false
         } catch {
-            // 磁盘写入失败：内存保护保留，只告警一次，不阻断功能。
+            // 磁盘写入失败：内存保护保留，降级状态可查询，同一持续性故障只告警一次。
+            self.setPersistenceDegraded(true)
             self.diagnoseOnce("\(error)")
         }
+    }
+
+    private func setPersistenceDegraded(_ degraded: Bool) {
+        guard self.isPersistenceDegraded != degraded else { return }
+        self.isPersistenceDegraded = degraded
+        self.onPersistenceHealthChanged?(degraded)
     }
 
     private func diagnoseOnce(_ reason: String) {

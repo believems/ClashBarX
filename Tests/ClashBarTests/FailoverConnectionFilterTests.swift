@@ -115,6 +115,20 @@ final class FailoverConnectionFilterTests: XCTestCase {
 
     // MARK: - 单元
 
+    /// 评审 I5：地址键缺失（取不到可靠源地址）时按端口/目标核对（地址不参与）。
+    func testProbeMatchWithoutAddressKey() {
+        let keys = TunnelConnectionCorrelationKeys(evidence: TunnelProbeEvidence(
+            sourceAddress: nil,
+            sourcePort: 55555,
+            targetHost: "www.gstatic.com",
+            targetPort: 443,
+            network: "tcp"))
+        let probe = self.route(id: "p", chains: ["nodeA", "LB"], sourcePort: 55555, host: "www.gstatic.com")
+        XCTAssertTrue(FailoverConnectionFilter.isProbeConnection(probe, keys: keys))
+        let wrongPort = self.route(id: "q", chains: ["nodeA", "LB"], sourcePort: 55556, host: "www.gstatic.com")
+        XCTAssertFalse(FailoverConnectionFilter.isProbeConnection(wrongPort, keys: keys))
+    }
+
     func testIsOnRevokedPath() {
         let route = self.route(id: "r", chains: ["nodeA", "FB", "GOOGLE"])
         XCTAssertTrue(FailoverConnectionFilter.isOnRevokedPath(route, group: "FB", revokedSelection: "nodeA"))

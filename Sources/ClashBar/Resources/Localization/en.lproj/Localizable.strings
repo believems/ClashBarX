@@ -637,6 +637,11 @@
 "app.failover.residue" = "Auto-disconnect incomplete: %2$d old-path connection(s) remain in group \"%1$@\".";
 "app.failover.routes_unavailable" = "Auto-disconnect failed to fetch connections: %@";
 "app.failover.forced_closed" = "Forced cleanup finished: closed %3$d connection(s) on revoked path \"%2$@\" of group \"%1$@\".";
+// v1.5 评审修复
+"ui.proxy.manual_persistence_degraded" = "The manual-selection ledger cannot be written to disk right now: protection still works in this session, but recent selections may be lost after a restart.";
+"app.proxyguard.client_unavailable" = "API client unavailable (switching or rebuilding); skipping this probe.";
+"app.proxyguard.cli_snapshot_unavailable" = "CLI trigger: proxy group snapshot unavailable, recovery proceeds as unknown chain.";
+"app.proxyguard.correlation_failed" = "This probe could not be uniquely matched in the connection table; no chain evidence, proceeding as unknown chain.";
 "log.manual_selection.state_unreadable" = "Manual selection ledger read/write failed: %@";
 
 "app.memoryguard.restarted" = "Kernel memory exceeded the %d MB threshold; memory guard restarted the kernel.";
