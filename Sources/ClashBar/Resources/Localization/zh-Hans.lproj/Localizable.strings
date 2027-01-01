@@ -597,6 +597,8 @@
 "app.proxyguard.notifier.failed.body" = "已连续重试 %d 轮仍未恢复，请手动处理。";
 
 "app.memoryguard.restarted" = "内核内存超过 %d MB 阈值，内存守护已自动重启内核。";
+"app.memoryguard.gc_triggered" = "内核内存超过阈值，已先触发内核垃圾回收（debug 日志级别）。";
+"app.memoryguard.gc_unavailable" = "内核垃圾回收接口不可用，内存守护按原流程重启内核。";
 "app.memoryguard.tripped" = "内核内存持续超阈值，已自动重启 %d 轮（阈值 %d MB）后仍未回落，内存守护已停用，请手动检查内核。";
 "app.memoryguard.notifier.restarted.title" = "内存守护已重启内核";
 "app.memoryguard.notifier.restarted.body" = "内核内存超过阈值，已自动重启，代理将短暂中断。";

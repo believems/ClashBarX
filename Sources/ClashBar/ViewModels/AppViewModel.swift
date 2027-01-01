@@ -308,6 +308,8 @@ final class AppViewModel: ObservableObject {
     /// —— 内核内存守护（MEMORY_GUARD_SPEC r3，IL3QHI）：阈值五档 0=关/500/1024/2048/5120 MB ——
     @AppStorage("clashbar.memoryguard.thresholdmb") var memoryGuardThresholdMB: Int = 0
     var memoryGuardEngine: MemoryGuardEngine?
+    /// v1.5 件H：本轮超限事件中是否已先触发过 /debug/gc（内存回稳时复位，见 AppViewModel+MemoryGuard）。
+    var memoryGuardGCCAttempted = false
 
     // —— 内网前置代理（Issue #2）：组装逻辑见 AppViewModel+CorpProxy.swift ——
     @AppStorage("clashbar.corpproxy.enabled") var corpProxyEnabled: Bool = false

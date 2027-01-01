@@ -80,6 +80,8 @@ enum Endpoint {
     case restartCore
     case upgradeCore
     case upgradeGeo
+    /// v1.5 件H：内存守护先触发内核垃圾回收（仅 debug 日志级别可用）。
+    case triggerCoreGC
 
     var method: HTTPMethod {
         switch self {
@@ -87,7 +89,7 @@ enum Endpoint {
              .proxyProvider, .proxyProviderHealthcheck, .proxyProviderProxyHealthcheck, .rules,
              .ruleProviders, .connections:
             .get
-        case .putConfigs, .switchProxy, .updateProxyProvider, .updateRuleProvider:
+        case .putConfigs, .switchProxy, .updateProxyProvider, .updateRuleProvider, .triggerCoreGC:
             .put
         case .patchConfigs:
             .patch
@@ -125,6 +127,7 @@ enum Endpoint {
         case .connections, .closeAllConnections: "/connections"
         case let .closeConnection(id): "/connections/\(id.urlPathSegmentEscaped)"
         case .flushFakeIPCache: "/cache/fakeip/flush"
+        case .triggerCoreGC: "/debug/gc"
         case .flushDNSCache: "/cache/dns/flush"
         case .restartCore: "/restart"
         case .upgradeCore: "/upgrade"
@@ -181,6 +184,9 @@ enum Endpoint {
         case .switchProxy:
             // Selecting a dead node in a fallback group makes mihomo re-test it synchronously
             // (up to 5s) before answering.
+            10
+        case .triggerCoreGC:
+            // FreeOSMemory stops the core world briefly; allow for that pause.
             10
         case .putConfigs, .updateProxyProvider, .updateRuleProvider:
             30
