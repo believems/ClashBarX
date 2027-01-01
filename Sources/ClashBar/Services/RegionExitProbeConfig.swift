@@ -1,0 +1,436 @@
+import Darwin
+import Foundation
+
+// v1.5 件L L2.2（CORE_UPGRADE_SPEC r14）：出口地区锁定的逐节点核验——隔离探测实例的
+// 纯逻辑层。承载目标与环境模型、拨号等价性评估、逐监听随机凭据、单成员组蓝图
+// （YAML 生成：use＋精确转义 filter＋empty-fallback REJECT＋users 逐监听凭据）、
+// 端口规划与监听三态判定。进程与会话编排在 RegionExitProbeSession；核验判定与批次
+// 在 RegionExitProbeRunner；准入账本在 RegionAdmissionStore。
+
+// MARK: - 目标与环境
+
+/// 探测目标节点（由 L2.1 侧装配传入）：订阅节点名、inline 快照节点定义、
+/// 不可逆本地身份标记与端口提示。
+struct RegionProbeTargetNode: Equatable, Sendable {
+    /// 订阅节点名：写入单成员组 filter，并用于起核后读回核对（必须恰为目标）。
+    let name: String
+
+    /// inline 快照的节点定义（JSON 对象串）。JSON 是 YAML 子集，嵌入 payload 不会
+    /// 被节点字段值解释为 YAML 语法（与 ServiceDirectSession.configuration 同一手法）。
+    /// 拨号参数与主核运行产物一致，构成「上游拨号等价」的输入。
+    let nodeJSON: String
+
+    /// L2.1 生成的不可逆本地身份标记：只进准入账本，不进配置。
+    let identity: String
+
+    /// 上次持久化的端口映射：仅作本次尝试顺序，不是占用证明。
+    let portHint: Int?
+
+    init(name: String, nodeJSON: String, identity: String, portHint: Int? = nil) {
+        self.name = name
+        self.nodeJSON = nodeJSON
+        self.identity = identity
+        self.portHint = portHint
+    }
+}
+
+/// 主核有效 DNS 摘要：调用方拿不到时传 nil（等价性不可证 → 节点全未知）。
+struct RegionProbeDNSSummary: Equatable, Sendable {
+    var isEnabled: Bool
+    var nameservers: [String]
+}
+
+/// 主核侧企业代理摘要（节点拨号经 dialer-proxy 所指的前置代理）。
+struct RegionProbeCorpProxySummary: Equatable, Sendable {
+    /// dialer-proxy 引用的节点名（与主核运行产物一致）。
+    var nodeName: String
+    var host: String
+    var port: Int
+    var username: String?
+    var password: String?
+}
+
+/// 主核有效环境摘要：DNS 与企业代理。整个摘要拿不到（nil）＝等价性不可证。
+struct RegionProbeEnvironmentSummary: Equatable, Sendable {
+    var dns: RegionProbeDNSSummary?
+    var corpProxy: RegionProbeCorpProxySummary?
+
+    /// 无回环：DNS 服务器与企业代理主机均不得为回环地址，否则探测流量会绕回主核。
+    var isLoopbackFree: Bool {
+        let dnsLoopback = self.dns?.nameservers.contains { Self.isLoopbackAddress($0) } ?? false
+        let corpLoopback = self.corpProxy.map { Self.isLoopbackAddress($0.host) } ?? false
+        return !dnsLoopback && !corpLoopback
+    }
+
+    static func isLoopbackAddress(_ value: String) -> Bool {
+        var v4 = in_addr()
+        var v6 = in6_addr()
+        if inet_pton(AF_INET, value, &v4) == 1 {
+            let ip = UInt32(bigEndian: v4.s_addr)
+            return ip >> 24 == 127
+        }
+        if inet_pton(AF_INET6, value, &v6) == 1 {
+            return withUnsafeBytes(of: v6) { bytes in
+                bytes.prefix(15).allSatisfy { $0 == 0 } && bytes[15] == 1
+            }
+        }
+        return false
+    }
+}
+
+// MARK: - 等价性
+
+/// 等价性评估结论。
+struct RegionProbeEquivalenceAssessment: Equatable, Sendable {
+    /// 拨号环境与主核等价是否可证；不可证时节点结果一律未知，不替换生产路径。
+    let isProven: Bool
+    /// 实际嵌入探测配置的环境；nil＝系统解析＋无前置代理（等价性已不可证）。
+    let embedded: RegionProbeEnvironmentSummary?
+}
+
+/// 等价性判定（L2.2.1）：输入由调用方传入（主核有效 DNS／企业代理摘要）；比对可注入；
+/// 拿不到摘要、摘要带回环（无法无回环复刻）或比对不等 → 不可证。
+enum RegionProbeEquivalence {
+    static func assess(
+        main: RegionProbeEnvironmentSummary?,
+        judge: (@Sendable (RegionProbeEnvironmentSummary, RegionProbeEnvironmentSummary) -> Bool)? = nil)
+        -> RegionProbeEquivalenceAssessment
+    {
+        guard let main, main.isLoopbackFree else {
+            return RegionProbeEquivalenceAssessment(isProven: false, embedded: nil)
+        }
+        return RegionProbeEquivalenceAssessment(isProven: judge?(main, main) ?? true, embedded: main)
+    }
+}
+
+// MARK: - 凭据
+
+/// 单监听随机凭据（0.6：无凭据 407、错误凭据 403、正确凭据 200）。
+/// 只用于向本机 127.0.0.1 的探测监聘认证，绝不发给目标站点、不写账本与日志。
+struct RegionProbeCredential: Equatable, Sendable {
+    let username: String
+    let password: String
+
+    /// Basic Proxy-Authorization 头值（仅发往本机探测监听）。
+    var proxyAuthorizationHeader: String? {
+        let raw = "\(self.username):\(self.password)"
+        return "Basic \(Data(raw.utf8).base64EncodedString())"
+    }
+}
+
+/// 凭据与控制器 secret 生成（供测试注入固定值）。
+protocol RegionProbeCredentialGenerating: Sendable {
+    func makeListenerCredential() -> RegionProbeCredential
+    func makeControllerSecret() -> String
+}
+
+/// 随机实现：逐监听独立随机凭据、随机控制器 secret（0.6：写在监听里的 authentication
+/// 会被忽略，监听级认证字段是 users）。
+struct RegionProbeRandomCredentialGenerator: RegionProbeCredentialGenerating {
+    func makeListenerCredential() -> RegionProbeCredential {
+        RegionProbeCredential(
+            username: "cbxrp-" + UUID().uuidString.prefix(8).lowercased(),
+            password: UUID().uuidString + UUID().uuidString)
+    }
+
+    func makeControllerSecret() -> String {
+        UUID().uuidString + UUID().uuidString.replacingOccurrences(of: "-", with: "")
+    }
+}
+
+// MARK: - 命名
+
+/// 组名／监听名／提供者名分配：默认确定性前缀；与节点名冲突时换随机前缀
+/// （配置内名字必须无歧义，重名不猜）。
+enum RegionProbeNameAllocator {
+    struct Names: Equatable, Sendable {
+        let provider: String
+        let groups: [String]
+        let listeners: [String]
+    }
+
+    static func allocate(nodeNames: [String]) -> Names {
+        let deterministic = self.make(tag: "CBX-RP", count: nodeNames.count)
+        if !self.collides(deterministic, nodeNames: nodeNames) { return deterministic }
+        for _ in 0..<8 {
+            let tag = "CBXRP" + UUID().uuidString.prefix(8)
+            let candidate = self.make(tag: tag, count: nodeNames.count)
+            if !self.collides(candidate, nodeNames: nodeNames) { return candidate }
+        }
+        return self.make(tag: UUID().uuidString, count: nodeNames.count)
+    }
+
+    static func make(tag: String, count: Int) -> Names {
+        Names(
+            provider: "\(tag)-snapshot",
+            groups: (0..<count).map { "\(tag)-G\($0)" },
+            listeners: (0..<count).map { "\(tag)-L\($0)" })
+    }
+
+    private static func collides(_ names: Names, nodeNames: [String]) -> Bool {
+        let reserved = Set([names.provider] + names.groups + names.listeners)
+        return nodeNames.contains { reserved.contains($0) }
+    }
+}
+
+// MARK: - 蓝图
+
+/// 单节点蓝图项。
+struct RegionProbeBlueprintNode: Equatable, Sendable {
+    let nodeName: String
+    /// inline 快照节点定义（JSON 对象串，平铺进 payload）。
+    let nodeJSON: String
+    let identity: String
+    let groupName: String
+    let listenerName: String
+    let port: Int
+    let credential: RegionProbeCredential
+}
+
+/// 一次启动的蓝图：控制器（回环＋随机 secret）与逐节点组／监听／端口／凭据。
+struct RegionExitProbeBlueprint: Equatable, Sendable {
+    let controllerPort: Int
+    let controllerSecret: String
+    let providerName: String
+    let nodes: [RegionProbeBlueprintNode]
+}
+
+/// 蓝图 → 探测实例 YAML（纯函数）。固定形态：无 TUN、无局域网、无选择缓存
+/// （profile.store-selected: false）、无默认入站；控制器只绑 127.0.0.1 并带随机 secret；
+/// 每节点单成员组（use＋精确转义 filter＋empty-fallback: REJECT）＋ mixed 监听绑该组
+/// ＋ users 逐监听随机凭据；其他流量 MATCH,REJECT（绑定 proxy 的监听完全绕过规则，
+/// 成员级单成员组才是有效约束，0.6）。
+enum RegionExitProbeConfigComposer {
+    static func compose(
+        blueprint: RegionExitProbeBlueprint,
+        environment: RegionProbeEnvironmentSummary?) -> String
+    {
+        var lines: [String] = []
+        lines.append("mode: rule")
+        lines.append("log-level: info")
+        lines.append("allow-lan: false")
+        lines.append("ipv6: true")
+        lines.append("external-controller: '127.0.0.1:\(blueprint.controllerPort)'")
+        lines.append("secret: \(self.yamlSingleQuoted(blueprint.controllerSecret))")
+        lines.append("profile:")
+        lines.append("  store-selected: false")
+        lines.append("tun:")
+        lines.append("  enable: false")
+        self.appendDNS(into: &lines, environment: environment)
+        self.appendCorpProxy(into: &lines, environment: environment)
+        lines.append("proxy-providers:")
+        lines.append("  \(blueprint.providerName):")
+        lines.append("    type: inline")
+        lines.append("    payload:")
+        for node in blueprint.nodes {
+            // JSON 对象即 YAML 流映射，平铺进 payload（0.6：inline payload 是平铺节点列表）。
+            lines.append("      - \(node.nodeJSON)")
+        }
+        lines.append("proxy-groups:")
+        for node in blueprint.nodes {
+            lines.append("  - name: \(self.yamlSingleQuoted(node.groupName))")
+            lines.append("    type: select")
+            lines.append("    use: [\(self.yamlSingleQuoted(blueprint.providerName))]")
+            lines.append("    filter: \(self.yamlSingleQuoted(self.escapedFilterPattern(forNodeName: node.nodeName)))")
+            lines.append("    empty-fallback: REJECT")
+            lines.append("    hidden: true")
+        }
+        lines.append("listeners:")
+        for node in blueprint.nodes {
+            lines.append("  - name: \(self.yamlSingleQuoted(node.listenerName))")
+            lines.append("    type: mixed")
+            lines.append("    listen: 127.0.0.1")
+            lines.append("    port: \(node.port)")
+            lines.append("    proxy: \(self.yamlSingleQuoted(node.groupName))")
+            lines.append("    users:")
+            lines.append("      - username: \(self.yamlSingleQuoted(node.credential.username))")
+            lines.append("        password: \(self.yamlSingleQuoted(node.credential.password))")
+        }
+        lines.append("rules:")
+        lines.append("  - MATCH,REJECT")
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// 精确匹配节点名的 filter 正则：^＋逐字符转义＋$（空串不用来表达空集，空集走
+    /// empty-fallback: REJECT）。
+    static func escapedFilterPattern(forNodeName name: String) -> String {
+        "^" + self.escapeRegexLiteral(name) + "$"
+    }
+
+    /// RE2/ERE 元字符转义（本函数是准入安全的承载件，不与 pgrep 用的转义共用实现）。
+    static func escapeRegexLiteral(_ literal: String) -> String {
+        let metacharacters: Set<Character> = [
+            "\\", ".", "^", "$", "*", "+", "?", "(", ")", "[", "]", "{", "}", "|",
+        ]
+        var escaped = ""
+        for character in literal {
+            if metacharacters.contains(character) { escaped.append("\\") }
+            escaped.append(character)
+        }
+        return escaped
+    }
+
+    /// YAML 单引号标量：内嵌单引号加倍。
+    static func yamlSingleQuoted(_ value: String) -> String {
+        "'\(value.replacingOccurrences(of: "'", with: "''"))'"
+    }
+
+    private static func appendDNS(
+        into lines: inout [String],
+        environment: RegionProbeEnvironmentSummary?)
+    {
+        // 等价环境按主核摘要嵌入（带回环的摘要已在等价性评估中拒绝嵌入）；
+        // 拿不到摘要＝系统解析（等价性已判不可证）。
+        if let dns = environment?.dns, dns.isEnabled, !dns.nameservers.isEmpty {
+            lines.append("dns:")
+            lines.append("  enable: true")
+            lines.append("  listen: ''")
+            lines.append("  enhanced-mode: normal")
+            lines.append("  use-hosts: false")
+            if let corp = environment?.corpProxy, isDNSName(corp.host) {
+                // 前置代理域名的解析导向系统 DNS（对齐主核注入④；proxy-server-nameserver
+                // 独立通道不经 nameserver-policy）。
+                lines.append("  proxy-server-nameserver: ['system']")
+                lines.append("  nameserver-policy:")
+                lines.append("    \(self.yamlSingleQuoted(corp.host)): 'system'")
+            }
+            lines.append("  nameserver:")
+            for server in dns.nameservers {
+                lines.append("    - \(self.yamlSingleQuoted(server))")
+            }
+        } else {
+            lines.append("dns:")
+            lines.append("  enable: false")
+        }
+    }
+
+    private static func appendCorpProxy(
+        into lines: inout [String],
+        environment: RegionProbeEnvironmentSummary?)
+    {
+        guard let corp = environment?.corpProxy else { return }
+        lines.append("proxies:")
+        lines.append("  - name: \(self.yamlSingleQuoted(corp.nodeName))")
+        lines.append("    type: http")
+        lines.append("    server: \(self.yamlSingleQuoted(corp.host))")
+        lines.append("    port: \(corp.port)")
+        if let username = corp.username, let password = corp.password,
+           !username.isEmpty || !password.isEmpty
+        {
+            lines.append("    username: \(self.yamlSingleQuoted(username))")
+            lines.append("    password: \(self.yamlSingleQuoted(password))")
+        }
+    }
+
+    static func isDNSName(_ host: String) -> Bool {
+        var v4 = in_addr()
+        var v6 = in6_addr()
+        if inet_pton(AF_INET, host, &v4) == 1 { return false }
+        if inet_pton(AF_INET6, host, &v6) == 1 { return false }
+        return !host.isEmpty
+    }
+}
+
+// MARK: - 端口规划
+
+/// 端口分配窗口：从基址起的连续段。基址 17920（设计稿 L2.2.3「从原设计端口基址
+/// 17920 起分配」；任务书正文曾写 17950，以设计稿为准，测试沙箱另行注入）。
+struct RegionProbePortWindow: Equatable, Sendable {
+    let base: Int
+    let size: Int
+
+    var upperBound: Int { self.base + self.size }
+    func contains(_ port: Int) -> Bool { port >= self.base && port < self.upperBound }
+
+    static let standard = RegionProbePortWindow(base: 17920, size: 512)
+}
+
+/// 一次端口规划的结果。
+struct RegionProbePortAssignment: Equatable, Sendable {
+    /// 节点名 → 端口（本次分配成功项）。
+    let ports: [String: Int]
+    /// 窗口内下一个未试位置（续扫游标）。
+    let cursor: Int
+    /// 窗口内已无可分配端口的节点（判未知：端口耗尽）。
+    let exhaustedNodes: [String]
+}
+
+/// 端口规划（纯逻辑）：端口提示优先（仅作尝试顺序）、其后按游标顺序扫描窗口；
+/// 本地可用性检查只是预筛，不是占用证明（真实归属靠起核后的三态验证）。
+enum RegionProbePortPlanner {
+    static func plan(
+        nodes: [RegionProbeTargetNode],
+        window: RegionProbePortWindow,
+        cursor: Int,
+        taken: Set<Int>,
+        isLocallyAvailable: (Int) -> Bool) -> RegionProbePortAssignment
+    {
+        var ports: [String: Int] = [:]
+        var used = taken
+        var scan = max(cursor, window.base)
+        var exhausted: [String] = []
+        for node in nodes {
+            if let hint = node.portHint, window.contains(hint), !used.contains(hint), isLocallyAvailable(hint) {
+                ports[node.name] = hint
+                used.insert(hint)
+                continue
+            }
+            var assigned: Int?
+            while scan < window.upperBound {
+                let candidate = scan
+                scan += 1
+                if used.contains(candidate) || !isLocallyAvailable(candidate) { continue }
+                assigned = candidate
+                used.insert(candidate)
+                break
+            }
+            if let assigned {
+                ports[node.name] = assigned
+            } else {
+                exhausted.append(node.name)
+            }
+        }
+        return RegionProbePortAssignment(ports: ports, cursor: scan, exhaustedNodes: exhausted)
+    }
+}
+
+// MARK: - 监听三态判定
+
+/// 监听三态验证结论。
+enum RegionProbeListenerVerification: Equatable, Sendable {
+    /// 407／403／200 三态全部符合：归属成立且正确凭据可建立 CONNECT。
+    case verified
+    /// 407 或 403 不符合：端口被抢或监听未生效（换端口重试；接口 204 不代表监听可用，0.6）。
+    case notOwned
+    /// 归属成立（407/403 符合）但正确凭据未能建立 CONNECT：端口是本实例的，上游不可达。
+    case upstreamUnreachable
+}
+
+/// 三态判定（纯函数）：无凭据 407、错误凭据 403、正确凭据 200；nil＝连接失败／超时。
+enum RegionProbeListenerVerificationJudge {
+    static func judge(noAuth: Int?, wrongAuth: Int?, correctAuth: Int?) -> RegionProbeListenerVerification {
+        guard noAuth == 407, wrongAuth == 403 else { return .notOwned }
+        return correctAuth == 200 ? .verified : .upstreamUnreachable
+    }
+}
+
+// MARK: - 未知原因
+
+/// 未知原因（L2.2.5：超时、无响应、重定向异常、限流、认证失败、错误地址族、服务冲突
+/// 均为未知；另有会话层原因）。合格证据之外的一切不可证状态都用未知，不用不合格。
+enum RegionProbeUnknownReason: String, Equatable, Sendable {
+    case portExhausted
+    case portConflict
+    case startupFailed
+    case cancelled
+    case timedOut
+    case noResponse
+    case redirectAnomaly
+    case rateLimited
+    case authFailed
+    case wrongAddressFamily
+    case serviceConflict
+    case invalidResponse
+    case environmentUnequivalent
+    case indeterminable
+}
