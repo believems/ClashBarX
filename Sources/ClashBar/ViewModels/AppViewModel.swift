@@ -838,8 +838,6 @@ final class AppViewModel: ObservableObject {
     ///    存储属性集中于此；状态机与逻辑见 AppViewModel+RegionLockReplay.swift）——
     /// 已回放（或已整轮跳过）的选择会话代次（-1＝尚无回放轮）。 // v1.5 件L L2.3b
     var regionLockReplayedSessionGeneration = -1
-    /// 本代会话代次推进时刻（「重载输入早于账本最新记录」的保守判定口径）。 // v1.5 件L L2.3b
-    var proxySelectionSessionChangedAt: Date?
     /// 回放任务在途（触发轮已发出 PUT、尚未全部收束）。 // v1.5 件L L2.3b
     var regionLockReplayTaskInFlight = false
     /// 回放任务句柄（会话代次切换时取消旧轮；测试可 await 其收束）。 // v1.5 件L L2.3b
@@ -848,6 +846,8 @@ final class AppViewModel: ObservableObject {
     var regionLockReplayRoundID = UUID()
     /// 待确认的回放组（内核组名 → 期望目标），下一份快照逐组读回比对。 // v1.5 件L L2.3b
     var regionLockReplayPendingConfirmations: [String: String] = [:]
+    /// 延后组（原组名键）：账本修订晚于运行输入快照（评审 I4），下一份快照重试回放。 // v1.5 件L L2.3b
+    var regionLockReplayDeferredGroups: Set<String> = []
     /// 连续回放失败计数（原组名键；确认成功清零，达到 2 纳入汇总通知）。 // v1.5 件L L2.3b
     var regionLockReplayConsecutiveFailures: [String: Int] = [:]
     /// 「选择未恢复」标记（原组名键；仅映射有效期间展示）。 // v1.5 件L L2.3b

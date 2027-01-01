@@ -369,9 +369,9 @@ extension ProxyTabView {
     }
 
     /// 组行节点弹层内容（v1.5 件L L2.3b 从 proxyGroupInlineRow 抽出，函数体长度约束）。
-    /// v1.5 件L L2.3b：节点行标题显示原名（经映射反查）；选中比对与测速仍按内核名；
-    /// 改选入口组名直传内核名、目标传原目标名（switchProxy 经映射解析与成员消歧后
-    /// 与内核通信，账本键为原组名）。
+    /// v1.5 件L L2.3b：弹层组名与节点行标题显示原名（经映射反查）；选中比对与测速
+    /// 仍按内核名；改选入口组名直传内核名、目标传原目标名（switchProxy 经映射解析
+    /// 与成员消歧后与内核通信，账本键为原组名）。
     private func proxyGroupNodesPopoverContent(
         group: ProxyGroup, dismiss: @escaping () -> Void) -> some View
     {
@@ -379,13 +379,14 @@ extension ProxyTabView {
             ? self.sortedGroupNodes(group)
             : self.defaultGroupNodes(group)
         return ProxyGroupNodesPopoverContent(
-            groupName: group.name,
+            groupName: appViewModel.regionLockDisplayName(group.name),
             nodes: nodes,
             searchPlaceholder: tr("ui.placeholder.search_nodes"),
             clearSearchLabel: tr("ui.action.clear_search"),
             emptyText: tr("ui.common.na"),
             noMatchText: tr("ui.empty.proxy_nodes.no_match"),
             nodeType: { proxyStore.proxyNodeTypes[$0].trimmedNonEmpty },
+            nodeDisplayName: { appViewModel.regionLockDisplayName($0) },
             dismiss: dismiss,
             leading: {
                 if let iconURL = self.proxyGroupIconURL(group) {
@@ -583,6 +584,19 @@ extension ProxyTabView {
     }
 }
 
+/// v1.5 件L L2.3b 评审 I1：节点搜索匹配——节点名（内核受限名）、显示名（经映射反查
+/// 的原组名）与类型文本三口径任一命中（大小写不敏感）。抽出纯函数供弹层过滤与
+/// 单测共用，与节点行标题同口径（按原名或受限名输入都能命中）。
+enum ProxyNodeSearchFilter {
+    static func matches(node: String, displayName: String, typeText: String?, tokens: [Substring]) -> Bool {
+        tokens.allSatisfy { token in
+            node.localizedCaseInsensitiveContains(token)
+                || displayName.localizedCaseInsensitiveContains(token)
+                || (typeText?.localizedCaseInsensitiveContains(token) == true)
+        }
+    }
+}
+
 private struct ProxyGroupNodesPopoverContent<Leading: View, Trailing: View, Row: View>: View {
     let groupName: String
     let searchPlaceholder: String
@@ -590,6 +604,9 @@ private struct ProxyGroupNodesPopoverContent<Leading: View, Trailing: View, Row:
     let emptyText: String
     let noMatchText: String
     let nodeType: (String) -> String?
+    /// v1.5 件L L2.3b 评审 I1：节点显示名（经映射反查）——搜索过滤与节点行标题同口径
+    /// （按原名或受限名输入都能命中）。
+    let nodeDisplayName: (String) -> String
     let dismiss: () -> Void
     let leading: () -> Leading
     let trailing: () -> Trailing
@@ -609,6 +626,7 @@ private struct ProxyGroupNodesPopoverContent<Leading: View, Trailing: View, Row:
         emptyText: String,
         noMatchText: String,
         nodeType: @escaping (String) -> String?,
+        nodeDisplayName: @escaping (String) -> String = { $0 },
         dismiss: @escaping () -> Void,
         @ViewBuilder leading: @escaping () -> Leading,
         @ViewBuilder trailing: @escaping () -> Trailing,
@@ -620,6 +638,7 @@ private struct ProxyGroupNodesPopoverContent<Leading: View, Trailing: View, Row:
         self.emptyText = emptyText
         self.noMatchText = noMatchText
         self.nodeType = nodeType
+        self.nodeDisplayName = nodeDisplayName
         self.dismiss = dismiss
         self.leading = leading
         self.trailing = trailing
@@ -639,11 +658,13 @@ private struct ProxyGroupNodesPopoverContent<Leading: View, Trailing: View, Row:
         let tokens = self.searchTokens
         guard !tokens.isEmpty else { return self.frozenNodes }
         return self.frozenNodes.filter { node in
-            let typeText = self.nodeType(node)
-            return tokens.allSatisfy { token in
-                node.localizedCaseInsensitiveContains(token)
-                    || (typeText?.localizedCaseInsensitiveContains(token) == true)
-            }
+            // v1.5 件L L2.3b 评审 I1：显示名与节点行标题同口径——按原名或受限名
+            // 输入都能命中。
+            ProxyNodeSearchFilter.matches(
+                node: node,
+                displayName: self.nodeDisplayName(node),
+                typeText: self.nodeType(node),
+                tokens: tokens)
         }
     }
 

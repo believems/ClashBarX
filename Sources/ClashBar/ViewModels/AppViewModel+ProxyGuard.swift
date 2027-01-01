@@ -586,6 +586,12 @@ extension AppViewModel {
         let sessionGeneration = self.proxySelectionSessionGeneration
         let chainSet = Set(evidence)
         let respectManual = self.proxyGuardRespectManual
+        // v1.5 评审 M3：锁定组及其映射到的受限名显式跳过（防未来受限形态变化时
+        // 误改选——锁定组的有效选项由地区锁管理，守护不得触碰）。
+        let lockedGroupNames: Set<String> = {
+            guard let lockedGroup = self.runningLaunch?.launch.regionLockMapping?.lockedGroup else { return [] }
+            return Set([lockedGroup] + self.regionLockKernelNames(lockedGroup))
+        }()
 
         var keptManual: [(group: String, target: String)] = []
         let selectorGroups = self.proxyGroups
@@ -593,6 +599,7 @@ extension AppViewModel {
 
         for group in selectorGroups {
             guard let current = group.now?.trimmedNonEmpty, !current.isEmpty else { continue }
+            if lockedGroupNames.contains(group.name) { continue }
 
             // 第一道闸：手选组不动（关闭「手动选择恒定」只解除手选保护，链路约束仍在）。
             if let record = records[group.name], record.origin == .user, respectManual {

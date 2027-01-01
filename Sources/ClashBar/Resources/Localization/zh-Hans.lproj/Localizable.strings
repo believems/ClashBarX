@@ -757,7 +757,7 @@
 "log.region_lock.replay_group_request_failed" = "地区锁定：回放「%@」的请求失败，待下一份快照读回判定";
 "log.region_lock.replay_target_missing" = "地区锁定：回放跳过「%@」——手选目标不在该组当前成员内";
 "log.region_lock.replay_group_missing" = "地区锁定：回放跳过「%@」——组不在当前内核分组内";
-"log.region_lock.replay_stale_record" = "地区锁定：回放跳过「%@」——账本记录晚于本次会话，待下一轮回放重试";
+"log.region_lock.replay_deferred_record" = "地区锁定：回放延后「%@」——账本记录晚于本次运行输入，待下一份快照重试";
 "log.region_lock.replay_ledger_corrupted" = "地区锁定：手选账本损坏，本轮回放跳过（不修复、不重建）";
 "log.region_lock.replay_guard_deferred" = "地区锁定：回放确认前，代理守护本轮不改选";
 "app.regionlock.notifier.replay_failed.title" = "手动选择未恢复";

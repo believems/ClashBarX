@@ -16,11 +16,12 @@ import Foundation
 // clearProxyPresentation、无配置提交，代次未变即不回放（单测
 // testSameGenerationSnapshotsDoNotReplayAgain 证明）。
 //
-// 「重载输入代次早于账本最新记录」的判定口径：仓库没有账本修订与重载输入的严格关联
-// 字段（账本只有 revision／recordedAt，会话只有代次），无法严格判定，采用可证明的
-// 保守口径——会话代次推进时刻早于该记录修订时刻（recordedAt）即跳过该组、保留内核
-// 默认选择，待下一轮回放重试（合成链读账本发生在会话推进之前，窗口内新写的记录必然
-// 晚于本次输入，跳过是保守正确的）。
+// 「重载输入代次早于账本最新记录」的判定口径（评审 I4，时钟无关）：运行产物登记时
+// （recordRunningLaunch）快照账本 user 记录的修订号（RunningLaunchConfig.
+// manualSelectionRevisions，键＝账本原组名键）＝本次运行输入消费的账本代次；回放时
+// 账本修订号晚于快照（或快照无该组而账本有）即判「输入早于账本」→ 延后一组、保留
+// 内核默认选择，下一份快照重试（:333「待下一轮快照重试」——延后重试轮按当前账本
+// 回放，不丢手选；不再使用墙钟比较，跨进程时钟偏移不影响判定）。
 //
 // 映射表（r16）：受限产物合成时随 RegionRestrictionNote 带出完整「受限组名 → 原组名」
 // 映射（nameMapping 字段，L2.3b 增：applyRenames 后全量导出，覆盖受限分支、共享副本、
@@ -139,21 +140,23 @@ extension AppViewModel {
     }
 
     /// YAML default-selected 以原组名／原成员名为键——供 D10 外部改选识别按内核组名
-    /// 消费前经映射解析（键正向、值按组当前成员消歧）；无映射时原样返回。
+    /// 消费前经映射解析；无映射时原样返回。评审 M5：键按当前快照存在性消歧、值按
+    /// 组当前成员消歧（与目标解析同口径——同名双映射取存在于组图的那一个实例）。
     func regionLockAdaptedDefaultSelectedForDetector(
         _ defaults: [String: String], current: [String: ManualSelectionGroupBaseline]) -> [String: String]
     {
         guard self.regionLockNameMapping != nil else { return defaults }
         var adapted: [String: String] = [:]
         for (group, declared) in defaults {
-            let kernelGroup = self.regionLockKernelName(group)
+            let candidates = self.regionLockKernelNames(group)
+            let kernelGroup = candidates.first { current[$0] != nil } ?? candidates.first ?? group
             adapted[kernelGroup] = self.regionLockKernelName(
                 declared, members: current[kernelGroup]?.members)
         }
         return adapted
     }
 
-    // MARK: - 回放状态机（代次判据、回放轮／确认轮）
+    // MARK: - 回放状态机（代次判据、回放轮／确认轮／延后重试轮）
 
     /// 本代次回放尚未确认（回放任务在途或待确认组非空）：代理守护本轮不得改选任何组。
     var isRegionLockReplayConfirmationPending: Bool {
@@ -163,10 +166,10 @@ extension AppViewModel {
 
     /// 快照消费的回放阶段（consumeProxyGroupsSnapshot 在既有消费之前调用）。
     enum RegionLockReplaySnapshotStage: Equatable {
-        /// 正常消费（无映射／本代次已回放并确认）。
+        /// 正常消费（无映射／本代次已回放并确认、无延后组）。
         case normal
-        /// 触发轮或回放任务在途：本快照被回放占用——不识别固定与外部改选、不建基线、
-        /// 首检提示延后（快照仍转投件F：回放换选后按开关清旧连接与既有行为一致）。
+        /// 触发轮、延后重试轮或回放任务在途：本快照被回放占用——不识别固定与外部改选、
+        /// 不建基线、首检提示延后（快照仍转投件F：回放换选后按开关清旧连接与既有行为一致）。
         case replayOccupied
         /// 确认轮：待确认组已逐组读回比对，基线从本快照重建（previous 为 nil，
         /// 外部改选识别天然不触发），下一份快照起恢复正常消费。
@@ -184,12 +187,18 @@ extension AppViewModel {
         current: [String: ManualSelectionGroupBaseline],
         configID: String?) -> RegionLockReplaySnapshotStage
     {
-        guard self.regionLockNameMapping != nil else { return .normal }
+        guard self.regionLockNameMapping != nil else {
+            // 评审 M2：映射失效（解除锁定／产物不含映射／纯远程）时清零回放痕迹
+            // （「未恢复」标记与连续失败计数不跨锁定期残留），幂等无副作用。
+            self.resetRegionLockReplayStateForInactiveMapping()
+            return .normal
+        }
         let generation = self.proxySelectionSessionGeneration
         if self.regionLockReplayedSessionGeneration != generation {
-            // 触发判据＝本次快照所属的会话代次尚未回放过：就绪（启动／自启）、重载
-            // （统一提交点）与切配置（clearProxyPresentation）都推进代次；唤醒不推进
-            // （内核进程未曾退出）→ 不回放。整轮跳过（无记录／损坏）同样记为已回放。
+            // 触发判据＝本次快照所属的会话代次尚未回放过：就绪（启动／自启／重启——
+            // startCore 与 launchCore 在登记运行产物前推进）、重载（统一提交点）与
+            // 切配置（clearProxyPresentation）都推进代次；唤醒不推进（内核进程未曾
+            // 退出）→ 不回放。整轮跳过（无记录／损坏）同样记为已回放。
             self.regionLockReplayedSessionGeneration = generation
             // 新代次先清旧轮残留（会话切换通常已清；staleController 自愈复位代次标记后
             // 的下一份快照在此兜底，避免旧轮在途标记滞留卡住守护闸）。
@@ -202,15 +211,55 @@ extension AppViewModel {
         if self.regionLockReplayTaskInFlight { return .replayOccupied }
         if !self.regionLockReplayPendingConfirmations.isEmpty {
             self.confirmRegionLockReplayRound(current: current)
+            // 评审 I4：延后组在确认后的本份快照直接重试（:333「待下一轮快照重试」）。
+            if self.beginDeferredRegionLockReplayRound(current: current, configID: configID) {
+                return .replayOccupied
+            }
             return .confirmedBaselineOnly
+        }
+        if !self.regionLockReplayDeferredGroups.isEmpty {
+            // 触发轮全部延后（无 PUT）或前一轮确认后未及重试：本份快照重试延后组。
+            if self.beginDeferredRegionLockReplayRound(current: current, configID: configID) {
+                return .replayOccupied
+            }
         }
         return .normal
     }
 
+    /// 组条目解析（触发轮与延后重试轮共用）：同名原组映射到多个受限名（受限分支＋
+    /// 共享副本）时逐候选取「目标仍在该组当前成员内」的那个；组不在快照返回 nil
+    /// （组缺失），候选在而目标不在返回 nil 且经 caller 记目标缺失日志。
+    private func regionLockReplayEntry(
+        forGroup group: String,
+        record: ManualSelectionRecord,
+        current: [String: ManualSelectionGroupBaseline]) -> RegionLockReplayEntry?
+    {
+        let kernelCandidates = self.regionLockKernelNames(group).filter { current[$0] != nil }
+        guard !kernelCandidates.isEmpty else { return nil }
+        return kernelCandidates.compactMap { kernelGroup -> RegionLockReplayEntry? in
+            let members = current[kernelGroup]?.members ?? []
+            let kernelTarget = self.regionLockKernelName(record.target, members: members)
+            guard members.contains(kernelTarget) else { return nil }
+            return RegionLockReplayEntry(
+                originalGroup: group, kernelGroup: kernelGroup, kernelTarget: kernelTarget)
+        }.first
+    }
+
+    /// 组缺失／目标缺失的跳过日志（触发轮与延后重试轮共用；组在快照＝目标缺失）。
+    private func logRegionLockReplaySkip(
+        group: String, current: [String: ManualSelectionGroupBaseline])
+    {
+        let hasKernelGroup = self.regionLockKernelNames(group).contains { current[$0] != nil }
+        let key = hasKernelGroup ? "log.region_lock.replay_target_missing" : "log.region_lock.replay_group_missing"
+        self.appendLog(level: "info", message: self.tr(key, group))
+    }
+
     /// 触发轮：按手选账本（来源 user）逐组解析并下发回放。返回 false＝本轮无需占用
-    /// 快照（无映射外的正常消费照旧）。目标须在该组当前成员内才回放（组外目标由内核
-    /// 成员约束拒绝，此处直接跳过）；已被准入剔除的手选目标跳过并记日志（不含节点地址）；
-    /// 纯远程不回放；账本损坏时整轮跳过并告警一次，不修复不重建。
+    /// 快照（无记录／全部延后——正常消费照旧）。目标须在该组当前成员内才回放（组外
+    /// 目标由内核成员约束拒绝，此处直接跳过）；已被准入剔除的手选目标跳过并记日志
+    /// （不含节点地址）；纯远程不回放；账本损坏时整轮跳过并告警一次，不修复不重建。
+    /// 评审 I4：账本修订晚于运行输入快照（或快照无该组而账本有）→ 延后一组、
+    /// 保留内核默认选择，下一份快照重试（不丢手选）。
     private func beginRegionLockReplayRound(
         current: [String: ManualSelectionGroupBaseline],
         configID: String?) -> Bool
@@ -226,42 +275,69 @@ extension AppViewModel {
         }
         guard let configID, !self.isRemoteTarget else { return false }
         let records = self.manualSelectionStore.records(configID: configID)
-        let sessionChangedAt = self.proxySelectionSessionChangedAt
+        let inputRevisions = self.runningLaunch?.manualSelectionRevisions ?? [:]
         var plan: [RegionLockReplayEntry] = []
         for (group, record) in records.sorted(by: { $0.key < $1.key }) where record.origin == .user {
-            // 保守口径（见文件头）：记录晚于本代会话推进 → 该组跳过、保留内核默认选择。
-            if let sessionChangedAt, record.recordedAt > sessionChangedAt {
+            // 评审 I4（时钟无关）：账本修订晚于本次运行输入快照 → 输入早于账本——
+            // 延后一组，下一份快照重试（:333），不在本代放弃。
+            if let inputRevision = inputRevisions[group] {
+                if record.revision > inputRevision {
+                    self.regionLockReplayDeferredGroups.insert(group)
+                    self.appendLog(
+                        level: "info",
+                        message: self.tr("log.region_lock.replay_deferred_record", group))
+                    continue
+                }
+            } else {
+                // 快照无该组而账本有：记录晚于本次运行输入（合成后才写入）。
+                self.regionLockReplayDeferredGroups.insert(group)
                 self.appendLog(
                     level: "info",
-                    message: self.tr("log.region_lock.replay_stale_record", group))
+                    message: self.tr("log.region_lock.replay_deferred_record", group))
                 continue
             }
-            // 同名原组可能映射到多个受限名（受限分支＋共享副本）：逐候选取
-            // 「目标仍在该组当前成员内」的那个；都不满足则按组缺失／目标缺失跳过。
-            let kernelCandidates = self.regionLockKernelNames(group).filter { current[$0] != nil }
-            guard !kernelCandidates.isEmpty else {
-                self.appendLog(
-                    level: "info",
-                    message: self.tr("log.region_lock.replay_group_missing", group))
-                continue
-            }
-            guard let entry = kernelCandidates.compactMap({ kernelGroup -> RegionLockReplayEntry? in
-                let members = current[kernelGroup]?.members ?? []
-                let kernelTarget = self.regionLockKernelName(record.target, members: members)
-                guard members.contains(kernelTarget) else { return nil }
-                return RegionLockReplayEntry(
-                    originalGroup: group, kernelGroup: kernelGroup, kernelTarget: kernelTarget)
-            }).first
-            else {
-                self.appendLog(
-                    level: "info",
-                    message: self.tr("log.region_lock.replay_target_missing", group))
+            guard let entry = self.regionLockReplayEntry(forGroup: group, record: record, current: current) else {
+                self.logRegionLockReplaySkip(group: group, current: current)
                 continue
             }
             plan.append(entry)
         }
-        guard !plan.isEmpty else { return false }
+        return self.spawnRegionLockReplayTask(plan: plan)
+    }
 
+    /// 延后重试轮（评审 I4）：上一轮因「账本修订晚于运行输入」延后的组，在下一份
+    /// 快照按当前账本与快照重试——输入代次不再阻拦（重试的目的正是把更新后的意图
+    /// 回放，:333「待下一轮快照重试」）。记录已不存在（取消保持）或组／目标缺失则
+    /// 记日志后放弃该组。
+    private func beginDeferredRegionLockReplayRound(
+        current: [String: ManualSelectionGroupBaseline],
+        configID: String?) -> Bool
+    {
+        guard let configID else {
+            self.regionLockReplayDeferredGroups.removeAll()
+            return false
+        }
+        let records = self.manualSelectionStore.records(configID: configID)
+        var plan: [RegionLockReplayEntry] = []
+        for group in self.regionLockReplayDeferredGroups.sorted() {
+            guard let record = records[group], record.origin == .user else {
+                self.regionLockReplayDeferredGroups.remove(group)
+                continue
+            }
+            guard let entry = self.regionLockReplayEntry(forGroup: group, record: record, current: current) else {
+                self.logRegionLockReplaySkip(group: group, current: current)
+                self.regionLockReplayDeferredGroups.remove(group)
+                continue
+            }
+            plan.append(entry)
+        }
+        self.regionLockReplayDeferredGroups.removeAll()
+        return self.spawnRegionLockReplayTask(plan: plan)
+    }
+
+    /// 生成回放任务（触发轮与延后重试轮共用）：plan 为空不占用快照。
+    private func spawnRegionLockReplayTask(plan: [RegionLockReplayEntry]) -> Bool {
+        guard !plan.isEmpty else { return false }
         let roundID = UUID()
         self.regionLockReplayRoundID = roundID
         self.regionLockReplayPendingConfirmations = Dictionary(
@@ -304,7 +380,10 @@ extension AppViewModel {
                 }
             } catch ProxySelectionError.staleController {
                 if self.regionLockReplayRoundID == roundID {
+                    // 评审 M4：中止即收尾在途标记（defer 按轮标识核对，复位移后不重复置否），
+                    // 复位代次标记待下一份快照重新触发。
                     self.regionLockReplayRoundID = UUID()
+                    self.regionLockReplayTaskInFlight = false
                     self.regionLockReplayPendingConfirmations = [:]
                     self.regionLockReplayedSessionGeneration = self.proxySelectionSessionGeneration - 1
                 }
@@ -319,11 +398,12 @@ extension AppViewModel {
 
     /// 确认轮：逐组读回比对——目标一致清除「未恢复」标记并清零连续失败计数；不一致
     /// （含请求失败后的读回）标「选择未恢复」并累计连续失败；同一组连续两次回放失败
-    /// 纳入通知中心汇总提示（同标识符相互替换不堆叠）。回放失败不改变锁定状态
-    /// （本批不触碰锁定状态，仅作标记与提示）。
+    /// 纳入通知中心汇总提示（同标识符相互替换不堆叠）。评审 M1：连续失败按轮次
+    /// 累计——同轮内同名原组的多个受限分支（双映射）各失败一次只计一次。回放失败
+    /// 不改变锁定状态（本批不触碰锁定状态，仅作标记与提示）。
     private func confirmRegionLockReplayRound(current: [String: ManualSelectionGroupBaseline]) {
         let pending = self.regionLockReplayPendingConfirmations
-        var failedOriginals: [String] = []
+        var failedOriginals: Set<String> = []
         for (kernelGroup, expectedTarget) in pending.sorted(by: { $0.key < $1.key }) {
             let originalGroup = self.regionLockDisplayName(kernelGroup)
             let actual = current[kernelGroup]?.now?.trimmedNonEmpty
@@ -335,9 +415,7 @@ extension AppViewModel {
                     message: self.tr("log.region_lock.replay_group_confirmed", originalGroup))
             } else {
                 self.regionLockSelectionNotRestored.insert(originalGroup)
-                let count = (self.regionLockReplayConsecutiveFailures[originalGroup] ?? 0) + 1
-                self.regionLockReplayConsecutiveFailures[originalGroup] = count
-                failedOriginals.append(originalGroup)
+                failedOriginals.insert(originalGroup)
                 self.appendLog(
                     level: "warning",
                     message: self.tr(
@@ -345,6 +423,9 @@ extension AppViewModel {
             }
         }
         self.regionLockReplayPendingConfirmations = [:]
+        for original in failedOriginals {
+            self.regionLockReplayConsecutiveFailures[original, default: 0] += 1
+        }
         let repeated = failedOriginals
             .filter { (self.regionLockReplayConsecutiveFailures[$0] ?? 0) >= 2 }
             .map { self.regionLockDisplayName($0) }
@@ -355,13 +436,30 @@ extension AppViewModel {
             body: self.tr("app.regionlock.notifier.replay_failed.body", repeated.joined(separator: ", ")))
     }
 
-    /// 会话代次切换时取消在途回放（旧代次的回放对旧内核发出，结果不再作数）；
-    /// 「未恢复」标记与连续失败计数跨轮保留（按原组名键，待下一轮确认或清除）。
+    /// 会话代次切换时取消在途回放（旧代次的回放对旧内核发出，结果不再作数），延后组
+    /// 清空（新代次重新判定输入与账本的新旧关系）；「未恢复」标记与连续失败计数
+    /// 跨轮保留（按原组名键，待下一轮确认或清除）。
     func cancelRegionLockReplayForSessionChange() {
         self.regionLockReplayTask?.cancel()
         self.regionLockReplayTask = nil
         self.regionLockReplayTaskInFlight = false
         self.regionLockReplayPendingConfirmations = [:]
+        self.regionLockReplayDeferredGroups = []
+    }
+
+    /// 评审 M2：映射失效（解除锁定／运行产物不含映射／纯远程）时清零回放痕迹——
+    /// 「未恢复」标记与连续失败计数不跨锁定期残留（徽标随映射即刻消失）。
+    /// 幂等：无残留时零副作用。
+    func resetRegionLockReplayStateForInactiveMapping() {
+        guard !self.regionLockReplayConsecutiveFailures.isEmpty
+            || !self.regionLockSelectionNotRestored.isEmpty
+            || !self.regionLockReplayPendingConfirmations.isEmpty
+            || !self.regionLockReplayDeferredGroups.isEmpty
+            || self.regionLockReplayTaskInFlight
+        else { return }
+        self.cancelRegionLockReplayForSessionChange()
+        self.regionLockReplayConsecutiveFailures = [:]
+        self.regionLockSelectionNotRestored = []
     }
 
     /// 回放未恢复汇总通知：生产走 ProxyGuardNotifier（同标识符相互替换不堆叠）；

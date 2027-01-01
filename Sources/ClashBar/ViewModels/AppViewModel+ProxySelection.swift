@@ -288,6 +288,9 @@ extension AppViewModel {
     }
 
     /// 待核对（提示条挂起或已按「改选」但仍无组记录）的组：守护不自动改选。
+    /// v1.5 件L L2.3b 评审 I2：锁定期账本以原组名为键——按内核组名反查原组名后查
+    /// 记录（集合本身仍存内核组名，与快照组名一致），否则该组恒在 pending、守护
+    /// 永不自动改选。
     var manualSelectionPendingFirstCheckGroups: Set<String> {
         guard let configID = self.manualSelectionConfigID else { return [] }
         let records = self.manualSelectionStore.records(configID: configID)
@@ -295,7 +298,9 @@ extension AppViewModel {
         if let prompt = self.manualSelectionFirstCheckPrompt {
             pending.insert(prompt.group)
         }
-        for group in self.manualSelectionDismissedFirstChecks where records[group] == nil {
+        for group in self.manualSelectionDismissedFirstChecks
+            where records[self.regionLockDisplayName(group)] == nil
+        {
             pending.insert(group)
         }
         return pending
@@ -452,12 +457,11 @@ extension AppViewModel {
     /// 会话代次切换（切机、内核停止/重启/重载都会清空组快照）：旧代在途登记不作数，基线重建。
     func noteProxySelectionSessionChanged() {
         self.proxySelectionSessionGeneration += 1
-        // v1.5 件L L2.3b：记录本代推进时刻（「重载输入早于账本最新记录」的保守判定口径）。
-        self.proxySelectionSessionChangedAt = Date()
         self.manualSelectionStore.dropStaleInFlight(sessionGeneration: self.proxySelectionSessionGeneration)
         self.manualSelectionBaseline = nil
         self.manualSelectionFirstCheckPrompt = nil
-        // v1.5 件L L2.3b：旧代次的回放对旧内核发出，结果不再作数（在途回放取消）。
+        // v1.5 件L L2.3b：旧代次的回放对旧内核发出，结果不再作数（在途回放取消，
+        // 延后组清空——新代次重新判定输入与账本的新旧关系）。
         self.cancelRegionLockReplayForSessionChange()
         self.noteFailoverSessionChanged()
         // v1.5 件O O4：选择会话变化即路由变化，出口检测结果过期（仅静态提示）。
