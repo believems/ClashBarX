@@ -385,7 +385,7 @@ struct RegionLockLinkGraphView: TranslatingView {
                             newCountry: option.country ?? "",
                             isSelectable: option.isSelectable)
                     } label: {
-                        Text(self.changeLockOptionLabel(option))
+                        Text(RegionLockLinkGraphText.changeOptionLabel(option, t: { self.tr($0) }))
                     }
                     .disabled(!option.isSelectable)
                 }
@@ -414,23 +414,6 @@ struct RegionLockLinkGraphView: TranslatingView {
                 .disabled(model.isRemoteTarget)
             }
         }
-    }
-
-    /// 改锁下拉选项文案：当前标注；空池与无国家建议标注不可选原因。
-    private func changeLockOptionLabel(_ option: RegionLockLinkGraphOption) -> String {
-        var label = option.displayName
-        if let country = option.country {
-            label += " (\(country))"
-        }
-        if option.isCurrent {
-            label += " · " + self.tr("ui.regionlock.linkgraph.change.current")
-        }
-        if option.candidateCount == 0 {
-            label += " · " + self.tr("ui.regionlock.linkgraph.change.empty_pool")
-        } else if option.country == nil {
-            label += " · " + self.tr("ui.regionlock.linkgraph.change.no_country")
-        }
-        return label
     }
 
     // MARK: - 能力边界与页脚

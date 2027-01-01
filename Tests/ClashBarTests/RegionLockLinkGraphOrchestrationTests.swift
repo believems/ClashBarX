@@ -481,6 +481,36 @@ final class RegionLockLinkGraphOrchestrationTests: XCTestCase {
         XCTAssertFalse(model.isRegionLockLinkGraphSheetVisible)
     }
 
+    /// 协同评审次要修正1：预览远程即关闭链路图 sheet——sheet 挂在设置区容器上，
+    /// 远程分支只替换容器内部内容不会自动收起；远程态不得继续展示上一台机器的
+    /// 检测结果（切回本地不强制打开）。
+    func testLinkGraphSheetClosedOnRemoteTargetSwitch() async throws {
+        let (model, _) = try self.preparedModel()
+        let machine = RemoteMachine(name: "机甲", host: "10.8.0.1", port: 19090)
+        model.remoteMachineStore.addMachine(machine)
+        model.presentRegionLockLinkGraph()
+        XCTAssertTrue(model.isRegionLockLinkGraphSheetVisible)
+        model.remoteMachineStore.activeTargetID = machine.id
+        model.regionLockNoteRemoteTargetChanged(isRemote: true)
+        let generationBefore = model.regionLockControl.probeGenerationSequence
+        await self.waitUntil("远程切换事件应消化") {
+            model.regionLockControl.probeGenerationSequence > generationBefore
+        }
+        XCTAssertFalse(model.isRegionLockLinkGraphSheetVisible, "预览远程即关闭链路图")
+        // 切回本地（贴真实流程：先同步切回本地目标，再走 fire-and-forget 通知）。
+        model.remoteMachineStore.activeTargetID = nil
+        model.regionLockNoteRemoteTargetChanged(isRemote: false)
+        XCTAssertFalse(model.isRegionLockLinkGraphSheetVisible, "切回本地不强制打开")
+        // 切回本地不递增探测代次（状态机仅切远程时递增），以链路图模型缓存被事件
+        // 消化置 nil 为消化信号：先读一次模型确保缓存非 nil，再等事件消化清空。
+        _ = model.regionLockLinkGraphModel()
+        XCTAssertNotNil(model.regionLockLinkGraphModelCache)
+        await self.waitUntil("切回本地事件应消化") {
+            model.regionLockLinkGraphModelCache == nil
+        }
+        XCTAssertFalse(model.isRegionLockLinkGraphSheetVisible, "切回本地事件消化后 sheet 不自动打开")
+    }
+
     func testGraphModelExposesRuntimeFacts() async throws {
         let (model, _) = try self.preparedModel()
         let recorder = Recorder()

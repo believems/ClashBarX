@@ -64,11 +64,12 @@ struct RegionLockLinkGraphOption: Equatable, Sendable {
     let displayName: String
     /// 建议表国家码；nil＝无建议（链路图不可确认，须系统页手选国家）。
     let country: String?
-    let candidateCount: Int
+    /// 候选节点数；nil＝目录不可判定（配置目录不可解析，同设置页口径，不可新选）。
+    let candidateCount: Int?
     let isCurrent: Bool
 
     var isSelectable: Bool {
-        self.candidateCount > 0 && self.country != nil
+        (self.candidateCount ?? 0) > 0 && self.country != nil
     }
 }
 
@@ -181,7 +182,7 @@ enum RegionLockLinkGraphAssembler {
         }
     }
 
-    /// 改锁选项（原始目录顺序；空池计数 0 不可新选；国家仅取建议表）。
+    /// 改锁选项（原始目录顺序；空池计数 0／目录不可判定 nil 均不可新选；国家仅取建议表）。
     static func changeLockOptions(
         originalOptions: [String],
         catalog: RegionCandidateCatalog?,
@@ -192,7 +193,7 @@ enum RegionLockLinkGraphAssembler {
         originalOptions.map { option in
             let count = catalog.map {
                 RegionLockProbeTargetCollector.candidateCount(option: option, catalog: $0)
-            } ?? 0
+            }
             return RegionLockLinkGraphOption(
                 option: option,
                 displayName: displayName(option),
@@ -316,6 +317,28 @@ enum RegionLockLinkGraphText {
         case .kept:
             t("ui.regionlock.linkgraph.general.state.kept")
         }
+    }
+
+    /// 改锁下拉选项文案：当前标注；目录不可判定（nil）／空池（0）／无国家建议标注
+    /// 不可选原因（协同评审次要修正3：目录不可判定不冒充空池，与设置页口径一致）。
+    static func changeOptionLabel(
+        _ option: RegionLockLinkGraphOption, t: (String) -> String) -> String
+    {
+        var label = option.displayName
+        if let country = option.country {
+            label += " (\(country))"
+        }
+        if option.isCurrent {
+            label += " · " + t("ui.regionlock.linkgraph.change.current")
+        }
+        if option.candidateCount == nil {
+            label += " · " + t("ui.regionlock.linkgraph.change.undeterminable")
+        } else if option.candidateCount == 0 {
+            label += " · " + t("ui.regionlock.linkgraph.change.empty_pool")
+        } else if option.country == nil {
+            label += " · " + t("ui.regionlock.linkgraph.change.no_country")
+        }
+        return label
     }
 
     /// 未知原因文案：rawValue → 语言包 key；无法识别回退通用未知；nil 不显示。
