@@ -621,6 +621,8 @@
 "ui.service_checks.pending" = "Checking…";
 "ui.service_checks.disabled" = "Disabled";
 "ui.service_checks.error_tooltip" = "Probe failed: %@";
+"ui.service_checks.copied" = "Copied";
+"ui.action.service_check.copy" = "Copy test URL";
 "ui.action.service_check.add" = "Add…";
 "ui.action.service_check.confirm" = "Add";
 "ui.action.service_check.save" = "Save";

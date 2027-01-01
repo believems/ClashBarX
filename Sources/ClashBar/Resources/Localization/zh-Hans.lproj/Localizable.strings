@@ -621,6 +621,8 @@
 "ui.service_checks.pending" = "检测中…";
 "ui.service_checks.disabled" = "已停用";
 "ui.service_checks.error_tooltip" = "探测失败：%@";
+"ui.service_checks.copied" = "已复制";
+"ui.action.service_check.copy" = "复制测试网址";
 "ui.action.service_check.add" = "添加…";
 "ui.action.service_check.confirm" = "添加";
 "ui.action.service_check.save" = "保存";

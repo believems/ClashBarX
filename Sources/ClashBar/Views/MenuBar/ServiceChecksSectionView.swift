@@ -16,6 +16,8 @@ struct ServiceChecksSectionView: TranslatingView {
     @State private var editingEntryID: ServiceCheckEntry.ID?
     @State private var draftName = ""
     @State private var draftURL = ""
+    @State private var copiedEntryID: ServiceCheckEntry.ID?
+    @State private var copyFeedbackToken: UUID?
 
     private var validatedDraft: ServiceCheckEntry? {
         ServiceCheckEntry.validated(name: self.draftName, urlString: self.draftURL)
@@ -94,6 +96,21 @@ struct ServiceChecksSectionView: TranslatingView {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .layoutPriority(1)
+
+            Button {
+                self.copyTestURL(entry)
+            } label: {
+                Image(systemName: self.copiedEntryID == entry.id ? "checkmark" : "doc.on.doc")
+            }
+            .buttonStyle(IconButtonStyle(size: 22, showsRestingFill: false))
+            .accessibilityLabel(
+                self.copiedEntryID == entry.id
+                    ? self.tr("ui.service_checks.copied")
+                    : self.tr("ui.action.service_check.copy"))
+            .help(
+                self.copiedEntryID == entry.id
+                    ? self.tr("ui.service_checks.copied")
+                    : self.tr("ui.action.service_check.copy"))
 
             Spacer(minLength: 0)
 
@@ -218,6 +235,20 @@ struct ServiceChecksSectionView: TranslatingView {
 
     private var confirmSymbol: String {
         self.editingEntryID == nil ? "plus" : "checkmark"
+    }
+
+    private func copyTestURL(_ entry: ServiceCheckEntry) {
+        let token = UUID()
+        self.copiedEntryID = entry.id
+        self.copyFeedbackToken = token
+        ServiceCheckCopyFeedback.copyURL(entry)
+        Task {
+            let nanoseconds = UInt64(ServiceCheckCopyFeedback.feedbackDuration * 1_000_000_000)
+            try? await Task.sleep(nanoseconds: nanoseconds)
+            guard self.copyFeedbackToken == token else { return }
+            self.copiedEntryID = nil
+            self.copyFeedbackToken = nil
+        }
     }
 
     private func beginAdding() {
