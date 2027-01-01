@@ -301,6 +301,11 @@ extension ProxyTabView {
                         if let manualBadge = appViewModel.manualSelectionBadge(for: group) {
                             self.manualSelectionBadgeView(manualBadge)
                         }
+
+                        // v1.5 件L L2.3c1：锁定组锁图标＋相位徽标（持续状态，不随横幅消失）。
+                        if let lockBadge = self.regionLockGroupBadgeDisplay(for: group) {
+                            self.regionLockGroupBadgeView(lockBadge)
+                        }
                     }
                     .frame(width: columns.name, alignment: .leading)
 
@@ -362,6 +367,8 @@ extension ProxyTabView {
                         appViewModel.keepManualSelection(group: group.name)
                     }
                 }
+                // v1.5 件L L2.3c1（L5）：锁定组改锁／重新检测／解除入口。
+                self.regionLockLockedGroupContextMenu(for: group)
             }
         } content: { dismiss in
             self.proxyGroupNodesPopoverContent(group: group, dismiss: dismiss)
@@ -423,6 +430,13 @@ extension ProxyTabView {
                         // 受限分支与共享副本不混淆），目标传原目标名（switchProxy 按
                         // 组成员消歧后与内核通信，账本键为原组名）。
                         Task {
+                            // v1.5 件L L2.3c1（D16）：锁定组改选走改锁确认（同目标无操作），
+                            // 不直接调 switchProxy；取消零写入。
+                            if appViewModel.isRegionLockedGroup(group.name) {
+                                appViewModel.requestRegionLockChange(
+                                    option: appViewModel.regionLockDisplayName(node))
+                                return
+                            }
                             await appViewModel.switchProxy(
                                 group: group.name,
                                 target: appViewModel.regionLockDisplayName(node))

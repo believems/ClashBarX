@@ -186,6 +186,14 @@ struct MenuBarRootView: TranslatingView {
                     hideHiddenGroups: self.hideHiddenProxyGroups,
                     currentMode: newMode)
             }
+            // v1.5 件L L2.3c1：开启确认与改锁确认弹层挂根视图——系统页与代理页共用
+            // 同一确认流程（弹层随当前 tab 存活，不依赖特定页在位）。
+            .sheet(isPresented: self.$appViewModel.isRegionLockEnableSheetVisible) {
+                RegionLockEnableConsentView()
+            }
+            .sheet(item: self.$appViewModel.regionLockChangeRequest) { request in
+                RegionLockChangeConfirmView(request: request)
+            }
     }
 
     @ViewBuilder
