@@ -114,13 +114,15 @@ final class MihomoValidationTests: XCTestCase {
         let source = """
         mixed-port: 0
         mode: rule
+        profile:
+          store-selected: true
         proxy-groups:
           - {name: Main, type: select, proxies: [Nested, DIRECT, REJECT]}
           - {name: Nested, type: select, proxies: [DIRECT, REJECT]}
           - {name: Other, type: select, proxies: [DIRECT, REJECT]}
         rules: ['MATCH,DIRECT']
         """
-        try ConfigRuleMerger().merge(Data(source.utf8), changes: []).write(to: config)
+        try Data(source.utf8).write(to: config)
         let session = URLSession(configuration: .ephemeral)
         defer { session.invalidateAndCancel() }
         let logURL = root.appendingPathComponent("mihomo.log")
@@ -181,7 +183,7 @@ final class MihomoValidationTests: XCTestCase {
         let updatedSource = source.replacingOccurrences(
             of: "name: Nested, type: select, proxies: [DIRECT, REJECT]",
             with: "name: Nested, type: select, proxies: [DIRECT]")
-        try ConfigRuleMerger().merge(Data(updatedSource.utf8), changes: []).write(to: config)
+        try Data(updatedSource.utf8).write(to: config)
         let third = try launch()
         defer { if third.isRunning { third.terminate(); third.waitUntilExit() } }
         try await waitUntilReady()
@@ -221,18 +223,24 @@ final class MihomoValidationTests: XCTestCase {
         guard let binary = ProcessInfo.processInfo.environment["CLASHBAR_TEST_MIHOMO"] else {
             throw XCTSkip("Set CLASHBAR_TEST_MIHOMO to run the isolated Mihomo validation")
         }
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let input = Data("mode: rule\nproxies: []\nrules:\n  - MATCH,DIRECT\n".utf8)
-        let result = try ConfigRuleMerger().merge(input, changes: [
-            CustomRuleChange(operation: .add, original: "", value: "DOMAIN,example.com,DIRECT"),
-        ])
-        let config = root.appendingPathComponent("config.yaml")
-        try result.write(to: config)
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let directories = WorkingDirectoryManager(homeDirectory: home)
+        try directories.bootstrapDirectories()
+        let original = directories.configDirectoryURL.appendingPathComponent("config.yaml")
+        try Data("mode: rule\nproxies: []\nrules:\n  - MATCH,DIRECT\n".utf8).write(to: original)
+        let content = RuleOverrideContent(prependRules: ["DOMAIN,example.com,DIRECT"])
+        let service = RuleOverrideService(workingDirectoryManager: directories)
+        let generated = try service.writeRuntimeConfig(originalConfigPath: original.path, content: content)
+        let product = try String(contentsOf: generated, encoding: .utf8)
+        XCTAssertTrue(product.contains("DOMAIN,example.com,DIRECT"), "生成产物必须包含覆写规则")
         let process = Process()
         process.executableURL = URL(fileURLWithPath: binary)
-        process.arguments = ["-d", root.path, "-f", config.path, "-t"]
+        process.arguments = [
+            "-d", MihomoProcessManager.resolveWorkingDirectoryURL(configPath: original.path).path,
+            "-f", generated.path,
+            "-t",
+        ]
         let output = Pipe()
         process.standardOutput = output
         process.standardError = output
