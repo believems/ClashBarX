@@ -821,7 +821,7 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
 
     /// 停摆释放的早退分支（系统已非本库目标）：横幅不得谎称「已关闭直连」，
     /// 按 M5 释放失败档处置（C1 分流）。
-    func testEarlyExitReleaseReportsFailureNoticeNotClosed() async throws {
+    func testEarlyExitReleaseClearsNoticeWhenUnmanaged() async throws {
         let service = StallRecordingSystemProxyService(
             configured: false, enabled: true, snapshot: Self.foreignSnapshot())
         let model = try self.makeModel(systemProxyService: service)
@@ -831,8 +831,51 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
 
         await model.reconcileSystemProxyAfterCoreStall()
 
-        XCTAssertEqual(model.systemProxyStallNotice, .releaseFailed(host: "127.0.0.1", port: 7890))
+        // 释放时发现系统代理已非本应用设置：凭据已删、无物可释，清停摆横幅并
+        // 记日志，不走释放失败档（复审 4）。
+        XCTAssertNil(model.systemProxyStallNotice)
+        XCTAssertNil(model.systemProxyOwnershipRecord)
         XCTAssertTrue(service.calls.isEmpty, "系统已非本库目标：不触碰系统设置")
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.message == model.tr("log.system_proxy.stall_release_not_owned") },
+            "早退应记「已非本应用管理」日志")
+    }
+
+    // MARK: - 复审 1：回滚失败日志参数序
+
+    /// 回滚失败日志的备份目录在前、原因在后（合并曾把参数抄反——本用例防回归）。
+    func testRollbackFailedLogPutsBackupDirectoryBeforeReason() async throws {
+        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+
+        await model.abortSystemProxyToggleAfterInstallOutcome(
+            .rollbackFailed(reason: "script exited 1", backupDirectory: "/Library/PrivilegedHelperTools/.bk"))
+
+        let expected = model.tr(
+            "log.system_proxy.helper_install_rollback_failed",
+            "/Library/PrivilegedHelperTools/.bk",
+            "script exited 1")
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.message == expected },
+            "日志应为「备份目录在前、原因在后」的参数序")
+    }
+
+    // MARK: - 复审 5：速度位警示文字
+
+    /// 停摆期速度位（speedOnly 与 iconAndSpeed 的文字区）换为简短警示文案，
+    /// 恢复后速度文字回来；远程目标不换（本机警示不出）。
+    func testMenuBarSpeedLinesShowWarningTextWhenStalled() async throws {
+        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        XCTAssertEqual(model.menuBarSpeedLines.up, "0K↑")
+
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        await model.reconcileSystemProxyAfterCoreStall()
+        XCTAssertEqual(model.menuBarSpeedLines.up, model.tr("ui.menubar.proxy_stall_warning"))
+        XCTAssertEqual(model.menuBarSpeedLines.down, "")
+
+        model.clearSystemProxyStallNoticeOnCoreReady()
+        XCTAssertEqual(model.menuBarSpeedLines.up, "0K↑", "恢复后速度文字回来")
     }
 
     // MARK: - m6 释放路径不触发助手安装
