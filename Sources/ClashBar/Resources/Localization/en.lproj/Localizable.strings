@@ -632,6 +632,31 @@
 "ui.action.service_check.enable" = "Enable";
 "ui.action.service_check.disable" = "Disable";
 
+"ui.section.exit_region" = "Exit IP & AI Regions";
+"ui.exit_region.section_tooltip" = "Checks the exit IP (ip-api with ipinfo fallback) and regional availability of ChatGPT, Claude and Gemini through the local proxy port; requests are sent only on demand and failures resolve to Unknown rather than Restricted.";
+"ui.exit_region.action.check" = "Check Now";
+"ui.exit_region.action.check_running" = "Checking…";
+"ui.exit_region.action.copy" = "Copy Results";
+"ui.exit_region.remote_hint" = "The exit check runs through this Mac's local proxy port and is unavailable on a remote target.";
+"ui.exit_region.no_port" = "No usable local proxy port (neither mixed port nor port settings apply). Everything is set to Unknown and no request was sent.";
+"ui.exit_region.empty" = "Not checked yet. Click Check Now to run.";
+"ui.exit_region.label.ip" = "Exit IP";
+"ui.exit_region.label.location" = "Location";
+"ui.exit_region.label.org" = "Carrier";
+"ui.exit_region.label.hosting" = "Hosting IP";
+"ui.exit_region.label.chatgpt" = "ChatGPT";
+"ui.exit_region.label.claude" = "Claude";
+"ui.exit_region.label.gemini" = "Gemini";
+"ui.exit_region.label.checked_at" = "Checked at";
+"ui.exit_region.hosting.yes" = "Yes";
+"ui.exit_region.hosting.no" = "No";
+"ui.exit_region.status.available" = "Available";
+"ui.exit_region.status.restricted" = "Restricted";
+"ui.exit_region.status.unknown" = "Unknown";
+"ui.exit_region.gemini.hint" = "Gemini result is unknown; a Google verification page may have been triggered.";
+"log.exit_region.checked" = "Exit IP and AI region check finished.";
+"log.exit_region.copied" = "Exit IP and AI region results copied.";
+
 "ui.settings.core.apply_count" = "Apply Changes (%d)";
 "ui.settings.core.discard" = "Discard";
 "process.group" = "Rule Overrides";

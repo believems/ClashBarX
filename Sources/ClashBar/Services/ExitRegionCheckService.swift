@@ -1,0 +1,431 @@
+import Foundation
+
+// MARK: - 结果模型
+
+/// AI 服务地区可用性三态；`unknown` 不携带任何载荷（R8：取不到判据时归未知而非受限）。
+enum AIRegionStatus: Equatable, Sendable {
+    case available(region: String?)
+    case restricted(region: String?)
+    case unknown
+}
+
+/// 一次出口与 AI 地区检测的完整结果。
+struct ExitRegionCheckReport: Equatable, Sendable {
+    struct ExitInfo: Equatable, Sendable {
+        var ip: String?
+        var country: String?
+        var city: String?
+        var org: String?
+        var isHosting: Bool?
+
+        static let empty = ExitInfo()
+    }
+
+    var exitInfo: ExitInfo
+    var chatgpt: AIRegionStatus
+    var claude: AIRegionStatus
+    var gemini: AIRegionStatus
+    var checkedAt: Date
+
+    /// 不发起任何请求时的整项未知（无可用本地代理端口等情形）。
+    static func allUnknown(checkedAt: Date = Date()) -> ExitRegionCheckReport {
+        ExitRegionCheckReport(
+            exitInfo: .empty,
+            chatgpt: .unknown,
+            claude: .unknown,
+            gemini: .unknown,
+            checkedAt: checkedAt)
+    }
+
+    /// Gemini 归未知时由视图层提示可能触发了 Google 人机验证。
+    var needsGeminiVerificationHint: Bool {
+        if case .unknown = self.gemini { return true }
+        return false
+    }
+
+    /// 可复制的纯文本摘要；本地化文案经 `t` 注入，`timestamp` 为已格式化的检测时间。
+    /// 文本只包含上表字段，不包含任何跳转地址（Gemini 跳转地址可能携带出口 IP）。
+    func copyableText(t: (String) -> String, timestamp: String?) -> String {
+        let unknown = t("ui.exit_region.status.unknown")
+        var lines: [String] = []
+
+        lines.append("\(t("ui.exit_region.label.ip")): \(self.exitInfo.ip ?? unknown)")
+        let location = [self.exitInfo.country, self.exitInfo.city]
+            .compactMap(\.self)
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+        lines.append("\(t("ui.exit_region.label.location")): \(location.isEmpty ? unknown : location)")
+        lines.append("\(t("ui.exit_region.label.org")): \(self.exitInfo.org ?? unknown)")
+        let hostingText = self.exitInfo.isHosting.map { value in
+            t(value ? "ui.exit_region.hosting.yes" : "ui.exit_region.hosting.no")
+        } ?? unknown
+        lines.append("\(t("ui.exit_region.label.hosting")): \(hostingText)")
+
+        lines.append("\(t("ui.exit_region.label.chatgpt")): \(Self.statusText(self.chatgpt, t: t))")
+        lines.append("\(t("ui.exit_region.label.claude")): \(Self.statusText(self.claude, t: t))")
+        lines.append("\(t("ui.exit_region.label.gemini")): \(Self.statusText(self.gemini, t: t))")
+
+        if self.needsGeminiVerificationHint {
+            lines.append(t("ui.exit_region.gemini.hint"))
+        }
+        if let timestamp {
+            lines.append("\(t("ui.exit_region.label.checked_at")): \(timestamp)")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private static func statusText(_ status: AIRegionStatus, t: (String) -> String) -> String {
+        switch status {
+        case let .available(region):
+            region.map { "\(t("ui.exit_region.status.available")) (\($0))" } ?? t("ui.exit_region.status.available")
+        case let .restricted(region):
+            region.map { "\(t("ui.exit_region.status.restricted")) (\($0))" } ?? t("ui.exit_region.status.restricted")
+        case .unknown:
+            t("ui.exit_region.status.unknown")
+        }
+    }
+}
+
+// MARK: - 入口判定
+
+enum ExitRegionCheckAction: Equatable, Sendable {
+    case run
+    case unavailableNoLocalPort
+    case unavailableRemoteTarget
+}
+
+/// 入口判定（纯函数）：仅本机且有本地代理端口时才发起检测（R9：仅点击触发，无后台探测）。
+enum ExitRegionCheckEntry {
+    static func resolveAction(hasLocalPort: Bool, isRemoteTarget: Bool) -> ExitRegionCheckAction {
+        if isRemoteTarget { return .unavailableRemoteTarget }
+        return hasLocalPort ? .run : .unavailableNoLocalPort
+    }
+}
+
+// MARK: - 探测目标与判定清单（常量表，便于增减）
+
+enum ExitRegionCheckConfig {
+    /// 出口信息主源与回退源。
+    static let primaryIPURLString = "http://ip-api.com/json/?fields=status,query,countryCode,city,as,org,hosting"
+    static let fallbackIPURLString = "https://ipinfo.io/json"
+
+    /// ChatGPT 出口地区码来源（Cloudflare trace 端点）。
+    static let chatgptTraceURLString = "https://chatgpt.com/cdn-cgi/trace"
+
+    /// Claude 首页：带浏览器 UA 跟随跳转，按最终落点三态判定。
+    static let claudeEntryURLString = "https://claude.ai/"
+    static let claudeAvailableLanding = "https://claude.ai/"
+    static let claudeRestrictedLanding = "https://www.anthropic.com/app-unavailable-in-region"
+
+    /// Gemini 应用页（页面反复跳转，跳转地址可能携带出口 IP）。
+    static let geminiAppURLString = "https://gemini.google.com/app"
+
+    /// 单次探测允许的最大跳转次数。
+    static let redirectLimit = 5
+
+    /// 浏览器 UA（Claude 与 Gemini 的页面判定依赖真实浏览器形态）。
+    static let browserUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+        + "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+    /// ChatGPT 支持地区清单（ISO 3166-1 alpha-2），**补集＝受限**。
+    /// 来源：OpenAI 官方「OpenAI API supported countries and territories」
+    /// help.openai.com/en/articles/5347006（2027-01 快照，共 208 项）。
+    static let chatgptSupportedRegions: Set<String> = [
+        "AF", "AX", "AL", "DZ", "AD", "AO", "AG", "AR", "AM", "AW",
+        "AU", "AT", "AZ", "BS", "BH", "BD", "BB", "BE", "BZ", "BM",
+        "BJ", "BT", "BA", "BW", "BR", "BN", "BG", "BF", "BI", "CV",
+        "KH", "CM", "CA", "KY", "CF", "TD", "CL", "CO", "KM", "CG",
+        "CD", "CR", "CI", "HR", "CY", "CZ", "DK", "DJ", "DM", "DO",
+        "EC", "EG", "SV", "GQ", "ER", "EE", "SZ", "ET", "FO", "FJ",
+        "FI", "FR", "GF", "PF", "TF", "GA", "GM", "GE", "DE", "GH",
+        "GR", "GD", "GL", "GT", "GP", "GN", "GW", "GY", "HT", "VA",
+        "HN", "HU", "IS", "IN", "ID", "IQ", "IE", "IL", "IT", "JM",
+        "JP", "JE", "JO", "KZ", "KE", "KI", "KW", "KG", "LA", "LV",
+        "LB", "LS", "LR", "LY", "LI", "LT", "LU", "MG", "MW", "MY",
+        "MV", "ML", "MT", "MH", "MQ", "MR", "MU", "YT", "MX", "FM",
+        "MD", "MC", "MN", "ME", "MA", "MZ", "MM", "NA", "NR", "NP",
+        "NL", "NC", "NZ", "NI", "NE", "NG", "MK", "NO", "OM", "PK",
+        "PW", "PS", "PA", "PG", "PE", "PH", "PL", "PT", "QA", "RE",
+        "RO", "RW", "BL", "SH", "KN", "LC", "MF", "PM", "VC", "WS",
+        "SM", "ST", "SA", "SN", "RS", "SC", "SL", "SG", "SK", "SI",
+        "SB", "SO", "ZA", "KR", "SS", "ES", "LK", "SR", "SE", "CH",
+        "SD", "SJ", "TW", "TJ", "TZ", "TH", "TL", "TG", "TO", "TT",
+        "TN", "TR", "TM", "TV", "UG", "UA", "AE", "GB", "US", "UY",
+        "UZ", "VU", "VN", "WF", "YE", "ZM", "ZW",
+    ]
+
+    /// Gemini 页面地区标志判定用的受限地区（ISO 3166-1 alpha-3）。
+    static let geminiBlockedRegions: Set<String> = ["CHN", "HKG", "MAC", "RUS", "BLR", "IRN", "PRK", "SYR", "CUB"]
+}
+
+// MARK: - 网络层
+
+struct ExitRegionFetchResponse: Sendable {
+    let statusCode: Int
+    let body: Data
+
+    /// 跟随跳转后的最终落点，仅用于落点判定。
+    /// Gemini 的跳转地址可能携带出口 IP：此值不得展示、写入日志或进入报告文本。
+    let finalURL: URL
+}
+
+enum ExitRegionFetchError: Error, Equatable {
+    case redirectLimitExceeded
+    case invalidResponse
+}
+
+/// 网络层（协议注入）：跟随跳转发回最终响应，跳转次数由参数限制。
+protocol ExitRegionFetching: Sendable {
+    func fetch(_ request: URLRequest, redirectLimit: Int) async throws -> ExitRegionFetchResponse
+}
+
+/// URLSession 实现。会话配置构造后只读共享（`@unchecked Sendable` 的依据），
+/// 每次请求用独立会话与跳转计数 delegate。
+final class URLSessionExitRegionFetcher: ExitRegionFetching, @unchecked Sendable {
+    private let configuration: URLSessionConfiguration
+
+    init(configuration: URLSessionConfiguration) {
+        self.configuration = configuration
+    }
+
+    func fetch(_ request: URLRequest, redirectLimit: Int) async throws -> ExitRegionFetchResponse {
+        let delegate = RedirectLimitDelegate(limit: redirectLimit)
+        let session = URLSession(configuration: self.configuration, delegate: delegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        do {
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse, let finalURL = http.url ?? request.url else {
+                throw ExitRegionFetchError.invalidResponse
+            }
+            return ExitRegionFetchResponse(statusCode: http.statusCode, body: data, finalURL: finalURL)
+        } catch {
+            // 跳转超限以取消任务收尾（URLSession 异步 data 在「拒绝跟随」路径上会
+            // 重复恢复 continuation，取消是安全收敛方式），此处统一映射为超限错误。
+            if delegate.exceededRedirectLimit {
+                throw ExitRegionFetchError.redirectLimitExceeded
+            }
+            throw error
+        }
+    }
+}
+
+/// 跳转计数：超过限制即取消任务停止跟随，由 fetch 映射为超限错误。
+private final class RedirectLimitDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private let limit: Int
+    private var counts: [ObjectIdentifier: Int] = [:]
+    private var exceeded = false
+
+    init(limit: Int) {
+        self.limit = limit
+    }
+
+    var exceededRedirectLimit: Bool {
+        self.lock.withLock { self.exceeded }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void)
+    {
+        let shouldFollow = self.lock.withLock { () -> Bool in
+            let key = ObjectIdentifier(task)
+            let count = self.counts[key, default: 0] + 1
+            self.counts[key] = count
+            if count > self.limit {
+                self.exceeded = true
+                return false
+            }
+            return true
+        }
+        if shouldFollow {
+            completionHandler(request)
+        } else {
+            task.cancel()
+            completionHandler(nil)
+        }
+    }
+}
+
+// MARK: - 服务主体
+
+/// 出口与 AI 地区检测（R8：判据取不到归未知；R9：仅由用户点击触发，不做后台探测）。
+enum ExitRegionCheckService {
+    static func run(fetcher: any ExitRegionFetching) async -> ExitRegionCheckReport {
+        async let exitInfo = self.fetchExitInfo(fetcher)
+        async let chatgpt = self.probeChatGPT(fetcher)
+        async let claude = self.probeClaude(fetcher)
+        async let gemini = self.probeGemini(fetcher)
+
+        return await ExitRegionCheckReport(
+            exitInfo: exitInfo,
+            chatgpt: chatgpt,
+            claude: claude,
+            gemini: gemini,
+            checkedAt: Date())
+    }
+
+    // MARK: 判定（纯函数，供单测直测）
+
+    /// ChatGPT：trace 的 `loc=` 两字码在支持清单内＝可用，**补集＝受限**；取不到归未知。
+    static func chatgptStatus(traceText: String?) -> AIRegionStatus {
+        guard let traceText,
+              let loc = chatgptRegionCode(from: traceText)
+        else { return .unknown }
+        if ExitRegionCheckConfig.chatgptSupportedRegions.contains(loc) {
+            return .available(region: loc)
+        }
+        return .restricted(region: loc)
+    }
+
+    /// Claude：按最终落点三态判定（claude.ai 首页＝可用；官方受限页＝受限；其余归未知）。
+    static func claudeStatus(landingURL: String?) -> AIRegionStatus {
+        guard let landingURL else { return .unknown }
+        if landingURL == ExitRegionCheckConfig.claudeAvailableLanding {
+            return .available(region: nil)
+        }
+        if landingURL == ExitRegionCheckConfig.claudeRestrictedLanding {
+            return .restricted(region: nil)
+        }
+        return .unknown
+    }
+
+    /// Gemini：读取应用页里的地区标志（三字码 + 可用标志 + 拒绝文案）。
+    static func geminiStatus(statusCode: Int?, html: String?) -> AIRegionStatus {
+        guard let statusCode, statusCode == 200,
+              let html, !html.isEmpty
+        else { return .unknown }
+
+        let unescaped = html.replacingOccurrences(of: #"\""#, with: "\"")
+
+        // 页面数据段的地区三字码（形如 `,2,1,200,"USA"`）；出现多个不同值视为取不到。
+        let regionPattern = #/,\s*2\s*,\s*1\s*,\s*200\s*,\s*"([A-Z]{3})"/#
+        let regions = Set(unescaped.matches(of: regionPattern).map { String($0.output.1) })
+        let region = regions.count == 1 ? regions.first : nil
+
+        let denial = "(?i)Gemini\\s*(?:(?:currently\\s+)?is(?:n't| (?:currently )?not)\\s+"
+            + "(?:(?:currently|yet)\\s+)?(?:supported|available)\\s+in\\s+your\\s+(?:country|region|location))"
+        if unescaped.range(of: denial, options: .regularExpression) != nil {
+            return .restricted(region: region)
+        }
+        if let region, ExitRegionCheckConfig.geminiBlockedRegions.contains(region) {
+            return .restricted(region: region)
+        }
+        if let region, !["ZZZ", "XXX", "UNK"].contains(region) {
+            let negativeFlag = #"(?:\b45631641\s*,\s*null\s*,\s*false\b|"45631641"\s*:\s*false\b)"#
+            if unescaped.range(of: negativeFlag, options: .regularExpression) != nil {
+                return .restricted(region: region)
+            }
+            return .available(region: region)
+        }
+        return .unknown
+    }
+
+    // MARK: 探测
+
+    private static func fetchExitInfo(_ fetcher: any ExitRegionFetching) async -> ExitRegionCheckReport.ExitInfo {
+        if let info = await fetchPrimaryIPInfo(fetcher) {
+            return info
+        }
+        return await self.fetchFallbackIPInfo(fetcher)
+    }
+
+    private static func fetchPrimaryIPInfo(_ fetcher: any ExitRegionFetching) async -> ExitRegionCheckReport.ExitInfo? {
+        struct Payload: Decodable {
+            let status: String?
+            let query: String?
+            let countryCode: String?
+            let city: String?
+            let `as`: String?
+            let org: String?
+            let hosting: Bool?
+        }
+
+        guard let url = URL(string: ExitRegionCheckConfig.primaryIPURLString),
+              let response = try? await fetcher.fetch(
+                  URLRequest(url: url),
+                  redirectLimit: ExitRegionCheckConfig.redirectLimit),
+              response.statusCode == 200,
+              let payload = try? JSONDecoder().decode(Payload.self, from: response.body),
+              payload.status == "success"
+        else { return nil }
+        return ExitRegionCheckReport.ExitInfo(
+            ip: payload.query,
+            country: payload.countryCode,
+            city: payload.city,
+            org: payload.as ?? payload.org,
+            isHosting: payload.hosting)
+    }
+
+    private static func fetchFallbackIPInfo(_ fetcher: any ExitRegionFetching) async -> ExitRegionCheckReport.ExitInfo {
+        struct Payload: Decodable {
+            let ip: String?
+            let country: String?
+            let city: String?
+            let org: String?
+        }
+
+        guard let url = URL(string: ExitRegionCheckConfig.fallbackIPURLString),
+              let response = try? await fetcher.fetch(
+                  URLRequest(url: url),
+                  redirectLimit: ExitRegionCheckConfig.redirectLimit),
+              response.statusCode == 200,
+              let payload = try? JSONDecoder().decode(Payload.self, from: response.body)
+        else { return .empty }
+        return ExitRegionCheckReport.ExitInfo(
+            ip: payload.ip,
+            country: payload.country,
+            city: payload.city,
+            org: payload.org,
+            isHosting: nil)
+    }
+
+    private static func probeChatGPT(_ fetcher: any ExitRegionFetching) async -> AIRegionStatus {
+        guard let url = URL(string: ExitRegionCheckConfig.chatgptTraceURLString) else { return .unknown }
+        var request = URLRequest(url: url)
+        request.setValue(ExitRegionCheckConfig.browserUserAgent, forHTTPHeaderField: "User-Agent")
+
+        guard let response = try? await fetcher.fetch(request, redirectLimit: ExitRegionCheckConfig.redirectLimit),
+              response.statusCode == 200,
+              let text = String(data: response.body, encoding: .utf8)
+        else { return .unknown }
+        return self.chatgptStatus(traceText: text)
+    }
+
+    private static func probeClaude(_ fetcher: any ExitRegionFetching) async -> AIRegionStatus {
+        guard let url = URL(string: ExitRegionCheckConfig.claudeEntryURLString) else { return .unknown }
+        var request = URLRequest(url: url)
+        request.setValue(ExitRegionCheckConfig.browserUserAgent, forHTTPHeaderField: "User-Agent")
+        request.setValue("en-US,en;q=0.9", forHTTPHeaderField: "Accept-Language")
+
+        guard let response = try? await fetcher.fetch(request, redirectLimit: ExitRegionCheckConfig.redirectLimit)
+        else { return .unknown }
+        // 只把最终落点交给判定函数；落点地址本身不进入报告与日志。
+        return self.claudeStatus(landingURL: response.finalURL.absoluteString)
+    }
+
+    private static func probeGemini(_ fetcher: any ExitRegionFetching) async -> AIRegionStatus {
+        guard let url = URL(string: ExitRegionCheckConfig.geminiAppURLString) else { return .unknown }
+        var request = URLRequest(url: url)
+        request.setValue(ExitRegionCheckConfig.browserUserAgent, forHTTPHeaderField: "User-Agent")
+        request.setValue("en-US,en;q=0.9", forHTTPHeaderField: "Accept-Language")
+
+        guard let response = try? await fetcher.fetch(request, redirectLimit: ExitRegionCheckConfig.redirectLimit),
+              let html = String(data: response.body, encoding: .utf8)
+        else { return .unknown }
+        return self.geminiStatus(statusCode: response.statusCode, html: html)
+    }
+
+    private static func chatgptRegionCode(from text: String) -> String? {
+        for line in text.components(separatedBy: .newlines) {
+            guard line.hasPrefix("loc=") else { continue }
+            let value = line.dropFirst(4).trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            guard value.count == 2, value != "XX" else { return nil }
+            return value
+        }
+        return nil
+    }
+}

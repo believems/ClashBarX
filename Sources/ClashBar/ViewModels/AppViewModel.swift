@@ -519,6 +519,11 @@ final class AppViewModel: ObservableObject {
     @Published var processMessage: String?
     @Published var processSaving = false
 
+    // 件E（CORE_UPGRADE_SPEC r6）：出口 IP 与 AI 地区检测，仅用户点击触发，无后台探测。
+    @Published var exitRegionReport: ExitRegionCheckReport?
+    @Published var isExitRegionChecking = false
+    @Published var exitRegionNotice: String?
+
     var mediumFrequencyTask: Task<Void, Never>?
     var lowFrequencyTask: Task<Void, Never>?
     let streamCoordinator = StreamCoordinator()
