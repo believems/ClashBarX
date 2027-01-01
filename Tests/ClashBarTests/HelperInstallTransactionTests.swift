@@ -84,13 +84,15 @@ final class HelperInstallTransactionTests: XCTestCase {
             [.stageNewFiles, .replaceBinary, .replacePlist, .commitVersionFile])
 
         // 预检必须先于一切改动既有文件的命令（N1：旧件原封不动）。
-        // 「helper version string mismatch」是预检四连查的末个且仅出现一次。
+        // 「helper version string mismatch」是预检四连查的末个且仅出现一次；候选只取
+        // 触碰既有系统文件的命令（mktemp 工作目录的 cleanup 不属此列）。
         let script = plan.script
         let lastPreflight = script.firstRange(of: "helper version string mismatch")
         let firstMutation = [
             script.firstRange(of: "/bin/mkdir -p"),
             script.firstRange(of: "\"$LAUNCHCTL\" bootout"),
-            script.firstRange(of: "/bin/rm "),
+            script.firstRange(of: "/bin/rm -f \"$LEGACY_BIN\""),
+            script.firstRange(of: "/bin/cp -f \"$BIN\""),
         ].compactMap(\.self).map(\.lowerBound).min()
         XCTAssertNotNil(lastPreflight)
         XCTAssertNotNil(firstMutation)
@@ -172,9 +174,9 @@ final class HelperInstallTransactionTests: XCTestCase {
         XCTAssertEqual(self.launchctlCount(matching: "kickstart"), 1)
     }
 
-    // MARK: - 结局三：提交点前 bootstrap 失败（回滚时的旧任务 bootstrap 失败）
+    // MARK: - 结局三：提交（submit）失败后，回滚中旧任务 bootstrap 失败
 
-    func testPreCommitFailureWithFailingRollbackBootstrapMarksRollbackFailed() throws {
+    func testSubmitFailureWithFailingRollbackBootstrapMarksRollbackFailed() throws {
         let sandbox = try self.makeSandbox(installsOldHelper: true)
         let run = try self.runScript(
             HelperInstallScript.plan(sandbox.options).script,
@@ -463,6 +465,56 @@ final class HelperInstallTransactionTests: XCTestCase {
             SystemProxyServiceError.helperStartTimedOut.localizedDescription)
     }
 
+    /// 评审 I5：脚本报成功但核对未通过——按状态文件判终局；不可读或与成功矛盾则抛错。
+    func testOutcomeForUnverifiedInstallMapsStatusFile() throws {
+        let statusURL = self.root.appendingPathComponent("status")
+        try FileManager.default.createDirectory(
+            at: self.root, withIntermediateDirectories: true)
+        let unverifiedMessage = SystemProxyService.unverifiedHelperMessage
+
+        try "rolled-back\n".data(using: .utf8)?.write(to: statusURL)
+        XCTAssertEqual(
+            try SystemProxyService.outcomeForUnverifiedInstall(statusPath: statusURL.path),
+            .rolledBack(reason: unverifiedMessage))
+
+        try "rollback-failed\n/Library/PrivilegedHelperTools/.clashbarx-helper-previous\n"
+            .data(using: .utf8)?.write(to: statusURL)
+        XCTAssertEqual(
+            try SystemProxyService.outcomeForUnverifiedInstall(statusPath: statusURL.path),
+            .rollbackFailed(
+                reason: unverifiedMessage,
+                backupDirectory: "/Library/PrivilegedHelperTools/.clashbarx-helper-previous"))
+
+        for content in ["confirmed\n", "aborted\n", "garbage\n"] {
+            try content.data(using: .utf8)?.write(to: statusURL)
+            XCTAssertThrowsError(
+                try SystemProxyService.outcomeForUnverifiedInstall(statusPath: statusURL.path),
+                "unverifiable status must throw: \(content)")
+        }
+        XCTAssertThrowsError(
+            try SystemProxyService.outcomeForUnverifiedInstall(
+                statusPath: self.root.appendingPathComponent("missing").path))
+    }
+
+    /// 评审 I1 回归锁：孤儿清理的授权安装也必须走带提交确认的事务入口，
+    /// 不得绕过握手直装（对齐 testSystemProxyToggleWiresHelperInstall 的源码扫描式）。
+    func testOrphanCleanerInstallCarriesConfirmationHandshake() throws {
+        let source = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/ClashBar/Services/CoreOrphanCleaner.swift")
+        let text = try String(contentsOf: source, encoding: .utf8)
+        guard let cleanRange = text.range(of: "func cleanBeforeLaunch") else {
+            return XCTFail("cleanBeforeLaunch not found")
+        }
+        let body = text[cleanRange.lowerBound...]
+        XCTAssertTrue(
+            body.contains("ConfirmedHelperInstaller("),
+            "orphan cleaner must install through the confirmed installer")
+        XCTAssertFalse(
+            body.contains("ProxyHelperInstaller.installBundledHelper("),
+            "orphan cleaner must not bypass the confirmation handshake")
+    }
+
     // MARK: - 沙箱装配
 
     private func planOptions() -> HelperInstallScriptOptions {
@@ -488,14 +540,14 @@ final class HelperInstallTransactionTests: XCTestCase {
         let sourcesDirectory = self.root.appendingPathComponent("sources", isDirectory: true)
         let toolsDirectory = self.root.appendingPathComponent("tools", isDirectory: true)
         let confirmDirectory = self.root.appendingPathComponent("confirm", isDirectory: true)
-        let jobDirectory = self.root.appendingPathComponent("job", isDirectory: true)
+        let jobTempDirectory = self.jobTempDirectory
         for directory in [
             helperToolsDirectory,
             launchDaemonsDirectory,
             sourcesDirectory,
             toolsDirectory,
             confirmDirectory,
-            jobDirectory,
+            jobTempDirectory,
         ] {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         }
@@ -533,7 +585,7 @@ final class HelperInstallTransactionTests: XCTestCase {
             sourcePlistPath: sourcePlist.path)
         options.helperToolsDirectory = helperToolsDirectory.path
         options.launchDaemonsDirectory = launchDaemonsDirectory.path
-        options.installJobBasePath = jobDirectory.appendingPathComponent("clashbarx-helper-install").path
+        options.installJobTempDirectory = jobTempDirectory.path
         options.launchctlPath = toolsDirectory.appendingPathComponent("launchctl").path
         options.chownPath = toolsDirectory.appendingPathComponent("chown").path
         options.filePath = toolsDirectory.appendingPathComponent("file").path
@@ -675,7 +727,24 @@ final class HelperInstallTransactionTests: XCTestCase {
         process.waitUntilExit()
         let standardError = String(
             data: errorPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        // C1：mktemp 工作目录在全部退出路径（成功／预检中止／回滚／回滚失败）都被
+        // trap cleanup EXIT 清理——每次执行后统一断言。
+        self.assertWorkDirectoryCleaned()
         return ScriptRun(exitCode: process.terminationStatus, standardError: standardError)
+    }
+
+    private var jobTempDirectory: URL {
+        self.root.appendingPathComponent("var-tmp", isDirectory: true)
+    }
+
+    private func assertWorkDirectoryCleaned() {
+        let entries = (try? FileManager.default.contentsOfDirectory(
+            at: self.jobTempDirectory,
+            includingPropertiesForKeys: nil)) ?? []
+        let leftovers = entries.map(\.lastPathComponent).filter { $0.hasPrefix("clashbarx-helper.") }
+        XCTAssertTrue(
+            leftovers.isEmpty,
+            "mktemp work directory must be cleaned on every exit path, found: \(leftovers)")
     }
 
     private func startReceiptWriter(_ sandbox: Sandbox, nonce: String) throws -> Process {
@@ -754,25 +823,13 @@ final class HelperInstallTransactionTests: XCTestCase {
                 .trimmingCharacters(in: .whitespacesAndNewlines),
             String(ProxyHelperConstants.helperVersion))
         try self.assertNoResidue(sandbox)
-        try self.assertJobArtifactsCleaned(sandbox)
     }
 
-    /// 无半成品：无 .new 暂存件、无备份暂存目录。
+    /// 无半成品：无 .new 暂存件、无备份暂存目录（工作目录清理由 runScript 统一断言）。
     private func assertNoResidue(_ sandbox: Sandbox) throws {
         XCTAssertFalse(FileManager.default.fileExists(atPath: "\(self.helperBinaryPath(sandbox)).new"))
         XCTAssertFalse(FileManager.default.fileExists(atPath: "\(self.helperPlistPath(sandbox)).new"))
         XCTAssertFalse(
             FileManager.default.fileExists(atPath: "\(self.backupDirectoryPath(sandbox)).staging"))
-    }
-
-    /// 成功路径另核：内层作业的脚本与哨兵文件全部清场（失败路径保留 out／err 供
-    /// 错误输出，属既有行为，下次运行开头自清）。
-    private func assertJobArtifactsCleaned(_ sandbox: Sandbox) throws {
-        let jobBase = sandbox.options.installJobBasePath
-        for suffix in [".sh", ".out", ".err", ".done"] {
-            XCTAssertFalse(
-                FileManager.default.fileExists(atPath: "\(jobBase)\(suffix)"),
-                "job artifacts must be cleaned on success: \(suffix)")
-        }
     }
 }

@@ -132,7 +132,14 @@ struct CoreOrphanCleaner: Sendable {
         onEvent(.requestingAuthorization)
         do {
             // 授权只安装 Helper；终止仍走带启动时间和可执行路径校验的 XPC，绝不按正则批量杀。
-            try await ProxyHelperInstaller.installBundledHelper(authorizationPrompt: authorizationPrompt)
+            // 件N（评审 I1）：与系统代理开关同一条事务化安装入口，提交确认两路同权。
+            let installer = ConfirmedHelperInstaller(
+                probe: { await Self.probeNewHelperAcknowledges() },
+                authorizationPrompt: authorizationPrompt)
+            let outcome = try await installer.install()
+            guard case .confirmed = outcome else {
+                throw CoreOrphanCleanupError.cleanupFailed(Self.installNotConfirmedReason(outcome))
+            }
         } catch {
             if Self.isAuthorizationCancelled(error) {
                 throw CoreOrphanCleanupError.authorizationDeclined
@@ -211,6 +218,25 @@ struct CoreOrphanCleaner: Sendable {
               installedVersion >= ProxyHelperConstants.helperVersion else { return false }
         return FileManager.default.isExecutableFile(atPath: ProxyHelperConstants.installedHelperPath)
             && FileManager.default.fileExists(atPath: ProxyHelperConstants.installedPlistPath)
+    }
+
+    /// 件N（评审 I1）：孤儿清理路径对新 Helper 的应答核对——XPC ping，带超时上限。
+    /// 信号量等待在独立线程执行，不占协作线程。
+    private static func probeNewHelperAcknowledges() async -> Bool {
+        await Task.detached(priority: .userInitiated) {
+            ProxyHelperProcessClient().ping(timeout: 5)
+        }.value
+    }
+
+    private static func installNotConfirmedReason(_ outcome: HelperInstallOutcome) -> String {
+        switch outcome {
+        case .confirmed:
+            "Helper install was not confirmed."
+        case let .rolledBack(reason):
+            "Helper install was rolled back: \(reason)"
+        case let .rollbackFailed(reason, backupDirectory):
+            "Helper install rollback did not complete (backup at \(backupDirectory)): \(reason)"
+        }
     }
 
     static func isAuthorizationCancelled(_ error: Error) -> Bool {

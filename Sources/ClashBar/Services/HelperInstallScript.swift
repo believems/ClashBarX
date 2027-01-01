@@ -27,13 +27,17 @@ struct HelperInstallScriptOptions: Equatable, Sendable {
     var sourceBinaryPath: String
     var sourcePlistPath: String
 
+    /// 待写版本串：与编译期 helperVersion 做脚本内一致性比对（防打包／脚本文本错配的
+    /// 内部守卫）。打包产物没有独立版本文件，这不是跨来源校验（评审 I2 口径）。
     var expectedHelperVersion: String = .init(ProxyHelperConstants.helperVersion)
     var helperToolsDirectory: String = "/Library/PrivilegedHelperTools"
     var launchDaemonsDirectory: String = "/Library/LaunchDaemons"
     var serviceName: String = ProxyHelperConstants.machServiceName
     var legacyServiceName: String = ProxyHelperConstants.legacyServiceName
     var backupDirectoryName: String = ".clashbarx-helper-previous"
-    var installJobBasePath: String = "/tmp/clashbarx-helper-install"
+    /// 内层作业工作目录的父目录：脚本用 mktemp -d 在其下创建 root 属主、0700 的
+    /// 私有工作目录（评审 C1——内层脚本与哨兵文件不得落在 /tmp 这类全局可写路径）。
+    var installJobTempDirectory: String = "/var/tmp"
     var launchctlPath: String = "/bin/launchctl"
     var plutilPath: String = "/usr/bin/plutil"
     var xattrPath: String = "/usr/bin/xattr"
@@ -46,11 +50,6 @@ struct HelperInstallScriptOptions: Equatable, Sendable {
     var receiptWaitHalfSeconds: Int = 20
     var confirmation: HelperInstallConfirmation?
     var prefixCommands: [String] = []
-
-    init(sourceBinaryPath: String, sourcePlistPath: String) {
-        self.sourceBinaryPath = sourceBinaryPath
-        self.sourcePlistPath = sourcePlistPath
-    }
 }
 
 /// 件N：安装脚本的步骤单元，供单测断言步骤先后顺序与回滚分支位置。
@@ -140,11 +139,6 @@ enum HelperInstallScript {
         lines.append("FILE_TOOL=\(quoted(options.filePath))")
         lines.append("GREP=\(quoted(options.grepPath))")
         lines.append("CHOWN=\(quoted(options.chownPath))")
-        lines.append("TMP_BASE=\(quoted(options.installJobBasePath))")
-        lines.append("INNER=\"$TMP_BASE.sh\"")
-        lines.append("OUT=\"$TMP_BASE.out\"")
-        lines.append("ERR=\"$TMP_BASE.err\"")
-        lines.append("DONE=\"$TMP_BASE.done\"")
         lines.append("JOB_WAIT=\(options.jobWaitHalfSeconds)")
         lines.append("HAS_BACKUP=0")
         lines.append("HAVE_STATUS=0")
@@ -165,9 +159,29 @@ enum HelperInstallScript {
         lines.append("            /bin/echo \"$2\" >> \"$STATUS_FILE\"")
         lines.append("        fi")
         lines.append("        /bin/chmod 644 \"$STATUS_FILE\" 2>/dev/null || true")
+        lines.append("    else")
+        lines.append("        # 无状态文件通道（未配确认握手）时，状态词至少留在错误输出里（评审 M3）。")
+        lines.append("        /bin/echo \"helper-install-status: $1\" >&2")
         lines.append("    fi")
         lines.append("    exit \"$3\"")
         lines.append("}")
+        // C1：内层脚本与 done／out／err 哨兵全部放进 mktemp 创建的 root 私有 0700 工作目录，
+        // 不落 /tmp 这类全局可写路径（防抢注／符号链接引导写入）；trap EXIT 统一清理，
+        // 覆盖成功、预检中止、回滚、回滚失败等全部退出路径（rm 自身不退出，无递归风险）。
+        let workDirectoryTemplate = quoted("\(options.installJobTempDirectory)/clashbarx-helper.XXXXXXXXXXXX")
+        lines.append("WORK_DIR=$(/usr/bin/mktemp -d \(workDirectoryTemplate))")
+        lines.append("if [ -z \"$WORK_DIR\" ] || [ ! -d \"$WORK_DIR\" ]; then")
+        lines.append("    echo \"Helper install failed to create a private work directory.\" >&2")
+        lines.append("    report 'aborted' '' 1")
+        lines.append("fi")
+        lines.append("INNER=\"$WORK_DIR/inner.sh\"")
+        lines.append("OUT=\"$WORK_DIR/out\"")
+        lines.append("ERR=\"$WORK_DIR/err\"")
+        lines.append("DONE=\"$WORK_DIR/done\"")
+        lines.append("cleanup() {")
+        lines.append("    /bin/rm -rf \"$WORK_DIR\" 2>/dev/null || true")
+        lines.append("}")
+        lines.append("trap cleanup EXIT")
         return lines.joined(separator: "\n") + "\n"
     }
 
@@ -187,6 +201,8 @@ enum HelperInstallScript {
             echo "Helper preflight failed: source binary is not a Mach-O file." >&2
             report 'aborted' '' 1
         fi
+        # 版本串＝脚本内一致性守卫（待写版本 vs 编译期 helperVersion，防脚本文本错配）；
+        # 打包产物没有独立版本文件，不构成跨来源校验。
         if [ "$WRITE_VERSION" != "$EXPECT_VERSION" ]; then
             echo "Helper preflight failed: helper version string mismatch." >&2
             report 'aborted' '' 1
@@ -251,8 +267,10 @@ enum HelperInstallScript {
                     report 'rolled-back' '' 2
                 fi
             else
-                /bin/rm -f "$BIN" "$PLIST" "$VERSION_FILE"
-                report 'rolled-back' '' 2
+                # 无备份分支的清场失败同样按回滚失败上报，不得误报「已回滚」（评审 M4）。
+                if /bin/rm -f "$BIN" "$PLIST" "$VERSION_FILE"; then
+                    report 'rolled-back' '' 2
+                fi
             fi
             echo "Rollback did not complete; backup retained at $BACKUP_DIR." >&2
             report 'rollback-failed' "$BACKUP_DIR" 3
@@ -289,7 +307,7 @@ enum HelperInstallScript {
         return """
         # N3 原子替换：新件先写 .new 暂存名（目标目录内，不落用户可写路径），
         # 属主/权限/xattr 就绪后依次替换二进制与 plist，版本文件最后落盘＝提交点。
-        /bin/rm -f "$INNER" "$OUT" "$ERR" "$DONE"
+        # 工作目录与哨兵文件的清理由 trap cleanup EXIT 统一收口（含全部失败路径）。
         /bin/cat > "$INNER" <<'CLASHBAR_INSTALL_EOF'
         \(innerScript)CLASHBAR_INSTALL_EOF
         if ! "$LAUNCHCTL" submit -l "$JOB_LABEL" -- /bin/sh "$INNER" >"$OUT" 2>"$ERR"; then
@@ -305,12 +323,10 @@ enum HelperInstallScript {
             rollback "helper install job timed out"
         fi
         rc=$(/bin/cat "$DONE")
-        /bin/rm -f "$INNER" "$DONE"
         if [ "$rc" != "0" ]; then
             /bin/cat "$ERR" >&2 2>/dev/null || true
             rollback "helper install job failed"
         fi
-        /bin/rm -f "$OUT" "$ERR"
 
         """
     }
@@ -392,24 +408,28 @@ enum HelperInstallScript {
         steps: [HelperInstallScriptStep]) -> String
     {
         let quoted = AdministratorShell.shellQuoted
+        // 内层变量统一 CB_ 前缀：与外层同名变量刻意区分（独立 sh 进程，本无遮蔽，
+        // 前缀让嵌入外层的文本一眼可辨内外层，评审 M2）。
         var lines = [
-            "SRC_BIN=\(quoted(options.sourceBinaryPath))",
-            "SRC_PLIST=\(quoted(options.sourcePlistPath))",
-            "NEW_BIN=\"\(options.helperToolsDirectory)/\(options.serviceName).new\"",
-            "NEW_PLIST=\"\(options.launchDaemonsDirectory)/\(options.serviceName).plist.new\"",
-            "BIN=\"\(options.helperToolsDirectory)/\(options.serviceName)\"",
-            "PLIST=\"\(options.launchDaemonsDirectory)/\(options.serviceName).plist\"",
-            "VERSION_FILE=\"\(options.helperToolsDirectory)/\(options.serviceName).version\"",
-            "WRITE_VERSION=\(quoted(options.expectedHelperVersion))",
-            "CHOWN=\(quoted(options.chownPath))",
-            "XATTR=\(quoted(options.xattrPath))",
-            "DONE=\(quoted("\(options.installJobBasePath).done"))",
+            "CB_SRC_BIN=\(quoted(options.sourceBinaryPath))",
+            "CB_SRC_PLIST=\(quoted(options.sourcePlistPath))",
+            "CB_NEW_BIN=\"\(options.helperToolsDirectory)/\(options.serviceName).new\"",
+            "CB_NEW_PLIST=\"\(options.launchDaemonsDirectory)/\(options.serviceName).plist.new\"",
+            "CB_BIN=\"\(options.helperToolsDirectory)/\(options.serviceName)\"",
+            "CB_PLIST=\"\(options.launchDaemonsDirectory)/\(options.serviceName).plist\"",
+            "CB_VERSION_FILE=\"\(options.helperToolsDirectory)/\(options.serviceName).version\"",
+            "CB_WRITE_VERSION=\(quoted(options.expectedHelperVersion))",
+            "CB_CHOWN=\(quoted(options.chownPath))",
+            "CB_XATTR=\(quoted(options.xattrPath))",
+            // 内层是独立 sh 进程（launchd 干净上下文），工作目录不可从外层继承；
+            // 哨兵路径从自身脚本路径推导，与外层的 $WORK_DIR/done 殊途同归。
+            "CB_DONE=\"${0%/*}/done\"",
             "(",
             "set -e",
         ]
         lines.append(contentsOf: steps.map(\.text).flatMap { $0.split(separator: "\n").map(String.init) })
         lines.append(")")
-        lines.append("/bin/echo $? > \"$DONE\"")
+        lines.append("/bin/echo $? > \"$CB_DONE\"")
         return lines.joined(separator: "\n") + "\n"
     }
 
@@ -425,35 +445,35 @@ enum HelperInstallScript {
     /// N3 暂存：新件写目标目录内临时名并完成属主、权限、xattr 清理。
     private static func stageNewFilesText() -> String {
         """
-        /bin/cat "$SRC_BIN" > "$NEW_BIN"
-        /bin/cat "$SRC_PLIST" > "$NEW_PLIST"
-        "$CHOWN" root:wheel "$NEW_BIN" "$NEW_PLIST"
-        /bin/chmod 755 "$NEW_BIN"
-        /bin/chmod 644 "$NEW_PLIST"
-        "$XATTR" -c "$NEW_BIN" "$NEW_PLIST" 2>/dev/null || true
-        "$XATTR" -d com.apple.quarantine "$NEW_BIN" 2>/dev/null || true
-        "$XATTR" -d com.apple.quarantine "$NEW_PLIST" 2>/dev/null || true
-        "$XATTR" -d com.apple.provenance "$NEW_BIN" 2>/dev/null || true
-        "$XATTR" -d com.apple.provenance "$NEW_PLIST" 2>/dev/null || true
+        /bin/cat "$CB_SRC_BIN" > "$CB_NEW_BIN"
+        /bin/cat "$CB_SRC_PLIST" > "$CB_NEW_PLIST"
+        "$CB_CHOWN" root:wheel "$CB_NEW_BIN" "$CB_NEW_PLIST"
+        /bin/chmod 755 "$CB_NEW_BIN"
+        /bin/chmod 644 "$CB_NEW_PLIST"
+        "$CB_XATTR" -c "$CB_NEW_BIN" "$CB_NEW_PLIST" 2>/dev/null || true
+        "$CB_XATTR" -d com.apple.quarantine "$CB_NEW_BIN" 2>/dev/null || true
+        "$CB_XATTR" -d com.apple.quarantine "$CB_NEW_PLIST" 2>/dev/null || true
+        "$CB_XATTR" -d com.apple.provenance "$CB_NEW_BIN" 2>/dev/null || true
+        "$CB_XATTR" -d com.apple.provenance "$CB_NEW_PLIST" 2>/dev/null || true
         """
     }
 
     private static func replaceBinaryText() -> String {
         """
-        /bin/mv -f "$NEW_BIN" "$BIN"
+        /bin/mv -f "$CB_NEW_BIN" "$CB_BIN"
         """
     }
 
     private static func replacePlistText() -> String {
         """
-        /bin/mv -f "$NEW_PLIST" "$PLIST"
+        /bin/mv -f "$CB_NEW_PLIST" "$CB_PLIST"
         """
     }
 
     /// N3 提交点：版本文件最后落盘；其后任何失败都按已提交事务回滚。
     private static func commitVersionFileText() -> String {
         """
-        /bin/echo "$WRITE_VERSION" > "$VERSION_FILE"
+        /bin/echo "$CB_WRITE_VERSION" > "$CB_VERSION_FILE"
         """
     }
 }

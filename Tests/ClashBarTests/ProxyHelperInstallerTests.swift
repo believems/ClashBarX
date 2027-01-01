@@ -88,11 +88,11 @@ final class ProxyHelperInstallerTests: XCTestCase {
         let plan = self.installPlan()
         let command = plan.script
 
-        // N6：暂存件（.new）在内层作业里清除 quarantine＋provenance。
-        XCTAssertTrue(command.contains("\"$XATTR\" -c \"$NEW_BIN\" \"$NEW_PLIST\""))
-        for target in ["\"$NEW_BIN\"", "\"$NEW_PLIST\""] {
-            XCTAssertTrue(command.contains("\"$XATTR\" -d com.apple.quarantine \(target)"), target)
-            XCTAssertTrue(command.contains("\"$XATTR\" -d com.apple.provenance \(target)"), target)
+        // N6：暂存件（.new）在内层作业里清除 quarantine＋provenance（内层变量 CB_ 前缀，评审 M2）。
+        XCTAssertTrue(command.contains("\"$CB_XATTR\" -c \"$CB_NEW_BIN\" \"$CB_NEW_PLIST\""))
+        for target in ["\"$CB_NEW_BIN\"", "\"$CB_NEW_PLIST\""] {
+            XCTAssertTrue(command.contains("\"$CB_XATTR\" -d com.apple.quarantine \(target)"), target)
+            XCTAssertTrue(command.contains("\"$CB_XATTR\" -d com.apple.provenance \(target)"), target)
         }
         // N6：bootstrap 前对最终落盘件校验 quarantine／provenance 已清除
         // （probe 与 bootstrap 步骤的先后由 HelperInstallTransactionTests 的步骤顺序断言覆盖，
@@ -110,7 +110,7 @@ final class ProxyHelperInstallerTests: XCTestCase {
             ProxyHelperConstants.machServiceName, "com.clashbar.proxyhelper",
             "件G 改名不彻底回归锁：作业 label 随服务名派生，曾硬编码旧名")
         XCTAssertTrue(command.contains("JOB_LABEL=\"$SERVICE.install\""))
-        XCTAssertTrue(command.contains("/bin/echo $? > \"$DONE\""))
+        XCTAssertTrue(command.contains("/bin/echo $? > \"$CB_DONE\""))
         XCTAssertTrue(command.contains("while [ ! -f \"$DONE\" ]"))
         // N6：legacy 服务名迁移段——旧服务名 bootout＋旧三件清理（幂等）。
         XCTAssertTrue(command.contains("\"$LAUNCHCTL\" bootout \"system/$LEGACY_SERVICE\" >/dev/null 2>&1 || true"))
@@ -133,7 +133,11 @@ final class ProxyHelperInstallerTests: XCTestCase {
         if let markerWrite, let receiptWait {
             XCTAssertLessThan(markerWrite.lowerBound, receiptWait.lowerBound)
         }
+        // C1：内层作业与哨兵不落 /tmp 固定路径，工作目录由 mktemp 私有创建并随 trap 清理。
         XCTAssertFalse(command.contains("/tmp/clashbar-helper-install"))
+        XCTAssertFalse(command.contains("clashbarx-helper-install"))
+        XCTAssertTrue(command.contains("/usr/bin/mktemp -d '/var/tmp/clashbarx-helper.XXXXXXXXXXXX'"))
+        XCTAssertTrue(command.contains("trap cleanup EXIT"))
         XCTAssertFalse(command.contains("/bin/cp -X"))
     }
 

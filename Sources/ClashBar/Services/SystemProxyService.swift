@@ -358,38 +358,28 @@ struct SystemProxyService: SystemProxyServicing {
         }
     }
 
-    /// 件N：事务化安装。授权脚本经 osascript 同步等待，核对任务必须并发运行：
-    /// 等脚本在提交点后写出待确认标记，核对新 Helper 应答并写回执（脚本最多等 10 秒）。
+    /// 件N：事务化安装（与孤儿清理共用 ConfirmedHelperInstaller，提交确认两路同权）。
     /// 三态结果供上层分别提示；环境校验与授权取消仍按错误抛出。
     func installOrUpdateHelper() async throws -> HelperInstallOutcome {
         try self.validateHelperEnvironment()
-        let confirmation = try Self.makeHelperInstallConfirmation()
-        defer {
-            try? FileManager.default.removeItem(
-                atPath: (confirmation.markerPath as NSString).deletingLastPathComponent)
-        }
-
-        let verifier = Task {
-            await self.verifyNewHelperAndWriteReceipt(confirmation)
-        }
-        do {
-            try await ProxyHelperInstaller.installBundledHelper(confirmation: confirmation)
-        } catch {
-            verifier.cancel()
-            _ = await verifier.value
-            if let outcome = Self.outcomeForFailedInstall(
-                error: error,
-                statusPath: confirmation.statusPath)
-            {
-                return outcome
-            }
-            throw error
-        }
-        _ = await verifier.value
+        let installer = ConfirmedHelperInstaller(
+            probe: { await self.isNewHelperResponsive() },
+            authorizationPrompt: nil)
+        let outcome = try await installer.install()
+        guard case .confirmed = outcome else { return outcome }
         guard ProxyHelperInstaller.installedHelperIsCurrent() else {
             throw SystemProxyServiceError.helperInstallFailed("Helper version was not recorded.")
         }
         return .confirmed
+    }
+
+    /// 件N：对新 Helper 的应答核对——沿用既有 XPC ping＋按需拉起等待路径。
+    private func isNewHelperResponsive() async -> Bool {
+        do {
+            return try await self.triggerHelperDemandLaunchAndWait()
+        } catch {
+            return false
+        }
     }
 
     /// 件N：生成提交确认握手材料——应用私有临时目录（仅本人可写）＋每次安装独立的随机数。
@@ -423,44 +413,25 @@ struct SystemProxyService: SystemProxyServicing {
         }
     }
 
+    /// 评审 I5：脚本报成功但核对未通过（不应答／核对超时）——按状态文件判终局；
+    /// 状态不可读或与「脚本成功」矛盾（confirmed／aborted／未知词）则抛错。
+    static func outcomeForUnverifiedInstall(statusPath: String) throws -> HelperInstallOutcome {
+        if let outcome = outcomeForFailedInstall(
+            error: SystemProxyServiceError.helperInstallFailed(unverifiedHelperMessage),
+            statusPath: statusPath)
+        {
+            return outcome
+        }
+        throw SystemProxyServiceError.helperInstallFailed(Self.unverifiedHelperMessage)
+    }
+
+    static let unverifiedHelperMessage = "New helper did not acknowledge within the verification window."
+
     static func installFailureMessage(for error: Error) -> String {
         if case let SystemProxyServiceError.helperInstallFailed(message) = error {
             return message
         }
         return error.localizedDescription
-    }
-
-    /// 件N：并发核对任务——等待脚本写出待确认标记后核对新 Helper 应答，
-    /// 通过才写回执（原子写、仅本人可写）。标记不设整体超时：osascript 可能长时间
-    /// 停在授权弹窗上，由脚本退出后取消本任务收尾。
-    private func verifyNewHelperAndWriteReceipt(_ confirmation: HelperInstallConfirmation) async -> Bool {
-        while !FileManager.default.fileExists(atPath: confirmation.markerPath) {
-            if Task.isCancelled { return false }
-            do {
-                try await Task.sleep(nanoseconds: 200_000_000)
-            } catch {
-                return false
-            }
-        }
-        do {
-            guard try await self.triggerHelperDemandLaunchAndWait() else { return false }
-        } catch {
-            return false
-        }
-        if Task.isCancelled { return false }
-        guard let receipt = confirmation.nonce.data(using: .utf8) else { return false }
-        do {
-            try receipt.write(
-                to: URL(fileURLWithPath: confirmation.receiptPath),
-                options: .atomic)
-        } catch {
-            return false
-        }
-        // 目录本身 0700；补一道 0600 满足「回执仅本人可写」，chmod 失败不否定核对结果。
-        try? FileManager.default.setAttributes(
-            [.posixPermissions: 0o600],
-            ofItemAtPath: confirmation.receiptPath)
-        return true
     }
 
     func readHelperHealthSnapshot() async -> SystemProxyHelperHealthSnapshot {
