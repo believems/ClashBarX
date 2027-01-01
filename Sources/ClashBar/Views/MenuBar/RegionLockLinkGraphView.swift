@@ -9,9 +9,16 @@ private typealias T = MenuBarLayoutTokens
 /// 取消零写入）、解除锁定、偏离恢复确认；复制报告仅用户点击（脱敏）。入口按钮由 L2.3c1
 /// 放置，经 isRegionLockLinkGraphSheetVisible 呈现本视图（先例：ExitRegionSectionView）。
 struct RegionLockLinkGraphView: TranslatingView {
-    /// 节点行高估算（评审 M6／复验 Important-2）：纵向 padding 8 + 标题 HStack 24（重测
-    /// 按钮 minHeight 主导）+ 行距 2 + 明细 11pt 最多 3 行（en 文案约 3 行、行高约 13.2）
-    /// ≈ 74，取 84 留余量——估算不足会在小行数时裁切行内容。
+    /// 节点行高估算（评审 M6／复验 Important-2 及追加批）：纵向 padding 8＋标题 HStack 24
+    /// （重测按钮 minHeight 主导）＋行距 2＋明细 11pt 最多 3 行（行高约 13.2）≈ 74，取 84
+    /// 留余量。「3 行」来源（en 最坏口径，可复核）：明细最多 6 段——期望／实测国家、地址
+    /// 族、上次核验、有效期至 5 个固定段＋可选未知原因段，" · " 连接；每段长度上限＝国家
+    /// 码 2／缺省 none 4、地址族文案 ≤14（"Family unknown"）、日期时间 19、未知原因最长
+    /// 51（"Probe environment not equivalent to the main core"）；固定段最坏约 134 字符。
+    /// 明细宽约 372pt＝420（sheet 宽）− 2×8（sheet padding）− 2×6（节点区行水平 padding）
+    /// − 2×4（分组 padding）− 2×6（节点行水平 padding），11pt 约合 60 字符／行 → 固定段
+    /// 最坏约 3 行；含未知原因段（再＋70 字符）会触第 4 行，由 ScrollView 滚动呈现——
+    /// 限高是近似，宁欠勿过（欠则滚动可及，过则常留白）。
     static let rowHeightEstimate: CGFloat = 84
     /// 节点区高度上限（行数多时改为滚动）。
     static let heightCap: CGFloat = 320

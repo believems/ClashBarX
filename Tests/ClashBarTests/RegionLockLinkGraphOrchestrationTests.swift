@@ -298,7 +298,7 @@ final class RegionLockLinkGraphOrchestrationTests: XCTestCase {
         XCTAssertEqual(graph.rows.first { $0.identity == candidates[1].identity }?.unknownReason, "timedOut")
     }
 
-    // MARK: - 缓存键控（复验 Important-1/Minor-2）
+    // MARK: - 缓存键控（复验 Important-1/Minor-2 及追加批）
 
     /// 复验 Important-1：整页模型缓存键＝配置稳定 ID＋远程态＋分钟桶——配置切换后
     /// （内核停转时 restartCoreIfNeededForConfigSwitch 的 guard 直接返回、不发任何
@@ -354,6 +354,44 @@ final class RegionLockLinkGraphOrchestrationTests: XCTestCase {
             model.regionLockLinkGraphCatalogBuildCount,
             catalogBuildsAfterFirstRead,
             "目录缓存不随时间桶重算（跨桶重建零目录合成）")
+    }
+
+    /// 复验追加：缓存键含远程目标机器 ID（remoteMachineStore.activeTargetID，UUID——
+    /// 创建即定、机器改名不改、两机必异）——远程 A→B 切换后、remoteTargetChanged 事件
+    /// 尚未消化时读取即重建。真实流程 activateRemoteDashboard 先同步 selectTarget 改
+    /// activeTargetID、事件经 Task 异步消化；测试按同一时序直改 store（先例
+    /// ConfigCommitGateTests），事件走真实 fire-and-forget 入口。
+    func testLinkGraphModelRebuiltAfterRemoteTargetSwitchBeforeEventDigested() async throws {
+        let (model, _) = try self.preparedModel()
+        let machineA = RemoteMachine(name: "机甲", host: "10.8.0.1", port: 19090)
+        let machineB = RemoteMachine(name: "机乙", host: "10.8.0.2", port: 19091)
+        model.remoteMachineStore.addMachine(machineA)
+        model.remoteMachineStore.addMachine(machineB)
+        // 预览远程机甲：建缓存（键含机甲 ID）。两次读取用同一 now——失配只可能来自机器 ID。
+        model.remoteMachineStore.activeTargetID = machineA.id
+        model.regionLockNoteRemoteTargetChanged(isRemote: true)
+        let fixedNow = Date()
+        let modelA = model.regionLockLinkGraphModel(now: fixedNow)
+        XCTAssertTrue(modelA.isRemoteTarget)
+        XCTAssertEqual(model.regionLockLinkGraphModelCache?.remoteTargetID, machineA.id)
+        // 切换机乙：事件尚未消化（消化会递增探测代次）——读取即按键失配重建。
+        let generationBefore = model.regionLockControl.probeGenerationSequence
+        model.remoteMachineStore.activeTargetID = machineB.id
+        model.regionLockNoteRemoteTargetChanged(isRemote: true)
+        XCTAssertEqual(
+            model.regionLockControl.probeGenerationSequence,
+            generationBefore,
+            "remoteTargetChanged 事件尚未消化")
+        let modelB = model.regionLockLinkGraphModel(now: fixedNow)
+        XCTAssertTrue(modelB.isRemoteTarget)
+        XCTAssertEqual(
+            model.regionLockLinkGraphModelCache?.remoteTargetID,
+            machineB.id,
+            "读取即重建：缓存键随新远程目标更新（未修复时命中机甲旧模型）")
+        // 收尾：等待排队事件消化完毕。
+        await self.waitUntil("远程切换事件应消化") {
+            model.regionLockControl.probeGenerationSequence > generationBefore
+        }
     }
 
     // MARK: - 探测活动发布（复验 Minor-1）

@@ -420,6 +420,30 @@ enum RegionLockLinkGraphReportBuilder {
     }
 }
 
+// MARK: - 模型缓存条目
+
+/// 整页模型缓存条目（键＋模型）。键＝配置稳定 ID＋远程态＋远程目标机器 ID＋分钟桶
+/// （复验 Important-1/Minor-2 及追加批）：内核停转下切换配置不发事件也不串用上一配置
+/// 的模型；远程目标切换（selectTarget 同步改 activeTargetID、remoteTargetChanged 事件
+/// 异步消化）在事件消化前读取即按机器 ID 失配重建；跨分钟桶重建让「合格／已过期」
+/// 徽标随时钟推进刷新。缓存仍由编排关键点（每事件／进度发布）整体失效。
+struct RegionLockLinkGraphModelCacheEntry {
+    let configID: String?
+    let isRemote: Bool
+    /// 远程目标机器 ID（remoteMachineStore.activeTargetID；本地恒 nil）。
+    let remoteTargetID: UUID?
+    /// 分钟桶（Int(now.timeIntervalSince1970 / 60)）。
+    let minuteBucket: Int
+    let model: RegionLockLinkGraphModel
+
+    func matches(configID: String?, isRemote: Bool, remoteTargetID: UUID?, minuteBucket: Int) -> Bool {
+        self.configID == configID
+            && self.isRemote == isRemote
+            && self.remoteTargetID == remoteTargetID
+            && self.minuteBucket == minuteBucket
+    }
+}
+
 // MARK: - AppViewModel 接入
 
 @MainActor
@@ -454,23 +478,29 @@ extension AppViewModel {
 
     // MARK: 数据装配（评审 I3：缓存化，装配移出 View 热路径）
 
-    /// 链路图整页模型（View body 只读此入口）：按「配置稳定 ID＋远程态＋分钟桶」键控
-    /// 命中（复验 Important-1/Minor-2）——内核停转下切换配置不发事件也不串用上一配置
-    /// 的模型，跨分钟桶重建让「合格／已过期」徽标随时钟推进刷新；缓存仍由编排关键点
-    /// （每事件／进度发布）整体失效，重建用缓存目录＋缓存国家表。
+    /// 链路图整页模型（View body 只读此入口）：按缓存条目键（配置稳定 ID＋远程态＋
+    /// 远程目标机器 ID＋分钟桶，见 RegionLockLinkGraphModelCacheEntry）命中——内核停转
+    /// 下切换配置、远程目标 A→B 切换在事件消化前、跨分钟桶均按键失配重建；重建用缓存
+    /// 目录＋缓存国家表，无关键点变化时零合成。
     func regionLockLinkGraphModel(now: Date = Date()) -> RegionLockLinkGraphModel {
         let configID = self.manualSelectionConfigID
         let isRemote = self.isRemoteTarget
+        let remoteTargetID = self.remoteMachineStore.activeTargetID
         let minuteBucket = Int(now.timeIntervalSince1970 / 60)
         if let cached = self.regionLockLinkGraphModelCache,
-           cached.configID == configID, cached.isRemote == isRemote, cached.minuteBucket == minuteBucket
+           cached.matches(
+               configID: configID,
+               isRemote: isRemote,
+               remoteTargetID: remoteTargetID,
+               minuteBucket: minuteBucket)
         {
             return cached.model
         }
         let model = self.buildRegionLockLinkGraphModel(now: now)
-        self.regionLockLinkGraphModelCache = (
+        self.regionLockLinkGraphModelCache = RegionLockLinkGraphModelCacheEntry(
             configID: configID,
             isRemote: isRemote,
+            remoteTargetID: remoteTargetID,
             minuteBucket: minuteBucket,
             model: model)
         return model
