@@ -920,12 +920,19 @@ extension AppViewModel {
             defer { self.isProxySyncing = false }
 
             do {
+                let stamp = try SystemProxyWriteStamp(
+                    client: self.clientOrThrow(), controller: self.controller)
                 let target = try await self.resolveSystemProxyTargetFromRuntimeConfig()
                 let isAlreadyConfigured = try await self.isSystemProxyConfigured(
                     host: target.host,
                     ports: target.ports)
                 if !isAlreadyConfigured {
-                    try await self.applySystemProxy(enabled: true, host: target.host, ports: target.ports)
+                    try await self.applySystemProxy(
+                        enabled: true, host: target.host, ports: target.ports, stamp: stamp)
+                } else {
+                    // 所有权认领（同启动一致性检查）：条目仍是本应用的，重启后
+                    // 重新登记内存所有权，不写系统。
+                    self.managedSystemProxy = (host: target.host, ports: target.ports)
                 }
                 self.isSystemProxyEnabled = true
                 self.clearSystemProxyOpenFailureHint()

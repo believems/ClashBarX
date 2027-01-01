@@ -1,5 +1,16 @@
 import Foundation
 
+/// 系统代理写入前的并发复核凭据（stillCurrent 口径）：发起写入的操作在解析
+/// 目标之前捕获客户端与控制器，写入前核对二者未变、目标仍是本地控制器、任务
+/// 未取消——期间切机或任务取消后按旧目标写入，会把系统代理指向已不存在的端点。
+struct SystemProxyWriteStamp {
+    let client: MihomoAPIService
+    let controller: String
+}
+
+/// 写入前复核未通过：操作期间客户端或目标已切换（或任务已取消），不得继续写入。
+struct SystemProxyWriteStaleError: Error {}
+
 @MainActor
 extension AppViewModel {
     var systemProxyStatusHelp: String {
@@ -229,7 +240,28 @@ extension AppViewModel {
         }
     }
 
-    func applySystemProxy(enabled: Bool, host: String, ports: SystemProxyPorts) async throws {
+    func systemProxyWriteStillCurrent(_ stamp: SystemProxyWriteStamp) -> Bool {
+        !Task.isCancelled
+            && stamp.client === self.apiClient
+            && stamp.controller == self.controller
+            && !self.isRemoteTarget
+            && self.canUseController
+    }
+
+    func applySystemProxy(
+        enabled: Bool,
+        host: String,
+        ports: SystemProxyPorts,
+        stamp: SystemProxyWriteStamp? = nil) async throws
+    {
+        if enabled {
+            // 写入前复核（stillCurrent 口径）：目标端口来自发起时捕获的客户端，
+            // 期间切机或控制器失效后不得继续写入；关闭方向是清理，不受此限
+            // （内核已死时仍要能摘掉系统代理）。
+            guard let stamp, self.systemProxyWriteStillCurrent(stamp) else {
+                throw SystemProxyWriteStaleError()
+            }
+        }
         self.managedSystemProxy = enabled ? (host, ports) : nil
         try await self.systemProxyService.apply(enabled: enabled, host: host, ports: ports)
     }
@@ -336,13 +368,19 @@ extension AppViewModel {
         }
 
         do {
+            let stamp = try SystemProxyWriteStamp(client: self.clientOrThrow(), controller: self.controller)
             let target = try await resolveSystemProxyTargetFromRuntimeConfig()
             let isConfigured = try await isSystemProxyConfigured(host: target.host, ports: target.ports)
             if !isConfigured {
-                try await self.applySystemProxy(enabled: true, host: target.host, ports: target.ports)
+                try await self.applySystemProxy(
+                    enabled: true, host: target.host, ports: target.ports, stamp: stamp)
                 appendLog(
                     level: "info",
                     message: tr("log.system_proxy.startup_repaired", target.host, target.ports.primaryPort ?? 0))
+            } else {
+                // 重启后所有权为空但系统代理仍是本应用条目的正常路径：重新认领
+                // 内存所有权（不写系统），否则后续端口同步会因无所有权被跳过。
+                self.managedSystemProxy = (host: target.host, ports: target.ports)
             }
             try await self.applyCurrentSystemProxyExceptionsIfNeeded()
             self.clearSystemProxyOpenFailureHint()

@@ -73,8 +73,10 @@ extension AppViewModel {
                     appendLog(level: "info", message: tr("log.system_proxy.helper_installing"))
                     try await self.systemProxyService.installOrUpdateHelper()
                 }
+                let stamp = try SystemProxyWriteStamp(client: self.clientOrThrow(), controller: self.controller)
                 let target = try await resolveSystemProxyTargetFromRuntimeConfig()
-                try await applySystemProxy(enabled: true, host: target.host, ports: target.ports)
+                try await applySystemProxy(
+                    enabled: true, host: target.host, ports: target.ports, stamp: stamp)
                 try await self.applyCurrentSystemProxyExceptionsIfNeeded()
                 systemProxyActiveDisplay = self.buildSystemProxyDisplayString(host: target.host, ports: target.ports)
             } else {

@@ -109,6 +109,19 @@ enum MihomoBinaryResolutionError: LocalizedError {
     }
 }
 
+/// 进程在 run() 前后瞬间退出：启动按失败计并抛出（退出上报走既有
+/// handleProcessTermination 路径，状态不发布 running）。
+enum MihomoProcessLaunchError: LocalizedError, Equatable {
+    case exitedDuringLaunch(exitCode: Int32)
+
+    var errorDescription: String? {
+        switch self {
+        case let .exitedDuringLaunch(exitCode):
+            "mihomo exited during launch (exit code \(exitCode))."
+        }
+    }
+}
+
 enum MihomoConfigValidationError: LocalizedError {
     case launchFailed(String)
     case timedOut(seconds: Int, details: String)
@@ -253,7 +266,9 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
     private var stderrHandle: FileHandle?
     private var intentionalStop = false
     private var activeController: String?
-    /// 件G：当前代次与最近一次成功启动进程的启动时间（身份信息），均由 lock 保护。
+    /// 件G：当前代次与最近启动进程的启动时间（身份信息），均由 lock 保护。
+    /// 代次在 run() 之前预递增（退出回调可能先于 run() 返回触发，须按新代次上报）；
+    /// run() 抛错时回滚。
     private var launchGeneration: UInt64 = 0
     private var activeStartTime: UInt64?
     private let lock = NSLock()
@@ -261,6 +276,8 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
     private let workingDirectoryManager: WorkingDirectoryManager
     private let lifecycleQueue: DispatchQueue
     private let validationQueue: DispatchQueue
+    /// stopImmediately 排空时的死锁防御：标记当前正在 lifecycleQueue 上执行。
+    private static let lifecycleQueueKey = DispatchSpecificKey<UInt8>()
     private let configValidationTimeout: TimeInterval
     private let controllerPortProbe: @Sendable (String) -> ControllerPortProbeResult
 
@@ -310,6 +327,7 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
             ?? DispatchQueue(label: "com.clashbar.mihomo-process.operations", qos: .userInitiated)
         self.validationQueue = validationQueue
             ?? DispatchQueue(label: "com.clashbar.mihomo-process.validation", qos: .userInitiated)
+        self.lifecycleQueue.setSpecific(key: Self.lifecycleQueueKey, value: 1)
     }
 
     deinit {
@@ -414,20 +432,20 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
 
     @discardableResult
     private func waitForControllerPortRelease(_ controller: String, timeout: TimeInterval) throws -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = ContinuousClock.now + .seconds(timeout)
         repeat {
             switch self.controllerPortProbe(controller) {
             case .available: return true
             case let .failed(code): throw LocalControllerError.probeFailed(code)
             case .occupied: break
             }
-            if Date() >= deadline { return false }
+            if ContinuousClock.now >= deadline { return false }
             usleep(100_000)
         } while true
     }
 
     func waitForControllerPortAvailability(_ controller: String, timeout: TimeInterval) async throws -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = ContinuousClock.now + .seconds(timeout)
         repeat {
             try Task.checkCancellation()
             let result = try await self.runBlockingOperation(on: self.lifecycleQueue) {
@@ -438,7 +456,7 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
             case let .failed(code): throw LocalControllerError.probeFailed(code)
             case .occupied: break
             }
-            if Date() >= deadline { return false }
+            if ContinuousClock.now >= deadline { return false }
             try await Task.sleep(for: .milliseconds(100))
         } while true
     }
@@ -468,8 +486,6 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
         let stderr = Pipe()
         proc.standardOutput = stdout
         proc.standardError = stderr
-        self.stdoutHandle = stdout.fileHandleForReading
-        self.stderrHandle = stderr.fileHandleForReading
 
         self.wireLogPipe(stdout.fileHandleForReading)
         self.wireLogPipe(stderr.fileHandleForReading)
@@ -480,27 +496,31 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
             self.handleProcessTermination(terminatedProcess, code: code)
         }
 
+        // 预登记先于 run()：进程身份、管道句柄与代次在同一锁临界区登记完毕——
+        // 退出回调可能在 run() 返回前触发，晚于回调的登记会被身份核对丢弃，
+        // 这次退出就整个丢了（状态卡 running、件G 退出上报不触发）。
+        // run() 之后原子核对「登记未被退出回调消费 && 进程仍在运行」才发布
+        // running；已退出的进程绝不发布成 running。
+        self.lock.withLock {
+            self.releasePipeHandlesLocked()
+            self.stdoutHandle = stdout.fileHandleForReading
+            self.stderrHandle = stderr.fileHandleForReading
+            self.process = proc
+            self.launchGeneration += 1
+            self.activeController = controller
+            self.activeStartTime = nil
+        }
+
         do {
             try proc.run()
-            // 件G：启动成功即取得进程身份快照并递增代次（供退出上报核对）。
-            let identity = CoreProcessIdentity.snapshot(pid: proc.processIdentifier)
-            self.lock.withLock {
-                self.process = proc
-                self.launchGeneration += 1
-                self.status = .running(pid: proc.processIdentifier)
-                self.activeController = controller
-                self.activeStartTime = identity?.startTime
-            }
-            let startMessage =
-                "[mihomo started] pid=\(proc.processIdentifier) " +
-                "controller=\(controller) " +
-                "binary=\(binary) " +
-                "workdir=\(workingDirectoryURL.path)"
-            self.onLog?(startMessage)
-            return self.status
         } catch {
+            // run() 抛错：进程从未运行，退出回调不会到来；回滚预登记。
             let reason = "Failed to launch mihomo: \(error.localizedDescription)"
             self.lock.withLock {
+                if self.process === proc {
+                    self.process = nil
+                    self.launchGeneration &-= 1
+                }
                 self.status = .failed(reason: reason)
                 self.intentionalStop = false
                 self.releasePipeHandlesLocked()
@@ -508,6 +528,31 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
             self.onLog?("[mihomo error] \(reason)")
             throw error
         }
+
+        // 件G：启动成功即取得进程身份快照（供退出上报核对）。
+        let identity = CoreProcessIdentity.snapshot(pid: proc.processIdentifier)
+        let published = self.lock.withLock { () -> Bool in
+            guard self.process === proc, proc.isRunning else { return false }
+            self.status = .running(pid: proc.processIdentifier)
+            self.activeStartTime = identity?.startTime
+            return true
+        }
+
+        guard published else {
+            // 启动即退出（回调已消费登记或即将触发）：走既有退出上报路径，
+            // 幂等地补一次（未消费时生成上报，已消费则空转）。
+            self.handleProcessTermination(proc, code: proc.terminationStatus)
+            self.onLog?("[mihomo error] mihomo exited during launch (exit code \(proc.terminationStatus))")
+            throw MihomoProcessLaunchError.exitedDuringLaunch(exitCode: proc.terminationStatus)
+        }
+
+        let startMessage =
+            "[mihomo started] pid=\(proc.processIdentifier) " +
+            "controller=\(controller) " +
+            "binary=\(binary) " +
+            "workdir=\(workingDirectoryURL.path)"
+        self.onLog?(startMessage)
+        return self.status
     }
 
     @discardableResult
@@ -567,6 +612,17 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
     }
 
     func stopImmediately() {
+        // 先同步排空生命周期队列：已排队/在途的启动先执行完，再在本队列上停止——
+        // 否则应用退出时排在队列里的启动会在退出后把内核拉起来成孤儿。
+        // sync 会阻塞至队列排空（含一个在途 start 的自身耗时），本方法不得在
+        // lifecycleQueue 自身上调用（sync 自等待会死锁）；检测到已在队列上时
+        // 退化为直接停止，防御未来的调用路径。
+        if DispatchQueue.getSpecific(key: Self.lifecycleQueueKey) != nil {
+            self.stop()
+        } else {
+            self.lifecycleQueue.sync { self.stop() }
+        }
+
         let running: Process? = self.lock.withLock {
             self.intentionalStop = true
             return self.process
@@ -657,8 +713,9 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
     }
 
     private func waitForProcessExit(_ process: Process, timeout: TimeInterval) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while process.isRunning, Date() < deadline {
+        // 单调时钟计超时（件G 同款口径）：Date() 会随系统时间跳变改变等待语义。
+        let deadline = ContinuousClock.now + .seconds(timeout)
+        while process.isRunning, ContinuousClock.now < deadline {
             usleep(50000)
         }
         return !process.isRunning
