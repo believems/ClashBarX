@@ -881,6 +881,24 @@ final class AppViewModel: ObservableObject {
     /// 延后清连任务句柄（测试可 await 收束）。 // v1.5 件L 协同修正
     var regionLockDeferredCleanupTask: Task<Void, Never>?
 
+    /// —— v1.5 件L L2.3d：主核纠偏取证（AppViewModel+RegionLockEvidence；并行施工
+    ///    约定：本批新增存储属性集中于此）——
+    /// 取证会话监听端口（内存态；会话内稳定复用——受限产物逐字稳定优先，凭据与端口
+    /// 轮换会令「只有有效产物变化才重载」失真）。 // v1.5 件L L2.3d
+    var regionLockEvidenceListenerPort: Int?
+    /// 取证会话凭据（内存持有；密码不进 note 持久化编码／日志与账本——受限产物
+    /// YAML 因内核 users 认证需要必然包含密码，产物文件按 0600 收紧、监听只绑
+    /// 127.0.0.1，凭据会话级随机）。 // v1.5 件L L2.3d
+    var regionLockEvidenceCredential: RegionProbeCredential?
+    /// 在途取证任务句柄（触发合并重跑用；测试可收束）。 // v1.5 件L L2.3d
+    var regionLockEvidenceTask: Task<Void, Never>?
+    /// 飞行中又有新触发（任务收尾时取最新状态补跑一轮）。 // v1.5 件L L2.3d
+    var regionLockEvidenceRerunPending = false
+    /// 取证结论注入位（生产 nil 走 live 取证执行器；测试注入替身）。 // v1.5 件L L2.3d
+    var regionLockEvidenceVerdictOverride: (@MainActor (RegionLockEvidenceRequest) async -> RegionLockEvidenceVerdict)?
+    /// 叶子身份解析注入位（生产走候选目录；测试注入替身）。 // v1.5 件L L2.3d
+    var regionLockEvidenceIdentityResolverOverride: (@MainActor (String) -> String?)?
+
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager
         self.coreOrphanCleaner = dependencies.coreOrphanCleaner

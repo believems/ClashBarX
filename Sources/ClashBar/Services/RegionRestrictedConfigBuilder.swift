@@ -17,137 +17,6 @@ struct RegionAdmissionInput: Equatable, Sendable {
     let hasEvidence: Bool
 }
 
-/// 受限产物映射说明（不含节点地址、密钥或订阅内容）。
-struct RegionRestrictionNote: Codable, Equatable, Sendable {
-    struct Replacement: Codable, Equatable, Sendable {
-        /// restricted＝受限分支；sharedCopy＝为其他消费者生成的按代换名副本；removed＝无其他消费者直接移除。
-        let kind: String
-        let originalGroup: String
-        let branchName: String?
-        let admittedCount: Int
-        let reasons: [String]
-    }
-
-    struct GeneralGroupStatus: Codable, Equatable, Sendable {
-        let group: String
-        let manualTarget: String?
-        /// nil＝未知（无证据，不阻断）；true／false＝有证据时的同国可达判定。
-        let sameCountryPathAvailable: Bool?
-        let blocked: Bool
-        let excluded: Bool
-        /// D20 前半句：已收窄到准入集合（原组名整组换名）。
-        let narrowed: Bool
-        let narrowedBranchName: String?
-    }
-
-    struct ManualConflict: Codable, Equatable, Sendable {
-        let group: String
-        let manualTarget: String
-        let lockedTarget: String
-        let reason: String
-    }
-
-    struct SnifferRewrite: Codable, Equatable, Sendable {
-        let performed: Bool
-        let skippedReason: String?
-        let removedReferences: [String]
-        let unresolvableRemaining: [String]
-    }
-
-    /// 读回期望。锁定组成员恰为 REJECT 时 `expectedNow == "REJECT"` 表示阻断态
-    /// （受保护路径显式拒绝），不是正常选中项——L2.3 读回核对不得按常规选择处理。
-    struct ReadbackExpectation: Codable, Equatable, Sendable {
-        let group: String
-        let expectedAll: [String]
-        let expectedNow: String?
-    }
-
-    let lockedGroup: String
-    let lockedOption: String
-    let lockedCountry: String
-    /// 受保护路径进入显式拒绝（空准入或不可判定）。
-    let rejected: Bool
-    let rejectReason: String?
-    /// 锁定组的原始选项目录（D16 改锁入口从原始目录取选项，不能从收窄后的 all 取）。
-    let originalOptions: [String]
-    let replacements: [Replacement]
-    let generalGroups: [GeneralGroupStatus]
-    let conflicts: [ManualConflict]
-    let sniffer: SnifferRewrite
-    let readback: [ReadbackExpectation]
-    let inlineProviderName: String
-    /// C1：受限产物已关闭内核选择缓存（profile.store-selected=false）。
-    let storeSelectedDisabled: Bool
-    /// v1.5 件L L2.3b：完整名称映射（受限组名 → 原组名），applyRenames 后从 renameMap
-    /// （共享副本＋D20 引用改写）与受限分支换名记录（含受限树内部换名子组）全量导出。
-    /// 键为受限组名（单射）：同名原组被受限分支与共享副本同时使用时两个受限名都在列，
-    /// 界面与账本按原组名反查、正向解析经反转＋组成员消歧。方向与「原组名→受限组名」
-    /// 的差异是刻意的：正向一对多无法用单值映射完整表达。
-    let nameMapping: [String: String]
-    /// v1.5 件L 协同修正（次要6）：被压平子组 → 宿主分支（D20「手选目标为子组」时，
-    /// 子组整树压平进收窄分支、自身不再独立可解析；回放按此识别「已由宿主分支承载」，
-    /// 不再对账本里的子组记录记误导性跳过日志）。
-    var flattenedSubGroups: [String: String] = [:]
-
-    /// 显式 memberwise（自定义解码初始化器会使合成版失效）：flattenedSubGroups 缺省，
-    /// 既有调用点（builder／coordinator 兜底构造／测试夹具）无需传新字段。
-    init(
-        lockedGroup: String,
-        lockedOption: String,
-        lockedCountry: String,
-        rejected: Bool,
-        rejectReason: String?,
-        originalOptions: [String],
-        replacements: [Replacement],
-        generalGroups: [GeneralGroupStatus],
-        conflicts: [ManualConflict],
-        sniffer: SnifferRewrite,
-        readback: [ReadbackExpectation],
-        inlineProviderName: String,
-        storeSelectedDisabled: Bool,
-        nameMapping: [String: String],
-        flattenedSubGroups: [String: String] = [:])
-    {
-        self.lockedGroup = lockedGroup
-        self.lockedOption = lockedOption
-        self.lockedCountry = lockedCountry
-        self.rejected = rejected
-        self.rejectReason = rejectReason
-        self.originalOptions = originalOptions
-        self.replacements = replacements
-        self.generalGroups = generalGroups
-        self.conflicts = conflicts
-        self.sniffer = sniffer
-        self.readback = readback
-        self.inlineProviderName = inlineProviderName
-        self.storeSelectedDisabled = storeSelectedDisabled
-        self.nameMapping = nameMapping
-        self.flattenedSubGroups = flattenedSubGroups
-    }
-
-    /// 协同复验（次要建议3）：映射两字段缺键按默认空解码（decodeIfPresent，与策略
-    /// 状态文件同口径）——当前类型不落盘，防未来持久化读旧文件踩坑；其余字段照常必填。
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.lockedGroup = try container.decode(String.self, forKey: .lockedGroup)
-        self.lockedOption = try container.decode(String.self, forKey: .lockedOption)
-        self.lockedCountry = try container.decode(String.self, forKey: .lockedCountry)
-        self.rejected = try container.decode(Bool.self, forKey: .rejected)
-        self.rejectReason = try container.decodeIfPresent(String.self, forKey: .rejectReason)
-        self.originalOptions = try container.decode([String].self, forKey: .originalOptions)
-        self.replacements = try container.decode([Replacement].self, forKey: .replacements)
-        self.generalGroups = try container.decode([GeneralGroupStatus].self, forKey: .generalGroups)
-        self.conflicts = try container.decode([ManualConflict].self, forKey: .conflicts)
-        self.sniffer = try container.decode(SnifferRewrite.self, forKey: .sniffer)
-        self.readback = try container.decode([ReadbackExpectation].self, forKey: .readback)
-        self.inlineProviderName = try container.decode(String.self, forKey: .inlineProviderName)
-        self.storeSelectedDisabled = try container.decode(Bool.self, forKey: .storeSelectedDisabled)
-        self.nameMapping = try container.decodeIfPresent([String: String].self, forKey: .nameMapping) ?? [:]
-        self.flattenedSubGroups = try container.decodeIfPresent(
-            [String: String].self, forKey: .flattenedSubGroups) ?? [:]
-    }
-}
-
 /// 合成结果：受限运行产物与映射说明。
 struct RegionRestrictedConfigResult {
     let yaml: String
@@ -224,7 +93,9 @@ enum RegionRestrictedConfigBuilder {
         policy: RegionLockPolicyRecord,
         admission: RegionAdmissionInput,
         catalog: RegionCandidateCatalog,
-        manualSelections: [String: String]) throws -> RegionRestrictedConfigResult
+        manualSelections: [String: String],
+        verificationListenerPort: Int? = nil,
+        verificationListenerCredential: RegionProbeCredential? = nil) throws -> RegionRestrictedConfigResult
     {
         let inputs = try Self.validatedInputs(
             yaml: yaml,
@@ -277,6 +148,19 @@ enum RegionRestrictedConfigBuilder {
         draft.disableStoreSelected()
         let snifferRewrite = Self.rewriteSniffer(
             root: &draft.root, originalRoot: inputs.originalRoot, lockedGroup: inputs.policy.group)
+        // v1.5 件L L2.3d：取证回环入口（:341——只允许绑定已受限业务组的认证回环入口，
+        // 纳入同一配置提交与解锁清理）。仅非拒绝产物且锁定选项受限分支存在时生成：
+        // 拒绝产物与无可信成员不为主核开任何入口；原配置已占用固定监听名时拒绝合成
+        // （同名伪造入口会污染 /connections 关联判定，不静默让位）。
+        var verificationListenerNote: (port: Int, branch: String, username: String)?
+        if let verificationListenerPort, let verificationListenerCredential {
+            guard !Self.hasForeignVerificationListener(root: draft.root) else {
+                throw BuildError.verificationFailed("原配置已存在同名取证监听，拒绝受限合成")
+            }
+            verificationListenerNote = draft.appendVerificationListener(
+                port: verificationListenerPort,
+                credential: verificationListenerCredential)
+        }
 
         let failure = Self.verify(VerificationContext(
             original: inputs.originalRoot,
@@ -289,7 +173,14 @@ enum RegionRestrictedConfigBuilder {
             narrowedOriginals: draft.narrowedOriginals,
             branchName: draft.branchName,
             inlineProviderName: composer.inlineProviderName,
-            inlinePayloadCount: composer.inlinePayloads.count))
+            inlinePayloadCount: composer.inlinePayloads.count,
+            verificationListener: verificationListenerNote.map { note in
+                (
+                    port: note.port,
+                    branch: note.branch,
+                    username: note.username,
+                    password: verificationListenerCredential?.password ?? "")
+            }))
         if let failure {
             throw BuildError.verificationFailed(failure)
         }
@@ -310,7 +201,8 @@ enum RegionRestrictedConfigBuilder {
             inlineProviderName: composer.inlineProviderName,
             storeSelectedDisabled: true,
             nameMapping: nameMapping,
-            flattenedSubGroups: flattenedSubGroups)
+            flattenedSubGroups: flattenedSubGroups,
+            verificationListener: verificationListenerNote)
         return RegionRestrictedConfigResult(yaml: output, note: note)
     }
 
@@ -761,6 +653,9 @@ enum RegionRestrictedConfigBuilder {
         let branchName: String?
         let inlineProviderName: String
         let inlinePayloadCount: Int
+        /// v1.5 件L L2.3d：预期取证回环监听（nil＝产物不应含该监听）。核对按原始
+        /// 入参重建预期形态（与生成路径独立），断言恰为预期而非自证。
+        let verificationListener: (port: Int, branch: String, username: String, password: String)?
     }
 
     private static func verify(_ context: VerificationContext) -> String? {
@@ -809,7 +704,9 @@ enum RegionRestrictedConfigBuilder {
         return nil
     }
 
-    /// 规则／子规则／监听：目标段经换名映射后逐一相等（优先级不变）。
+    /// 规则／子规则／监听：目标段经换名映射后逐一相等（优先级不变）；取证回环监听为
+    /// v1.5 件L L2.3d 新增条目（按原始入参重建预期形态，恰为预期——含 users 逐监听
+    /// 凭据；原监听经换名映射后保真，不得因新增条目误报）。
     private static func verifyRulesAndListeners(_ context: VerificationContext) -> String? {
         let mappedRules = (context.original["rules"] as? [String] ?? []).map {
             Self.rewrittenRule($0, renames: context.renameMap)
@@ -825,17 +722,29 @@ enum RegionRestrictedConfigBuilder {
                 return "子规则段与换名映射不一致"
             }
         }
-        if let listeners = context.original["listeners"] as? [[String: Any]] {
-            let mapped = listeners.map { entry -> [String: Any] in
-                var next = entry
-                if let proxy = next["proxy"] as? String, let renamed = context.renameMap[proxy] {
-                    next["proxy"] = renamed
-                }
-                return next
+        let originalListeners = context.original["listeners"] as? [[String: Any]] ?? []
+        let mappedListeners = originalListeners.map { entry -> [String: Any] in
+            var next = entry
+            if let proxy = next["proxy"] as? String, let renamed = context.renameMap[proxy] {
+                next["proxy"] = renamed
             }
-            guard Self.semanticEqual(mapped, context.product["listeners"]) else {
-                return "监听段与换名映射不一致"
-            }
+            return next
+        }
+        var expectedListeners = mappedListeners
+        if let listener = context.verificationListener {
+            expectedListeners.append([
+                "name": Self.verificationListenerName,
+                "type": "mixed",
+                "listen": "127.0.0.1",
+                "port": listener.port,
+                "proxy": listener.branch,
+                "users": [["username": listener.username, "password": listener.password]],
+            ])
+        }
+        guard Self.semanticEqual(
+            expectedListeners, context.product["listeners"] as? [[String: Any]] ?? [])
+        else {
+            return "监听段与换名映射不一致"
         }
         return nil
     }
@@ -1199,6 +1108,21 @@ private struct RestrictionDraft {
 
     mutating func appendBranches(composer: RestrictionComposer) {
         self.groupList.append(contentsOf: composer.branchEntries)
+    }
+
+    /// v1.5 件L L2.3d：追加取证回环监听（在 applyRenames 之后追加——原监听先经换名
+    /// 映射保真落回，取证入口为新增条目置尾）。拒绝产物或无受限分支时不追加（不为主
+    /// 核为未核验节点开入口）；返回 note 侧摘要（密码不入 note 持久化编码——产物
+    /// YAML 因内核 users 认证需要含密码，由调用方落盘并收紧文件权限）。
+    mutating func appendVerificationListener(
+        port: Int, credential: RegionProbeCredential) -> (port: Int, branch: String, username: String)?
+    {
+        guard let branchName, !self.rejected else { return nil }
+        var listeners = self.root["listeners"] as? [[String: Any]] ?? []
+        listeners.append(RegionRestrictedConfigBuilder.verificationListenerEntry(
+            port: port, branch: branchName, credential: credential))
+        self.root["listeners"] = listeners
+        return (port: port, branch: branchName, username: credential.username)
     }
 
     /// 合成器累计的读回期望与冲突报告并入草稿（applyOutcome 不再整体拷贝，
@@ -1618,5 +1542,38 @@ private final class RestrictionComposer {
     static func exactMatchPattern(_ names: [String]) -> String {
         let escaped = names.map { NSRegularExpression.escapedPattern(for: $0) }
         return "^(?:" + escaped.joined(separator: "|") + ")$"
+    }
+}
+
+// MARK: - v1.5 件L L2.3d 取证回环入口（静态成员按声明体分计迁入扩展，语义不变）
+
+extension RegionRestrictedConfigBuilder {
+    /// 取证回环监听名（固定；/connections 关联与核对断言共用）。
+    static let verificationListenerName = "clashbarx-regionlock-verify"
+
+    /// 取证回环监听条目（mixed＋只绑 127.0.0.1＋绑定锁定选项的受限分支＋users 逐监听
+    /// 凭据——§0.6 实测：写在监听里的 authentication 会被忽略，监听级认证字段是 users；
+    /// 绑定 proxy 的监听完全绕过规则，成员级单成员组才是有效约束）。凭据为会话随机的
+    /// 稳定值：重合成复用同一凭据，保产物逐字稳定（「只有有效产物变化才重载」不因
+    /// 凭据轮换失真）。
+    static func verificationListenerEntry(
+        port: Int, branch: String, credential: RegionProbeCredential) -> [String: Any]
+    {
+        [
+            "name": self.verificationListenerName,
+            "type": "mixed",
+            "listen": "127.0.0.1",
+            "port": port,
+            "proxy": branch,
+            "users": [["username": credential.username, "password": credential.password]],
+        ]
+    }
+
+    /// 原配置是否已占用固定取证监听名（换名后的原监听也在检——applyRenames 之后的
+    /// root 即保真映射后的原监听集合）；同名伪造入口会污染 /connections 关联判定。
+    static func hasForeignVerificationListener(root: [String: Any]) -> Bool {
+        (root["listeners"] as? [[String: Any]] ?? []).contains {
+            $0["name"] as? String == Self.verificationListenerName
+        }
     }
 }

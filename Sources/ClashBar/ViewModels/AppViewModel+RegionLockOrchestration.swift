@@ -288,6 +288,8 @@ extension AppViewModel {
     func regionLockNoteCoreBootstrapComplete() {
         Task { [weak self] in
             await self?.regionLockHandle(.coreReady, effects: self?.regionLockEffectsOverride)
+            // v1.5 件L L2.3d：内核就绪后主核取证（:341 重载／就绪触发；无取证入口时静默）。
+            self?.regionLockVerifyEffectiveExit(reason: .reloadOrCoreReady)
         }
     }
 
@@ -296,6 +298,8 @@ extension AppViewModel {
         Task { [weak self] in
             await self?.regionLockHandle(
                 .externalInputChanged, effects: self?.regionLockEffectsOverride)
+            // v1.5 件L L2.3d：重载后主核取证（:341；无取证入口时静默）。
+            self?.regionLockVerifyEffectiveExit(reason: .reloadOrCoreReady)
         }
     }
 
@@ -372,6 +376,8 @@ extension AppViewModel {
         self.regionLockProbeTask?.cancel()
         self.regionLockProbeTask = nil
         self.cancelRegionLockScheduledCheck()
+        // v1.5 件L L2.3d：一并停取证任务（在途结论由对象指纹比对作废）。
+        self.regionLockCancelEvidenceTaskForTesting()
     }
 
     /// 应用退出：取消在途探测并作废代次（旧回包不得在下次会话前重锁）。
@@ -381,6 +387,11 @@ extension AppViewModel {
         self.regionLockControl.probeGenerationSequence += 1
         self.regionLockControl.activeProbe = nil
         self.cancelRegionLockScheduledCheck()
+        // v1.5 件L L2.3d：一并停取证任务（在途结论不得在下次会话前回填），飞行中
+        // 合并的待重跑标记一并清零（防新任务凭陈旧标记空转一轮）。
+        self.regionLockEvidenceTask?.cancel()
+        self.regionLockEvidenceTask = nil
+        self.regionLockEvidenceRerunPending = false
     }
 
     // MARK: 意图执行
@@ -675,6 +686,12 @@ extension AppViewModel {
         }
         switch readback {
         case .consistent:
+            // v1.5 件L L2.3d：每轮准入完成且提交读回通过后（:341）对主核生效组独立核验。
+            // didSubmit 门：产物逐字相同（未重载）的核验轮不再触发——同轮偏离证据只
+            // 撤销一次，防「同账本反复撤销→重读回→再取证」的循环。
+            if didSubmit, let note, note.verificationListener != nil {
+                self.regionLockVerifyEffectiveExit(reason: .admissionRound)
+            }
             return [.applySettled(reason: reason, outcome: RegionLockApplyOutcome(result: .applied, note: note))]
         case let .inconsistent(detail):
             return [.applySettled(

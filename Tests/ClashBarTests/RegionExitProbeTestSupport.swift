@@ -251,6 +251,21 @@ struct FixedCredentialGenerator: RegionProbeCredentialGenerating {
 
 // MARK: - 回环网络基建与替身（集成与系统行为测试共享）
 
+/// v1.5 件L L2.3d：真实内核集成测试的内核来源。环境变量 CLASHBARX_TEST_MIHOMO 覆盖，
+/// 默认指向无特权副本 /private/tmp/cbx-mihomo-unpriv/mihomo——不读生产二进制
+/// （~/.config/clashbarx 下的托管内核属生产数据，测试不得触碰）。
+enum RealCoreKernelSource {
+    static let defaultUnprivilegedPath = "/private/tmp/cbx-mihomo-unpriv/mihomo"
+
+    static func kernelURL() -> URL? {
+        let override = ProcessInfo.processInfo.environment["CLASHBARX_TEST_MIHOMO"]?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let path = (override?.isEmpty == false ? override : nil) ?? Self.defaultUnprivilegedPath
+        let url = URL(fileURLWithPath: path)
+        return FileManager.default.isExecutableFile(atPath: url.path) ? url : nil
+    }
+}
+
 /// 回环测试基建：自选端口、就绪探测、仅回环监听复核（lsof）。
 enum LoopbackTestSupport {
     static func freeLoopbackPorts(from base: Int, count: Int) throws -> [Int] {
