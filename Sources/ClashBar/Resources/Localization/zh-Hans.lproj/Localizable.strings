@@ -209,6 +209,20 @@
 
 "ui.settings.auto_enable_system_proxy" = "启动时自动开启系统代理";
 "ui.settings.auto_enable_system_proxy.help" = "开启后，App 启动且内核就绪时自动开启系统代理；内核未就绪或启动失败时不自动设置，请手动开启";
+"ui.settings.system_proxy_keep_when_core_stops" = "内核停止后保持系统代理";
+"ui.settings.system_proxy_keep_when_core_stops.help" = "开启：内核停止且不再自动重启时，系统代理继续指向本机。流量会被阻断，不会绕过代理直连；面板会提示，可一键重启内核或关闭代理。关闭：此时自动关闭系统代理，网络立即恢复，但之后的流量会绕过代理直连，AI 等服务会看到你的真实 IP。";
+"ui.settings.system_proxy_keep_dangling_on_launch" = "启动时保留上次遗留的系统代理";
+"ui.settings.system_proxy_keep_dangling_on_launch.help" = "应用上次异常退出时，系统里可能仍留着本应用设置的代理。开启：启动时不改动它，内核启动成功后自动恢复；在此之前流量被阻断，不会直连。关闭：启动时先关闭该代理，内核就绪后再重新开启；这段时间的流量会直连。";
+"ui.proxy.system_proxy_dangling_notice" = "内核已停止，系统代理仍指向本机，流量不会直连外泄。";
+"ui.proxy.system_proxy_closed_notice" = "内核已停止，系统代理已关闭，当前流量直连。";
+"ui.proxy.system_proxy_launch_closed_notice" = "已关闭上次遗留的系统代理，内核就绪后重新开启。";
+"ui.proxy.system_proxy_release_failed_notice" = "无法确认系统代理状态，可能仍指向 %@。";
+"ui.proxy.system_proxy_ownership_unknown_notice" = "系统代理归属无法确认，未自动清理；可手动关闭。";
+"ui.proxy.system_proxy_stall_restart_core" = "重启内核";
+"ui.proxy.system_proxy_stall_turn_off" = "关闭系统代理（将直连）";
+"ui.proxy.system_proxy_stall_retry" = "重试";
+"ui.proxy.system_proxy_stall_open_settings" = "打开网络设置";
+"ui.proxy.system_proxy_stall_reinstall_helper" = "重新安装助手";
 "ui.settings.auto_start_core" = "内核自启";
 "ui.settings.close_connections_on_proxy_switch" = "切换节点时断开旧连接";
 "ui.settings.close_connections_on_proxy_switch.help" = "切换到新节点后，断开仍经旧节点的连接";
@@ -535,6 +549,8 @@
 "log.system_proxy.auto_enable_skipped" = "内核未就绪，本次启动未自动开启系统代理，请手动开启";
 "log.system_proxy.startup_repaired" = "启动时发现系统代理与目标不一致，已修正为 %@:%d";
 "log.system_proxy.startup_repair_failed" = "启动时校验系统代理失败: %@";
+"log.system_proxy.ownership_persist_failed" = "系统代理所有权凭据写入失败，本会话保护仍生效";
+"log.system_proxy.mode_sync_failed" = "系统代理已切换，内核未运行、模式同步未完成";
 "log.system_proxy.helper_failed" = "系统代理 helper 状态异常: %@";
 "log.tun.toggled" = "TUN 模式%@";
 "log.tun.stack_changed" = "TUN 协议栈已切换为 %@";

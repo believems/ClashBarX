@@ -374,6 +374,11 @@ struct ProxyTabView: TranslatingView {
             if self.appViewModel.manualSelectionLedgerCorrupted {
                 self.manualLedgerCorruptedBanner()
             }
+            // v1.5 件M M2/M3/M5/M6：内核停摆或启动对账后的系统代理持续横幅
+            // （不依赖通知授权；不用自动消失的短横幅替代持续状态）。
+            if let stallNotice = self.appViewModel.systemProxyStallNotice {
+                self.systemProxyStallBanner(stallNotice)
+            }
             self.proxyQuickRows
             if !self.proxyStore.sortedProxyProviderNames.isEmpty {
                 proxyProvidersSection
@@ -889,41 +894,144 @@ extension ProxyTabView {
         .groupedSection()
     }
 
-    /// 首次迁移核对：确认前该组暂停自动改选，不把曾被守护误切的结果静默固化。
-    private func manualSelectionFirstCheckBar(_ prompt: ManualSelectionFirstCheckPrompt) -> some View {
+    /// 件M：停摆处置横幅的文案（按档位）。
+    private func systemProxyStallNoticeText(_ notice: SystemProxyStallNotice) -> String {
+        switch notice {
+        case .dangling:
+            self.tr("ui.proxy.system_proxy_dangling_notice")
+        case .released:
+            self.tr("ui.proxy.system_proxy_closed_notice")
+        case .releasedOnLaunch:
+            self.tr("ui.proxy.system_proxy_launch_closed_notice")
+        case let .releaseFailed(host, port):
+            self.tr("ui.proxy.system_proxy_release_failed_notice", "\(host):\(port)")
+        case .ownershipUnknown:
+            self.tr("ui.proxy.system_proxy_ownership_unknown_notice")
+        }
+    }
+
+    /// 件M：内核停摆／启动对账／释放失败／凭据损坏的系统代理持续横幅。
+    private func systemProxyStallBanner(_ notice: SystemProxyStallNotice) -> some View {
         HStack(alignment: .center, spacing: T.space4) {
-            Image(systemName: "questionmark.circle")
+            Image(systemName: "exclamationmark.shield")
                 .font(.system(size: T.FontSize.callout, weight: .regular))
                 .foregroundStyle(nativeWarning.opacity(T.Opacity.solid))
 
-            Text(self.tr("ui.proxy.region_lock_first_check", prompt.currentSelection))
+            Text(self.systemProxyStallNoticeText(notice))
                 .font(.app(size: T.FontSize.caption, weight: .regular))
                 .foregroundStyle(nativePrimaryLabel)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button {
-                self.appViewModel.confirmManualSelectionFirstCheck(keep: true)
-            } label: {
-                Text(self.tr("ui.proxy.region_lock_first_check_keep"))
-                    .frame(minWidth: 36, alignment: .center)
-            }
-            .appBorderedButtonStyle()
-            .controlSize(.small)
+            switch notice {
+            case .dangling:
+                Button {
+                    Task { await self.appViewModel.performPrimaryCoreAction() }
+                } label: {
+                    Text(self.tr("ui.proxy.system_proxy_stall_restart_core"))
+                        .frame(minWidth: 36, alignment: .center)
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
 
-            Button {
-                self.appViewModel.confirmManualSelectionFirstCheck(keep: false)
-            } label: {
-                Text(self.tr("ui.proxy.region_lock_first_check_change"))
-                    .frame(minWidth: 36, alignment: .center)
+                Button {
+                    Task { await self.appViewModel.confirmTurnOffDanglingSystemProxy() }
+                } label: {
+                    Text(self.tr("ui.proxy.system_proxy_stall_turn_off"))
+                        .frame(minWidth: 36, alignment: .center)
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+            case .released, .releasedOnLaunch:
+                Button {
+                    Task { await self.appViewModel.performPrimaryCoreAction() }
+                } label: {
+                    Text(self.tr("ui.proxy.system_proxy_stall_restart_core"))
+                        .frame(minWidth: 36, alignment: .center)
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+            case .releaseFailed:
+                Button {
+                    Task { await self.appViewModel.retryStalledSystemProxyRelease() }
+                } label: {
+                    Text(self.tr("ui.proxy.system_proxy_stall_retry"))
+                        .frame(minWidth: 36, alignment: .center)
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+
+                Button {
+                    self.appViewModel.openNetworkSystemSettings()
+                } label: {
+                    Text(self.tr("ui.proxy.system_proxy_stall_open_settings"))
+                        .frame(minWidth: 36, alignment: .center)
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+
+                Button {
+                    Task { await self.appViewModel.reinstallSystemProxyHelperAndRetryRelease() }
+                } label: {
+                    Text(self.tr("ui.proxy.system_proxy_stall_reinstall_helper"))
+                        .frame(minWidth: 36, alignment: .center)
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+            case .ownershipUnknown:
+                Button {
+                    Task { await self.appViewModel.toggleSystemProxy(false) }
+                } label: {
+                    Text(self.tr("ui.proxy.system_proxy_stall_turn_off"))
+                        .frame(minWidth: 36, alignment: .center)
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
             }
-            .appBorderedButtonStyle()
-            .controlSize(.small)
         }
         .padding(.horizontal, T.space6)
         .padding(.vertical, T.space4)
         .groupedSection()
+    }
+
+    /// 首次迁移核对：确认前该组暂停自动改选，不把曾被守护误切的结果静默固化。
+    private func manualSelectionFirstCheckBar(_ prompt: ManualSelectionFirstCheckPrompt) -> some View { HStack(
+        alignment: .center,
+        spacing: T.space4)
+    {
+        Image(systemName: "questionmark.circle")
+            .font(.system(size: T.FontSize.callout, weight: .regular))
+            .foregroundStyle(nativeWarning.opacity(T.Opacity.solid))
+
+        Text(self.tr("ui.proxy.region_lock_first_check", prompt.currentSelection))
+            .font(.app(size: T.FontSize.caption, weight: .regular))
+            .foregroundStyle(nativePrimaryLabel)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        Button {
+            self.appViewModel.confirmManualSelectionFirstCheck(keep: true)
+        } label: {
+            Text(self.tr("ui.proxy.region_lock_first_check_keep"))
+                .frame(minWidth: 36, alignment: .center)
+        }
+        .appBorderedButtonStyle()
+        .controlSize(.small)
+
+        Button {
+            self.appViewModel.confirmManualSelectionFirstCheck(keep: false)
+        } label: {
+            Text(self.tr("ui.proxy.region_lock_first_check_change"))
+                .frame(minWidth: 36, alignment: .center)
+        }
+        .appBorderedButtonStyle()
+        .controlSize(.small)
+    }
+    .padding(.horizontal, T.space6)
+    .padding(.vertical, T.space4)
+    .groupedSection()
     }
 }
 
