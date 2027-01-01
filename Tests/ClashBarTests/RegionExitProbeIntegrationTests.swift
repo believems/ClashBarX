@@ -8,7 +8,10 @@ import XCTest
 /// 用本机内核的**无特权副本**＋回环模拟节点验证：`-t` 通过、实例启动、单成员组读回、
 /// 监听认证三态（407／403／200）、经监听 CONNECT 到达回环模拟上游、GLOBAL 里的探测组
 /// 只存在于隔离实例（主核不受影响）、异常退出（kill -9）后无残留进程与监听、按身份
-/// 清理残留目录。全程只绑定 127.0.0.1，端口从 17950 起自选，不触碰生产内核与控制器。
+/// 清理残留目录。全程只绑定 127.0.0.1（lsof 复核仅回环监听）；端口整段避开生产
+/// 窗口（17920 起 512 个，止于 18431）：探测监听 18500 起、模拟上游 18600 起、
+/// 控制器 18700 起，不触碰生产内核与控制器。另含 https 目标经代理 CONNECT 的
+/// 凭据头实测（I-6）与模拟中继仅回环目标的约束（M-2）。
 final class RegionExitProbeIntegrationTests: XCTestCase {
     private var mockProxy: MockLoopbackHTTPProxy!
     private var echoOrigin: MockLoopbackEchoOrigin!
@@ -31,8 +34,8 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
             throw XCTSkip("No local mihomo binary at ~/.config/clashbarx/core/mihomo")
         }
 
-        // 回环模拟上游与回显源（端口从 17950 起避开生产探测窗口 17920 起；均只绑回环）。
-        let ports = try Self.freeLoopbackPorts(from: 18500, count: 2)
+        // 回环模拟上游与回显源（端口从 18600 起；均只绑 127.0.0.1，见 M-2/M-3）。
+        let ports = try Self.freeLoopbackPorts(from: 18600, count: 2)
         self.echoOrigin = try MockLoopbackEchoOrigin(port: ports[0], marker: "origin-marker")
         self.mockProxy = try MockLoopbackHTTPProxy(port: ports[1])
         try await self.waitForTCP(port: ports[0])
@@ -49,13 +52,18 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
                 identity: "sandbox-id-b"),
         ]
 
+        // I-2：合成完备环境（文档段 DNS＋无前置代理）——等价性可证，correctAuth 探测执行。
+        let syntheticEnvironment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(isEnabled: true, nameservers: ["192.0.2.53"]),
+            corpProxy: .absent)
+
         // 1) `-t` 通过（与运行同 -d；r11：不同 -d 会假阳性／假阴性）。
         let testDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("clashbar-region-probe-t-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: testDirectory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: testDirectory) }
         let blueprint = try RegionExitProbeBlueprint(
-            controllerPort: Self.freeLoopbackPorts(from: 18600, count: 1)[0],
+            controllerPort: Self.freeLoopbackPorts(from: 18700, count: 1)[0],
             controllerSecret: "integration-secret",
             providerName: "CBX-RP-snapshot",
             nodes: nodes.enumerated().map { index, node in
@@ -65,10 +73,11 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
                     identity: node.identity,
                     groupName: "CBX-RP-G\(index)",
                     listenerName: "CBX-RP-L\(index)",
-                    port: 17950 + index,
+                    port: 18500 + index,
                     credential: RegionProbeCredential(username: "integration-user", password: "integration-pass"))
             })
-        let configYAML = RegionExitProbeConfigComposer.compose(blueprint: blueprint, environment: nil)
+        let configYAML = RegionExitProbeConfigComposer.compose(
+            blueprint: blueprint, environment: syntheticEnvironment)
         let configURL = testDirectory.appendingPathComponent("config.yaml")
         try configYAML.data(using: .utf8)?.write(to: configURL)
         let testExit = try Self.runProcess(
@@ -76,9 +85,12 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
             arguments: ["-t", "-f", configURL.path, "-d", testDirectory.path])
         XCTAssertEqual(testExit, 0, "mihomo -t should accept the probe config")
 
-        // 2) 会话启动：端口窗口 17950 起（沙箱约束）；CONNECT 目标＝回环模拟回显源。
+        // 2) 会话启动：端口窗口 18500 起（整段避开生产窗口 17920..18431，M-3）；
+        //    CONNECT 目标＝回环模拟回显源；模拟上游仅回环监听（lsof 复核，M-2）。
         var options = RegionProbeSessionOptions()
-        options.portWindow = RegionProbePortWindow(base: 17950, size: 64)
+        options.portWindow = RegionProbePortWindow(base: 18500, size: 64)
+        try self.assertBindsLoopbackOnly(port: ports[0])
+        try self.assertBindsLoopbackOnly(port: ports[1])
         options.connectTarget = "127.0.0.1:\(ports[0])"
         options.controllerReadyTimeout = 20
         options.connectTimeout = 8
@@ -93,12 +105,16 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         let session = try await RegionExitProbeSession.start(
             nodes: nodes,
             binary: kernelHome,
-            mainEnvironment: nil,
+            mainEnvironment: syntheticEnvironment,
             dependencies: .live,
             options: options)
         XCTAssertEqual(session.entries.count, 2, "both nodes should be probe-able")
         XCTAssertTrue(session.entries.allSatisfy { options.portWindow.contains($0.port) })
-        XCTAssertFalse(session.nodeReports.contains { $0.state == .indeterminable })
+        for report in session.nodeReports {
+            if case .ready = report.state {} else {
+                XCTFail("proven environment must leave nodes ready, got \(report.state)")
+            }
+        }
         let entry = session.entries[0]
         let pid = try XCTUnwrap(session.processIdentifier, "probe core should be running")
 
@@ -170,6 +186,42 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         await session.close()
     }
 
+    /// I-6：https 目标经代理字典走 CONNECT 通道——生产取数器在请求上预置的
+    /// Proxy-Authorization 是否随 CONNECT 转发到代理是本测试的实测结论；TLS 后续
+    /// 失败不影响断言（记录发生在代理收到 CONNECT 请求头时）。
+    func testHTTPSConnectPathCarriesProxyAuthorization() async throws {
+        let port = try Self.freeLoopbackPorts(from: 18600, count: 1)[0]
+        self.mockProxy = try MockLoopbackHTTPProxy(port: port)
+        try await self.waitForTCP(port: port)
+        try self.assertBindsLoopbackOnly(port: port)
+        let entry = RegionProbeNodeEntry(
+            nodeName: "SandboxNodeHTTPS",
+            identity: "sandbox-id-https",
+            groupName: "CBX-RP-G0",
+            listenerName: "CBX-RP-L0",
+            port: port,
+            credential: RegionProbeCredential(username: "https-user", password: "https-pass"))
+        let fetcher = RegionExitProbeRunner.makeLiveFetcherFactory(requestTimeout: 8)(entry)
+        var request = try URLRequest(url: XCTUnwrap(URL(string: "https://sandbox.invalid/")))
+        request.setValue(
+            entry.credential.proxyAuthorizationHeader,
+            forHTTPHeaderField: "Proxy-Authorization")
+        // 失败是预期的（回环中继拒绝非回环目标，TLS 不发生）；只关心 CONNECT 头记录。
+        _ = try? await fetcher.fetch(request, redirectLimit: 2)
+        let deadline = Date().addingTimeInterval(5)
+        while self.mockProxy.recorder.connectHeads.isEmpty, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let heads = self.mockProxy.recorder.connectHeads
+        XCTAssertFalse(heads.isEmpty, "mock proxy should record the CONNECT request head")
+        if let head = heads.first {
+            XCTAssertTrue(head.contains("CONNECT sandbox.invalid:443"), "recorded: \(head)")
+            XCTAssertTrue(
+                head.contains("Proxy-Authorization: Basic "),
+                "CONNECT 通道必须携带 Proxy-Authorization（实测结论）, recorded: \(head)")
+        }
+    }
+
     // MARK: - 回环模拟上游
 
     /// 回环 HTTP 代理（模拟订阅节点上游）：CONNECT 按目标回环中继；代理形态
@@ -178,17 +230,22 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         private let queue = DispatchQueue(label: "com.clashbarx.test.mock-proxy")
         private let listener: NWListener
         private let port: Int
+        /// CONNECT 请求头记录（I-6：断言凭据头随 CONNECT 转发）。
+        let recorder = ConnectHeadRecorder()
 
         init(port: Int) throws {
             self.port = port
             guard let endpoint = NWEndpoint.Port(rawValue: UInt16(port)) else {
                 throw URLError(.badURL)
             }
-            self.listener = try NWListener(using: .tcp, on: endpoint)
+            // M-2：仅绑定 127.0.0.1（不占通配地址，外机不可见）。
+            let parameters = NWParameters.tcp
+            parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: endpoint)
+            self.listener = try NWListener(using: parameters)
             self.listener.newConnectionHandler = { [weak self] connection in
                 guard let self else { return }
                 connection.start(queue: self.queue)
-                MockProxyRelay(client: connection, queue: self.queue).start()
+                MockProxyRelay(client: connection, queue: self.queue, recorder: self.recorder).start()
             }
             self.listener.start(queue: self.queue)
         }
@@ -204,11 +261,13 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
     private final class MockProxyRelay: @unchecked Sendable {
         private let client: NWConnection
         private let queue: DispatchQueue
+        private let recorder: ConnectHeadRecorder
         private var handshakeBuffer = Data()
 
-        init(client: NWConnection, queue: DispatchQueue) {
+        init(client: NWConnection, queue: DispatchQueue, recorder: ConnectHeadRecorder) {
             self.client = client
             self.queue = queue
+            self.recorder = recorder
         }
 
         func start() {
@@ -236,6 +295,7 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
             let firstLine = head.split(separator: "\r\n").first.map(String.init) ?? ""
             let target: String
             if firstLine.hasPrefix("CONNECT ") {
+                self.recorder.record(head)
                 target = String(firstLine.dropFirst("CONNECT ".count).split(separator: " ").first ?? "")
             } else if firstLine.contains(" http://") {
                 // 代理形态：GET http://host:port/path → 目标取 URI 的 host:port。
@@ -249,6 +309,11 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
             guard parts.count == 2, let host = parts.first, let port = UInt16(parts.last ?? ""),
                   let upstreamPort = NWEndpoint.Port(rawValue: port)
             else {
+                self.client.cancel()
+                return
+            }
+            // M-2：模拟中继只接受回环目标（沙箱绝不触外网）。
+            guard ["127.0.0.1", "::1", "localhost"].contains(String(host)) else {
                 self.client.cancel()
                 return
             }
@@ -325,14 +390,18 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
             guard let endpoint = NWEndpoint.Port(rawValue: UInt16(port)) else {
                 throw URLError(.badURL)
             }
-            self.listener = try NWListener(using: .tcp, on: endpoint)
+            // M-2：仅绑定 127.0.0.1。
+            let parameters = NWParameters.tcp
+            parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: endpoint)
+            self.listener = try NWListener(using: parameters)
             self.listener.newConnectionHandler = { [weak self] connection in
                 guard let self else { return }
                 connection.start(queue: self.queue)
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 16384) { [weak self] _, _, _, _ in
                     guard let self else { return }
                     let body = "MARK:\(self.marker)\n"
-                    let response = "HTTP/1.1 200 OK\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+                    let response = "HTTP/1.1 200 OK\r\nContent-Length: \(body.utf8.count)"
+                        + "\r\nConnection: close\r\n\r\n\(body)"
                     connection.send(
                         content: Data(response.utf8),
                         contentContext: .defaultMessage,
@@ -374,6 +443,23 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         }
         guard found.count == count else { throw POSIXError(.EADDRINUSE) }
         return found
+    }
+
+    /// M-2：lsof 复核端口只回环监听（无通配绑定）。
+    private func assertBindsLoopbackOnly(port: Int) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
+        process.arguments = ["-nP", "-iTCP:\(port)", "-sTCP:LISTEN"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        XCTAssertTrue(
+            output.contains("127.0.0.1:\(port)"),
+            "mock must listen on 127.0.0.1 only, lsof: \(output)")
+        XCTAssertFalse(output.contains("*:"), "wildcard binding is not allowed, lsof: \(output)")
     }
 
     private func waitForTCP(port: Int, timeout: TimeInterval = 10) async throws {
@@ -494,5 +580,19 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         }
         Darwin.close(fd)
         return received
+    }
+}
+
+/// CONNECT 请求头记录器（I-6）：NSLock 盒子。
+final class ConnectHeadRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var heads: [String] = []
+
+    var connectHeads: [String] {
+        self.lock.withLock { self.heads }
+    }
+
+    func record(_ head: String) {
+        self.lock.withLock { self.heads.append(head) }
     }
 }
