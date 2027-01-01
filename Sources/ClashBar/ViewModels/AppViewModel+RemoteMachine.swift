@@ -219,6 +219,9 @@ extension AppViewModel {
         self.appendLog(
             level: "info",
             message: self.tr("log.remote.switched_to_remote", machine.name, machine.displayAddress))
+        // 件L L2.3a：预览远程——取消本机探测任务、不触发本机重载（apiClient 已指向
+        // 远端；本机读回须用只属于本机的控制器客户端）。
+        self.regionLockNoteRemoteTargetChanged(isRemote: true)
         self.startPolling()
         if !self.isPanelPresented {
             self.startupRefreshTask = Task { [weak self] in
@@ -272,6 +275,8 @@ extension AppViewModel {
         self.refreshSSIDStrategyState(requestAuthorizationIfNeeded: self.ssidStrategyEnabled)
         await self.applySSIDStrategyForCurrentSSIDIfNeeded()
         if !self.showsDashboard { self.startPolling() }
+        // 件L L2.3a：切回本地——先读实况再核对（读回，必要时重合成）。
+        self.regionLockNoteRemoteTargetChanged(isRemote: false)
     }
 
     /// 件J J1：删除远程机。删的是正在连接的那台时先让会话离开它再删记录——

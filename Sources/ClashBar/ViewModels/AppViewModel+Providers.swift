@@ -273,6 +273,9 @@ extension AppViewModel {
         // v1.5 件O I-4：任一订阅更新成功即可能改变路由／组内节点（全部失败不触发）。
         if total > 0, failed < total {
             self.noteExitRegionRouteInvalidation()
+            // 件L L2.3a：订阅／provider 更新完成——地区锁定按「外部输入变化」处置
+            // （自动模式重探测；仅手动模式撤销旧准入并提示重测，不静默发请求）。
+            self.regionLockNoteExternalInputChanged()
         }
 
         let resultPhase: ProviderRefreshPhase = failed == 0 ? .succeeded : .failed

@@ -16,6 +16,8 @@ enum ProxyGuardNotifier {
     private static let memoryGuardTrippedIdentifier = "clashbarx.memoryguard.tripped"
     private static let manualKeptIdentifier = "clashbarx.proxyguard.manual-kept"
     private static let chainUnknownIdentifier = "clashbarx.proxyguard.chain-unknown"
+    /// v1.5 件L L2.3a：地区锁定通知（偏离发现／提示重测）。
+    private static let regionLockIdentifier = "clashbarx.regionlock.notice"
 
     static func requestAuthorizationIfNeeded() async {
         guard self.hasNotificationCenter else { return }
@@ -52,6 +54,11 @@ enum ProxyGuardNotifier {
     /// v1.5 件L L1：「链路未知」（无法确认探测链路，本轮未自动改选）通知。
     static func postChainUnknown(title: String, body: String) async {
         await self.post(identifier: self.chainUnknownIdentifier, title: title, body: body)
+    }
+
+    /// v1.5 件L L2.3a：地区锁定通知（同标识符相互替换，不堆叠）。
+    static func postRegionLockNotice(title: String, body: String) async {
+        await self.post(identifier: self.regionLockIdentifier, title: title, body: body)
     }
 
     static func postMemoryGuardTripped(title: String, body: String) async {
