@@ -515,6 +515,106 @@ final class HelperInstallTransactionTests: XCTestCase {
             "orphan cleaner must not bypass the confirmation handshake")
     }
 
+    /// 评审 C1：标记出现前的耗时不计入核对预算——授权弹窗上停留再久
+    /// （时钟早已越过任何预算），标记随后出现仍照常核对并写回执。
+    func testVerifierIgnoresElapsedTimeBeforeMarker() async throws {
+        let confirmation = try self.makeVerifierConfirmation()
+        let clock = TestClockBox(instant: ContinuousClock.now + .seconds(10000))
+        let installer = ConfirmedHelperInstaller(
+            probe: { true },
+            authorizationPrompt: nil,
+            now: { clock.instant })
+
+        let verifier = Task { await installer.verifyNewHelperAndWriteReceipt(confirmation) }
+        // 模拟慢授权：核对任务已在等待，标记迟到半秒才出现。
+        try await Task.sleep(nanoseconds: 500_000_000)
+        try "pending\n".data(using: .utf8)?.write(
+            to: URL(fileURLWithPath: confirmation.markerPath))
+
+        let verified = await verifier.value
+
+        XCTAssertTrue(verified, "time spent waiting for the marker must not exhaust the budget")
+        XCTAssertEqual(try self.fileData(confirmation.receiptPath), Data(confirmation.nonce.utf8))
+    }
+
+    /// 评审 C1：预算自标记出现起算（8 秒＜脚本 10 秒回执窗口）——标记后探针耗时
+    /// 超过预算即不再写回执（脚本此时已按 N4 回滚，不写虚假确认）。
+    func testVerifierStopsWritingReceiptAfterPostMarkerBudget() async throws {
+        let confirmation = try self.makeVerifierConfirmation()
+        try "pending\n".data(using: .utf8)?.write(
+            to: URL(fileURLWithPath: confirmation.markerPath))
+        let clock = TestClockBox(instant: ContinuousClock.now)
+        let installer = ConfirmedHelperInstaller(
+            probe: {
+                clock.instant = clock.instant + .seconds(9)
+                return true
+            },
+            authorizationPrompt: nil,
+            now: { clock.instant })
+
+        let verified = await installer.verifyNewHelperAndWriteReceipt(confirmation)
+
+        XCTAssertFalse(verified, "post-marker budget must expire before the receipt is written")
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: confirmation.receiptPath),
+            "no receipt may be written after the script has already rolled back")
+        XCTAssertLessThan(
+            ConfirmedHelperInstaller.postMarkerBudgetSeconds, 10,
+            "budget must stay inside the script's 10-second receipt window")
+    }
+
+    /// 评审补条 3：ping 回包 message 携带 helperVersion，比对一致才算确认
+    /// （存活但版本不符、失败、空回包都不算）。
+    func testHelperPingAcknowledgementRequiresVersionMatch() {
+        let version = String(ProxyHelperConstants.helperVersion)
+        XCTAssertTrue(HelperPing.acknowledgesCurrentVersion(success: true, message: version))
+        XCTAssertTrue(HelperPing.acknowledgesCurrentVersion(
+            success: true, message: " \(version)\n"))
+        XCTAssertFalse(HelperPing.acknowledgesCurrentVersion(
+            success: true, message: String(ProxyHelperConstants.helperVersion + 1)))
+        XCTAssertFalse(HelperPing.acknowledgesCurrentVersion(success: true, message: "pong"))
+        XCTAssertFalse(HelperPing.acknowledgesCurrentVersion(success: true, message: nil))
+        XCTAssertFalse(HelperPing.acknowledgesCurrentVersion(success: false, message: version))
+    }
+
+    /// 评审补条 1：SIGKILL 留下的陈旧工作目录在下次安装 mktemp 之后被清理
+    /// （命名形态匹配＋本进程属主＋排除本次目录），本次安装不受影响。
+    func testStaleWorkDirectoriesAreCleaned() throws {
+        let sandbox = try self.makeSandbox(installsOldHelper: true)
+        let stale = self.jobTempDirectory.appendingPathComponent("clashbarx-helper.stale-previous")
+        try FileManager.default.createDirectory(at: stale, withIntermediateDirectories: true)
+        try Data("stale".utf8).write(to: stale.appendingPathComponent("inner.sh"))
+        let writer = try self.startReceiptWriter(sandbox, nonce: XCTUnwrap(sandbox.options.confirmation?.nonce))
+        defer {
+            writer.terminate()
+            writer.waitUntilExit()
+        }
+
+        let run = try self.runScript(HelperInstallScript.plan(sandbox.options).script)
+
+        XCTAssertEqual(run.exitCode, 0)
+        XCTAssertEqual(self.statusLines(sandbox.statusPath).first, "confirmed")
+        try self.assertNewHelperInstalled(sandbox)
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: stale.path),
+            "stale work directory must be cleaned by the next install")
+    }
+
+    private func makeVerifierConfirmation() throws -> HelperInstallConfirmation {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ClashBarHelperVerifier-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        return HelperInstallConfirmation(
+            markerPath: directory.appendingPathComponent("pending-marker").path,
+            receiptPath: directory.appendingPathComponent("receipt").path,
+            statusPath: directory.appendingPathComponent("status").path,
+            nonce: "VERIFIER-NONCE")
+    }
+
     // MARK: - 沙箱装配
 
     private func planOptions() -> HelperInstallScriptOptions {
@@ -831,5 +931,14 @@ final class HelperInstallTransactionTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: "\(self.helperPlistPath(sandbox)).new"))
         XCTAssertFalse(
             FileManager.default.fileExists(atPath: "\(self.backupDirectoryPath(sandbox)).staging"))
+    }
+}
+
+/// 评审 C1：可拨动的注入时钟盒，供核对预算语义单测。
+private final class TestClockBox: @unchecked Sendable {
+    var instant: ContinuousClock.Instant
+
+    init(instant: ContinuousClock.Instant) {
+        self.instant = instant
     }
 }

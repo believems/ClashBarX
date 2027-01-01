@@ -511,7 +511,8 @@ private final class ProxyHelperService: NSObject, ProxyHelperProtocol {
     private let configurator = SystemProxyConfigurator()
 
     func ping(completion: @escaping (Bool, String?) -> Void) {
-        completion(true, nil)
+        // 件N 提交确认：回包携带 helperVersion，应用侧比对一致才算确认（见 HelperPing）。
+        completion(true, String(ProxyHelperConstants.helperVersion))
     }
 
     func setSystemProxy(

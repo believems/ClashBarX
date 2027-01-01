@@ -234,6 +234,9 @@ struct CoreOrphanCleaner: Sendable {
             "Helper install was not confirmed."
         case let .rolledBack(reason):
             "Helper install was rolled back: \(reason)"
+        case let .rollbackFailed(reason, backupDirectory) where backupDirectory.isEmpty:
+            // 无备份（首装）时不存在备份目录，不报路径。
+            "Helper install rollback did not complete (no backup was taken; new files may remain): \(reason)"
         case let .rollbackFailed(reason, backupDirectory):
             "Helper install rollback did not complete (backup at \(backupDirectory)): \(reason)"
         }

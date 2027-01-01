@@ -18,6 +18,17 @@ public enum ProxyHelperConstants {
         .joined(separator: " or ")
 }
 
+/// 件N 提交确认（评审补条 3）：ping 的回包 message 携带 `helperVersion`，
+/// 成功且回包版本与当前一致才算「新 Helper 应答」——防止存活但非本次安装件的应答
+/// 被当成确认。协议签名（Bool, String?）不变，仅扩展 message 语义。
+public enum HelperPing {
+    public static func acknowledgesCurrentVersion(success: Bool, message: String?) -> Bool {
+        guard success else { return false }
+        return message?.trimmingCharacters(in: .whitespacesAndNewlines)
+            == String(ProxyHelperConstants.helperVersion)
+    }
+}
+
 @objc(ProxyHelperProtocol)
 public protocol ProxyHelperProtocol {
     func ping(completion: @escaping (Bool, String?) -> Void)

@@ -198,14 +198,15 @@ struct ProxyHelperProcessClient: Sendable {
     }
 
     /// 件N（评审 I1）：对新装的 Helper 做一次应答核对，供孤儿清理授权安装路径的
-    /// 提交确认使用；带超时上限，不应答返回 false。
+    /// 提交确认使用；带超时上限。回包经 HelperPing 比对 helperVersion——存活但
+    /// 版本不符同样不算确认（评审补条 3，与开关路径同一口径）。
     func ping(timeout: TimeInterval) -> Bool {
-        guard let acknowledged = try? self.invoke(timeout: timeout, { helper, completion in
-            helper.ping { answered, _ in
-                completion(.success(answered))
+        guard let reply = try? self.invoke(timeout: timeout, { helper, completion in
+            helper.ping { success, message in
+                completion(.success((success, message)))
             }
         }) else { return false }
-        return acknowledged
+        return HelperPing.acknowledgesCurrentVersion(success: reply.0, message: reply.1)
     }
 
     private func invoke<Value: Sendable>(

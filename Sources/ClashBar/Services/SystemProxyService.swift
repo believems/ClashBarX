@@ -546,6 +546,11 @@ struct SystemProxyService: SystemProxyServicing {
             case let .rolledBack(reason):
                 throw SystemProxyServiceError.helperInstallFailed(
                     "Install failed and the previous helper was restored: \(reason)")
+            case let .rollbackFailed(reason, backupDirectory) where backupDirectory.isEmpty:
+                // 无备份（首装）时不存在备份目录，不报路径。
+                throw SystemProxyServiceError.helperInstallFailed(
+                    "Install failed and rollback did not complete "
+                        + "(no backup was taken; new files may remain): \(reason)")
             case let .rollbackFailed(reason, backupDirectory):
                 throw SystemProxyServiceError.helperInstallFailed(
                     "Install failed and rollback did not complete (backup at \(backupDirectory)): \(reason)")
@@ -656,7 +661,10 @@ struct SystemProxyService: SystemProxyServicing {
     private func invokeHelperPing() async throws {
         try await self.invokeHelperOnce { helper, completion in
             helper.ping { success, message in
-                completion(Self.mapHelperResult(success: success, message: message, value: ()))
+                // 件N 提交确认（评审补条 3）：回包经 HelperPing 比对 helperVersion，
+                // 存活但版本不符同样按失败处理（与孤儿清理探针同一口径）。
+                let acknowledged = HelperPing.acknowledgesCurrentVersion(success: success, message: message)
+                completion(Self.mapHelperResult(success: acknowledged, message: message, value: ()))
             }
         }
     }

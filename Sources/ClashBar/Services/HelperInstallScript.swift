@@ -182,6 +182,14 @@ enum HelperInstallScript {
         lines.append("    /bin/rm -rf \"$WORK_DIR\" 2>/dev/null || true")
         lines.append("}")
         lines.append("trap cleanup EXIT")
+        // 评审补条 1：SIGKILL 等不可捕获退出会留下陈旧工作目录且 trap 无效。mktemp
+        // 成功后即清理同父目录下的陈旧残留——只删命名形态匹配、本进程属主
+        // （root 上下文即 root 属主）、且不是本次 WORK_DIR 的目录。
+        let parentDirectory = quoted(options.installJobTempDirectory)
+        lines.append("CALLER_UID=$(/usr/bin/id -u)")
+        lines.append(
+            "/usr/bin/find \(parentDirectory) -maxdepth 1 -type d -name 'clashbarx-helper.*' \\")
+        lines.append("    -user \"$CALLER_UID\" ! -path \"$WORK_DIR\" -exec /bin/rm -rf {} + 2>/dev/null || true")
         return lines.joined(separator: "\n") + "\n"
     }
 
@@ -266,14 +274,17 @@ enum HelperInstallScript {
                     /bin/rm -rf "$BACKUP_DIR"
                     report 'rolled-back' '' 2
                 fi
+                echo "Rollback did not complete; backup retained at $BACKUP_DIR." >&2
+                report 'rollback-failed' "$BACKUP_DIR" 3
             else
-                # 无备份分支的清场失败同样按回滚失败上报，不得误报「已回滚」（评审 M4）。
+                # 无备份分支的清场失败同样按回滚失败上报，不得误报「已回滚」（评审 M4）；
+                # 无备份可留，不报不存在的备份路径（评审补条 2）。
                 if /bin/rm -f "$BIN" "$PLIST" "$VERSION_FILE"; then
                     report 'rolled-back' '' 2
                 fi
+                echo "Rollback did not complete; no backup was taken, new files may remain." >&2
+                report 'rollback-failed' '' 3
             fi
-            echo "Rollback did not complete; backup retained at $BACKUP_DIR." >&2
-            report 'rollback-failed' "$BACKUP_DIR" 3
         }
 
         """

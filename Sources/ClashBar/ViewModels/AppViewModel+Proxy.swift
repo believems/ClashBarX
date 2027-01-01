@@ -64,6 +64,10 @@ extension AppViewModel {
         case let .rolledBack(reason):
             message = tr("log.system_proxy.helper_install_rolled_back", reason)
             failureReason = reason
+        case let .rollbackFailed(reason, backupDirectory) where backupDirectory.isEmpty:
+            // 无备份（首装）时不存在备份目录，不报路径。
+            message = tr("log.system_proxy.helper_install_rollback_failed_no_backup", reason)
+            failureReason = reason
         case let .rollbackFailed(reason, backupDirectory):
             message = tr("log.system_proxy.helper_install_rollback_failed", backupDirectory, reason)
             failureReason = "\(reason) (backup: \(backupDirectory))"
