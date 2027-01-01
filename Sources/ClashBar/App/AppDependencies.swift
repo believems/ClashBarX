@@ -18,6 +18,12 @@ struct AppDependencies {
     let mihomoLogStore: AppLogStore
     /// v1.5 件L L1：守护隧道探测器（CONNECT + 同连接 TLS + HEAD）。
     var tunnelProber: any TunnelProbing = NWConnectionTunnelProber()
+    /// v1.5 件O：出口检测取数器工厂（按本地混合端口构造；测试注入替身）。
+    var exitRegionFetcherFactory: (Int) -> any ExitRegionFetching = { AppViewModel.makeExitRegionFetcher(port: $0) }
+    /// v1.5 件O：自定义出口站点探测器（自持连接，取源端口做精确关联）。
+    var exitCheckSiteProber: any ExitCheckSiteProbing = NWConnectionExitCheckSiteProber()
+    /// v1.5 件O：出口检测站点与隐私确认标记。
+    var exitCheckSiteStore: ExitCheckSiteStore = .init()
 
     static var live: AppDependencies {
         let workingDirectoryManager = WorkingDirectoryManager()

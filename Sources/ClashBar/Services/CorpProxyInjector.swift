@@ -160,10 +160,7 @@ enum CorpProxyInjector {
 
     /// 代理地址是否为域名（IP 形态无解析环节，跳过注入）。
     private static func isDnsName(_ host: String) -> Bool {
-        var v4 = in_addr()
-        var v6 = in6_addr()
-        return host.withCString { inet_pton(AF_INET, $0, &v4) != 1 }
-            && host.withCString { inet_pton(AF_INET6, $0, &v6) != 1 }
+        !IPLiteralValidator.isLiteral(host)
     }
 
     private static func scalar(_ value: String) -> Node {
