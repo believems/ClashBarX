@@ -389,7 +389,7 @@ extension AppViewModel {
         _ intent: RegionLockIntent, effects: RegionLockEffects) async -> [RegionLockEvent]
     {
         switch intent {
-        case .writePolicy, .removePolicy, .markPostUnlockReplay:
+        case .writePolicy, .removePolicy, .setNotifyOnly, .markPostUnlockReplay:
             return self.executeRegionLockPolicyStoreIntent(intent)
         case .applyRestricted, .applyUnrestricted, .applyRejectProduct:
             return await self.executeRegionLockApplyIntent(intent, effects: effects)
@@ -456,8 +456,11 @@ extension AppViewModel {
                 return [.policyWriteFailed]
             }
             return []
-        case .removePolicy:
-            self.regionLockPolicyStore.removePolicy(configID: configID)
+        case let .removePolicy(notifyOnly):
+            self.regionLockPolicyStore.removePolicy(configID: configID, notifyOnly: notifyOnly)
+            return []
+        case let .setNotifyOnly(record):
+            self.regionLockPolicyStore.setNotifyOnlyRecord(configID: configID, record)
             return []
         case .markPostUnlockReplay:
             // 协同修正（重要2 持久化）：与策略记录同文件原子提交；写失败仅经诊断出口

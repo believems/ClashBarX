@@ -42,8 +42,48 @@ extension SystemTabView {
                 self.regionLockConfigRows(policy)
                 self.regionLockStatusArea(policy)
                 RegionLockBoundaryView()
+            } else if let notifyOnly = self.appViewModel.regionLockNotifyOnlyRecord {
+                // v1.5 件L L2.3c1（补充A）：仅提醒形态——不阻断、不改选、不后台探测。
+                self.regionLockNotifyOnlyArea(notifyOnly)
             }
         }
+    }
+
+    /// 仅提醒状态区：期望国家＋最近一次主动检测的不一致提示＋重开严格／清除入口。
+    private func regionLockNotifyOnlyArea(_ record: RegionLockNotifyOnlyRecord) -> some View {
+        VStack(alignment: .leading, spacing: T.space4) {
+            self.regionLockHintRow(
+                self.tr("ui.settings.region_lock_notify_only", record.country),
+                symbol: "bell")
+            self.regionLockHintRow(
+                self.tr("ui.settings.region_lock_notify_only_hint"),
+                symbol: "info.circle")
+            if let mismatch = self.appViewModel.regionLockNotifyOnlyMismatch {
+                self.regionLockHintRow(
+                    self.tr("app.regionlock.drift", mismatch.expected, mismatch.measured),
+                    symbol: "exclamationmark.circle")
+            }
+            HStack(spacing: T.space4) {
+                Button {
+                    self.appViewModel.applyRegionLockNotifyOnlyReenable()
+                } label: {
+                    Label(self.tr("ui.settings.region_lock_notify_only_reenable"), systemImage: "lock.shield")
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    self.appViewModel.clearRegionLockNotifyOnly()
+                } label: {
+                    Label(self.tr("ui.settings.region_lock_notify_only_clear"), systemImage: "xmark.circle")
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+            }
+        }
+        .menuRowPadding(vertical: T.space4)
     }
 
     private var regionLockEnabledBinding: Binding<Bool> {

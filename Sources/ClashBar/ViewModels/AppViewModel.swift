@@ -897,6 +897,12 @@ final class AppViewModel: ObservableObject {
     var regionLockCandidateSignature: String?
     /// 严格模式关闭确认探针（生产 nil＝runModalAlert；测试注入应答，取消＝false）。 // v1.5 件L L2.3c1
     var regionLockStrictOffConfirmationProbe: (@MainActor () -> Bool)?
+    /// 仅提醒评估发现的不一致（期望／实测；代理页行内提示持续展示，主动检测一致即清除）。 // v1.5 件L L2.3c1
+    @Published var regionLockNotifyOnlyMismatch: RegionLockNotifyOnlyMismatch?
+    /// 仅提醒通知出口（测试注入记录 title／body；生产 nil＝走 ProxyGuardNotifier）。 // v1.5 件L L2.3c1
+    var regionLockNotifyOnlyNoticeSink: (@MainActor (String, String) -> Void)?
+    /// 重开严格模式确认探针（生产 nil＝runModalAlert；测试注入应答，取消＝false）。 // v1.5 件L L2.3c1
+    var regionLockNotifyOnlyReenableConfirmationProbe: (@MainActor () -> Bool)?
 
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager

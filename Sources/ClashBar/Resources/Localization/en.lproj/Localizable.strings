@@ -998,8 +998,8 @@
 "ui.settings.region_lock_sticky" = "Sticky exit";
 "ui.settings.region_lock_sticky.help" = "Keep the current node while it is healthy. Turning this off only removes stickiness, not admission or old-connection cleanup.";
 "ui.settings.region_lock_strict" = "Strict mode (turning off unlocks the region)";
-"ui.settings.region_lock_strict.help" = "Locking always blocks ineligible paths. This version has no notify-only mode; turning strict mode off unlocks the region.";
-"ui.settings.region_lock_strict_off_confirm" = "Turning off strict mode unlocks the AI exit region (this version has no notify-only mode). Unlock?";
+"ui.settings.region_lock_strict.help" = "Locking always blocks ineligible paths. Turning strict mode off unlocks the region and keeps notify-only reminders (compares your manual exit checks only; no blocking, no switching, no background probing).";
+"ui.settings.region_lock_strict_off_confirm" = "Turning off strict mode unlocks the AI exit region and switches to notify-only: your manual exit checks are compared against the recorded country and you get a reminder — no blocking, no switching, no background probing. Continue?";
 "ui.settings.region_lock_probe_ipv6" = "Check IPv6 exit";
 "ui.settings.region_lock_probe_ipv6.help" = "When on, same-country IPv6 evidence is required. When off, only IPv4 is checked and the UI shows \"IPv4 only checked\".";
 "ui.settings.region_lock_align_general_exit" = "Keep general proxy exit in the same country";
@@ -1054,3 +1054,8 @@
 "app.regionlock.notifier.drift.title" = "AI exit region drifted";
 "app.regionlock.notifier.all_unusable.title" = "No usable node in locked region";
 "log.region_lock.settings_deferred_to_core_start" = "Region lock settings saved: the core is not running; the next start synthesizes with the new settings.";
+"ui.settings.region_lock_notify_only" = "Notify-only: expected %@";
+"ui.settings.region_lock_notify_only_hint" = "Notify-only never blocks, switches, or probes in the background; it compares the country only when you run a manual exit check.";
+"ui.settings.region_lock_notify_only_reenable" = "Re-enable strict mode";
+"ui.settings.region_lock_notify_only_reenable_confirm" = "Re-lock the AI exit to the recorded target (group %1$@, region %2$@, country %3$@)? Ineligible paths will be blocked.";
+"ui.settings.region_lock_notify_only_clear" = "Clear notify-only";

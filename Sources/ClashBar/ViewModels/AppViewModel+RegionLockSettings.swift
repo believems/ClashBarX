@@ -41,6 +41,12 @@ struct RegionLockChangeRequest: Equatable, Sendable, Identifiable {
     }
 }
 
+/// v1.5 件L L2.3c1：仅提醒评估发现的不一致（期望与实测；供代理页行内提示持续展示）。
+struct RegionLockNotifyOnlyMismatch: Equatable, Sendable {
+    let expected: String
+    let measured: String
+}
+
 @MainActor
 extension AppViewModel {
     // MARK: - 策略读取与设置变化生效
@@ -88,6 +94,15 @@ extension AppViewModel {
             self.appendLog(
                 level: "warning",
                 message: self.tr("log.region_lock.policy_write_failed", updated.group))
+        }
+        // v1.5 件L L2.3c1（补充B）：实测频率变更必须重排已排定的周期任务——
+        // 改「仅手动」后到点不得再静默发请求；改短／改长都按新值重排（落盘成功才推进）。
+        if updated.probeIntervalHours != current.probeIntervalHours,
+           self.regionLockPolicyStore.policy(configID: configID)?.probeIntervalHours == updated.probeIntervalHours
+        {
+            await self.regionLockHandle(
+                .probeIntervalChanged(hours: updated.probeIntervalHours),
+                effects: self.regionLockEffectsOverride)
         }
         self.regionLockPolicyRevision += 1
     }
@@ -157,15 +172,18 @@ extension AppViewModel {
         self.regionLockChangeRequest = nil
     }
 
-    // MARK: - 严格模式（D17：关闭明确解除锁定）
+    // MARK: - 严格模式（D17：关闭明确解除锁定转仅提醒）
 
-    /// 严格模式开关写入：开启走设置入口；关闭须明确确认解除锁定——编排无「仅提醒」
-    /// 形态（仅提醒不是锁定，设计稿 :283），关闭严格模式等同解除锁定，帮助文案已说明。
+    /// 严格模式开关写入：开启走设置入口；关闭须明确确认「解除锁定并转为仅提醒」
+    /// （设计稿 :296/:403——不存在「已锁定但放行」；仅提醒不是锁定，:283）。
     func applyRegionLockStrictToggle(_ on: Bool) {
         if on {
             Task { await self.updateRegionLockSettings { $0.strict = true } }
         } else if self.confirmRegionLockStrictOff() {
-            Task { await self.disableRegionLock() }
+            Task {
+                await self.disableRegionLockToNotifyOnly()
+                self.regionLockPolicyRevision += 1
+            }
         }
     }
 
@@ -178,6 +196,89 @@ extension AppViewModel {
             informative: self.tr("ui.settings.region_lock_strict.help"),
             buttons: [self.tr("ui.action.cancel"), self.tr("ui.proxy.region_lock_unlock")])
             == .alertSecondButtonReturn
+    }
+
+    /// 解除锁定并转仅提醒（记录与策略删除同一次原子提交；解除失败恢复旧锁并撤下记录）。
+    func disableRegionLockToNotifyOnly() async {
+        await self.regionLockHandle(.disableToNotifyOnly, effects: self.regionLockEffectsOverride)
+    }
+
+    // MARK: - 仅提醒（v1.5 件L L2.3c1 补充A：不阻断、不改选、不后台探测）
+
+    /// 当前配置的仅提醒记录（无记录／损坏／远程为 nil）。
+    var regionLockNotifyOnlyRecord: RegionLockNotifyOnlyRecord? {
+        guard let configID = self.manualSelectionConfigID else { return nil }
+        return self.regionLockPolicyStore.notifyOnlyRecord(configID: configID)
+    }
+
+    /// 仅提醒评估（只在用户主动出口检测〔件E〕收尾调用）：实测国家与记录的期望国家
+    /// 不一致→按 app.regionlock.drift 口径发一次系统通知＋行内提示；一致→清除提示；
+    /// 实测为空（失败／未知）不提示。锁定生效期间不评估（锁定优先）。
+    func evaluateRegionLockNotifyOnly(after report: ExitRegionCheckReport) {
+        guard let configID = self.manualSelectionConfigID,
+              self.regionLockPolicy?.enabled != true,
+              let record = self.regionLockPolicyStore.notifyOnlyRecord(configID: configID)
+        else {
+            self.regionLockNotifyOnlyMismatch = nil
+            return
+        }
+        guard let measured = report.exitInfo.country?.trimmedNonEmpty?.uppercased() else { return }
+        let expected = record.country.uppercased()
+        if measured == expected {
+            self.regionLockNotifyOnlyMismatch = nil
+            return
+        }
+        self.regionLockNotifyOnlyMismatch = RegionLockNotifyOnlyMismatch(expected: expected, measured: measured)
+        let title = self.tr("app.regionlock.notifier.drift.title")
+        let body = self.tr("app.regionlock.drift", expected, measured)
+        if let sink = self.regionLockNotifyOnlyNoticeSink {
+            sink(title, body)
+        } else {
+            Task { await ProxyGuardNotifier.postRegionLockNotice(title: title, body: body) }
+        }
+    }
+
+    /// 重新开启严格模式：确认后按记录的组／选项／国家走启用流程（无合格成员按既有
+    /// 流程阻断）；启用成功才清除仅提醒记录；启用失败按既有流程撤销时恢复尝试前的
+    /// 仅提醒形态（不丢用户的提醒意愿）。
+    func applyRegionLockNotifyOnlyReenable() {
+        guard let record = self.regionLockNotifyOnlyRecord,
+              let configID = self.manualSelectionConfigID,
+              self.confirmRegionLockNotifyOnlyReenable()
+        else { return }
+        Task {
+            await self.enableRegionLock(group: record.group, option: record.option, country: record.country)
+            if self.regionLockPolicy?.enabled == true {
+                self.clearRegionLockNotifyOnly()
+            } else if self.regionLockPolicyStore.notifyOnlyRecord(configID: configID) == nil {
+                self.regionLockPolicyStore.setNotifyOnlyRecord(configID: configID, record)
+                self.regionLockPolicyRevision += 1
+            }
+        }
+    }
+
+    /// 重开严格确认（测试注入探针）。
+    func confirmRegionLockNotifyOnlyReenable() -> Bool {
+        if let probe = self.regionLockNotifyOnlyReenableConfirmationProbe { return probe() }
+        guard let record = self.regionLockNotifyOnlyRecord else { return false }
+        return self.runModalAlert(
+            style: .warning,
+            message: self.tr(
+                "ui.settings.region_lock_notify_only_reenable_confirm",
+                record.group,
+                record.option,
+                record.country),
+            informative: self.tr("ui.settings.region_lock_probe_notice"),
+            buttons: [self.tr("ui.action.cancel"), self.tr("ui.settings.region_lock_enable_confirm")])
+            == .alertSecondButtonReturn
+    }
+
+    /// 清除仅提醒记录（用户主动放弃提醒）。
+    func clearRegionLockNotifyOnly() {
+        guard let configID = self.manualSelectionConfigID else { return }
+        self.regionLockPolicyStore.setNotifyOnlyRecord(configID: configID, nil)
+        self.regionLockNotifyOnlyMismatch = nil
+        self.regionLockPolicyRevision += 1
     }
 
     // MARK: - 目录查询（弹层打开时按需计算，不进高频 body）

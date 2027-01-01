@@ -24,6 +24,10 @@ enum RegionLockEvent: Equatable, Sendable {
     case changeLock(option: String, country: String)
     /// 解除锁定。
     case disable
+    /// v1.5 件L L2.3c1：关闭严格模式——解除锁定并转仅提醒（记录与策略删除同一次原子提交）。
+    case disableToNotifyOnly
+    /// v1.5 件L L2.3c1：实测频率变更——取消已排定周期任务并按新频率重排（0＝不排程）。
+    case probeIntervalChanged(hours: Int)
     /// D14 第三档：手工确认偏离恢复。
     case confirmDriftRecovery
     /// 内核就绪（completeCoreBootstrap 后）。
@@ -122,7 +126,10 @@ enum RegionLockProbeReason: Equatable, Sendable {
 /// 副作用意图（由 AppViewModel+RegionLockOrchestration 执行）。
 enum RegionLockIntent: Equatable, Sendable {
     case writePolicy(RegionLockPolicyRecord)
-    case removePolicy
+    /// 删除策略意愿；notifyOnly 非 nil 时同一次原子提交写入仅提醒记录，nil 清除既有记录。
+    case removePolicy(notifyOnly: RegionLockNotifyOnlyRecord?)
+    /// v1.5 件L L2.3c1：单独写入／清除仅提醒记录（解除应用失败恢复旧锁时撤下记录）。
+    case setNotifyOnly(RegionLockNotifyOnlyRecord?)
     case applyRestricted(reason: RegionLockApplyReason)
     case applyUnrestricted
     /// 收窄方向技术失败后的最小拒绝产物提交（先对受保护路径提交并验证拒绝产物）。
@@ -191,6 +198,8 @@ struct RegionLockControlState: Equatable, Sendable {
     var pendingDriftRecheck = false
     /// v1.5 件L L2.3c1：设置变化改变判定指纹后，待产物应用完成发起一轮重新核验。
     var pendingSettingsRecheck = false
+    /// v1.5 件L L2.3c1：本次解除是「转仅提醒」——解除应用失败恢复旧锁时一并撤下记录。
+    var unlockRestoreClearsNotifyOnly = false
 }
 
 // MARK: - 世界快照
@@ -256,6 +265,11 @@ enum RegionLockCoordinator {
                 world: world)
         case .disable:
             self.handleDisable(control: &control, runtime: &runtime, world: world)
+        case .disableToNotifyOnly:
+            self.handleDisableToNotifyOnly(control: &control, runtime: &runtime, world: world)
+        case let .probeIntervalChanged(hours):
+            self.handleProbeIntervalChanged(
+                hours: hours, control: &control, runtime: &runtime, world: world)
         case .confirmDriftRecovery:
             self.handleConfirmDriftRecovery(control: &control, runtime: &runtime, world: world)
         case .coreReady:
@@ -340,7 +354,8 @@ enum RegionLockCoordinator {
     private static func handleDisable(
         control: inout RegionLockControlState,
         runtime: inout RegionLockRuntimeState,
-        world: RegionLockWorld) -> [RegionLockIntent]
+        world: RegionLockWorld,
+        notifyOnly: RegionLockNotifyOnlyRecord? = nil) -> [RegionLockIntent]
     {
         guard let policy = world.policy, policy.enabled, !policy.group.isEmpty else { return [] }
         // 作废在途探测：旧回包不得重锁或覆盖新选择。
@@ -348,13 +363,18 @@ enum RegionLockCoordinator {
         control.activeProbe = nil
         control.pendingDriftRecheck = false
         control.awaitingDriftConfirmation = false
-        var intents: [RegionLockIntent] = [.cancelActiveProbe, .cancelScheduledCheck, .removePolicy]
+        var intents: [RegionLockIntent] = [
+            .cancelActiveProbe,
+            .cancelScheduledCheck,
+            .removePolicy(notifyOnly: notifyOnly),
+        ]
         if world.isRemoteTarget {
             // 预览远程：不触发本机重载（:332）；策略已删，切回本地时再重合成解除。
             // idle 不残留作用域字段（组／选项／国家／证据全部清空）。
             // 协同修正（重要2 持久化）：解除意愿已成立即写「解除后待回放」标记——若
             // 未及切回本地即重启，下次启动按原名回放锁期手选（:331「保留原手选」）。
             control.pendingRestorePolicy = nil
+            control.unlockRestoreClearsNotifyOnly = false
             runtime.phase = .idle
             runtime.resetScopedFields()
             intents.append(.markPostUnlockReplay)
@@ -366,6 +386,7 @@ enum RegionLockCoordinator {
             // 协同修正（重要2 持久化）：停核解除同样写「解除后待回放」标记——下次启动
             // 的首份快照按原名回放锁期手选（:331「保留原手选」）。
             control.pendingRestorePolicy = nil
+            control.unlockRestoreClearsNotifyOnly = false
             runtime.phase = .idle
             runtime.resetScopedFields()
             intents.append(.markPostUnlockReplay)
@@ -373,6 +394,8 @@ enum RegionLockCoordinator {
             return intents
         }
         control.pendingRestorePolicy = policy
+        // v1.5 件L L2.3c1：转仅提醒的解除应用失败恢复旧锁时，一并撤下已写入的记录。
+        control.unlockRestoreClearsNotifyOnly = notifyOnly != nil
         intents.append(.applyUnrestricted)
         return intents
     }
@@ -651,7 +674,7 @@ enum RegionLockCoordinator {
             runtime.phase = .applyFailed
             runtime.blockedReason = nil
             return [
-                .removePolicy,
+                .removePolicy(notifyOnly: nil),
                 RegionLockNotice(
                     level: "warning",
                     key: "log.region_lock.enable_failed",
@@ -807,6 +830,7 @@ enum RegionLockCoordinator {
     {
         // v1.5 件L L2.3c1：设置变化未落盘即未生效，待重测一并作废。
         control.pendingSettingsRecheck = false
+        control.unlockRestoreClearsNotifyOnly = false
         if let policy = world.policy, policy.enabled, !policy.group.isEmpty {
             runtime.syncPolicyFields(policy)
             runtime.hints = self.hints(from: world.runningNote)
@@ -868,40 +892,6 @@ enum RegionLockCoordinator {
             // 走上面的恢复旧锁路径。〕
             runtime.phase = .protectionUnconfirmed
             return self.protectionUnconfirmedIntents(outcome.result)
-        case .superseded:
-            return []
-        }
-    }
-
-    private static func handleUnlockApplySettled(
-        outcome: RegionLockApplyOutcome,
-        control: inout RegionLockControlState,
-        runtime: inout RegionLockRuntimeState,
-        world: RegionLockWorld) -> [RegionLockIntent]
-    {
-        switch outcome.result {
-        case .applied:
-            control.pendingRestorePolicy = nil
-            runtime.phase = .idle
-            runtime.resetScopedFields()
-            return [
-                .cancelScheduledCheck,
-                RegionLockNotice(key: "log.region_lock.disabled").intent,
-            ]
-        case .submitFailed, .readbackInconsistent, .controllerUnreachable, .productUnavailable:
-            // 失败时保留原状态（:331）：恢复策略意愿、相位原样不动（运行产物仍是
-            // 受限版），如实提示。
-            var intents: [RegionLockIntent] = []
-            if let old = control.pendingRestorePolicy {
-                control.pendingRestorePolicy = nil
-                intents.append(.writePolicy(old))
-            }
-            intents.append(
-                RegionLockNotice(
-                    level: "warning",
-                    key: "log.region_lock.disable_failed",
-                    arguments: [Self.reasonText(outcome.result)]).intent)
-            return intents
         case .superseded:
             return []
         }
@@ -1175,9 +1165,52 @@ enum RegionLockCoordinator {
     }
 }
 
-// MARK: - 设置变化（v1.5 件L L2.3c1；放扩展以控制枚举体长度）
+// MARK: - 设置变化与解除回填（v1.5 件L L2.3c1；放扩展以控制枚举体长度）
 
 extension RegionLockCoordinator {
+    /// 解除产物应用回填：成功回 idle；失败保留原状态（恢复策略意愿，转仅提醒的
+    /// 解除一并撤下已写入的仅提醒记录）。
+    fileprivate static func handleUnlockApplySettled(
+        outcome: RegionLockApplyOutcome,
+        control: inout RegionLockControlState,
+        runtime: inout RegionLockRuntimeState,
+        world: RegionLockWorld) -> [RegionLockIntent]
+    {
+        switch outcome.result {
+        case .applied:
+            control.pendingRestorePolicy = nil
+            control.unlockRestoreClearsNotifyOnly = false
+            runtime.phase = .idle
+            runtime.resetScopedFields()
+            return [
+                .cancelScheduledCheck,
+                RegionLockNotice(key: "log.region_lock.disabled").intent,
+            ]
+        case .submitFailed, .readbackInconsistent, .controllerUnreachable, .productUnavailable:
+            // 失败时保留原状态（:331）：恢复策略意愿、相位原样不动（运行产物仍是
+            // 受限版），如实提示。
+            var intents: [RegionLockIntent] = []
+            if let old = control.pendingRestorePolicy {
+                control.pendingRestorePolicy = nil
+                intents.append(.writePolicy(old))
+            }
+            if control.unlockRestoreClearsNotifyOnly {
+                // v1.5 件L L2.3c1：转仅提醒的解除未生效——撤下已写入的仅提醒记录，
+                // 回到解除前的锁定状态（不残留「已锁定且有仅提醒记录」的矛盾态）。
+                control.unlockRestoreClearsNotifyOnly = false
+                intents.append(.setNotifyOnly(nil))
+            }
+            intents.append(
+                RegionLockNotice(
+                    level: "warning",
+                    key: "log.region_lock.disable_failed",
+                    arguments: [Self.reasonText(outcome.result)]).intent)
+            return intents
+        case .superseded:
+            return []
+        }
+    }
+
     /// 产物字段设置变化：意愿先行落盘再重合成提交读回；判定指纹变化（IPv6 校验／
     /// 期望国家）作废旧探测并按收窄方向处置（失败走最小拒绝产物兜底），应用完成后
     /// 重新核验。组／选项变化不走本事件（启用／D16 改锁各有入口）。
@@ -1227,5 +1260,42 @@ extension RegionLockCoordinator {
     {
         guard pending else { return [] }
         return self.beginProbe(control: &control, runtime: &runtime, world: world, reason: .manual)
+    }
+
+    /// v1.5 件L L2.3c1：关闭严格模式——按当前锁定目标生成仅提醒记录并走解除流程
+    /// （记录与策略删除同一次原子提交；解除应用失败恢复旧锁时撤下记录）。
+    fileprivate static func handleDisableToNotifyOnly(
+        control: inout RegionLockControlState,
+        runtime: inout RegionLockRuntimeState,
+        world: RegionLockWorld) -> [RegionLockIntent]
+    {
+        guard let policy = world.policy, policy.enabled, !policy.group.isEmpty else { return [] }
+        let record = RegionLockNotifyOnlyRecord(
+            group: policy.group, option: policy.option, country: policy.country)
+        return self.handleDisable(control: &control, runtime: &runtime, world: world, notifyOnly: record)
+    }
+
+    /// v1.5 件L L2.3c1：实测频率变更——取消已排定的周期任务并按新频率重排
+    /// （0＝仅手动不排程；基准取上次核验时间，尚无核验取当前时间）。停核只取消，
+    /// 下次启动由 coreReady 按策略重新排程。
+    fileprivate static func handleProbeIntervalChanged(
+        hours: Int,
+        control: inout RegionLockControlState,
+        runtime: inout RegionLockRuntimeState,
+        world: RegionLockWorld) -> [RegionLockIntent]
+    {
+        guard let policy = world.policy, policy.enabled, !policy.group.isEmpty, world.configID != nil,
+              !world.isRemoteTarget, !world.isRemoteOnly
+        else { return [] }
+        var intents: [RegionLockIntent] = [.cancelScheduledCheck]
+        guard world.isCoreRunning, hours > 0 else {
+            runtime.nextRecheckAt = nil
+            return intents
+        }
+        let base = runtime.lastVerifiedAt ?? world.now
+        let next = base.addingTimeInterval(Double(hours) * 3600)
+        runtime.nextRecheckAt = next
+        intents.append(.scheduleCheck(at: next))
+        return intents
     }
 }

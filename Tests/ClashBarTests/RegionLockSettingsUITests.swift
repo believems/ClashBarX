@@ -154,6 +154,8 @@ final class RegionLockSettingsUITests: XCTestCase {
         var submittedContents: [String] = []
         var readbackExpectations: [[RegionRestrictionNote.ReadbackExpectation]] = []
         var probeRequests: [RegionLockProbeRequest] = []
+        /// 提交结果队列（逐次消费，空则成功）。
+        var submitOutcomes: [RegionLockSubmitEffectOutcome] = []
         var now = Date()
 
         func effects(for model: AppViewModel) -> RegionLockEffects {
@@ -169,6 +171,9 @@ final class RegionLockSettingsUITests: XCTestCase {
                     self?.submittedLaunches.append(launch)
                     if let content = try? String(contentsOfFile: launch.path, encoding: .utf8) {
                         self?.submittedContents.append(content)
+                    }
+                    if let outcomes = self?.submitOutcomes, !outcomes.isEmpty {
+                        return self?.submitOutcomes.removeFirst() ?? .submitted
                     }
                     return .submitted
                 },
@@ -460,7 +465,7 @@ final class RegionLockSettingsUITests: XCTestCase {
         XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.group, "国外AI")
     }
 
-    // MARK: - 严格模式关闭（明确解除锁定）
+    // MARK: - 严格模式关闭（解除锁定转仅提醒）
 
     func testStrictOffCancelKeepsLockAndConfirmUnlocks() async throws {
         let (model, configID) = try self.preparedModel()
@@ -472,13 +477,235 @@ final class RegionLockSettingsUITests: XCTestCase {
         model.applyRegionLockStrictToggle(false)
         XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.enabled, true)
         XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.strict, true)
+        XCTAssertNil(model.regionLockPolicyStore.notifyOnlyRecord(configID: configID))
 
         model.regionLockStrictOffConfirmationProbe = { true }
         model.applyRegionLockStrictToggle(false)
-        await self.waitUntil("确认关闭严格模式应解除锁定") {
+        await self.waitUntil("确认关闭严格模式应解除锁定并转仅提醒") {
             model.regionLockPolicyStore.policy(configID: configID) == nil
                 && model.regionLockState.phase == .idle
+                && model.regionLockPolicyStore.notifyOnlyRecord(configID: configID) != nil
         }
+        // 仅提醒记录＝解除前的锁定目标；与策略同文件持久化（新实例可读回）。
+        let record = RegionLockNotifyOnlyRecord(group: "国外AI", option: "美国AI", country: "US")
+        XCTAssertEqual(model.regionLockPolicyStore.notifyOnlyRecord(configID: configID), record)
+        let reopened = RegionLockPolicyStore(stateDirectory: self.directories.stateDirectoryURL)
+        XCTAssertEqual(reopened.notifyOnlyRecord(configID: configID), record)
+        XCTAssertNil(reopened.policy(configID: configID))
+    }
+
+    func testNormalUnlockClearsNotifyOnlyRecord() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国AI"
+        policy.country = "US"
+        model.regionLockPolicyStore.replacePolicy(configID: configID, policy)
+        model.regionLockPolicyStore.setNotifyOnlyRecord(
+            configID: configID,
+            RegionLockNotifyOnlyRecord(group: "国外AI", option: "美国AI", country: "US"))
+
+        // 普通解除不保留仅提醒：记录随策略删除一并清除。
+        await model.disableRegionLock()
+        await self.waitUntil("普通解除应完成") {
+            model.regionLockState.phase == .idle
+        }
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertNil(model.regionLockPolicyStore.notifyOnlyRecord(configID: configID))
+    }
+
+    // MARK: - 仅提醒评估（只比较主动检测结果）
+
+    private func seedNotifyOnly(_ model: AppViewModel, configID: String, country: String = "JP") {
+        model.regionLockPolicyStore.setNotifyOnlyRecord(
+            configID: configID,
+            RegionLockNotifyOnlyRecord(group: "国外AI", option: "美国AI", country: country))
+    }
+
+    private func exitReport(country: String?) -> ExitRegionCheckReport {
+        ExitRegionCheckReport(
+            exitInfo: .init(country: country),
+            chatgpt: .unknown,
+            claude: .unknown,
+            gemini: .unknown,
+            checkedAt: Date())
+    }
+
+    func testNotifyOnlyEvaluationMismatchNotifiesOnce() throws {
+        let (model, configID) = try self.preparedModel()
+        self.seedNotifyOnly(model, configID: configID)
+        var notices: [(title: String, body: String)] = []
+        model.regionLockNotifyOnlyNoticeSink = { title, body in notices.append((title, body)) }
+
+        // 实测与期望不一致：一次提醒＋行内提示状态。
+        model.evaluateRegionLockNotifyOnly(after: self.exitReport(country: "US"))
+        XCTAssertEqual(notices.count, 1)
+        XCTAssertEqual(notices[0].title, L10n.t("app.regionlock.notifier.drift.title", language: model.uiLanguage))
+        XCTAssertEqual(
+            notices[0].body,
+            L10n.t("app.regionlock.drift", language: model.uiLanguage, args: ["JP", "US"]))
+        XCTAssertEqual(
+            model.regionLockNotifyOnlyMismatch,
+            RegionLockNotifyOnlyMismatch(expected: "JP", measured: "US"))
+
+        // 再次主动检测一致：清除提示，不再发通知。
+        model.evaluateRegionLockNotifyOnly(after: self.exitReport(country: "JP"))
+        XCTAssertEqual(notices.count, 1)
+        XCTAssertNil(model.regionLockNotifyOnlyMismatch)
+    }
+
+    func testNotifyOnlyEvaluationEmptyCountrySilent() throws {
+        let (model, configID) = try self.preparedModel()
+        self.seedNotifyOnly(model, configID: configID)
+        var notices: [(title: String, body: String)] = []
+        model.regionLockNotifyOnlyNoticeSink = { title, body in notices.append((title, body)) }
+
+        // 实测为空（检测失败／未知）：不提示。
+        model.evaluateRegionLockNotifyOnly(after: self.exitReport(country: nil))
+        model.evaluateRegionLockNotifyOnly(after: self.exitReport(country: "  "))
+        XCTAssertTrue(notices.isEmpty)
+        XCTAssertNil(model.regionLockNotifyOnlyMismatch)
+
+        // 锁定生效期间不评估（锁定优先）。
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国AI"
+        policy.country = "US"
+        model.regionLockPolicyStore.replacePolicy(configID: configID, policy)
+        model.evaluateRegionLockNotifyOnly(after: self.exitReport(country: "US"))
+        XCTAssertTrue(notices.isEmpty)
+        XCTAssertNil(model.regionLockNotifyOnlyMismatch)
+    }
+
+    func testNotifyOnlyNoBackgroundProbe() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        model.regionLockStrictOffConfirmationProbe = { true }
+        model.applyRegionLockStrictToggle(false)
+        await self.waitUntil("应解除并转仅提醒") {
+            model.regionLockPolicyStore.notifyOnlyRecord(configID: configID) != nil
+                && model.regionLockState.phase == .idle
+        }
+        let probesAfterUnlock = recorder.probeRequests.count
+        XCTAssertNil(model.regionLockScheduledCheckTask, "解除后排定任务必须取消")
+
+        // 仅提醒期间任何编排触发源都不产生后台探测。
+        for event in [RegionLockEvent.coreReady, .externalInputChanged, .periodicDue, .wake] {
+            await model.regionLockHandle(event, effects: recorder.effects(for: model))
+        }
+        XCTAssertEqual(recorder.probeRequests.count, probesAfterUnlock)
+        XCTAssertNil(model.regionLockControl.activeProbe)
+        XCTAssertNil(model.regionLockScheduledCheckTask)
+    }
+
+    func testNotifyOnlyReenableUsesRecord() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        self.seedNotifyOnly(model, configID: configID, country: "US")
+        model.regionLockNotifyOnlyReenableConfirmationProbe = { true }
+
+        model.applyRegionLockNotifyOnlyReenable()
+        await self.waitUntil("重开严格应按记录启用并核验到 locked") {
+            model.regionLockState.phase == .locked
+        }
+        let policy = try XCTUnwrap(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertEqual(policy.group, "国外AI")
+        XCTAssertEqual(policy.option, "美国AI")
+        XCTAssertEqual(policy.country, "US")
+        XCTAssertTrue(policy.strict)
+        XCTAssertNil(model.regionLockPolicyStore.notifyOnlyRecord(configID: configID), "启用成功清除记录")
+    }
+
+    func testNotifyOnlyReenableCancelKeepsRecord() throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        self.seedNotifyOnly(model, configID: configID)
+        model.regionLockNotifyOnlyReenableConfirmationProbe = { false }
+
+        model.applyRegionLockNotifyOnlyReenable()
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertNotNil(model.regionLockPolicyStore.notifyOnlyRecord(configID: configID))
+        XCTAssertTrue(recorder.submittedLaunches.isEmpty, "取消零写入")
+    }
+
+    func testNotifyOnlyReenableFailureRestoresReminder() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        self.seedNotifyOnly(model, configID: configID, country: "US")
+        recorder.submitOutcomes = [.failed(reason: "test submit failure")]
+        model.regionLockNotifyOnlyReenableConfirmationProbe = { true }
+
+        model.applyRegionLockNotifyOnlyReenable()
+        await self.waitUntil("启用失败应撤销并恢复仅提醒形态") {
+            model.regionLockState.phase == .applyFailed
+                && model.regionLockPolicyStore.notifyOnlyRecord(configID: configID) != nil
+        }
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID), "首次启用不成功明确撤销")
+        XCTAssertEqual(
+            model.regionLockPolicyStore.notifyOnlyRecord(configID: configID),
+            RegionLockNotifyOnlyRecord(group: "国外AI", option: "美国AI", country: "US"))
+    }
+
+    // MARK: - 实测频率变更重排（补充B）
+
+    func testProbeIntervalChangeToManualCancelsSchedule() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        XCTAssertNotNil(model.regionLockScheduledCheckTask)
+        XCTAssertNotNil(model.regionLockState.nextRecheckAt)
+        let probesBefore = recorder.probeRequests.count
+
+        await model.updateRegionLockSettings { $0.probeIntervalHours = 0 }
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.probeIntervalHours, 0)
+        XCTAssertNil(model.regionLockScheduledCheckTask, "改仅手动必须取消已排定任务")
+        XCTAssertNil(model.regionLockState.nextRecheckAt)
+        XCTAssertEqual(recorder.probeRequests.count, probesBefore, "不静默发请求")
+    }
+
+    func testProbeIntervalChangeFromManualSchedules() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        await model.updateRegionLockSettings { $0.probeIntervalHours = 0 }
+        XCTAssertNil(model.regionLockScheduledCheckTask)
+
+        await model.updateRegionLockSettings { $0.probeIntervalHours = 6 }
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.probeIntervalHours, 6)
+        XCTAssertNotNil(model.regionLockScheduledCheckTask, "0→6h 应按新频率排程")
+        XCTAssertEqual(
+            model.regionLockState.nextRecheckAt,
+            recorder.now.addingTimeInterval(6 * 3600),
+            "基准取上次核验时间")
+    }
+
+    func testProbeIntervalChangeReschedules() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        XCTAssertEqual(
+            model.regionLockState.nextRecheckAt,
+            recorder.now.addingTimeInterval(6 * 3600))
+
+        await model.updateRegionLockSettings { $0.probeIntervalHours = 12 }
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.probeIntervalHours, 12)
+        XCTAssertNotNil(model.regionLockScheduledCheckTask)
+        XCTAssertEqual(
+            model.regionLockState.nextRecheckAt,
+            recorder.now.addingTimeInterval(12 * 3600),
+            "6h→12h 按新值重排")
     }
 
     // MARK: - 相位徽标文案映射
@@ -677,6 +904,11 @@ final class RegionLockSettingsUITests: XCTestCase {
             "app.regionlock.notifier.drift.title",
             "app.regionlock.notifier.all_unusable.title",
             "log.region_lock.settings_deferred_to_core_start",
+            "ui.settings.region_lock_notify_only",
+            "ui.settings.region_lock_notify_only_hint",
+            "ui.settings.region_lock_notify_only_reenable",
+            "ui.settings.region_lock_notify_only_reenable_confirm",
+            "ui.settings.region_lock_notify_only_clear",
         ]
         for key in keys {
             XCTAssertFalse(zh[key]?.isEmpty ?? true, "zh-Hans 缺 key：\(key)")

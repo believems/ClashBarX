@@ -403,6 +403,12 @@ struct ProxyTabView: TranslatingView {
                     self.tr("ui.proxy.region_lock_sniffer_hint"),
                     symbol: "network.badge.shield.half.filled")
             }
+            // v1.5 件L L2.3c1（补充A）：仅提醒期间主动检测发现出口偏离的行内提示。
+            if let mismatch = self.appViewModel.regionLockNotifyOnlyMismatch {
+                self.regionLockInlineHint(
+                    self.tr("app.regionlock.drift", mismatch.expected, mismatch.measured),
+                    symbol: "exclamationmark.circle")
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
     }

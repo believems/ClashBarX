@@ -998,8 +998,8 @@
 "ui.settings.region_lock_sticky" = "粘性出口";
 "ui.settings.region_lock_sticky.help" = "健康时留用当前节点；关闭只取消粘性，不取消准入或旧连接清理。";
 "ui.settings.region_lock_strict" = "严格模式（关闭将解除锁定）";
-"ui.settings.region_lock_strict.help" = "锁定必阻断不合格路径；本版本无仅提醒形态，关闭严格模式等同解除锁定。";
-"ui.settings.region_lock_strict_off_confirm" = "关闭严格模式将解除 AI 出口地区锁定（本版本无「仅提醒」形态）。确认解除？";
+"ui.settings.region_lock_strict.help" = "锁定必阻断不合格路径；关闭严格模式将解除锁定并转为仅提醒（只比较主动出口检测结果，不阻断、不改选、不后台探测）。";
+"ui.settings.region_lock_strict_off_confirm" = "关闭严格模式将解除 AI 出口地区锁定并转为仅提醒：只在你主动检测出口时比较国家并提醒，不阻断、不改选、不后台探测。确认？";
 "ui.settings.region_lock_probe_ipv6" = "校验 IPv6 出口";
 "ui.settings.region_lock_probe_ipv6.help" = "开启时须有 IPv6 同国证据；关闭后仅核验 IPv4，界面显示「仅核验 IPv4」。";
 "ui.settings.region_lock_align_general_exit" = "通用代理出口与 AI 同国";
@@ -1054,3 +1054,8 @@
 "app.regionlock.notifier.drift.title" = "AI 出口地区偏离";
 "app.regionlock.notifier.all_unusable.title" = "锁定地区暂无可用节点";
 "log.region_lock.settings_deferred_to_core_start" = "地区锁定设置已保存：内核未运行，下次启动按新设置合成。";
+"ui.settings.region_lock_notify_only" = "仅提醒：期望 %@";
+"ui.settings.region_lock_notify_only_hint" = "仅提醒不阻断、不改选、不后台探测；只在你主动检测出口时比较国家并提醒。";
+"ui.settings.region_lock_notify_only_reenable" = "重新开启严格模式";
+"ui.settings.region_lock_notify_only_reenable_confirm" = "将按记录的目标重新锁定 AI 出口（分组 %1$@，地区 %2$@，国家 %3$@），不合格路径将被阻断。确认？";
+"ui.settings.region_lock_notify_only_clear" = "清除仅提醒";
