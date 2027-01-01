@@ -165,9 +165,13 @@ extension AppViewModel {
     // MARK: - 回放状态机（代次判据、回放轮／确认轮／延后重试轮）
 
     /// 本代次回放尚未确认（回放任务在途或待确认组非空）：代理守护本轮不得改选任何组。
-    /// 协同修正（重要2）：解除后的原名回放轮同样封禁（映射已失效，须按一次性标记判据）。
+    /// 协同修正（重要2 持久化）：解除后的原名回放轮同样封禁（映射已失效，须按持久化
+    /// 标记判据）。
     var isRegionLockReplayConfirmationPending: Bool {
-        (self.regionLockNameMapping != nil || self.regionLockPostUnlockReplayPending)
+        let postUnlockPending = self.manualSelectionConfigID.map {
+            self.regionLockPolicyStore.isPostUnlockReplayPending(configID: $0)
+        } ?? false
+        return (self.regionLockNameMapping != nil || postUnlockPending)
             && (self.regionLockReplayTaskInFlight || !self.regionLockReplayPendingConfirmations.isEmpty)
     }
 
@@ -210,31 +214,32 @@ extension AppViewModel {
         configID: String?) -> RegionLockReplaySnapshotStage
     {
         guard self.regionLockNameMapping != nil else {
-            // 协同修正（重要2）：解除后待回放——按原名回放一轮（无映射时内核名即原名），
-            // 复用回放轮／确认轮机制与 .recovery 来源；完成（或无需回放）后清一次性标记。
+            // 协同修正（重要2 持久化）：解除后待回放——标记随策略状态文件持久化（停核
+            // 解除、跨重启均可见），按原名回放一轮（无映射时内核名即原名），复用回放轮／
+            // 确认轮机制与 .recovery 来源；回放收束（确认完成或整轮跳过）后清除并落盘。
             // 锁期 store-selected=false 关闭了内核选择缓存，解除重载后锁期内的手选
             // 不回放会静默丢失（设计稿 :331「保留原手选」）。
-            if self.regionLockPostUnlockReplayPending {
+            if let configID, self.regionLockPolicyStore.isPostUnlockReplayPending(configID: configID) {
                 if self.regionLockReplayTaskInFlight { return .replayOccupied }
                 if !self.regionLockReplayPendingConfirmations.isEmpty {
                     self.confirmRegionLockReplayRound(current: current)
-                    self.regionLockPostUnlockReplayPending = false
+                    self.regionLockPolicyStore.clearPostUnlockReplayPending(configID: configID)
                     return .confirmedBaselineOnly
                 }
                 if self.beginPostUnlockRegionLockReplayRound(current: current, configID: configID) {
                     return .replayOccupied
                 }
-                self.regionLockPostUnlockReplayPending = false
+                self.regionLockPolicyStore.clearPostUnlockReplayPending(configID: configID)
             }
             // 评审 M2：映射失效（解除锁定／产物不含映射／纯远程）时清零回放痕迹
             // （「未恢复」标记与连续失败计数不跨锁定期残留），幂等无副作用。
             self.resetRegionLockReplayStateForInactiveMapping()
             return .normal
         }
-        if self.regionLockPostUnlockReplayPending {
-            // 协同修正（重要2）：解除后未及回放又重新进入锁定期——映射回放已覆盖手选
-            // 恢复，解除后回放意图不再需要。
-            self.regionLockPostUnlockReplayPending = false
+        if let configID, self.regionLockPolicyStore.isPostUnlockReplayPending(configID: configID) {
+            // 协同修正（重要2 持久化）：解除后未及回放又重新进入锁定期——映射回放已
+            // 覆盖手选恢复，持久化标记一并清除（落盘）。
+            self.regionLockPolicyStore.clearPostUnlockReplayPending(configID: configID)
         }
         let generation = self.proxySelectionSessionGeneration
         if self.regionLockReplayedSessionGeneration != generation {

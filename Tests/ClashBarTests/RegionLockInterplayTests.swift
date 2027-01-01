@@ -13,12 +13,51 @@ import XCTest
 // 夹具全合成（临时目录配置与 provider，URLSession 走 URLProtocol 桩；不启动内核、
 // 不联网、不触发管理员授权；UserDefaults 经 argumentDomain 快照恢复式隔离）。
 
-/// 回放环境（测试类内装配）：模型＋配置 ID＋有状态组选择盒＋内核分组夹具。
+/// 回放环境（测试类内装配）：模型＋配置 ID＋目录（重启用）＋有状态组选择盒＋内核分组夹具。
 private struct ReplayEnvironment {
     let model: AppViewModel
     let configID: String
+    let home: URL
+    let directories: WorkingDirectoryManager
+    let configPath: String
     let state: SelectionTestSupport.GroupSelectionState
     let groups: [KernelGroupFixture]
+}
+
+/// 停核替身（isRunning＝false）。@unchecked Sendable 说明：测试替身类，全部成员为
+/// 不可变常量与无副作用方法，与 RegionLockOrchestrationTests 的 StaticLifecycleTestCore
+/// 同款形态（该类为其文件私有，此处独立成同构替身）。
+private final class InterplayStoppedCore: MihomoControlling, @unchecked Sendable {
+    var detectedBinaryPath: String? { nil }
+    var status: CoreLifecycleStatus { .stopped }
+    var isRunning: Bool { false }
+    var currentLaunchGeneration: UInt64 { 0 }
+
+    func validateConfigAsync(configPath: String, workingDirectory: URL?) async throws {}
+
+    func startAsync(
+        configPath: String,
+        workingDirectory: URL?,
+        controller: String) async throws -> CoreLifecycleStatus
+    {
+        .stopped
+    }
+
+    func stop() {}
+
+    func stopAsync() {}
+
+    func restartAsync(
+        configPath: String,
+        workingDirectory: URL?,
+        controller: String) async throws -> CoreLifecycleStatus
+    {
+        .stopped
+    }
+
+    func waitForControllerPortAvailability(_ controller: String, timeout: TimeInterval) async throws -> Bool {
+        true
+    }
 }
 
 @MainActor
@@ -200,7 +239,8 @@ final class RegionLockInterplayTests: XCTestCase {
         groups: [KernelGroupFixture],
         note: RegionRestrictionNote? = nil,
         delays: [String: [String: Int]] = [:],
-        ledgerUserSelections: [String: String] = [:]) throws -> ReplayEnvironment
+        ledgerUserSelections: [String: String] = [:],
+        coreRunning: Bool = true) throws -> ReplayEnvironment
     {
         _ = NSApplication.shared
         let home = self.registerHome()
@@ -228,6 +268,35 @@ final class RegionLockInterplayTests: XCTestCase {
         SelectionRouterURLProtocol.reset(Self.makeReplayRouterHandler(
             groups: groups, state: state, delays: delays))
 
+        let model = self.makeReplayModel(
+            directories: directories, configPath: configPath, coreRunning: coreRunning)
+        let configID = try XCTUnwrap(model.manualSelectionConfigID)
+        for (group, target) in ledgerUserSelections {
+            model.manualSelectionStore.record(
+                configID: configID, group: group, target: target, origin: .user, inferred: false)
+        }
+        if let note {
+            var launch = CoreLaunchConfig(path: configPath, workingDirectory: nil, overrideContent: nil)
+            launch.isRegionLocked = true
+            launch.regionLockMapping = note
+            model.recordRunningLaunch(launch: launch, sourcePath: configPath, content: nil)
+        }
+        return ReplayEnvironment(
+            model: model,
+            configID: configID,
+            home: home,
+            directories: directories,
+            configPath: configPath,
+            state: state,
+            groups: groups)
+    }
+
+    /// 单个模型装配（同一目录可装配多个实例：重启模拟复用同一 home／状态目录／路由桩）。
+    private func makeReplayModel(
+        directories: WorkingDirectoryManager,
+        configPath: String,
+        coreRunning: Bool) -> AppViewModel
+    {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [SelectionRouterURLProtocol.self]
         let session = URLSession(configuration: configuration)
@@ -236,7 +305,7 @@ final class RegionLockInterplayTests: XCTestCase {
             configImportService: ConfigImportService())
         configService.setConfigDirectory(directories.configDirectoryURL)
         let dependencies = AppDependencies(
-            processManager: RunningStubCore(),
+            processManager: coreRunning ? RunningStubCore() : InterplayStoppedCore(),
             coreOrphanCleaner: CoreOrphanCleaner(),
             configService: configService,
             systemProxyService: SystemProxyService(),
@@ -262,19 +331,7 @@ final class RegionLockInterplayTests: XCTestCase {
         }
         model.configService.selectConfig(URL(fileURLWithPath: configPath))
         model.selectedConfigName = URL(fileURLWithPath: configPath).lastPathComponent
-
-        let configID = try XCTUnwrap(model.manualSelectionConfigID)
-        for (group, target) in ledgerUserSelections {
-            model.manualSelectionStore.record(
-                configID: configID, group: group, target: target, origin: .user, inferred: false)
-        }
-        if let note {
-            var launch = CoreLaunchConfig(path: configPath, workingDirectory: nil, overrideContent: nil)
-            launch.isRegionLocked = true
-            launch.regionLockMapping = note
-            model.recordRunningLaunch(launch: launch, sourcePath: configPath, content: nil)
-        }
-        return ReplayEnvironment(model: model, configID: configID, state: state, groups: groups)
+        return model
     }
 
     /// 路由桩处理函数：有状态改选＋组测速＋分组列表／单组读回。
@@ -437,7 +494,9 @@ final class RegionLockInterplayTests: XCTestCase {
             now: { Date() })
         await model.regionLockHandle(.disable, effects: unlockEffects)
         XCTAssertEqual(model.regionLockState.phase, .idle, "解除读回通过后回 idle")
-        XCTAssertTrue(model.regionLockPostUnlockReplayPending, "解除后置一次性待回放标记")
+        XCTAssertTrue(
+            model.regionLockPolicyStore.isPostUnlockReplayPending(configID: environment.configID),
+            "解除后置持久化待回放标记")
 
         // 解除后的运行产物：未受限（无映射）——快照消费走「按原名回放」路径。
         let unrestricted = CoreLaunchConfig(path: configPath ?? "", workingDirectory: nil, overrideContent: nil)
@@ -464,10 +523,127 @@ final class RegionLockInterplayTests: XCTestCase {
         // 下一份快照：确认轮读回一致 → 建基线、清一次性标记。
         self.consume(environment)
         XCTAssertFalse(model.isRegionLockReplayConfirmationPending)
-        XCTAssertFalse(model.regionLockPostUnlockReplayPending, "解除后无残留标记")
+        XCTAssertFalse(
+            model.regionLockPolicyStore.isPostUnlockReplayPending(configID: environment.configID),
+            "解除后无残留标记（清除已落盘）")
         // 再下一份快照：不再回放、不再下发。
         self.consume(environment)
         XCTAssertEqual(self.putSwitches().count, 1, "一次性标记清除后不再回放")
+    }
+
+    /// 协同修正（重要2 持久化）：停核解除路径同样写「解除后待回放」标记（与策略记录
+    /// 同文件原子提交）；应用重启后（新 store 实例自盘加载、内存态清零）首份快照按
+    /// 原名回放锁期手选并清除标记（落盘）。
+    func testPostUnlockReplayMarkerSurvivesRestartAfterStopCoreDisable() async throws {
+        let groups: [KernelGroupFixture] = [
+            ("代理连接", "Selector", "乙", ["甲", "乙", "丙"]),
+        ]
+        let environment = try self.makeReplayEnvironment(
+            groups: groups, ledgerUserSelections: ["代理连接": "甲"], coreRunning: false)
+
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国AI"
+        policy.country = "US"
+        environment.model.regionLockPolicyStore.replacePolicy(configID: environment.configID, policy)
+
+        // 停核解除：持久化意愿（策略删除）＋同步写「解除后待回放」标记。
+        let stopCoreEffects = RegionLockEffects(
+            synthesize: { CoreLaunchConfig(path: "", workingDirectory: nil, overrideContent: nil) },
+            runningProductContent: { nil },
+            submit: { _ in .submitted },
+            readback: { _ in .consistent },
+            probe: { _ in
+                RegionExitProbeRunResult(outcomes: [], didComplete: false, interruption: .cancelled)
+            },
+            prepareCleanupScopes: { _ in [] },
+            performCleanup: { _ in },
+            closeDriftConnections: { _ in },
+            postRegionLockNotice: { _, _ in },
+            retractRegionLockNotice: {},
+            groupSelection: { _ in .missing },
+            now: { Date() })
+        await environment.model.regionLockHandle(.disable, effects: stopCoreEffects)
+        XCTAssertEqual(environment.model.regionLockState.phase, .idle)
+        XCTAssertNil(
+            environment.model.regionLockPolicyStore.policy(configID: environment.configID),
+            "停核解除：策略意愿持久化（已删）")
+        XCTAssertTrue(
+            environment.model.regionLockPolicyStore.isPostUnlockReplayPending(configID: environment.configID),
+            "停核解除：置持久化待回放标记")
+        XCTAssertTrue(
+            RegionLockPolicyStore(stateDirectory: environment.directories.stateDirectoryURL)
+                .isPostUnlockReplayPending(configID: environment.configID),
+            "标记已落盘（新 store 实例可见）")
+
+        // 模拟重启：同一状态目录新建模型（账本自盘加载、运行记录为空、store 自盘加载标记）。
+        let restarted = self.makeReplayModel(
+            directories: environment.directories, configPath: environment.configPath, coreRunning: true)
+        let restartedID = try XCTUnwrap(restarted.manualSelectionConfigID)
+        XCTAssertEqual(restartedID, environment.configID, "重启后配置稳定 ID 不变")
+        XCTAssertNotNil(
+            restarted.manualSelectionStore.records(configID: restartedID)["代理连接"],
+            "账本自盘加载（锁期手选）")
+
+        // 首份快照：按原名回放（无映射、无运行记录，仅凭持久化标记触发）。
+        let token = restarted.nextProxyGroupsFetchToken()
+        let proxies = environment.groups.map { group -> (String, ProxyGroup) in
+            (
+                group.name,
+                ProxyGroup(
+                    name: group.name,
+                    type: group.type,
+                    now: environment.state.now(for: group.name) ?? group.now,
+                    all: group.all,
+                    fixed: nil))
+        }
+        restarted.consumeProxyGroupsSnapshot(
+            ProxyGroupsResponse(proxies: Dictionary(uniqueKeysWithValues: proxies)), fetchToken: token)
+        await restarted.regionLockReplayTask?.value
+        let switches = self.putSwitches()
+        XCTAssertEqual(switches.count, 1, "重启后首份快照按原名回放")
+        XCTAssertEqual(switches.first?.group, "代理连接")
+        XCTAssertEqual(switches.first?.target, "甲")
+
+        // 下一份快照：确认轮读回一致 → 清除标记并落盘。
+        restarted.consumeProxyGroupsSnapshot(
+            ProxyGroupsResponse(proxies: Dictionary(uniqueKeysWithValues: proxies)),
+            fetchToken: restarted.nextProxyGroupsFetchToken())
+        XCTAssertFalse(
+            restarted.regionLockPolicyStore.isPostUnlockReplayPending(configID: restartedID),
+            "回放收束后清除标记")
+        XCTAssertFalse(
+            RegionLockPolicyStore(stateDirectory: environment.directories.stateDirectoryURL)
+                .isPostUnlockReplayPending(configID: restartedID),
+            "清除已落盘（新 store 实例核验）")
+        // 再下一份快照：不再回放。
+        restarted.consumeProxyGroupsSnapshot(
+            ProxyGroupsResponse(proxies: Dictionary(uniqueKeysWithValues: proxies)),
+            fetchToken: restarted.nextProxyGroupsFetchToken())
+        XCTAssertEqual(self.putSwitches().count, 1, "标记清除后不再回放")
+    }
+
+    /// 从未锁定过的配置启动：标记为空 → 不回放（无回放任务、无 PUT），正常消费建基线
+    /// （「无映射零影响」回归：标记为空时行为与既有完全一致）。
+    func testEmptyMarkerKeepsNoReplayForNeverLockedConfig() async throws {
+        let groups: [KernelGroupFixture] = [
+            ("代理连接", "Selector", "乙", ["甲", "乙", "丙"]),
+        ]
+        let environment = try self.makeReplayEnvironment(
+            groups: groups, ledgerUserSelections: ["代理连接": "甲"])
+
+        XCTAssertFalse(
+            environment.model.regionLockPolicyStore.isPostUnlockReplayPending(configID: environment.configID),
+            "从未锁定过：标记为空")
+        self.consume(environment)
+        XCTAssertNil(environment.model.regionLockReplayTask, "标记为空不发起回放任务")
+        XCTAssertNotNil(environment.model.manualSelectionBaseline, "正常消费照旧建基线")
+        await self.replayRound(environment)
+        XCTAssertTrue(self.putSwitches().isEmpty, "不产生回放下发")
+
+        self.consume(environment)
+        XCTAssertTrue(self.putSwitches().isEmpty, "后续快照同样不回放")
     }
 
     // MARK: - 次要6：压平子组的回放跳过日志抑制

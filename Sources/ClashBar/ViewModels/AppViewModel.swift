@@ -875,10 +875,6 @@ final class AppViewModel: ObservableObject {
     var regionLockReplayLedgerCorruptionAlerted = false
     /// 回放汇总通知出口（测试注入记录 identifier／title／body；生产 nil＝走 ProxyGuardNotifier）。 // v1.5 件L L2.3b
     var regionLockReplayNoticeSink: (@MainActor (String, String, String) -> Void)?
-    /// 协同修正（重要2）：解除后待回放标记（一次性）——解除读回通过后置位；快照消费
-    /// 阶段按原名回放一轮（无映射时内核名即原名）后清除。锁期 store-selected=false
-    /// 关闭了内核选择缓存，解除重载后锁期内的手选不回放会静默丢失。 // v1.5 件L 协同修正
-    var regionLockPostUnlockReplayPending = false
     /// 协同修正（次要4）：延后到回放确认轮之后判撤销的清连范围（本代回放计划内的组——
     /// 回放恢复前重查 now 会把用户刚建立的新选择连接误关）。 // v1.5 件L 协同修正
     var regionLockDeferredCleanupScopes: [FailoverForcedCleanupScope] = []

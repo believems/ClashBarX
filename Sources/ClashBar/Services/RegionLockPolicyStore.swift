@@ -103,21 +103,45 @@ struct RegionLockPolicyRecord: Codable, Equatable, Sendable {
 
 /// 地区锁定策略存储：`state/region-lock-policy.json`，键＝本地配置稳定 ID。
 /// 损坏文件按「未启用」处理（查询返回 nil）并可诊断；写入失败保留内存上一份有效记录。
+/// v1.5 件L 协同修正（重要2 持久化）：同文件附带「解除后待回放」标记集合
+/// （配置稳定 ID 键；停核解除、跨重启均可见），与策略记录同一次原子提交。
 @MainActor
 final class RegionLockPolicyStore {
     private struct StateFile: Codable {
         let schemaVersion: Int
         var configs: [String: RegionLockPolicyRecord]
+        /// 协同修正（重要2 持久化）：解除后待回放的配置集合；旧文件缺字段视为空。
+        var postUnlockReplayPending: Set<String> = []
+
+        init(
+            schemaVersion: Int,
+            configs: [String: RegionLockPolicyRecord],
+            postUnlockReplayPending: Set<String> = [])
+        {
+            self.schemaVersion = schemaVersion
+            self.configs = configs
+            self.postUnlockReplayPending = postUnlockReplayPending
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+            self.configs = try container.decode([String: RegionLockPolicyRecord].self, forKey: .configs)
+            self.postUnlockReplayPending = try container.decodeIfPresent(
+                Set<String>.self, forKey: .postUnlockReplayPending) ?? []
+        }
     }
 
     private enum LoadResult {
-        case loaded([String: RegionLockPolicyRecord])
+        case loaded(StateFile)
         case failed(String)
     }
 
     let fileURL: URL
     private let fileManager: FileManager
     private var cachedPolicies: [String: RegionLockPolicyRecord]
+    /// 协同修正（重要2 持久化）：解除后待回放标记（内存镜像，写入成功才更新）。
+    private var cachedPostUnlockReplayPending: Set<String>
     private var pendingLoadDiagnostic: String?
     private var didEmitDiagnostic = false
 
@@ -139,10 +163,12 @@ final class RegionLockPolicyStore {
         self.fileURL = stateDirectory.appendingPathComponent("region-lock-policy.json", isDirectory: false)
         self.fileManager = fileManager
         switch Self.loadPolicies(from: self.fileURL) {
-        case let .loaded(policies):
-            self.cachedPolicies = policies
+        case let .loaded(state):
+            self.cachedPolicies = state.configs
+            self.cachedPostUnlockReplayPending = state.postUnlockReplayPending
         case let .failed(reason):
             self.cachedPolicies = [:]
+            self.cachedPostUnlockReplayPending = []
             self.pendingLoadDiagnostic = reason
         }
     }
@@ -153,6 +179,35 @@ final class RegionLockPolicyStore {
         return self.cachedPolicies[configID]
     }
 
+    /// 协同修正（重要2 持久化）：该配置解除后是否有待回放的锁期手选（停核解除、跨
+    /// 重启均可见；状态文件损坏按空处理，与策略「损坏＝未启用」同口径）。
+    func isPostUnlockReplayPending(configID: String) -> Bool {
+        self.flushLoadDiagnosticIfNeeded()
+        return self.cachedPostUnlockReplayPending.contains(configID)
+    }
+
+    /// 解除成功路径置位（运行中解除读回通过、切回本地补解除在编排侧写入；停核／远程
+    /// 持久化意愿经 markPostUnlockReplay 意图写入）：与策略记录同文件、同一次原子提交；
+    /// 写失败返回 false（内存保持上一份有效状态，经诊断出口告警）。
+    @discardableResult
+    func markPostUnlockReplayPending(configID: String) -> Bool {
+        self.flushLoadDiagnosticIfNeeded()
+        guard !self.cachedPostUnlockReplayPending.contains(configID) else { return true }
+        var next = self.cachedPostUnlockReplayPending
+        next.insert(configID)
+        return self.persistIfPossible(configs: self.cachedPolicies, postUnlockReplayPending: next)
+    }
+
+    /// 回放轮收束（确认完成或整轮跳过）后清除并落盘。
+    @discardableResult
+    func clearPostUnlockReplayPending(configID: String) -> Bool {
+        self.flushLoadDiagnosticIfNeeded()
+        guard self.cachedPostUnlockReplayPending.contains(configID) else { return true }
+        var next = self.cachedPostUnlockReplayPending
+        next.remove(configID)
+        return self.persistIfPossible(configs: self.cachedPolicies, postUnlockReplayPending: next)
+    }
+
     /// 整份原子替换（写入成功才更新内存；失败返回 false 且内存保持上一份有效记录）。
     @discardableResult
     func replacePolicy(configID: String, _ policy: RegionLockPolicyRecord) -> Bool {
@@ -161,31 +216,20 @@ final class RegionLockPolicyStore {
         normalized.normalizeCountryCase()
         var next = self.cachedPolicies
         next[configID] = normalized
-        do {
-            try self.persist(next)
-            self.cachedPolicies = next
-            return true
-        } catch {
-            self.diagnoseOnce("\(error)")
-            return false
-        }
+        return self.persistIfPossible(
+            configs: next, postUnlockReplayPending: self.cachedPostUnlockReplayPending)
     }
 
-    /// 移除该配置的策略记录。
+    /// 移除该配置的策略记录（「解除后待回放」标记不受影响——与策略记录同文件但
+    /// 语义独立，停核解除先删策略再置标记正是依赖这一点）。
     @discardableResult
     func removePolicy(configID: String) -> Bool {
         self.flushLoadDiagnosticIfNeeded()
         guard self.cachedPolicies[configID] != nil else { return false }
         var next = self.cachedPolicies
         next.removeValue(forKey: configID)
-        do {
-            try self.persist(next)
-            self.cachedPolicies = next
-            return true
-        } catch {
-            self.diagnoseOnce("\(error)")
-            return false
-        }
+        return self.persistIfPossible(
+            configs: next, postUnlockReplayPending: self.cachedPostUnlockReplayPending)
     }
 
     // MARK: - Persistence
@@ -200,25 +244,44 @@ final class RegionLockPolicyStore {
     }
 
     private static func loadPolicies(from url: URL) -> LoadResult {
-        guard let data = try? Data(contentsOf: url) else { return .loaded([:]) }
+        guard let data = try? Data(contentsOf: url) else {
+            return .loaded(StateFile(
+                schemaVersion: RegionLockPolicyRecord.currentSchemaVersion,
+                configs: [:]))
+        }
         do {
             let decoder = JSONDecoder()
             let state = try decoder.decode(StateFile.self, from: data)
             guard state.schemaVersion == RegionLockPolicyRecord.currentSchemaVersion else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            return .loaded(state.configs)
+            return .loaded(state)
         } catch {
             return .failed(String(describing: error))
         }
     }
 
-    private func persist(_ configs: [String: RegionLockPolicyRecord]) throws {
+    private func persistIfPossible(
+        configs: [String: RegionLockPolicyRecord], postUnlockReplayPending: Set<String>) -> Bool
+    {
+        do {
+            try self.persist(StateFile(
+                schemaVersion: RegionLockPolicyRecord.currentSchemaVersion,
+                configs: configs,
+                postUnlockReplayPending: postUnlockReplayPending))
+            self.cachedPolicies = configs
+            self.cachedPostUnlockReplayPending = postUnlockReplayPending
+            return true
+        } catch {
+            self.diagnoseOnce("\(error)")
+            return false
+        }
+    }
+
+    private func persist(_ state: StateFile) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        let data = try encoder.encode(StateFile(
-            schemaVersion: RegionLockPolicyRecord.currentSchemaVersion,
-            configs: configs))
+        let data = try encoder.encode(state)
         try self.fileManager.createDirectory(
             at: self.fileURL.deletingLastPathComponent(),
             withIntermediateDirectories: true)

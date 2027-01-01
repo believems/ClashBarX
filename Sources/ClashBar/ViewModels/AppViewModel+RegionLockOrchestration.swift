@@ -389,17 +389,8 @@ extension AppViewModel {
         _ intent: RegionLockIntent, effects: RegionLockEffects) async -> [RegionLockEvent]
     {
         switch intent {
-        case let .writePolicy(record):
-            guard let configID = self.manualSelectionConfigID else { return [] }
-            if !self.regionLockPolicyStore.replacePolicy(configID: configID, record) {
-                // M4：意愿落盘失败——回填状态机并由其拒绝推进（持久化失败不静默续跑）。
-                return [.policyWriteFailed]
-            }
-            return []
-        case .removePolicy:
-            guard let configID = self.manualSelectionConfigID else { return [] }
-            self.regionLockPolicyStore.removePolicy(configID: configID)
-            return []
+        case .writePolicy, .removePolicy, .markPostUnlockReplay:
+            return self.executeRegionLockPolicyStoreIntent(intent)
         case .applyRestricted, .applyUnrestricted, .applyRejectProduct:
             return await self.executeRegionLockApplyIntent(intent, effects: effects)
         case .retractProtectionNotice:
@@ -448,6 +439,32 @@ extension AppViewModel {
                   policy.enabled, !policy.group.isEmpty
             else { return [] }
             self.regionAdmissionStore.invalidateScope(configID: configID, group: policy.group)
+            return []
+        }
+    }
+
+    /// 策略存储类意图（写意愿／删意愿／写「解除后待回放」标记）：共用 configID 守卫与
+    /// 状态文件写入入口（同文件、同一次原子提交）。写意愿失败回填 policyWriteFailed
+    /// 由状态机拒绝推进；标记写失败仅经诊断出口告警（解除意愿已成立——removePolicy
+    /// 已生效，不因标记写失败回滚）。
+    private func executeRegionLockPolicyStoreIntent(_ intent: RegionLockIntent) -> [RegionLockEvent] {
+        guard let configID = self.manualSelectionConfigID else { return [] }
+        switch intent {
+        case let .writePolicy(record):
+            if !self.regionLockPolicyStore.replacePolicy(configID: configID, record) {
+                // M4：意愿落盘失败——回填状态机并由其拒绝推进（持久化失败不静默续跑）。
+                return [.policyWriteFailed]
+            }
+            return []
+        case .removePolicy:
+            self.regionLockPolicyStore.removePolicy(configID: configID)
+            return []
+        case .markPostUnlockReplay:
+            // 协同修正（重要2 持久化）：与策略记录同文件原子提交；写失败仅经诊断出口
+            // 告警（解除意愿已成立——removePolicy 已生效，不因标记写失败回滚）。
+            self.regionLockPolicyStore.markPostUnlockReplayPending(configID: configID)
+            return []
+        default:
             return []
         }
     }
@@ -536,14 +553,16 @@ extension AppViewModel {
             reason: .unlock,
             effects: effects,
             readbackExpectations: expectations)
-        // 协同修正（重要2）：解除读回通过 → 置「解除后待回放」一次性标记——锁期
-        // store-selected=false 关闭了内核选择缓存，解除重载后锁期内的手选不按原名
-        // 回放一轮会静默丢失（设计稿 :331「保留原手选」）；快照消费阶段回放后清除。
+        // 协同修正（重要2 持久化）：解除读回通过 → 写「解除后待回放」持久化标记——
+        // 锁期 store-selected=false 关闭了内核选择缓存，解除重载后锁期内的手选不按
+        // 原名回放一轮会静默丢失（设计稿 :331「保留原手选」）；标记随策略状态文件
+        // 持久化（跨重启可见），快照消费阶段回放收束后清除。
         if let event = events.first,
            case let .applySettled(_, outcome) = event,
-           outcome.result == .applied
+           outcome.result == .applied,
+           let configID = self.manualSelectionConfigID
         {
-            self.regionLockPostUnlockReplayPending = true
+            self.regionLockPolicyStore.markPostUnlockReplayPending(configID: configID)
         }
         return events
     }
