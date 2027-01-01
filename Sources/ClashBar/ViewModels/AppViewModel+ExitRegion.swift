@@ -68,6 +68,8 @@ extension AppViewModel {
             self.exitRegionReport = report
             // 日志只记事件：不写跳转地址（Gemini 跳转地址可能携带出口 IP）。
             self.appendLog(level: "info", message: self.tr("log.exit_region.checked"))
+            // v1.5 件L L2.3d：件E 手动出口检测完成后主核取证（:341；无取证入口时静默）。
+            self.regionLockVerifyEffectiveExit(reason: .manualExitCheck)
         }
     }
 

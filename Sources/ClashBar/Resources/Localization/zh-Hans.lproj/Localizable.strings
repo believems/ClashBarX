@@ -979,3 +979,9 @@
 "process.latest" = "放弃并载入最新记录";
 "process.awaitCatalog" = "请等待提供者节点核验完成后再应用。";
 "process.checking" = "动态节点待核验，暂不可选。";
+
+// v1.5 件L L2.3d：主核纠偏取证
+"log.region_lock.evidence_consistent" = "地区锁定：主核生效组核验一致（实测出口 %@），实际回显与连接链相互印证。";
+"log.region_lock.evidence_unknown" = "地区锁定：主核取证未知——回显服务异常（%@），不据此改变准入或锁定状态。";
+"log.region_lock.evidence_discarded" = "地区锁定：主核取证结论已过期（产物或策略已变化），作废不作数。";
+"log.region_lock.evidence_port_exhausted" = "地区锁定：取证监听端口窗口（17890-17899）无可分配端口，本轮受限产物不带取证入口。";

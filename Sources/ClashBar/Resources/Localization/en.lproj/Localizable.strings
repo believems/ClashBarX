@@ -979,3 +979,9 @@
 "process.latest" = "Discard and Load Latest";
 "process.awaitCatalog" = "Verify provider nodes before applying these changes.";
 "process.checking" = "Provider nodes await verification and cannot be selected yet.";
+
+// v1.5 件L L2.3d: main-core evidence verification
+"log.region_lock.evidence_consistent" = "Region lock: main-core effective group verified consistent (measured exit %@); echo and connection chains corroborate each other.";
+"log.region_lock.evidence_unknown" = "Region lock: main-core evidence unknown — echo service failure (%@); admission and lock state left unchanged.";
+"log.region_lock.evidence_discarded" = "Region lock: main-core evidence expired (product or policy changed) and was discarded.";
+"log.region_lock.evidence_port_exhausted" = "Region lock: no assignable port in the evidence listener window (17890-17899); this restricted product carries no evidence entry.";

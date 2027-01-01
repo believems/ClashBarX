@@ -14,6 +14,9 @@ extension AppViewModel {
         // 链尾不再每次新建 store 读盘。
         let store = self.regionLockPolicyStore
         guard let policy = store.policy(configID: configID), policy.enabled, !policy.group.isEmpty else {
+            // v1.5 件L L2.3d：解锁清理——产物不再受限即失效取证会话（下一轮锁定重新
+            // 分配端口与凭据；产物不再含监听器，重载即关闭主核上的入口）。
+            self.regionLockResetEvidenceSession()
             return launch
         }
 
@@ -45,12 +48,18 @@ extension AppViewModel {
             .filter { $0.value.origin == .user }
             .mapValues { $0.target }
 
+        // v1.5 件L L2.3d：取证回环入口入参——端口从独立窗口分配（避让本产物生产端口
+        // 与当前控制器端口，先探测可绑定），凭据会话内随机生成后稳定复用（产物逐字
+        // 稳定优先：每次重合成换随机凭据会令「只有有效产物变化才重载」失真）。
+        let verificationListener = self.regionLockEnsureVerificationListenerInput(yaml: content)
         let result = try RegionRestrictedConfigBuilder.build(
             yaml: content,
             policy: policy,
             admission: admission,
             catalog: catalog,
-            manualSelections: manualSelections)
+            manualSelections: manualSelections,
+            verificationListenerPort: verificationListener?.port,
+            verificationListenerCredential: verificationListener?.credential)
 
         let target = try self.writeRegionLockedProduct(result.yaml, forOriginal: launch.path)
         var derived = launch

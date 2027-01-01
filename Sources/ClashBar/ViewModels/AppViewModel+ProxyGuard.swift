@@ -683,6 +683,8 @@ extension AppViewModel {
                     previous: current,
                     divergedActual: nil,
                     controller: controllerAtStart)
+                // v1.5 件L L2.3d：守护恢复成功改选后主核取证（:341；无取证入口时静默）。
+                self.regionLockVerifyEffectiveExit(reason: .guardRecovery)
                 self.noteProxyGuardManualKeptIfNeeded(keptManual)
                 // 一次改选后重新探测，不拿旧链连续改多个组。
                 return (group.name, best.name)
