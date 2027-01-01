@@ -578,6 +578,9 @@ extension AppViewModel {
     private func prepareForTermination() {
         self.defaults.set(self.isSystemProxyEnabled, forKey: self.systemProxyEnabledOnQuitKey)
         self.cancelOwnedTasks()
+        // 件L L2.3a：退出取消在途探测并作废代次（探测子进程残留由既有的按身份
+        // 孤儿清理兜底）。
+        self.regionLockCancelForTermination()
         self.flushPendingMihomoLogsIfNeeded()
         // Bounded so a stalled disk write cannot hang the quit.
         let timeout: TimeInterval = 0.4
@@ -689,6 +692,9 @@ extension AppViewModel {
         // 件M M2/M3：内核就绪——停摆横幅消失（保留档的代理已自然恢复、释放档
         // 的恢复意愿已在上一行恢复链消费）。
         self.clearSystemProxyStallNoticeOnCoreReady()
+        // 件L L2.3a：内核就绪——地区锁定冷启动状态推导与「启动后立即」核验
+        // （fire-and-forget，不阻塞引导）。
+        self.regionLockNoteCoreBootstrapComplete()
 
         if options.autoTestGroupLatencies {
             Task { [weak self] in

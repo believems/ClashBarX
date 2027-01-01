@@ -34,6 +34,8 @@ final class ClashBarAppDelegate: NSObject, NSApplicationDelegate {
         { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.appViewModel.scheduleRuleOverrideRecoveryAfterWake()
+                // 件L L2.3a：唤醒补地区锁定到期检查。
+                self?.appViewModel.regionLockNoteSystemWake()
             }
         }
         self.statusItemController = StatusItemController(appViewModel: self.appViewModel)

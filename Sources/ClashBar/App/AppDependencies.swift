@@ -20,6 +20,9 @@ struct AppDependencies {
     var tunnelProber: any TunnelProbing = NWConnectionTunnelProber()
     /// v1.5 件O：出口检测取数器工厂（按本地混合端口构造；测试注入替身）。
     var exitRegionFetcherFactory: (Int) -> any ExitRegionFetching = { AppViewModel.makeExitRegionFetcher(port: $0) }
+    /// v1.5 件L L2.3a：地区锁定逐节点探测运行器（生产包装 RegionExitProbeRunner；
+    /// 测试注入替身）。
+    var regionExitProbing: any RegionExitProbeRunning = RegionExitProbeRunnerAdapter()
     /// v1.5 件O：自定义出口站点探测器（自持连接，取源端口做精确关联）。
     var exitCheckSiteProber: any ExitCheckSiteProbing = NWConnectionExitCheckSiteProber()
     /// v1.5 件O：出口检测站点与隐私确认标记。

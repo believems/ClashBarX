@@ -422,6 +422,9 @@ extension AppViewModel {
                     await self?.refreshProvidersAndRules()
                 }
             }
+            // 件L L2.3a：外部重载完成（本编排自己的提交不经 reloadConfig，此钩子只
+            // 对外部重载触发再核验；每代单任务在状态机内合并重复请求）。
+            self.regionLockNoteExternalInputChanged()
         }
         return outcome
     }

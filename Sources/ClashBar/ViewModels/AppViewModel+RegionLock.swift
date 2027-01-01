@@ -10,13 +10,9 @@ extension AppViewModel {
         _ launch: CoreLaunchConfig, sourceConfigPath: String) throws -> CoreLaunchConfig
     {
         guard !self.isRemoteTarget, let configID = self.manualSelectionConfigID else { return launch }
-        let store = RegionLockPolicyStore(stateDirectory: self.workingDirectoryManager.stateDirectoryURL)
-        store.onDiagnostic = { [weak self] reason in
-            guard let self else { return }
-            self.appendLog(
-                level: "warning",
-                message: self.tr("log.region_lock.policy_state_unreadable", reason))
-        }
+        // 策略读取走长生命周期实例（AppViewModel init 装配；诊断出口同点接线），
+        // 链尾不再每次新建 store 读盘。
+        let store = self.regionLockPolicyStore
         guard let policy = store.policy(configID: configID), policy.enabled, !policy.group.isEmpty else {
             return launch
         }
@@ -65,7 +61,7 @@ extension AppViewModel {
     }
 
     /// 受限产物落 state/runtime/（与既有运行时产物同目录，文件名以 runtime-regionlock- 区分）。
-    private func writeRegionLockedProduct(_ yaml: String, forOriginal path: String) throws -> URL {
+    func writeRegionLockedProduct(_ yaml: String, forOriginal path: String) throws -> URL {
         let stateDirectory = self.workingDirectoryManager.stateDirectoryURL
             .appendingPathComponent("runtime", isDirectory: true)
         let directory = try self.workingDirectoryManager.normalizeAndValidateWithinRoot(stateDirectory)

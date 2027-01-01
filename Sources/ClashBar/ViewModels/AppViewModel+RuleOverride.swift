@@ -65,6 +65,22 @@ extension AppViewModel {
         skipProcessOverrides: Bool = false,
         capabilityContext: CoreCapabilityContext = .managed) throws -> CoreLaunchConfig
     {
+        let adapted = try self.prepareCoreLaunchConfigUpToRegionLock(
+            configPath: configPath,
+            skipProcessOverrides: skipProcessOverrides,
+            capabilityContext: capabilityContext)
+        // 件L2：地区锁定策略在内核能力适配之后收尾；失败即阻断（不加载无限制配置）。
+        return try self.applyRegionLockPolicyIfNeeded(adapted, sourceConfigPath: configPath)
+    }
+
+    /// 合成链的「地区锁定收尾之前」阶段（订阅合并 → 规则覆写 → 进程覆写 → 前置代理
+    /// 注入 → 内核能力适配）。件L L2.3 编排的候选目录与环境摘要从这一层的原始组图
+    /// 取（L2.1：从原始组图计算候选，否则首次拒绝后再也发现不了新节点）。
+    func prepareCoreLaunchConfigUpToRegionLock(
+        configPath: String,
+        skipProcessOverrides: Bool = false,
+        capabilityContext: CoreCapabilityContext = .managed) throws -> CoreLaunchConfig
+    {
         let original = CoreLaunchConfig(path: configPath, workingDirectory: nil, overrideContent: nil)
         guard !self.isRemoteTarget else { return original }
         var launch = try self.applySubscriptionMergeToLaunch(original)
@@ -95,7 +111,7 @@ extension AppViewModel {
         // 压过手写 prepend 与订阅原规则；合成失败如实上抛，不悄悄退回原配置。
         launch = try self.applyProcessOverridesToLaunch(launch, skip: skipProcessOverrides)
         let corpInjected = self.applyCorpProxyToLaunch(launch)
-        let adapted: CoreLaunchConfig = switch capabilityContext {
+        return switch capabilityContext {
         case .managed:
             self.applyCoreCapabilityAdaptationToLaunch(corpInjected)
         case let .candidate(binaryURL):
@@ -103,8 +119,6 @@ extension AppViewModel {
         case .bypass:
             corpInjected
         }
-        // 件L2：地区锁定策略在内核能力适配之后收尾；失败即阻断（不加载无限制配置）。
-        return try self.applyRegionLockPolicyIfNeeded(adapted, sourceConfigPath: configPath)
     }
 
     /// 件B2 内核能力适配：目标内核记录为「不支持 smart」且配置含 smart 组时，把该组
