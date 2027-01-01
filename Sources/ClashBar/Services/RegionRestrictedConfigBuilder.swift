@@ -54,6 +54,8 @@ struct RegionRestrictionNote: Codable, Equatable, Sendable {
         let unresolvableRemaining: [String]
     }
 
+    /// 读回期望。锁定组成员恰为 REJECT 时 `expectedNow == "REJECT"` 表示阻断态
+    /// （受保护路径显式拒绝），不是正常选中项——L2.3 读回核对不得按常规选择处理。
     struct ReadbackExpectation: Codable, Equatable, Sendable {
         let group: String
         let expectedAll: [String]
