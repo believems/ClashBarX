@@ -227,6 +227,13 @@ struct RegionNodeProber {
     let rateBudget: RegionProbeRateBudget
     let requestTimeout: TimeInterval
 
+    /// 探测请求只经该节点的本机监听发出（取数器由工厂按入口配代理）；在请求上预置
+    /// 逐跳 Proxy-Authorization（本内核 407 不带 Proxy-Authenticate，挑战式不可用；
+    /// Proxy-* 为逐跳头，只发给本机监听，不会进入隧道到达目标站点）。
+    private var proxyAuthorization: String? {
+        self.entry.credential.proxyAuthorizationHeader
+    }
+
     func probe() async -> RegionNodeProbeOutcome {
         let sampledAt = Date()
         let ipv4 = await self.familyEvidence(family: .ipv4)
@@ -317,7 +324,10 @@ struct RegionNodeProber {
 
     private func echoRequest(urlString: String, family: RegionProbeAddressFamily) async -> RegionProbeEchoOutcome {
         guard let url = URL(string: urlString) else { return .failed(.invalidResponse) }
-        let request = Self.makeRequest(url: url, timeout: self.requestTimeout)
+        let request = Self.makeRequest(
+            url: url,
+            timeout: self.requestTimeout,
+            proxyAuthorization: self.proxyAuthorization)
         do {
             let response = try await self.fetch(request)
             if let outcome = Self.interpretEchoResponse(response, family: family) {
@@ -394,7 +404,10 @@ struct RegionNodeProber {
         let urlString = RegionExitProbeServiceConfig.countryLookupURLTemplate
             .replacingOccurrences(of: "{ip}", with: address)
         guard let url = URL(string: urlString) else { return .failed(.invalidResponse) }
-        let request = Self.makeRequest(url: url, timeout: self.requestTimeout)
+        let request = Self.makeRequest(
+            url: url,
+            timeout: self.requestTimeout,
+            proxyAuthorization: self.proxyAuthorization)
         do {
             let response = try await self.fetch(request)
             if let outcome = Self.interpretCountryResponse(response) {
@@ -460,11 +473,18 @@ struct RegionNodeProber {
             redirectLimit: RegionExitProbeServiceConfig.redirectLimit)
     }
 
-    private static func makeRequest(url: URL, timeout: TimeInterval) -> URLRequest {
+    private static func makeRequest(
+        url: URL,
+        timeout: TimeInterval,
+        proxyAuthorization: String?) -> URLRequest
+    {
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("ClashBarX-RegionProbe", forHTTPHeaderField: "User-Agent")
+        if let proxyAuthorization {
+            request.setValue(proxyAuthorization, forHTTPHeaderField: "Proxy-Authorization")
+        }
         return request
     }
 }
