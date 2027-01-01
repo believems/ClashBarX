@@ -524,8 +524,16 @@ final class ProcessOverrideWiringTests: XCTestCase {
                 return .applied
             }
         }
-        // 带上限条件等待（100 次 yield 在负载下偶发不够，flake 隐患加固）。
-        for _ in 0..<2000 where attempts.value < 2 { await Task.yield() }
+        // 条件＋时间上限等待：闭包经主 actor 调度后才执行，固定次数 yield 与真实时间无关，
+        // 高负载下主 actor 延迟即可耗尽预算；闭包首行递增 NSLock 计数即「已开始」信号。
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(5)
+        while attempts.value < 2, clock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        if attempts.value < 2 {
+            XCTFail("后台闭包未在时限内开始")
+        }
         XCTAssertEqual(attempts.value, 2)
         caller.cancel()
         let result = await caller.value
