@@ -495,7 +495,30 @@ extension AppViewModel {
         self.shutdownProxyGuard()
         // v1.4.0 件I C6/D4（BOSS 2026-12-26 拍对齐上游）：退出清理结果落 key——
         // 清理成功才在下次启动恢复代理；失败不恢复，残留由启动检测接管。
-        let cleared = self.systemProxyService.clearBlocking(timeout: 2.0)
+        // 分级判定清理目标：登记目标优先（按服务粒度，任一服务仍是本库条目即可
+        // 清——Helper 只还原与目标一致的服务，他方代理不动）；登记缺失（旧版本
+        // 升级上来尚未登记）但内存所有权仍在时按所有权条目兜底比对；纯无登记的
+        // 历史残留沿用 Helper 选择性清理兜底（备份按服务还原）。不匹配（他方
+        // 代理）不动，也不写「下次启动恢复」为真。
+        let cleanupTarget: SystemProxyTarget? = if let expected = self.systemProxyExpectedTarget {
+            expected
+        } else if let owned = self.managedSystemProxy {
+            SystemProxyTarget(host: owned.host, ports: owned.ports)
+        } else {
+            nil
+        }
+        let shouldClearSystemProxy: Bool = if let cleanupTarget {
+            self.hasSystemProxyOpenIntent
+                && self.systemProxyCleanupMatch(target: cleanupTarget) != .none
+        } else {
+            self.hasSystemProxyOpenIntent
+        }
+        let cleared = shouldClearSystemProxy
+            ? self.systemProxyService.clearBlocking(timeout: 2.0)
+            : false
+        if cleared {
+            self.forgetSystemProxyTarget()
+        }
         self.defaults.set(cleared, forKey: self.systemProxyEnabledOnQuitKey)
         if processManager.isRunning {
             self.processManager.stopImmediately()
@@ -881,6 +904,23 @@ extension AppViewModel {
         self.isProxySyncing = true
         defer { self.isProxySyncing = false }
 
+        // 仅清除仍是本库目标的系统代理（按服务粒度）：任一服务与登记目标一致即
+        // 清——Helper 只还原与目标一致的服务，其余（PAC／VPN／他方代理）不动；
+        // 无任何匹配（他方代理）时跳过。
+        guard let expectedTarget = self.systemProxyExpectedTarget else {
+            self.appendLog(level: "info", message: self.tr("log.system_proxy.stop_clear_skipped"))
+            return
+        }
+        let cleanupMatch = self.systemProxyCleanupMatch(target: expectedTarget)
+        guard cleanupMatch != .none else {
+            self.appendLog(level: "info", message: self.tr("log.system_proxy.stop_clear_skipped"))
+            return
+        }
+        if case .partial = cleanupMatch {
+            // 部分服务仍是本库条目、其余被外部改动：选择性清理只动本库的服务。
+            self.appendLog(level: "info", message: self.tr("log.system_proxy.stop_clear_partial"))
+        }
+
         do {
             try await self.applySystemProxy(enabled: false, host: self.controllerHost(), ports: .disabled)
             self.isSystemProxyEnabled = false
@@ -955,18 +995,36 @@ extension AppViewModel {
             defer { self.isProxySyncing = false }
 
             do {
+                let stamp = try SystemProxyWriteStamp(
+                    client: self.clientOrThrow(), controller: self.controller)
                 let target = try await self.resolveSystemProxyTargetFromRuntimeConfig()
                 let isAlreadyConfigured = try await self.isSystemProxyConfigured(
                     host: target.host,
                     ports: target.ports)
-                if !isAlreadyConfigured {
-                    try await self.applySystemProxy(enabled: true, host: target.host, ports: target.ports)
+                if isAlreadyConfigured {
+                    // 所有权认领（同启动一致性检查）：条目仍是本应用的，重启后
+                    // 重新登记内存所有权，不写系统。
+                    self.managedSystemProxy = (host: target.host, ports: target.ports)
+                    self.rememberSystemProxyTarget(host: target.host, ports: target.ports)
+                    self.systemProxyActiveDisplay = self.buildSystemProxyDisplayString(
+                        host: target.host,
+                        ports: target.ports)
+                } else if try await self.readSystemProxyEnabledState() {
+                    // 系统已有他方代理（用户手动设置的第三方代理）：跳过恢复写入，
+                    // 不覆盖用户自己的设置；观察态按系统实际（有代理生效）置为开启，
+                    // 显示不写本库目标（交由状态刷新按系统实际更正）。
+                    self.appendLog(
+                        level: "info",
+                        message: self.tr("log.system_proxy.restore_skipped_conflict"))
+                } else {
+                    try await self.applySystemProxy(
+                        enabled: true, host: target.host, ports: target.ports, stamp: stamp)
+                    self.systemProxyActiveDisplay = self.buildSystemProxyDisplayString(
+                        host: target.host,
+                        ports: target.ports)
                 }
                 self.isSystemProxyEnabled = true
                 self.clearSystemProxyOpenFailureHint()
-                self.systemProxyActiveDisplay = self.buildSystemProxyDisplayString(
-                    host: target.host,
-                    ports: target.ports)
                 remainingSystemProxyRecovery = false
                 self.markSystemProxyLaunchRestoreConsumed()
                 self.appendLog(

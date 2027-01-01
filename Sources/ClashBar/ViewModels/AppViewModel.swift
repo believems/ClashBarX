@@ -581,7 +581,7 @@ final class AppViewModel: ObservableObject {
     let processManager: any MihomoControlling
     let coreOrphanCleaner: CoreOrphanCleaner
     let configService: ConfigService
-    let systemProxyService: SystemProxyService
+    let systemProxyService: any SystemProxyServicing
     let tunPermissionService: TunPermissionService
     let launchAtLoginService: AppLaunchService
     let workingDirectoryManager: WorkingDirectoryManager

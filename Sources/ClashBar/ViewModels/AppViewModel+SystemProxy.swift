@@ -1,5 +1,24 @@
 import Foundation
 
+/// 系统代理写入前的并发复核凭据（stillCurrent 口径）：发起写入的操作在解析
+/// 目标之前捕获客户端与控制器，写入前核对二者未变、目标仍是本地控制器、任务
+/// 未取消——期间切机或任务取消后按旧目标写入，会把系统代理指向已不存在的端点。
+struct SystemProxyWriteStamp {
+    let client: MihomoAPIService
+    let controller: String
+}
+
+/// 写入前复核未通过：操作期间客户端或目标已切换（或任务已取消），不得继续写入。
+struct SystemProxyWriteStaleError: Error {}
+
+/// 系统代理清理判定（按服务粒度）：全量匹配／部分匹配（其余服务被 PAC／VPN／
+/// 他方代理改动）／无匹配。Helper 清理按服务选择性还原，部分匹配仍可安全清理。
+enum SystemProxyCleanupMatch {
+    case full
+    case partial
+    case none
+}
+
 @MainActor
 extension AppViewModel {
     var systemProxyStatusHelp: String {
@@ -17,6 +36,11 @@ extension AppViewModel {
         let target = SystemProxyTarget(host: host, ports: ports)
         self.systemProxyExpectedTarget = target
         self.encodeToDefaults(target, key: self.systemProxyTargetKey)
+    }
+
+    func forgetSystemProxyTarget() {
+        self.systemProxyExpectedTarget = nil
+        self.defaults.removeObject(forKey: self.systemProxyTargetKey)
     }
 
     func startSystemProxyMonitoring() {
@@ -65,7 +89,8 @@ extension AppViewModel {
                 self.systemProxyActiveDisplay = snapshot.activeDisplays.first
             }
             let status: SystemProxyStatus = if let target = self.systemProxyExpectedTarget {
-                snapshot.matches(target) ? .active : .overridden
+                // 手工项口径：本库条目完好、只是叠加了 PAC 时不算被覆盖。
+                snapshot.matchesManualEntries(target) ? .active : .overridden
             } else {
                 .unknown
             }
@@ -79,11 +104,17 @@ extension AppViewModel {
         }
     }
 
-    /// Re-check immediately before any automatic write, even when the UI still looks healthy.
-    func systemProxyStillMatchesExpectedTarget() -> Bool {
-        guard let target = self.systemProxyExpectedTarget,
-              let snapshot = try? self.systemProxyService.readSnapshot() else { return false }
-        return snapshot.matches(target)
+    /// 清理判定（按服务粒度）：.full＝全部配置都是本库目标；.partial＝部分服务
+    /// 仍是本库条目（其余被 PAC／VPN／他方代理改动）；.none＝无任何匹配。
+    /// Helper 的清理按服务选择性还原、只动与目标一致的服务，故判定用「任一
+    /// 匹配」而非全量——个别服务被外部改动不至于误判整体不匹配而漏清自家残留。
+    func systemProxyCleanupMatch(target: SystemProxyTarget) -> SystemProxyCleanupMatch {
+        guard let snapshot = try? self.systemProxyService.readSnapshot(),
+              !snapshot.configurations.isEmpty
+        else { return .none }
+        let matched = snapshot.configurations.filter { $0.matches(target) }.count
+        if matched == 0 { return .none }
+        return matched == snapshot.configurations.count ? .full : .partial
     }
 
     static let defaultSystemProxyExceptions: [String] = [
@@ -229,12 +260,42 @@ extension AppViewModel {
         }
     }
 
-    func applySystemProxy(enabled: Bool, host: String, ports: SystemProxyPorts) async throws {
+    func systemProxyWriteStillCurrent(_ stamp: SystemProxyWriteStamp) -> Bool {
+        // 远程目标不下此拒绝：远程核运行时恢复系统代理是受支持的形态
+        // （isSystemProxyUsingRemoteCore）；「远程期间不写」由各调用侧 guard 承担。
+        !Task.isCancelled
+            && stamp.client === self.apiClient
+            && stamp.controller == self.controller
+            && self.canUseController
+    }
+
+    func applySystemProxy(
+        enabled: Bool,
+        host: String,
+        ports: SystemProxyPorts,
+        stamp: SystemProxyWriteStamp? = nil) async throws
+    {
+        if enabled {
+            // 写入前复核（stillCurrent 口径）：目标端口来自发起时捕获的客户端，
+            // 期间切机或控制器失效后不得继续写入；关闭方向是清理，不受此限
+            // （内核已死时仍要能摘掉系统代理）。
+            guard let stamp, self.systemProxyWriteStillCurrent(stamp) else {
+                throw SystemProxyWriteStaleError()
+            }
+        }
         self.managedSystemProxy = enabled ? (host, ports) : nil
         try await self.systemProxyService.apply(enabled: enabled, host: host, ports: ports)
+        if enabled {
+            self.rememberSystemProxyTarget(host: host, ports: ports)
+        } else {
+            self.forgetSystemProxyTarget()
+        }
     }
 
     /// v1.4.0 件D A8：仅释放本应用设置的系统代理，返回释放前是否处于开启态。
+    /// 比对口径是 host＋ports 完全一致——系统代理设置没有所有权元数据，他方
+    /// 「恰好同主机同端口」的代理无法与本库条目区分，会被当作本库的释放；这是
+    /// 该口径的固有近似（同主机同端口意味着两条代理实际等价，误清不改变行为）。
     func releaseManagedSystemProxy() async throws -> Bool {
         guard let target = self.managedSystemProxy,
               try await self.isSystemProxyConfigured(host: target.host, ports: target.ports)
@@ -336,19 +397,32 @@ extension AppViewModel {
         }
 
         do {
+            let stamp = try SystemProxyWriteStamp(client: self.clientOrThrow(), controller: self.controller)
             let target = try await resolveSystemProxyTargetFromRuntimeConfig()
             let isConfigured = try await isSystemProxyConfigured(host: target.host, ports: target.ports)
-            if !isConfigured {
-                try await self.applySystemProxy(enabled: true, host: target.host, ports: target.ports)
+            if isConfigured {
+                // 重启后所有权为空但系统代理仍是本应用条目的正常路径：重新认领
+                // 内存所有权（不写系统），否则后续端口同步会因无所有权被跳过。
+                self.managedSystemProxy = (host: target.host, ports: target.ports)
+                self.rememberSystemProxyTarget(host: target.host, ports: target.ports)
+                systemProxyActiveDisplay = buildSystemProxyDisplayString(host: target.host, ports: target.ports)
+            } else if try await self.readSystemProxyEnabledState() {
+                // 系统已有他方代理（用户手动设置的第三方代理）：跳过修复写入，
+                // 不覆盖用户自己的设置；显示不写本库目标，交由状态刷新按系统
+                // 实际更正。
+                appendLog(level: "info", message: tr("log.system_proxy.restore_skipped_conflict"))
+            } else {
+                try await self.applySystemProxy(
+                    enabled: true, host: target.host, ports: target.ports, stamp: stamp)
                 appendLog(
                     level: "info",
                     message: tr("log.system_proxy.startup_repaired", target.host, target.ports.primaryPort ?? 0))
+                systemProxyActiveDisplay = buildSystemProxyDisplayString(host: target.host, ports: target.ports)
             }
             try await self.applyCurrentSystemProxyExceptionsIfNeeded()
             self.clearSystemProxyOpenFailureHint()
             self.systemProxyHelperFailureReason = nil
             self.systemProxyHelperFailureMessage = nil
-            systemProxyActiveDisplay = buildSystemProxyDisplayString(host: target.host, ports: target.ports)
 
             didCheckSystemProxyConsistencyOnLaunch = true
             await refreshSystemProxyStatus()

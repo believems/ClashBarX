@@ -49,7 +49,8 @@ extension AppViewModel {
                     guard self.proxyPortRetryID == id, self.isRuntimeRunning, !self.isRemoteTarget else { return }
                     let config: ConfigSnapshot = try await self.clientOrThrow().request(.getConfigs)
                     try Task.checkCancellation()
-                    guard self.proxyPortRetryID == id else { return }
+                    // 取数期间切到远程预览：本地重试不得继续改远程配置（含系统代理同步）。
+                    guard self.proxyPortRetryID == id, !self.isRemoteTarget else { return }
                     let missing = ProxyPortValues.mismatchedPatch(in: body, actual: ProxyPortValues(config: config))
                     if !missing.isEmpty {
                         try await self.clientOrThrow()
@@ -355,9 +356,40 @@ extension AppViewModel {
     func syncSystemProxyPortIfNeeded(shouldSync: Bool, previousPorts: SystemProxyPorts?) async {
         guard shouldSync, isSystemProxyEnabled else { return }
 
+        // 远程目标（含远程预览）下不做本机端口同步：预览只换 controller／客户端、
+        // 不释放本机系统代理，此时同步会按远程 controller 建 stamp、按远程配置
+        // 把本机系统代理写到远程主机。回切本地的路径显式传 syncSystemProxyPort:
+        // false，这里的守卫兜住取数途中切过去的情形。
+        guard !self.isRemoteTarget else {
+            appendLog(level: "info", message: tr("log.system_proxy.port_sync_skipped_remote"))
+            return
+        }
+
+        // 所有权守卫：只有本应用持有当前系统代理（开启时登记的内存所有权）才做
+        // 端口同步。观察态为真但所有权为空——用户手动设置的第三方代理、或重启后
+        // 所有权尚未重建——都不得改写系统代理，避免覆盖用户自己的设置。
+        guard self.managedSystemProxy != nil else {
+            appendLog(level: "info", message: tr("log.system_proxy.port_sync_skipped_unowned"))
+            return
+        }
+
         do {
+            let stamp = try SystemProxyWriteStamp(client: self.clientOrThrow(), controller: self.controller)
             let target = try await resolveSystemProxyTargetFromRuntimeConfig()
-            try await applySystemProxy(enabled: true, host: target.host, ports: target.ports)
+            // 释放前复核：取数期间切到远程预览即放弃——本地条目不得被释放。
+            guard self.systemProxyWriteStillCurrent(stamp) else {
+                appendLog(level: "info", message: tr("log.system_proxy.port_sync_abandoned"))
+                return
+            }
+            // 先释放本应用登记的旧条目（系统里若已是别的代理则不会动它），
+            // 再仅当系统当前没有代理时按新端口重新写入。
+            _ = try await self.releaseManagedSystemProxy()
+            if try await self.readSystemProxyEnabledState() {
+                appendLog(level: "info", message: tr("log.system_proxy.port_sync_conflict"))
+                return
+            }
+            try await applySystemProxy(
+                enabled: true, host: target.host, ports: target.ports, stamp: stamp)
             try await self.applyCurrentSystemProxyExceptionsIfNeeded()
             systemProxyActiveDisplay = buildSystemProxyDisplayString(host: target.host, ports: target.ports)
             appendLog(level: "info", message: tr("log.system_proxy.port_synced", target.ports.primaryPort ?? 0))
@@ -365,6 +397,8 @@ extension AppViewModel {
             if let previousPorts, previousPorts != target.ports {
                 await closeAllConnections()
             }
+        } catch is SystemProxyWriteStaleError {
+            appendLog(level: "info", message: tr("log.system_proxy.port_sync_abandoned"))
         } catch {
             appendLog(level: "error", message: tr("log.system_proxy.port_sync_failed", systemProxyErrorMessage(error)))
             await self.refreshSystemProxyHelperStatus()

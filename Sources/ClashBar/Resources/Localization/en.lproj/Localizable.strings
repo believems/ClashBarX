@@ -522,6 +522,13 @@
 "log.system_proxy.toggle_failed" = "System proxy toggle failed: %@";
 "log.system_proxy.port_synced" = "System proxy port synced to %d";
 "log.system_proxy.port_sync_failed" = "Failed to sync system proxy port: %@";
+"log.system_proxy.port_sync_skipped_unowned" = "System proxy is not managed by this app; port sync skipped";
+"log.system_proxy.port_sync_conflict" = "System proxy is set by another app; port sync left it untouched";
+"log.system_proxy.port_sync_abandoned" = "Port sync abandoned: the target changed mid-flight";
+"log.system_proxy.stop_clear_skipped" = "System proxy is not managed by this app; stopping the core left it untouched";
+"log.system_proxy.stop_clear_partial" = "Some network services still point to this app's proxy; stopping the core cleared only those";
+"log.system_proxy.restore_skipped_conflict" = "System proxy is set by another app; restore left it untouched";
+"log.system_proxy.port_sync_skipped_remote" = "Remote target active; local port sync skipped";
 "log.system_proxy.auto_enable_armed" = "Auto-enable system proxy on launch is armed, waiting for the core to be ready";
 "log.system_proxy.auto_enable_skipped" = "Core is not ready; system proxy was not auto-enabled on this launch, enable it manually";
 "log.system_proxy.startup_repaired" = "Startup check fixed system proxy to %@:%d";
