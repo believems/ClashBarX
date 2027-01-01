@@ -348,11 +348,17 @@ extension AppViewModel {
                 control: &self.regionLockControl,
                 runtime: &self.regionLockState,
                 world: world)
-            for intent in intents {
+            for (index, intent) in intents.enumerated() {
                 let followUps = await self.executeRegionLockIntent(intent, effects: effects)
                 if followUps.contains(.policyWriteFailed) {
                     // M4（重要1）：意愿落盘失败——立即中止本轮后续意图（不合成、不提交、
                     // 不探测）；已排队的用户事件不丢弃（随后照常消化），仅追加失败回填。
+                    // 协同修正（次要5）：中止前把剩余意图中的撤下通知意图执行掉——状态机
+                    // 统一出口追加的撤下（改锁、恢复旧锁等离开「保护未确认」的路径）不随
+                    // 中断丢弃，其余意图照旧丢弃。
+                    for remaining in intents[(index + 1)...] where remaining == .retractProtectionNotice {
+                        _ = await self.executeRegionLockIntent(remaining, effects: effects)
+                    }
                     queue.append(.policyWriteFailed)
                     break
                 }
@@ -383,17 +389,8 @@ extension AppViewModel {
         _ intent: RegionLockIntent, effects: RegionLockEffects) async -> [RegionLockEvent]
     {
         switch intent {
-        case let .writePolicy(record):
-            guard let configID = self.manualSelectionConfigID else { return [] }
-            if !self.regionLockPolicyStore.replacePolicy(configID: configID, record) {
-                // M4：意愿落盘失败——回填状态机并由其拒绝推进（持久化失败不静默续跑）。
-                return [.policyWriteFailed]
-            }
-            return []
-        case .removePolicy:
-            guard let configID = self.manualSelectionConfigID else { return [] }
-            self.regionLockPolicyStore.removePolicy(configID: configID)
-            return []
+        case .writePolicy, .removePolicy, .markPostUnlockReplay:
+            return self.executeRegionLockPolicyStoreIntent(intent)
         case .applyRestricted, .applyUnrestricted, .applyRejectProduct:
             return await self.executeRegionLockApplyIntent(intent, effects: effects)
         case .retractProtectionNotice:
@@ -442,6 +439,32 @@ extension AppViewModel {
                   policy.enabled, !policy.group.isEmpty
             else { return [] }
             self.regionAdmissionStore.invalidateScope(configID: configID, group: policy.group)
+            return []
+        }
+    }
+
+    /// 策略存储类意图（写意愿／删意愿／写「解除后待回放」标记）：共用 configID 守卫与
+    /// 状态文件写入入口（同文件、同一次原子提交）。写意愿失败回填 policyWriteFailed
+    /// 由状态机拒绝推进；标记写失败仅经诊断出口告警（解除意愿已成立——removePolicy
+    /// 已生效，不因标记写失败回滚）。
+    private func executeRegionLockPolicyStoreIntent(_ intent: RegionLockIntent) -> [RegionLockEvent] {
+        guard let configID = self.manualSelectionConfigID else { return [] }
+        switch intent {
+        case let .writePolicy(record):
+            if !self.regionLockPolicyStore.replacePolicy(configID: configID, record) {
+                // M4：意愿落盘失败——回填状态机并由其拒绝推进（持久化失败不静默续跑）。
+                return [.policyWriteFailed]
+            }
+            return []
+        case .removePolicy:
+            self.regionLockPolicyStore.removePolicy(configID: configID)
+            return []
+        case .markPostUnlockReplay:
+            // 协同修正（重要2 持久化）：与策略记录同文件原子提交；写失败仅经诊断出口
+            // 告警（解除意愿已成立——removePolicy 已生效，不因标记写失败回滚）。
+            self.regionLockPolicyStore.markPostUnlockReplayPending(configID: configID)
+            return []
+        default:
             return []
         }
     }
@@ -524,12 +547,24 @@ extension AppViewModel {
         } else {
             []
         }
-        return await self.regionLockSubmitAndVerify(
+        let events = await self.regionLockSubmitAndVerify(
             launch: launch,
             note: nil,
             reason: .unlock,
             effects: effects,
             readbackExpectations: expectations)
+        // 协同修正（重要2 持久化）：解除读回通过 → 写「解除后待回放」持久化标记——
+        // 锁期 store-selected=false 关闭了内核选择缓存，解除重载后锁期内的手选不按
+        // 原名回放一轮会静默丢失（设计稿 :331「保留原手选」）；标记随策略状态文件
+        // 持久化（跨重启可见），快照消费阶段回放收束后清除。
+        if let event = events.first,
+           case let .applySettled(_, outcome) = event,
+           outcome.result == .applied,
+           let configID = self.manualSelectionConfigID
+        {
+            self.regionLockPolicyStore.markPostUnlockReplayPending(configID: configID)
+        }
+        return events
     }
 
     /// 收窄方向技术失败后的最小拒绝产物（I1，:343「先对受保护路径提交并验证拒绝
@@ -656,12 +691,18 @@ extension AppViewModel {
     /// 组仍存在且 now 仍是快照的 revokedSelection（选择没被撤销）时跳过；组消失
     /// （明确 404，真撤销含换名）或选择已换才交给件F 执行；传输错误跳过该 scope
     /// （宁可漏关不误关，瞬时失败不动活连接）并记日志。
+    /// 协同修正（次要4）：本代回放计划内的组延后到回放确认轮之后判撤销——回放恢复
+    /// 前重查 now 可能把用户刚建立的新选择连接误关；延后范围由确认轮收尾统一执行。
     private func regionLockCleanupIfRevoked(
         _ scopes: [FailoverForcedCleanupScope], effects: RegionLockEffects) async
     {
         guard !scopes.isEmpty else { return }
         var revoked: [FailoverForcedCleanupScope] = []
         for scope in scopes {
+            if self.isKernelGroupInCurrentRegionLockReplayPlan(scope.group) {
+                self.regionLockDeferCleanupScope(scope)
+                continue
+            }
             switch await effects.groupSelection(scope.group) {
             case .missing:
                 // 组已消失（真撤销，含换名）。
@@ -681,6 +722,38 @@ extension AppViewModel {
         }
         guard !revoked.isEmpty else { return }
         await effects.performCleanup(revoked)
+    }
+
+    /// 协同修正（次要4）：清连延后入列口（回放计划内的组由清连判定转入延后范围）。
+    /// 协同复验（次要建议2）：范围封顶，超限丢弃最旧条目并记 warning（防异常形态下
+    /// 无界增长——正常形态下延后范围＝组数量级，远低于上限）。
+    static let regionLockDeferredCleanupScopeLimit = 128
+
+    func regionLockDeferCleanupScope(_ scope: FailoverForcedCleanupScope) {
+        if self.regionLockDeferredCleanupScopes.count >= Self.regionLockDeferredCleanupScopeLimit {
+            self.regionLockDeferredCleanupScopes.removeFirst()
+            self.appendLog(
+                level: "warning",
+                message: self.tr(
+                    "log.region_lock.deferred_cleanup_overflow",
+                    Self.regionLockDeferredCleanupScopeLimit))
+        }
+        self.regionLockDeferredCleanupScopes.append(scope)
+    }
+
+    /// 协同修正（次要4）：回放确认轮收尾执行延后的清连判定（按确认后的最终 now 判
+    /// 撤销）；会话代次已变（确认后中途重载）则丢弃——旧范围的撤销判定对新内核不作
+    /// 数（宁可漏关不误关）。任务句柄留存供测试收束。
+    func regionLockRunDeferredCleanupAfterReplayConfirmation() {
+        let scopes = self.regionLockDeferredCleanupScopes
+        guard !scopes.isEmpty else { return }
+        self.regionLockDeferredCleanupScopes = []
+        let generation = self.proxySelectionSessionGeneration
+        let effects = self.regionLockEffectsOverride ?? self.regionLockLiveEffects()
+        self.regionLockDeferredCleanupTask = Task { [weak self, effects] in
+            guard let self, self.proxySelectionSessionGeneration == generation else { return }
+            await self.regionLockCleanupIfRevoked(scopes, effects: effects)
+        }
     }
 
     /// 件F 清理范围：锁定组＋受限分支（当前与上一次的 replacements／D20 收窄分支）。
@@ -968,7 +1041,12 @@ extension AppViewModel {
                         guard detail.all == expectation.expectedAll else {
                             return .inconsistent(detail: "\(expectation.group) members")
                         }
-                        if let expectedNow = expectation.expectedNow, detail.now != expectedNow {
+                        // 协同修正（次要3）：本代回放计划内的组只核对成员——合成→提交窗口
+                        // 内账本改选＋首份快照抢先时，回放 PUT 会改 now，now 的核对交给
+                        // 回放确认轮（避免误入保护未确认）。
+                        if let expectedNow = expectation.expectedNow, detail.now != expectedNow,
+                           !self.isKernelGroupInCurrentRegionLockReplayPlan(expectation.group)
+                        {
                             return .inconsistent(detail: "\(expectation.group) selection")
                         }
                     }

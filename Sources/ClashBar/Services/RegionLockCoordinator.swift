@@ -133,6 +133,9 @@ enum RegionLockIntent: Equatable, Sendable {
     case notifyUser(titleKey: String, bodyKey: String, arguments: [String])
     /// 清除「保护未确认」已发通知（状态恢复后撤下告警）。
     case retractProtectionNotice
+    /// 协同修正（重要2 持久化）：写「解除后待回放」标记（停核／远程解除的意愿持久化
+    /// 路径；运行中解除与切回本地补解除在编排侧读回通过后直接写入同一标记）。
+    case markPostUnlockReplay
     case scheduleCheck(at: Date)
     case cancelScheduledCheck
     case invalidateAdmissionScope
@@ -339,17 +342,23 @@ enum RegionLockCoordinator {
         if world.isRemoteTarget {
             // 预览远程：不触发本机重载（:332）；策略已删，切回本地时再重合成解除。
             // idle 不残留作用域字段（组／选项／国家／证据全部清空）。
+            // 协同修正（重要2 持久化）：解除意愿已成立即写「解除后待回放」标记——若
+            // 未及切回本地即重启，下次启动按原名回放锁期手选（:331「保留原手选」）。
             control.pendingRestorePolicy = nil
             runtime.phase = .idle
             runtime.resetScopedFields()
+            intents.append(.markPostUnlockReplay)
             intents.append(RegionLockNotice(key: "log.region_lock.disable_deferred_until_local").intent)
             return intents
         }
         guard world.isCoreRunning else {
             // 停核：持久化意愿（策略已删），下次启动生效（:331）；idle 不残留作用域字段。
+            // 协同修正（重要2 持久化）：停核解除同样写「解除后待回放」标记——下次启动
+            // 的首份快照按原名回放锁期手选（:331「保留原手选」）。
             control.pendingRestorePolicy = nil
             runtime.phase = .idle
             runtime.resetScopedFields()
+            intents.append(.markPostUnlockReplay)
             intents.append(RegionLockNotice(key: "log.region_lock.disable_deferred_to_next_start").intent)
             return intents
         }

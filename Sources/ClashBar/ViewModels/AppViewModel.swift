@@ -875,6 +875,11 @@ final class AppViewModel: ObservableObject {
     var regionLockReplayLedgerCorruptionAlerted = false
     /// 回放汇总通知出口（测试注入记录 identifier／title／body；生产 nil＝走 ProxyGuardNotifier）。 // v1.5 件L L2.3b
     var regionLockReplayNoticeSink: (@MainActor (String, String, String) -> Void)?
+    /// 协同修正（次要4）：延后到回放确认轮之后判撤销的清连范围（本代回放计划内的组——
+    /// 回放恢复前重查 now 会把用户刚建立的新选择连接误关）。 // v1.5 件L 协同修正
+    var regionLockDeferredCleanupScopes: [FailoverForcedCleanupScope] = []
+    /// 延后清连任务句柄（测试可 await 收束）。 // v1.5 件L 协同修正
+    var regionLockDeferredCleanupTask: Task<Void, Never>?
 
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager

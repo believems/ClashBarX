@@ -84,6 +84,68 @@ struct RegionRestrictionNote: Codable, Equatable, Sendable {
     /// 界面与账本按原组名反查、正向解析经反转＋组成员消歧。方向与「原组名→受限组名」
     /// 的差异是刻意的：正向一对多无法用单值映射完整表达。
     let nameMapping: [String: String]
+    /// v1.5 件L 协同修正（次要6）：被压平子组 → 宿主分支（D20「手选目标为子组」时，
+    /// 子组整树压平进收窄分支、自身不再独立可解析；回放按此识别「已由宿主分支承载」，
+    /// 不再对账本里的子组记录记误导性跳过日志）。
+    var flattenedSubGroups: [String: String] = [:]
+
+    /// 显式 memberwise（自定义解码初始化器会使合成版失效）：flattenedSubGroups 缺省，
+    /// 既有调用点（builder／coordinator 兜底构造／测试夹具）无需传新字段。
+    init(
+        lockedGroup: String,
+        lockedOption: String,
+        lockedCountry: String,
+        rejected: Bool,
+        rejectReason: String?,
+        originalOptions: [String],
+        replacements: [Replacement],
+        generalGroups: [GeneralGroupStatus],
+        conflicts: [ManualConflict],
+        sniffer: SnifferRewrite,
+        readback: [ReadbackExpectation],
+        inlineProviderName: String,
+        storeSelectedDisabled: Bool,
+        nameMapping: [String: String],
+        flattenedSubGroups: [String: String] = [:])
+    {
+        self.lockedGroup = lockedGroup
+        self.lockedOption = lockedOption
+        self.lockedCountry = lockedCountry
+        self.rejected = rejected
+        self.rejectReason = rejectReason
+        self.originalOptions = originalOptions
+        self.replacements = replacements
+        self.generalGroups = generalGroups
+        self.conflicts = conflicts
+        self.sniffer = sniffer
+        self.readback = readback
+        self.inlineProviderName = inlineProviderName
+        self.storeSelectedDisabled = storeSelectedDisabled
+        self.nameMapping = nameMapping
+        self.flattenedSubGroups = flattenedSubGroups
+    }
+
+    /// 协同复验（次要建议3）：映射两字段缺键按默认空解码（decodeIfPresent，与策略
+    /// 状态文件同口径）——当前类型不落盘，防未来持久化读旧文件踩坑；其余字段照常必填。
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.lockedGroup = try container.decode(String.self, forKey: .lockedGroup)
+        self.lockedOption = try container.decode(String.self, forKey: .lockedOption)
+        self.lockedCountry = try container.decode(String.self, forKey: .lockedCountry)
+        self.rejected = try container.decode(Bool.self, forKey: .rejected)
+        self.rejectReason = try container.decodeIfPresent(String.self, forKey: .rejectReason)
+        self.originalOptions = try container.decode([String].self, forKey: .originalOptions)
+        self.replacements = try container.decode([Replacement].self, forKey: .replacements)
+        self.generalGroups = try container.decode([GeneralGroupStatus].self, forKey: .generalGroups)
+        self.conflicts = try container.decode([ManualConflict].self, forKey: .conflicts)
+        self.sniffer = try container.decode(SnifferRewrite.self, forKey: .sniffer)
+        self.readback = try container.decode([ReadbackExpectation].self, forKey: .readback)
+        self.inlineProviderName = try container.decode(String.self, forKey: .inlineProviderName)
+        self.storeSelectedDisabled = try container.decode(Bool.self, forKey: .storeSelectedDisabled)
+        self.nameMapping = try container.decodeIfPresent([String: String].self, forKey: .nameMapping) ?? [:]
+        self.flattenedSubGroups = try container.decodeIfPresent(
+            [String: String].self, forKey: .flattenedSubGroups) ?? [:]
+    }
 }
 
 /// 合成结果：受限运行产物与映射说明。
@@ -207,6 +269,10 @@ enum RegionRestrictedConfigBuilder {
         for (branch, original) in composer.branchClaims {
             nameMapping[branch] = original
         }
+        // v1.5 件L 协同修正（次要6）：被压平子组 → 宿主分支条目（D20 手选目标为子组时，
+        // 子组整树压平进收窄分支、自身不再独立可解析——回放按此识别「已由宿主分支
+        // 承载」，不记误导性跳过日志）。
+        let flattenedSubGroups = composer.flattenedSubGroups
         draft.addInlineProvider(composer: composer)
         draft.disableStoreSelected()
         let snifferRewrite = Self.rewriteSniffer(
@@ -243,7 +309,8 @@ enum RegionRestrictedConfigBuilder {
             readback: draft.readback,
             inlineProviderName: composer.inlineProviderName,
             storeSelectedDisabled: true,
-            nameMapping: nameMapping)
+            nameMapping: nameMapping,
+            flattenedSubGroups: flattenedSubGroups)
         return RegionRestrictedConfigResult(yaml: output, note: note)
     }
 
@@ -1247,6 +1314,9 @@ private final class RestrictionComposer {
     /// 节点选项分支与 D20 收窄分支）。以分支名为键（唯一）：同名原组被锁定选项与
     /// D20 递归同时受限引用时每个分支名都在列，不互相覆盖。
     private(set) var branchClaims: [String: String] = [:]
+    /// v1.5 件L 协同修正（次要6）：被压平子组 → 宿主分支（D20「手选目标为子组」时，
+    /// 该子组整树压平进收窄分支、自身不再独立可解析——子组的账本记录已由宿主分支承载）。
+    private(set) var flattenedSubGroups: [String: String] = [:]
     let inlineProviderName: String
 
     init(
@@ -1342,9 +1412,15 @@ private final class RestrictionComposer {
 
     /// 通用出口收窄入口（D20）：domain 为组 → 沿该子树递归（分支形态沿用被替换的原组）；
     /// domain 为叶子 → 恰有一个合格候选时收窄为单成员分支，歧义或无合格则落空（保留原路径）。
+    /// 协同修正（次要6）：手选目标为子组（domain ≠ target）时该子组整树压平进收窄分支，
+    /// 记「被压平子组 → 宿主分支」供映射导出。
     func composeGeneralGroup(target: String, domain: String) -> Outcome {
         if self.catalog.groups[domain] != nil {
-            return self.composeGroup(domain, branchOriginal: target)
+            let outcome = self.composeGroup(domain, branchOriginal: target)
+            if case let .built(branchName, _) = outcome, domain != target {
+                self.flattenedSubGroups[domain] = branchName
+            }
+            return outcome
         }
         let candidates = self.catalog.nodes[domain] ?? []
         let qualified = candidates.filter { self.admission.qualifiedIdentities.contains($0.identity) }
