@@ -280,6 +280,7 @@ final class TunnelProbeState: @unchecked Sendable {
     private var outcomeContinuation: CheckedContinuation<TunnelProbeOutcome, Never>?
     private var observationSignal: [CheckedContinuation<Void, Never>] = []
     private var observationDone = false
+    private var observationWaiterCancelled = false
     private var watchdog: DispatchWorkItem?
     private var headStarted = false
 
@@ -481,8 +482,14 @@ final class TunnelProbeState: @unchecked Sendable {
         let done = await withTaskGroup(of: Bool.self) { group in
             group.addTask { [weak self] in
                 guard let self else { return true }
-                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                    self.registerObservationWaiter(continuation)
+                // 取消时直接放行等待方（观察任务随后自行收尾），不再悬挂到观察完成
+                // 或超时；未取消路径与原行为完全一致。
+                await withTaskCancellationHandler {
+                    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                        self.registerObservationWaiter(continuation)
+                    }
+                } onCancel: {
+                    self.cancelObservationWaiter()
                 }
                 return true
             }
@@ -512,7 +519,28 @@ final class TunnelProbeState: @unchecked Sendable {
             continuation.resume()
             return
         }
+        if self.observationWaiterCancelled {
+            self.lock.unlock()
+            continuation.resume()
+            return
+        }
         self.observationSignal.append(continuation)
         self.lock.unlock()
+    }
+
+    /// 取消等待：已注册的等待方直接放行；尚未注册则置标志，注册时立即放行。
+    /// 与 `markObservationDone`／注册同锁互斥，每个 continuation 只被恢复一次。
+    private func cancelObservationWaiter() {
+        let waiter: CheckedContinuation<Void, Never>? = self.lock.withLock {
+            if self.observationDone {
+                return nil
+            }
+            if let index = self.observationSignal.indices.first {
+                return self.observationSignal.remove(at: index)
+            }
+            self.observationWaiterCancelled = true
+            return nil
+        }
+        waiter?.resume()
     }
 }

@@ -133,7 +133,10 @@ struct NWConnectionExitCheckSiteProber: ExitCheckSiteProbing {
         }
 
         var outcome = await session.awaitOutcome()
-        await state.awaitObservationCompletion(timeout: 2)
+        // 已取消就不再等观察收尾（等待方自身的取消处理器也已就位，双保险）。
+        if !Task.isCancelled {
+            await state.awaitObservationCompletion(timeout: 2)
+        }
 
         if outcome.sourcePort == nil {
             let sourcePort = evidenceBox.evidence?.sourcePort
@@ -199,7 +202,9 @@ private final class ExitSiteFetchSession: @unchecked Sendable {
         self.fetchStarted = true
         self.lock.unlock()
 
-        let headData = Self.getRequestData(url: url, host: targetHost)
+        let headData = Self.getRequestData(
+            url: url,
+            host: ConnectTargetFormatter.hostHeader(targetHost, port: url.port ?? 443))
         connection.send(
             content: headData,
             contentContext: .defaultMessage,

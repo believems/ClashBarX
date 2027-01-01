@@ -133,6 +133,12 @@ final class ExitCheckSiteTests: XCTestCase {
         XCTAssertEqual(ConnectTargetFormatter.hostField("::1"), "[::1]")
         XCTAssertEqual(ConnectTargetFormatter.hostField("example.com"), "example.com")
         XCTAssertEqual(ConnectTargetFormatter.hostField("203.0.113.7"), "203.0.113.7")
+        // Host 头：非默认端口携带，默认端口（443／80）不带。
+        XCTAssertEqual(ConnectTargetFormatter.hostHeader("example.com", port: 443), "example.com")
+        XCTAssertEqual(ConnectTargetFormatter.hostHeader("example.com", port: 8443), "example.com:8443")
+        XCTAssertEqual(ConnectTargetFormatter.hostHeader("203.0.113.7", port: 80), "203.0.113.7")
+        XCTAssertEqual(ConnectTargetFormatter.hostHeader("203.0.113.7", port: 8080), "203.0.113.7:8080")
+        XCTAssertEqual(ConnectTargetFormatter.hostHeader("::1", port: 8443), "[::1]:8443")
     }
 
     func testIPv6LiteralValidation() {

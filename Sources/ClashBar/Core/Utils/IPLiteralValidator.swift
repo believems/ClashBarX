@@ -28,4 +28,10 @@ enum ConnectTargetFormatter {
     static func target(_ host: String, port: Int) -> String {
         "\(self.hostField(host)):\(port)"
     }
+
+    /// Host 头字段：host 形态＋非默认端口（80／443 不带端口，其余携带）。
+    static func hostHeader(_ host: String, port: Int) -> String {
+        let field = self.hostField(host)
+        return port == 80 || port == 443 ? field : "\(field):\(port)"
+    }
 }

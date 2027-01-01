@@ -220,7 +220,13 @@ extension AppViewModel {
                 publishUpdatingProgress()
             })
         failed += proxyResult.failed
-        guard proxyResult.completed else { return }
+        guard proxyResult.completed else {
+            // v1.5 件O P3：批量中途取消时，已完成部分有成功项同样判路径标注过期。
+            if done > failed {
+                self.noteExitRegionRouteInvalidation()
+            }
+            return
+        }
         if !proxyNames.isEmpty {
             await self.refreshProxyGroups()
             guard checkpoint() else { return }
@@ -240,7 +246,12 @@ extension AppViewModel {
                 publishUpdatingProgress()
             })
         failed += ruleResult.failed
-        guard ruleResult.completed else { return }
+        guard ruleResult.completed else {
+            if done > failed {
+                self.noteExitRegionRouteInvalidation()
+            }
+            return
+        }
         if self.isPanelPresented, !proxyNames.isEmpty || !ruleNames.isEmpty {
             await self.refreshProvidersAndRules()
             guard checkpoint() else { return }
@@ -366,16 +377,18 @@ extension AppViewModel {
         refreshProxyGroups: Bool = false,
         operation: @escaping () async throws -> Void) async
     {
-        // v1.5 件O I-4：订阅内容更新成功即可能改变站点路由／组内节点，出口检测
-        // 路径标注过期（失败不触发）。返回值此前被忽略。
+        // 只以订阅更新请求（PUT）本身判定成败：后续刷新抛错只影响刷新侧状态与
+        // 日志，不把成功的更新误判为失败。
         let updated = await runNoResponseAction(actionName) {
             try await operation()
-            if refreshProxyGroups {
-                await self.refreshProxyGroups()
-            }
-            await self.refreshProvidersAndRules()
+        }
+        if refreshProxyGroups, updated {
+            await self.refreshProxyGroups()
         }
         if updated {
+            await self.refreshProvidersAndRules()
+            // v1.5 件O I-4：订阅内容更新成功即可能改变站点路由／组内节点，出口检测
+            // 路径标注过期（失败不触发）。
             self.noteExitRegionRouteInvalidation()
         }
     }

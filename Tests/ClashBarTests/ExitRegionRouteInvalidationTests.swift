@@ -132,6 +132,41 @@ final class ExitRegionRouteInvalidationTests: XCTestCase {
         XCTAssertFalse(model.exitRegionRouteStale, "全部失败不得置过期提示")
     }
 
+    // MARK: - 批量中途取消（P3）
+
+    /// 批量刷新中途取消：已完成部分有成功项同样触发失效。
+    func testBatchRefreshCancelledMidwayWithPartialSuccessInvalidates() async throws {
+        ProviderUpdateStubProtocol.shouldFailUpdates.set(false)
+        ProviderUpdateStubProtocol.putDelayNanoseconds.set(80_000_000)
+        ProviderUpdateStubProtocol.putCount.set(0)
+        ProviderUpdateStubProtocol.putSuccessCount.set(0)
+        let model = try self.makeModel()
+
+        model.enqueueProviderRefresh(trigger: .start)
+        // 等首个 provider 更新真正成功（done≥1、failed=0），再取消批量——
+        // 取消后剩余名称走 checkpoint 提前退出，已完成成功项仍触发失效。
+        try await self.waitForPutSuccess(atLeast: 1)
+        model.cancelProviderRefresh(reason: "superseded")
+        await self.waitFor { model.exitRegionRouteStale }
+
+        XCTAssertTrue(model.exitRegionRouteStale, "批量中途取消时已完成成功项应触发失效")
+        XCTAssertLessThan(ProviderUpdateStubProtocol.putSuccessCount.get, 6, "批量应在完成全部前取消（走 checkpoint 提前退出）")
+    }
+
+    private func waitFor(_ condition: @MainActor () -> Bool, timeout: TimeInterval = 5) async {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition(), Date() < deadline {
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
+    }
+
+    private func waitForPutSuccess(atLeast: Int) async throws {
+        let deadline = Date().addingTimeInterval(5)
+        while ProviderUpdateStubProtocol.putSuccessCount.get < atLeast, Date() < deadline {
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+    }
+
     // MARK: - 批量代理订阅
 
     func testBatchProxyRefreshSuccessInvalidatesRoute() async throws {
@@ -186,6 +221,9 @@ private final class StubBox<T>: @unchecked Sendable {
 /// provider 端点桩：PUT 订阅更新按配置成败；GET 摘要／列表返回最小可解码载荷。
 private final class ProviderUpdateStubProtocol: URLProtocol {
     static let shouldFailUpdates = StubBox<Bool>(false)
+    static let putDelayNanoseconds = StubBox<UInt64>(0)
+    static let putCount = StubBox<Int>(0)
+    static let putSuccessCount = StubBox<Int>(0)
 
     static func makeSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
@@ -201,12 +239,25 @@ private final class ProviderUpdateStubProtocol: URLProtocol {
         let method = self.request.httpMethod ?? "GET"
 
         if method == "PUT", url.path.contains("/providers/") {
-            self.respond(status: Self.shouldFailUpdates.get ? 500 : 204, body: Data())
+            Self.putCount.set(Self.putCount.get + 1)
+            let delay = Self.putDelayNanoseconds.get
+            if delay > 0 {
+                Thread.sleep(forTimeInterval: Double(delay) / 1_000_000_000)
+            }
+            let shouldFail = Self.shouldFailUpdates.get
+            if !shouldFail {
+                Self.putSuccessCount.set(Self.putSuccessCount.get + 1)
+            }
+            self.respond(status: shouldFail ? 500 : 204, body: Data())
             return
         }
         switch url.path {
         case "/providers/rules":
-            self.respond(status: 200, body: Data(#"{"providers":{"R1":{"name":"R1","vehicleType":"HTTP"}}}"#.utf8))
+            self.respond(
+                status: 200,
+                body: Data(
+                    #"{"providers":{"R1":{"name":"R1","vehicleType":"HTTP"},"R2":{"name":"R2","vehicleType":"HTTP"},"R3":{"name":"R3","vehicleType":"HTTP"},"R4":{"name":"R4","vehicleType":"HTTP"},"R5":{"name":"R5","vehicleType":"HTTP"},"R6":{"name":"R6","vehicleType":"HTTP"}}}"#
+                        .utf8))
         case "/providers/proxies":
             self.respond(status: 200, body: Data(#"{"providers":{}}"#.utf8))
         case "/proxies":

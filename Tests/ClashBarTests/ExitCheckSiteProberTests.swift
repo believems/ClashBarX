@@ -116,6 +116,73 @@ final class ExitCheckSiteProberTests: XCTestCase {
         XCTAssertEqual(proxy.observedHostHeaders, ["[::1]"], "Host 头应对 IPv6 字面量加方括号")
     }
 
+    /// P1（件F 共用态）：观察等待方在取消时被直接放行——`duringTunnel` 挂起不响应取消
+    /// 也不再把 `awaitObservationCompletion` 悬挂到观察完成或超时。
+    func testObservationWaiterResumesOnCancellation() async throws {
+        let gate = ObservationGate()
+        let state = TunnelProbeState(
+            request: TunnelProbeRequest(targetHost: "echo.test", targetPort: 443, proxyPort: 1))
+        { _ in
+            await gate.wait()
+        }
+        state.markEstablished(localEndpoint: .hostPort(host: "127.0.0.1", port: 51000))
+        try await Task.sleep(nanoseconds: 150_000_000)
+
+        let waiter = Task { await state.awaitObservationCompletion(timeout: 2) }
+        try await Task.sleep(nanoseconds: 150_000_000)
+        waiter.cancel()
+        let started = Date()
+        await waiter.value
+
+        XCTAssertLessThan(Date().timeIntervalSince(started), 0.5, "取消应立即放行观察等待")
+        gate.open()
+    }
+
+    /// P1（件O 探测器）：`duringTunnel` 挂起不响应取消时，取消后探测器短时限内返回。
+    func testProberReturnsPromptlyWhenObservationIgnoresCancellation() async throws {
+        let proxy = try MockExitSiteProxy(mode: .hang)
+        let proxyPort = try await proxy.start()
+        defer { proxy.stop() }
+
+        let request = try ExitCheckSiteRequest(
+            url: XCTUnwrap(URL(string: "https://echo.test/ip")),
+            proxyPort: proxyPort,
+            timeout: 3,
+            useTLS: false)
+        let gate = ObservationGate()
+        let prober = NWConnectionExitCheckSiteProber()
+        let task = Task {
+            await prober.probe(request) { _ in await gate.wait() }
+        }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        task.cancel()
+        let started = Date()
+        let outcome = await task.value
+
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1.0, "观察挂起时取消也应在短时限内返回")
+        XCTAssertEqual(outcome.kind, .failed)
+        gate.open()
+    }
+
+    /// P6：Host 头对非默认端口携带端口（默认端口 443／80 不带）。
+    func testProberHostHeaderCarriesNonDefaultPort() async throws {
+        let proxy = try MockExitSiteProxy(mode: .body("203.0.113.7"))
+        let proxyPort = try await proxy.start()
+        defer { proxy.stop() }
+
+        let request = try ExitCheckSiteRequest(
+            url: XCTUnwrap(URL(string: "https://echo.test:8443/ip")),
+            proxyPort: proxyPort,
+            timeout: 3,
+            useTLS: false)
+        let outcome = await self.probe(
+            proxy: proxy, request: request, evidenceBox: self.makeEvidenceBox())
+
+        XCTAssertEqual(outcome.kind, .responded(statusCode: 200))
+        XCTAssertEqual(proxy.observedHostHeaders, ["echo.test:8443"], "非默认端口的 Host 头应带端口")
+        XCTAssertEqual(proxy.observedTargets, ["echo.test:8443"], "CONNECT 目标端口一致")
+    }
+
     /// 取消后探测器应立即返回（M5）：挂起不回应答的隧道，取消经 cancellation handler 收尾。
     func testProberReturnsPromptlyAfterCancellation() async throws {
         let proxy = try MockExitSiteProxy(mode: .hang)
@@ -334,8 +401,11 @@ private final class MockExitSiteProxy: @unchecked Sendable {
                 let response = "HTTP/1.1 302 Found\r\nLocation: https://elsewhere.test/ip\r\nContent-Length: 0\r\n\r\n"
                 self.respond(connection: connection, text: response, closeAfterSend: true)
             case .closeAfterConnect, .rejectConnect:
-                // REJECT 形态：隧道 200 后对 GET 不回任何应答即断开。
-                connection.cancel()
+                // REJECT 形态：隧道 200 后对 GET 不回任何应答即断开；稍延时确保
+                // 对端已处理 CONNECT 200（消除与建隧道判定的竞态）。
+                self.queue.asyncAfter(deadline: .now() + 0.05) {
+                    connection.cancel()
+                }
             case .hang:
                 // 挂起：不应答也不断开，等对端取消。
                 self.readGetRequest(connection: connection)
@@ -361,5 +431,34 @@ private final class MockExitSiteProxy: @unchecked Sendable {
 extension [Substring] {
     fileprivate subscript(safe index: Int) -> Substring? {
         indices.contains(index) ? self[index] : nil
+    }
+}
+
+/// 测试用观察闸：`wait` 挂起直到 `open`（模拟不响应取消的 duringTunnel 观察）。
+private final class ObservationGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var waiter: CheckedContinuation<Void, Never>?
+    private var opened = false
+
+    func wait() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            self.lock.lock()
+            if self.opened {
+                self.lock.unlock()
+                continuation.resume()
+                return
+            }
+            self.waiter = continuation
+            self.lock.unlock()
+        }
+    }
+
+    func open() {
+        self.lock.lock()
+        self.opened = true
+        let waiter = self.waiter
+        self.waiter = nil
+        self.lock.unlock()
+        waiter?.resume()
     }
 }

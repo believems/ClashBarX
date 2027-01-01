@@ -11,16 +11,23 @@ extension AppViewModel {
             isRemoteTarget: self.isRemoteTarget)
         {
         case .unavailableRemoteTarget:
-            // 检测的是本机出口；视图层已禁用按钮，此处为双保险。
+            // 检测的是本机出口；视图层已禁用按钮，此处为双保险。早退同样清理任务句柄。
+            self.exitRegionCheckTask = nil
             return
         case .unavailableNoLocalPort:
             self.exitRegionReport = ExitRegionCheckReport.allUnknown()
             self.exitRegionNotice = self.tr("ui.exit_region.no_port")
+            self.exitRegionCheckTask = nil
             return
         case .run:
-            guard let port = self.mixedProxyPort, !self.isExitRegionChecking else { return }
+            guard let port = self.mixedProxyPort, !self.isExitRegionChecking else {
+                self.exitRegionCheckTask = nil
+                return
+            }
             self.isExitRegionChecking = true
             self.exitRegionNotice = nil
+            // 开始时清提示、取消时恢复（P7）：中途停止不应丢掉「建议重新检测」。
+            let previousRouteStale = self.exitRegionRouteStale
             self.exitRegionRouteStale = false
 
             let tailer = self.makeExitRegionLogTailer()
@@ -49,8 +56,9 @@ extension AppViewModel {
             report.routePaths = ExitRouteCorrelator.resolve(records: report.requestRecords, lines: lines)
 
             if Task.isCancelled {
-                // 取消：保留上一次报告，不发布残缺结果。
+                // 取消：保留上一次报告，不发布残缺结果；恢复检测前的过期提示。
                 self.exitRegionNotice = self.tr("ui.exit_region.stopped")
+                self.exitRegionRouteStale = previousRouteStale
                 return
             }
 

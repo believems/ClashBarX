@@ -284,6 +284,50 @@ final class ExitRegionCheckFlowTests: XCTestCase {
         XCTAssertEqual(model.exitRegionNotice, model.tr("ui.exit_region.stopped"))
         XCTAssertEqual(model.exitRegionReport?.customSiteResults, previousReport.customSiteResults)
     }
+
+    /// P4：早退分支（无本地端口）同样清理检测任务句柄。
+    func testEarlyExitClearsCheckTaskHandle() async throws {
+        try self.makeEnvironment()
+        let store = ExitCheckSiteStore(defaults: self.suiteDefaults())
+        store.acknowledgePrivacy()
+        let model = self.makeModel(store: store)
+        model.mixedPort = 0
+        model.settingsMixedPort = ""
+        model.exitRegionCheckTask = Task {}
+
+        await model.runExitRegionCheck()
+
+        XCTAssertNil(model.exitRegionCheckTask, "早退分支应清理任务句柄")
+        XCTAssertEqual(model.exitRegionReport?.chatgpt, .unknown, "无端口分支整项归未知")
+        XCTAssertTrue(model.exitRegionReport?.requestRecords.isEmpty ?? false, "无端口分支不发请求")
+        XCTAssertEqual(model.exitRegionNotice, model.tr("ui.exit_region.no_port"))
+    }
+
+    /// P7：检测开始清「建议重新检测」提示、中途停止时恢复。
+    func testCancelRestoresStaleHint() async throws {
+        try self.makeEnvironment()
+        self.fetcher.holdNanoseconds = 3_000_000_000
+        let store = ExitCheckSiteStore(defaults: self.suiteDefaults())
+        store.acknowledgePrivacy()
+        let model = self.makeModel(store: store)
+        let logStream: OnDemandExitLogStream = self.logStream
+        model.exitRegionLogTailerOverride = {
+            ExitRegionLogTailer(makeStream: { logStream }, timeout: 60)
+        }
+        model.exitRegionReport = ExitRegionCheckReport(
+            exitInfo: .empty, chatgpt: .unknown, claude: .unknown, gemini: .unknown, checkedAt: Date())
+
+        model.noteExitRegionRouteInvalidation()
+        XCTAssertTrue(model.exitRegionRouteStale)
+
+        model.requestExitRegionCheck()
+        await self.waitFor { model.isExitRegionChecking }
+        XCTAssertFalse(model.exitRegionRouteStale, "检测开始清提示")
+
+        model.cancelExitRegionCheck()
+        await self.waitFor { !model.isExitRegionChecking }
+        XCTAssertTrue(model.exitRegionRouteStale, "中途停止应恢复「建议重新检测」提示")
+    }
 }
 
 // MARK: - 替身
