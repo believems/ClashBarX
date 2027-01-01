@@ -1112,7 +1112,8 @@ private struct RestrictionDraft {
 
     /// v1.5 件L L2.3d：追加取证回环监听（在 applyRenames 之后追加——原监听先经换名
     /// 映射保真落回，取证入口为新增条目置尾）。拒绝产物或无受限分支时不追加（不为主
-    /// 核为未核验节点开入口）；返回 note 侧摘要（密码不入 note，由调用方内存持有）。
+    /// 核为未核验节点开入口）；返回 note 侧摘要（密码不入 note 持久化编码——产物
+    /// YAML 因内核 users 认证需要含密码，由调用方落盘并收紧文件权限）。
     mutating func appendVerificationListener(
         port: Int, credential: RegionProbeCredential) -> (port: Int, branch: String, username: String)?
     {

@@ -1177,7 +1177,6 @@ extension RegionLockCoordinator {
     /// 拒绝产物）；回显服务异常→记「未知」不改准入不动相位（:328）；保护入口未按
     /// 预期生效→保护未确认（:343／A6）。记录期望与实测地区，不把一次回显服务异常
     /// 说成整组全挂。
-    /// 说成整组全挂。
     private static func handleEvidenceSettled(
         outcome: RegionLockEvidenceOutcome,
         control: inout RegionLockControlState,
@@ -1229,9 +1228,18 @@ extension RegionLockCoordinator {
                 intents.append(.applyRejectProduct)
             }
             intents.append(contentsOf: Self.driftNoticeIntents([finding]))
-            // D14 三档（仅提示档不排重测；重测由产物应用回填消费——纠偏重试不递归触发自身）。
-            if policy.driftAction != .notifyOnly {
+            // D14 三档与探测侧（handleProbeSettled）同口径：仅提示档不排重测；
+            // notifyRecheckAndBlock 档同时置 awaitingDriftConfirmation——证据偏离同样
+            // 须重测通过＋手工确认才恢复（重测由产物应用回填消费，纠偏重试不递归
+            // 触发自身）。
+            switch policy.driftAction {
+            case .notifyOnly:
+                break
+            case .notifyAndRecheck:
                 control.pendingDriftRecheck = true
+            case .notifyRecheckAndBlock:
+                control.pendingDriftRecheck = true
+                control.awaitingDriftConfirmation = true
             }
             return intents
         case let .echoUnknown(reason):

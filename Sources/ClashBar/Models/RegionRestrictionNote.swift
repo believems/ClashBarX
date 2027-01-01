@@ -3,7 +3,8 @@ import Foundation
 // v1.5 件L L2.1／L2.3d（CORE_UPGRADE_SPEC 件L）：受限运行产物的映射说明（纯数据模型，
 // 原声明于 RegionRestrictedConfigBuilder.swift，因文件体量约束迁至 Models——内容未改）。
 // 不含节点地址、密钥或订阅内容；v1.5 件L L2.3d 新增 verificationListener 摘要（端口／
-// 分支／用户名——密码由调用方内存持有，不写入持久化形态）。
+// 分支／用户名——密码不进 note 持久化编码／日志／用户可见报告；受限产物 YAML 因内核
+// users 认证需要由调用方包含密码并收紧文件权限，密码会话级随机）。
 
 /// 受限产物映射说明（不含节点地址、密钥或订阅内容）。
 struct RegionRestrictionNote: Codable, Equatable, Sendable {

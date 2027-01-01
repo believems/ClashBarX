@@ -387,9 +387,11 @@ extension AppViewModel {
         self.regionLockControl.probeGenerationSequence += 1
         self.regionLockControl.activeProbe = nil
         self.cancelRegionLockScheduledCheck()
-        // v1.5 件L L2.3d：一并停取证任务（在途结论不得在下次会话前回填）。
+        // v1.5 件L L2.3d：一并停取证任务（在途结论不得在下次会话前回填），飞行中
+        // 合并的待重跑标记一并清零（防新任务凭陈旧标记空转一轮）。
         self.regionLockEvidenceTask?.cancel()
         self.regionLockEvidenceTask = nil
+        self.regionLockEvidenceRerunPending = false
     }
 
     // MARK: 意图执行

@@ -440,6 +440,90 @@ final class RegionLockEvidenceTests: XCTestCase {
         }
     }
 
+    func testVerifierRetryCorrelationReusesSucceededEchoSource() async {
+        // I3：主源 5xx → 回退源成功但首轮快照漏抓 → 补抓重试必须复用回退源（回打
+        // 故障主源会把「漏抓」误判成回显再次失败 → 保护未确认）。
+        let router = StubEchoSequenceRouter()
+        let gate = TimedConnectionsGate(
+            emptyWindow: 0.4,
+            filled: Self.makeSnapshot(
+                chains: [self.leafName, self.branchName],
+                inboundName: RegionRestrictedConfigBuilder.verificationListenerName,
+                host: "ipinfo.io"))
+        let verifier = RegionLockEvidenceVerifier(
+            fetcher: router,
+            connections: { gate.snapshot() },
+            requestTimeout: 5,
+            pollInterval: 0.02)
+        let verdict = await verifier.verify(request: self.makeEvidenceRequest())
+        XCTAssertEqual(verdict, .consistent(country: "US"))
+        XCTAssertEqual(
+            router.requestedURLs,
+            [
+                ExitRegionCheckConfig.primaryIPURLString,
+                ExitRegionCheckConfig.fallbackIPURLString,
+                ExitRegionCheckConfig.fallbackIPURLString,
+            ],
+            "retry must reuse the succeeded echo source, not the failing primary")
+    }
+
+    /// 请求序回显替身（NSLock 测试替身：跨调用翻转序号并记录 URL——值语义闭包无法
+    /// 跨调用携带状态；同款形态见 ServedPrimaryFlag）。
+    /// 第 1 次（主源）：503 服务异常；第 2 次（回退源）：200 快速应答（漏抓窗口）；
+    /// 第 3 次起（重试，复用回退源 URL）：200 慢速应答（重试轮轮询可抓到链）。
+    private final class StubEchoSequenceRouter: ExitRegionFetching, @unchecked Sendable {
+        private let lock = NSLock()
+        private var served = 0
+        private(set) var requestedURLs: [String] = []
+
+        private static let fallbackBody = Data(#"{"ip":"203.0.113.9","country":"US"}"#.utf8)
+
+        func fetch(_ request: URLRequest, redirectLimit: Int) async throws -> ExitRegionFetchResponse {
+            let index = self.lock.withLock {
+                self.served += 1
+                self.requestedURLs.append(request.url?.absoluteString ?? "")
+                return self.served
+            }
+            switch index {
+            case 1:
+                return ExitRegionFetchResponse(
+                    statusCode: 503, body: Data(), finalURL: request.url ?? URL(string: "https://ip-api.com/")!)
+            case 2:
+                try? await Task.sleep(for: .seconds(0.05))
+                return ExitRegionFetchResponse(
+                    statusCode: 200, body: Self.fallbackBody,
+                    finalURL: request.url ?? URL(string: "https://ipinfo.io/")!)
+            default:
+                try? await Task.sleep(for: .seconds(0.8))
+                return ExitRegionFetchResponse(
+                    statusCode: 200, body: Self.fallbackBody,
+                    finalURL: request.url ?? URL(string: "https://ipinfo.io/")!)
+            }
+        }
+    }
+
+    /// 时间窗快照替身（NSLock 测试替身：轮询子任务并发读取）：前 emptyWindow 秒返回
+    /// 空快照（模拟首轮漏抓——快照时机错过短命连接），之后返回注入快照。
+    private final class TimedConnectionsGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private let startedAt = Date()
+        private let emptyWindow: TimeInterval
+        private let filled: ConnectionRoutesSnapshot
+
+        init(emptyWindow: TimeInterval, filled: ConnectionRoutesSnapshot) {
+            self.emptyWindow = emptyWindow
+            self.filled = filled
+        }
+
+        func snapshot() -> ConnectionRoutesSnapshot {
+            self.lock.withLock {
+                Date().timeIntervalSince(self.startedAt) < self.emptyWindow
+                    ? ConnectionRoutesSnapshot(connections: [])
+                    : self.filled
+            }
+        }
+    }
+
     func testVerifierNoCorrelationIsProtectionUnconfirmedAfterRetry() async {
         // 回显成功但 /connections 始终关联不到（补一轮仍取不到）→ 保护未确认。
         let verifier = self.makeVerifier(
@@ -726,6 +810,43 @@ final class RegionLockEvidenceTests: XCTestCase {
         XCTAssertEqual(notice.key, "log.region_lock.evidence_unknown")
     }
 
+    func testCoordinatorEvidenceDeviatedDriftActionTiers() throws {
+        // M1：三档与探测侧（handleProbeSettled）对齐——仅提示不排重测；重测档排重测；
+        // 重测并保持阻断档同时置 awaitingDriftConfirmation（证据偏离同样须重测通过＋
+        // 手工确认才恢复）。
+        try self.makeFixture()
+        try self.writeProvider()
+        let tiers: [(RegionLockDriftAction, recheck: Bool, awaiting: Bool)] = [
+            (.notifyOnly, false, false),
+            (.notifyAndRecheck, true, false),
+            (.notifyRecheckAndBlock, true, true),
+        ]
+        for tier in tiers {
+            var policy = self.makePolicy()
+            policy.driftAction = tier.0
+            let note = try self.makeRunningNote(policy: policy)
+            var control = RegionLockControlState()
+            var runtime = RegionLockRuntimeState(policy: policy, phase: .locked)
+            let world = self.makeWorld(policy: policy, note: note)
+            _ = try self.step(
+                RegionLockEvidenceOutcome(
+                    verdict: .deviated(
+                        country: "JP",
+                        leafNodeName: "US-A",
+                        chains: ["US-A", XCTUnwrap(note.verificationListener?.branch)]),
+                    branch: XCTUnwrap(note.verificationListener?.branch),
+                    port: XCTUnwrap(note.verificationListener?.port),
+                    expectedCountry: policy.country,
+                    identity: "identity-us-a"),
+                control: &control,
+                runtime: &runtime,
+                world: world)
+            XCTAssertEqual(control.pendingDriftRecheck, tier.recheck, "tier \(tier.0)")
+            XCTAssertEqual(control.awaitingDriftConfirmation, tier.awaiting, "tier \(tier.0)")
+            XCTAssertEqual(runtime.drifts.count, 1)
+        }
+    }
+
     func testCoordinatorEvidenceProtectionUnconfirmed() throws {
         try self.makeFixture()
         try self.writeProvider()
@@ -891,6 +1012,34 @@ final class RegionLockEvidenceTests: XCTestCase {
                     validUntil: Date().addingTimeInterval(3600),
                     portHint: nil,
                     policyFingerprint: policy.judgmentFingerprint))
+        }
+    }
+
+    func testRegionLockedProductFilePermissionsAreTightened() throws {
+        // I1：受限产物 YAML 因内核 users 认证需要必然包含取证凭据——文件 0600、运行
+        // 产物目录 0700（内核以当前用户运行，读取不受影响）。
+        let (model, configURL) = try self.preparedModel()
+        let configID = try XCTUnwrap(model.manualSelectionConfigID)
+        let policy = self.makePolicy()
+        XCTAssertTrue(model.regionLockPolicyStore.replacePolicy(configID: configID, policy))
+        self.seedQualifiedAdmissions(model: model, configID: configID, policy: policy)
+        let launch = try model.applyRegionLockPolicyIfNeeded(
+            CoreLaunchConfig(path: configURL.path, workingDirectory: nil),
+            sourceConfigPath: configURL.path)
+        XCTAssertNotNil(launch.regionLockMapping, "restricted product expected")
+
+        let fileAttributes = try FileManager.default.attributesOfItem(atPath: launch.path)
+        XCTAssertEqual(fileAttributes[.posixPermissions] as? Int, 0o600, "product file must be 0600")
+
+        let runtimeDirectory = (launch.path as NSString).deletingLastPathComponent
+        let directoryAttributes = try FileManager.default.attributesOfItem(atPath: runtimeDirectory)
+        XCTAssertEqual(directoryAttributes[.posixPermissions] as? Int, 0o700, "runtime directory must be 0700")
+
+        // 口径实证：密码随产物 YAML 落盘（内核 users 认证需要）——故权限收紧是必要手段；
+        // note 持久化编码不含密码由编解码往返用例另行断言。
+        let content = try String(contentsOfFile: launch.path, encoding: .utf8)
+        if let password = model.regionLockEvidenceCredential?.password {
+            XCTAssertTrue(content.contains(password), "kernel users auth requires the credential in the product")
         }
     }
 

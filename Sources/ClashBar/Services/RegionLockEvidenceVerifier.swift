@@ -100,12 +100,17 @@ struct RegionLockEvidenceVerifier: Sendable {
     }
 
     func verify(request: RegionLockEvidenceRequest) async -> RegionLockEvidenceVerdict {
-        // 主源（件E 主回显）；回显失败（服务异常档）再走回退源（件E 回退回显）。
+        // 主源（件E 主回显）；回显失败（服务异常档）再走回退源（件E 回退回显）。成功的
+        // 源记录在案：补抓连接的重试复用同一源（主源服务异常时重试回打主源会把「漏抓」
+        // 误判成回显再次失败 → 保护未确认）。
         var round = await self.probeRound(
             request: request, urlString: ExitRegionCheckConfig.primaryIPURLString, isFallback: false)
+        var echoURLString = ExitRegionCheckConfig.primaryIPURLString
+        var echoIsFallback = false
         if round.outcome.isServiceFailure {
-            round = await self.probeRound(
-                request: request, urlString: ExitRegionCheckConfig.fallbackIPURLString, isFallback: true)
+            echoURLString = ExitRegionCheckConfig.fallbackIPURLString
+            echoIsFallback = true
+            round = await self.probeRound(request: request, urlString: echoURLString, isFallback: echoIsFallback)
         }
         switch round.outcome {
         case let .success(country):
@@ -114,7 +119,7 @@ struct RegionLockEvidenceVerifier: Sendable {
                 // 关联不到时补一轮（回显已成功——监听与凭据已被证实有效，缺失只是快照
                 // 时机问题）；仍取不到才判保护未确认。
                 let retry = await self.probeRound(
-                    request: request, urlString: ExitRegionCheckConfig.primaryIPURLString, isFallback: false)
+                    request: request, urlString: echoURLString, isFallback: echoIsFallback)
                 if case .success = retry.outcome { chains = retry.chains }
             }
             guard !chains.isEmpty else {
@@ -201,6 +206,9 @@ struct RegionLockEvidenceVerifier: Sendable {
     /// 关联判定（纯函数）：入站名＝取证监听名（对该监听单射——只有取数会话知道凭据）
     /// 且非内核内部流量；辅助键＝回显主机或其嗅探主机。IP 字面量目标 mihomo 不记
     /// host（实测空串、目标在 destinationIP）——host 为空时按目标 IP 兜底关联。
+    /// fake-ip 场景：destinationIP 为虚拟地址、host／sniffHost 为域名——域名在则按域名
+    /// 关联（fake-ip 反解依赖嗅探）；域名与嗅探均缺失时关联失败，按「关联不到」走
+    /// 保护未确认——宁可误报也不放过未经证实的路径（保守安全侧）。
     static func matches(route: ConnectionRoutesSnapshot.Route, host: String) -> Bool {
         guard route.type != "Inner",
               let metadata = route.metadata,
@@ -344,8 +352,9 @@ enum RegionLockEvidencePortPlanner {
 }
 
 /// 端口可绑定预检（bind＋close，仅 127.0.0.1）：占用证明的近似——SO_REUSEADDR 容忍
-/// TIME_WAIT 残留、活跃监听仍会占用；真实归属由起核后的回显三态与连接链核验承载
-/// （A6：接口 204 不代表监听可用）。
+/// TIME_WAIT 残留、活跃监听仍会占用。预检与内核实际绑定之间存在竞态窗口（预检后、
+/// 内核加载前他进程占位）：兜底由取证承载——监听被占或凭据被拒即 listenerUnreachable
+/// ／credentialsRejected → 保护未确认（:343／A6：接口 204 不代表监听可用）。
 enum RegionLockEvidencePortProbe {
     static func isLocallyBindable(_ port: Int) -> Bool {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
