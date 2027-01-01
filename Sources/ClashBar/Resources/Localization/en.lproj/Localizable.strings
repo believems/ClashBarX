@@ -1128,7 +1128,6 @@
 "ui.settings.region_lock_enable_confirm" = "Enable";
 "ui.settings.region_lock_country_placeholder" = "Country code (e.g. US)";
 "ui.settings.region_lock_probe_notice" = "When enabled, checks use third-party IP and region services, not AI service pages.";
-"ui.settings.region_lock_link_graph" = "Link Graph";
 "ui.proxy.region_lock_badge" = "Locked to %@";
 "ui.proxy.region_lock_switch_confirm" = "AI exit is locked to `%1$@`; switching to `%2$@` moves the lock to `%2$@`.";
 "ui.proxy.region_lock_pending" = "Checking exit";

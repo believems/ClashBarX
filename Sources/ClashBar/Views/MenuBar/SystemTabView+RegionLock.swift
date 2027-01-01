@@ -377,7 +377,7 @@ extension SystemTabView {
                     self.appViewModel.presentRegionLockLinkGraph()
                 } label: {
                     Label(
-                        self.tr("ui.settings.region_lock_link_graph"),
+                        self.tr("ui.proxy.region_lock_link_graph"),
                         systemImage: "point.3.connected.trianglepath.dotted")
                 }
                 .appBorderedButtonStyle()
