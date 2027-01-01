@@ -588,7 +588,8 @@ final class StatusItemController: NSObject {
             symbolName: nil,
             speedLines: display.speedLines,
             isRunning: display.isRunning,
-            isTunEnabled: display.isTunEnabled)
+            isTunEnabled: display.isTunEnabled,
+            showsProxyStallWarning: display.showsProxyStallWarning)
     }
 
     private func startGlobalMonitor() {

@@ -240,6 +240,8 @@ struct MenuBarDisplay: Equatable {
     let speedLines: MenuBarSpeedLines?
     let isRunning: Bool
     let isTunEnabled: Bool
+    /// 件M I1：内核停摆且系统代理悬挂期间菜单栏状态项显示持续警示。
+    var showsProxyStallWarning: Bool = false
 }
 
 struct StatusItemBanner: Equatable, Identifiable {

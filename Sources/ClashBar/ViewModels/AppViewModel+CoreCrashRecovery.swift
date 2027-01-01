@@ -211,7 +211,14 @@ extension AppViewModel {
         while !Task.isCancelled {
             // 运行意愿复核：登记会话被撤销（手动停止／退出／停核收尾）即取消旧任务；
             // 已有新会话在跑（外部启动成功——含网络恢复、事务恢复、手动操作）同样不再恢复。
-            guard self.managedCoreSession != nil, !self.processManager.isRunning else { return }
+            guard self.managedCoreSession != nil, !self.processManager.isRunning else {
+                // I2：任务退出前补评估停摆处置——在途期间被收尾点挡下（手动启动
+                // 失败等）的横幅在此补出；先放下在途任务标志再评估（豁免判定）。
+                // 无凭据或存在会自动拉起内核的活跃流程时无动作。
+                self.coreCrashRecoveryTask = nil
+                await self.reconcileSystemProxyAfterCoreStall(finishingRecoveryTask: true)
+                return
+            }
 
             // 抑制复核：只是推迟，不把一次忙、一次切机或一次网络切换当成永久停止。
             if self.coreCrashRecoverySuppressionReason() != nil {
@@ -255,7 +262,7 @@ extension AppViewModel {
                 continue
             case let .unsafeState(message, alertAlreadyReported):
                 // 旧状态无法安全恢复：保持停止并明确提示，不回退到未经保护的配置。
-                self.finishCoreCrashRecoveryUnsafeState(
+                await self.finishCoreCrashRecoveryUnsafeState(
                     message: message, alertAlreadyReported: alertAlreadyReported)
                 return
             }
@@ -325,7 +332,9 @@ extension AppViewModel {
         }
     }
 
-    private func finishCoreCrashRecoveryUnsafeState(message: String, alertAlreadyReported: Bool) {
+    /// 件M I3：不安全状态收尾与「配置校验失败收尾」同族——任务收尾时补评估
+    /// 停摆处置（当前恢复任务即将结束，豁免在途任务判定）。
+    func finishCoreCrashRecoveryUnsafeState(message: String, alertAlreadyReported: Bool) async {
         self.clearManagedCoreSession()
         self.statusText = "Failed"
         self.apiStatus = .failed
@@ -344,6 +353,7 @@ extension AppViewModel {
                 dedupeKey: "core-crash-recovery-unsafe",
                 style: .critical)
         }
+        await self.reconcileSystemProxyAfterCoreStall(finishingRecoveryTask: true)
     }
 
     // MARK: 自启尝试（.auto 语义，走件B 拆出的内部步骤）

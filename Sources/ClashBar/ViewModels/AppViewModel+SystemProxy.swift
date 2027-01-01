@@ -200,12 +200,13 @@ extension AppViewModel {
     }
 
     /// 「是不是本库的」唯一判定口径（M6：停核/退出清理、启动对账与端口同步
-    /// 守卫共用），按服务粒度给出匹配级别。
+    /// 守卫共用），按服务粒度给出匹配级别（matched==0 → .none，空快照也归 .none）。
     static func systemProxyMatchLevel(
         snapshot: SystemProxySnapshot,
         target: SystemProxyTarget) -> SystemProxyCleanupMatch
     {
         let matched = snapshot.configurations.filter { $0.matches(target) }.count
+        if matched == 0 { return .none }
         return matched == snapshot.configurations.count ? .full : .partial
     }
 
@@ -415,31 +416,44 @@ extension AppViewModel {
         self.persistSystemProxyOwnership(record)
     }
 
-    /// M1/M5：关闭方向写入未确认——读回系统实际：仍是本库目标则恢复内存所有权
-    /// 并保留凭据（释放失败由调用侧提示）；已非本库目标则删凭据；读不回则凭据
-    /// 保留、内存所有权放下（归属未确认）。
+    /// M1/M5：关闭方向写入未确认——读回系统实际（C1/m6：与对账同一口径的
+    /// readSnapshot 纯读，不经 Helper——释放未确认的补偿判定不触发助手安装）。
+    /// 判定基准是凭据目标（apply 传入的 ports 为 .disabled，不代表比对基准）：
+    /// 仍是本库条目（含部分匹配）则恢复内存所有权并保留凭据（释放失败由调用
+    /// 侧提示）；已非本库目标则删凭据；读不回或无凭据可依则凭据保留、内存
+    /// 所有权放下（归属未确认）。
     private func reconcileOwnershipAfterUnconfirmedRelease(host: String, ports: SystemProxyPorts) async {
-        guard let systemStillOurs = try? await self.isSystemProxyConfigured(host: host, ports: ports) else {
+        guard let target = self.systemProxyExpectedTarget,
+              let snapshot = try? self.systemProxyService.readSnapshot()
+        else {
             self.managedSystemProxy = nil
             return
         }
-        if systemStillOurs {
-            self.managedSystemProxy = (host: host, ports: ports)
-        } else {
+        if Self.systemProxyMatchLevel(snapshot: snapshot, target: target) == .none {
             self.managedSystemProxy = nil
             self.forgetSystemProxyTarget()
+        } else {
+            self.managedSystemProxy = (host: target.host, ports: target.ports)
         }
     }
 
     /// v1.4.0 件D A8：仅释放本应用设置的系统代理，返回释放前是否处于开启态。
-    /// 比对口径是 host＋ports 完全一致——系统代理设置没有所有权元数据，他方
-    /// 「恰好同主机同端口」的代理无法与本库条目区分，会被当作本库的释放；这是
-    /// 该口径的固有近似（同主机同端口意味着两条代理实际等价，误清不改变行为）。
-    /// 系统已非本库目标（用户已改用别的代理或已关闭）时放下所有权并删除凭据
-    /// （M1/B1：凡置空内存所有权的路径同步删凭据），不触碰系统设置。
+    /// 前置「是否仍属本库」与对账／横幅同一口径（systemProxyMatchLevel——部分
+    /// 服务仍是本库条目即需释放，Helper 清理按服务选择性还原；评审 C1：Helper 的
+    /// isConfigured 全匹配口径会把部分匹配误判为非本库而早退，留下指向死端口的
+    /// HTTP/HTTPS 残留）。判定经 readSnapshot 纯读（SCPreferences），不经 Helper——
+    /// 释放路径不触发助手就绪自愈与安装授权（m6）；读不回系统实际按释放未确认
+    /// 向上抛（M5 处置）。系统已非本库目标（用户已改用别的代理或已关闭）时放下
+    /// 所有权并删除凭据（M1/B1：凡置空内存所有权的路径同步删凭据），不触碰系统设置。
     func releaseManagedSystemProxy() async throws -> Bool {
         guard let target = self.managedSystemProxy else { return false }
-        guard try await self.isSystemProxyConfigured(host: target.host, ports: target.ports) else {
+        guard let snapshot = try? self.systemProxyService.readSnapshot() else {
+            throw SystemProxyServiceError.configurationUnavailable
+        }
+        if Self.systemProxyMatchLevel(
+            snapshot: snapshot,
+            target: SystemProxyTarget(host: target.host, ports: target.ports)) == .none
+        {
             self.managedSystemProxy = nil
             self.forgetSystemProxyTarget()
             return false
@@ -741,8 +755,14 @@ extension AppViewModel {
             self.managedSystemProxy = (host: target.host, ports: target.ports)
         }
         do {
-            _ = try await self.releaseManagedSystemProxy()
-            self.systemProxyStallNotice = successNotice
+            let released = try await self.releaseManagedSystemProxy()
+            if released {
+                self.systemProxyStallNotice = successNotice
+            } else {
+                // C1：早退（系统已非本库目标）不得谎称「已关闭直连」——按释放
+                // 失败档处置，交 M5 入口核对。
+                self.systemProxyStallNotice = .releaseFailed(host: target.host, port: target.ports.primaryPort ?? 0)
+            }
         } catch {
             self.systemProxyStallNotice = .releaseFailed(host: target.host, port: target.ports.primaryPort ?? 0)
         }
@@ -787,6 +807,16 @@ extension AppViewModel {
     /// M5：重试释放（横幅「重试」入口与重装助手后共用）。
     func retryStalledSystemProxyRelease() async {
         await self.releaseDanglingSystemProxyForStall(successNotice: .released)
+    }
+
+    /// I1：停摆事件的系统通知（provisional 授权静默进通知中心；同一事件只发
+    /// 一次——去重标记在 systemProxyStallNotice 的 didSet 维护，点击经
+    /// AppDelegate 打开面板）。测试与命令行环境没有通知中心，静默跳过。
+    func postSystemProxyStallNotice() async {
+        await ProxyGuardNotifier.requestAuthorizationIfNeeded()
+        await ProxyGuardNotifier.postSystemProxyStall(
+            title: self.tr("ui.proxy.system_proxy_stall_notifier.title"),
+            body: self.tr("ui.proxy.system_proxy_stall_notifier.body"))
     }
 
     /// M2：保留档横幅的「关闭系统代理（将直连）」入口——用户确认后经释放流程

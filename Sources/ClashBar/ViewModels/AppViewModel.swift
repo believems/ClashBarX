@@ -301,8 +301,24 @@ final class AppViewModel: ObservableObject {
     /// 凭据持久化损坏（记录存在但无法解码）：按「归属无法确认」处理（M6），
     /// 不自动清理系统代理。
     var systemProxyOwnershipCorrupted = false
-    /// 内核停摆／启动对账后的持续横幅（M2/M3/M5/M6；nil＝无横幅）。
-    @Published var systemProxyStallNotice: SystemProxyStallNotice?
+    /// 内核停摆／启动对账后的持续横幅（M2/M3/M5/M6；nil＝无横幅）。I1：置位与
+    /// 清除同步刷新菜单栏警示；同一停摆事件只发一次系统通知，事件结束（nil）
+    /// 复位已发标记。
+    @Published var systemProxyStallNotice: SystemProxyStallNotice? {
+        didSet {
+            self.refreshMenuBarDisplaySnapshotIfNeeded()
+            guard self.systemProxyStallNotice != nil else {
+                self.systemProxyStallNoticePosted = false
+                return
+            }
+            guard !self.systemProxyStallNoticePosted else { return }
+            self.systemProxyStallNoticePosted = true
+            Task { await self.postSystemProxyStallNotice() }
+        }
+    }
+
+    /// 停摆事件的系统通知「已发」标记（事件粒度去重；横幅清除时复位）。
+    var systemProxyStallNoticePosted = false
     /// M1 测试注入点：凭据持久化写入替身（nil＝生产路径写 defaults；返回
     /// false 模拟写入失败，保留内存保护并告警）。
     var systemProxyOwnershipPersistHook: (@MainActor (SystemProxyOwnershipRecord?) -> Bool)?
@@ -529,7 +545,8 @@ final class AppViewModel: ObservableObject {
             symbolName: mode == .speedOnly ? nil : self.menuBarSymbolName,
             speedLines: mode == .iconOnly ? nil : self.menuBarSpeedLines,
             isRunning: self.isRuntimeRunning,
-            isTunEnabled: self.isTunEnabled)
+            isTunEnabled: self.isTunEnabled,
+            showsProxyStallWarning: self.systemProxyStallNotice != nil && !self.isRemoteTarget)
     }
 
     func compactMenuBarRate(_ bytesPerSecond: Int64) -> String {

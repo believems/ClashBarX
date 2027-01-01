@@ -1,4 +1,5 @@
 import AppKit
+import UserNotifications
 
 @MainActor
 final class ClashBarAppDelegate: NSObject, NSApplicationDelegate {
@@ -36,6 +37,8 @@ final class ClashBarAppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         self.statusItemController = StatusItemController(appViewModel: self.appViewModel)
+        // 件M I1：停摆系统通知的点击回调（打开面板）。
+        UNUserNotificationCenter.current().delegate = self
         self.appViewModel.presentInitialNoCoreSetupGuideIfNeeded()
 
         DispatchQueue.main.async { [weak self] in
@@ -167,5 +170,22 @@ final class ClashBarAppDelegate: NSObject, NSApplicationDelegate {
         for window in NSApp.windows {
             self.suppressWindowIfNeeded(window)
         }
+    }
+}
+
+/// 件M I1：停摆系统通知点击打开面板（其余通知走系统默认行为）。协议方法在
+/// 通知中心的串行队列回调（非主线程），切主 actor 后处置。
+extension ClashBarAppDelegate: UNUserNotificationCenterDelegate {
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void)
+    {
+        if response.notification.request.identifier == systemProxyStallNotificationIdentifier {
+            Task { @MainActor [weak self] in
+                self?.statusItemController?.presentPopover()
+            }
+        }
+        completionHandler()
     }
 }

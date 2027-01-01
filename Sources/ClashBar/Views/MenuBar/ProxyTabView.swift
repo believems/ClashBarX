@@ -375,8 +375,12 @@ struct ProxyTabView: TranslatingView {
                 self.manualLedgerCorruptedBanner()
             }
             // v1.5 件M M2/M3/M5/M6：内核停摆或启动对账后的系统代理持续横幅
-            // （不依赖通知授权；不用自动消失的短横幅替代持续状态）。
-            if let stallNotice = self.appViewModel.systemProxyStallNotice {
+            // （不依赖通知授权；不用自动消失的短横幅替代持续状态）。I4：远程
+            // 目标下按钮守卫会静默拦下本机处置入口——横幅只在本地目标显示，
+            // notice 状态保留在 VM，回切本地后继续显示。
+            if let stallNotice = self.appViewModel.systemProxyStallNotice,
+               !self.appViewModel.showsDashboard
+            {
                 self.systemProxyStallBanner(stallNotice)
             }
             self.proxyQuickRows

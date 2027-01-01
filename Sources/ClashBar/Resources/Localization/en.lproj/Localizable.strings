@@ -221,6 +221,8 @@
 "ui.proxy.system_proxy_stall_retry" = "Retry";
 "ui.proxy.system_proxy_stall_open_settings" = "Open Network Settings";
 "ui.proxy.system_proxy_stall_reinstall_helper" = "Reinstall Helper";
+"ui.proxy.system_proxy_stall_notifier.title" = "Core stopped";
+"ui.proxy.system_proxy_stall_notifier.body" = "The system proxy still points to this Mac; networking is blocked. Click for actions.";
 "ui.settings.auto_start_core" = "Auto Start Core";
 "ui.settings.close_connections_on_proxy_switch" = "Close Connections on Proxy Switch";
 "ui.settings.close_connections_on_proxy_switch.help" = "After switching nodes, drop connections still routed via the old node";
@@ -552,7 +554,7 @@
 "log.system_proxy.startup_repaired" = "Startup check fixed system proxy to %@:%d";
 "log.system_proxy.startup_repair_failed" = "Startup system proxy check failed: %@";
 "log.system_proxy.ownership_persist_failed" = "Failed to persist the system proxy ownership credential; in-session protection remains active";
-"log.system_proxy.mode_sync_failed" = "System proxy toggled; the core is not running so mode sync was skipped";
+"log.system_proxy.mode_sync_failed" = "System proxy toggled; core mode sync failed";
 "log.system_proxy.helper_failed" = "System proxy helper unhealthy: %@";
 "log.tun.toggled" = "TUN mode %@";
 "log.tun.stack_changed" = "TUN stack switched to %@";

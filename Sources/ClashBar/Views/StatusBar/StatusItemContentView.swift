@@ -89,6 +89,13 @@ final class StatusItemContentView {
     }
 
     private func iconImage(for display: MenuBarDisplay) -> NSImage? {
+        // 件M I1：内核停摆且系统代理悬挂的持续警示（iconOnly／iconAndSpeed 模式；
+        // 速度行在停摆期恒为零值，speedOnly 模式不额外占宽）。
+        if display.showsProxyStallWarning {
+            let image = NSImage(systemSymbolName: "wifi.exclamationmark", accessibilityDescription: "ClashBarX")
+            let config = NSImage.SymbolConfiguration(pointSize: self.symbolPointSize, weight: .semibold)
+            return image?.withSymbolConfiguration(config)
+        }
         if let brandIcon = self.brandStatusIconImage(
             isRunning: display.isRunning, isTunEnabled: display.isTunEnabled)
         {

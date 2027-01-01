@@ -223,6 +223,8 @@
 "ui.proxy.system_proxy_stall_retry" = "重试";
 "ui.proxy.system_proxy_stall_open_settings" = "打开网络设置";
 "ui.proxy.system_proxy_stall_reinstall_helper" = "重新安装助手";
+"ui.proxy.system_proxy_stall_notifier.title" = "内核已停止";
+"ui.proxy.system_proxy_stall_notifier.body" = "系统代理仍指向本机，网络已阻断。点击查看处置入口。";
 "ui.settings.auto_start_core" = "内核自启";
 "ui.settings.close_connections_on_proxy_switch" = "切换节点时断开旧连接";
 "ui.settings.close_connections_on_proxy_switch.help" = "切换到新节点后，断开仍经旧节点的连接";
@@ -554,7 +556,7 @@
 "log.system_proxy.startup_repaired" = "启动时发现系统代理与目标不一致，已修正为 %@:%d";
 "log.system_proxy.startup_repair_failed" = "启动时校验系统代理失败: %@";
 "log.system_proxy.ownership_persist_failed" = "系统代理所有权凭据写入失败，本会话保护仍生效";
-"log.system_proxy.mode_sync_failed" = "系统代理已切换，内核未运行、模式同步未完成";
+"log.system_proxy.mode_sync_failed" = "系统代理已切换，内核模式同步失败";
 "log.system_proxy.helper_failed" = "系统代理 helper 状态异常: %@";
 "log.tun.toggled" = "TUN 模式%@";
 "log.tun.stack_changed" = "TUN 协议栈已切换为 %@";
