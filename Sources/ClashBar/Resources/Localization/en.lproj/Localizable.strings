@@ -518,6 +518,9 @@
 "log.system_proxy.toggled" = "System proxy %@";
 "log.system_proxy.enabled" = "enabled";
 "log.system_proxy.helper_installing" = "System proxy helper missing or outdated; requesting administrator authorization to install…";
+"log.system_proxy.helper_install_rolled_back" = "System proxy helper install failed and was rolled back to the previous version (%@)";
+"log.system_proxy.helper_install_rollback_failed" = "System proxy helper install failed and rollback did not complete; the previous helper backup is retained at %@ (%@). Retry the install";
+"log.system_proxy.helper_install_rollback_failed_no_backup" = "System proxy helper install failed and rollback did not complete (no previous helper backup was taken; new files may remain: %@). Retry the install";
 "log.system_proxy.disabled" = "disabled";
 "log.system_proxy.toggle_failed" = "System proxy toggle failed: %@";
 "log.system_proxy.port_synced" = "System proxy port synced to %d";

@@ -63,7 +63,8 @@ enum ProxyHelperInstaller {
 
     static func installBundledHelper(
         prefixCommands: [String] = [],
-        authorizationPrompt: String? = nil) async throws
+        authorizationPrompt: String? = nil,
+        confirmation: HelperInstallConfirmation? = nil) async throws
     {
         guard let source = self.resolveHelperSource() else {
             throw SystemProxyServiceError.helperNotBundled
@@ -90,7 +91,8 @@ enum ProxyHelperInstaller {
         let command = self.installShellCommand(
             sourceBinary: source.binaryURL.path,
             sourcePlist: plistURL.path,
-            prefixCommands: prefixCommands)
+            prefixCommands: prefixCommands,
+            confirmation: confirmation)
 
         try await Task.detached(priority: .userInitiated) {
             try AdministratorShell.run(
@@ -168,98 +170,19 @@ enum ProxyHelperInstaller {
         try plist.write(to: url, atomically: true, encoding: .utf8)
     }
 
+    /// 件N：安装脚本由步骤序列生成（见 HelperInstallScript），保留 launchctl submit
+    /// 落盘上下文与 sentinel 机制（osascript 进程树的 provenance 实证修复，不得回退）。
     static func installShellCommand(
         sourceBinary: String,
         sourcePlist: String,
-        prefixCommands: [String] = []) -> String
+        prefixCommands: [String] = [],
+        confirmation: HelperInstallConfirmation? = nil) -> String
     {
-        let binary = AdministratorShell.shellQuoted(sourceBinary)
-        let plist = AdministratorShell.shellQuoted(sourcePlist)
-        let destBinary = AdministratorShell.shellQuoted(ProxyHelperConstants.installedHelperPath)
-        let destPlist = AdministratorShell.shellQuoted(ProxyHelperConstants.installedPlistPath)
-        let versionFile = AdministratorShell.shellQuoted(ProxyHelperConstants.installedVersionPath)
-        let label = ProxyHelperConstants.machServiceName
-        let prefixSection = prefixCommands.isEmpty ? "" : prefixCommands.joined(separator: "\n") + "\n"
-
-        // macOS 15+ 给「下载来源进程树」创建的文件重新打 com.apple.provenance，
-        // 该上下文里 xattr -d 退 0 但标记仍在（2026-12-26 本机+客户双实证）。
-        // 故落盘改到 launchd 派生的一次性 root 任务（干净上下文）里用 cat 重写，
-        // 以 sentinel 回传退出码；外层等待+校验+bootstrap。
-        // 件G：作业 label 随服务名派生，改名迁移后旧 label 不再复用。
-        let jobLabel = "\(ProxyHelperConstants.machServiceName).install"
-        let legacyHelper = "\"/Library/PrivilegedHelperTools/\(ProxyHelperConstants.legacyServiceName)\""
-        let legacyPlist = "\"/Library/LaunchDaemons/\(ProxyHelperConstants.legacyServiceName).plist\""
-        let legacyVersion = "\"/Library/PrivilegedHelperTools/\(ProxyHelperConstants.legacyServiceName).version\""
-        let tmpBase = "/tmp/clashbarx-helper-install"
-        let innerPath = "\(tmpBase).sh"
-        let outPath = "\(tmpBase).out"
-        let errPath = "\(tmpBase).err"
-        let donePath = "\(tmpBase).done"
-
-        return """
-        \(prefixSection)set -e
-        /bin/mkdir -p /Library/PrivilegedHelperTools /Library/LaunchDaemons
-        /bin/launchctl bootout system/\(label) >/dev/null 2>&1 || true
-        /bin/rm -f \(destBinary) \(destPlist) \(versionFile)
-        /bin/launchctl bootout system/\(ProxyHelperConstants.legacyServiceName) >/dev/null 2>&1 || true
-        /bin/rm -f \(legacyHelper) \(legacyPlist) \(legacyVersion)
-        /bin/rm -f \(innerPath) \(outPath) \(errPath) \(donePath)
-        /bin/cat > \(innerPath) <<'CLASHBAR_INSTALL_EOF'
-        (
-          set -e
-          /bin/cat \(binary) > \(destBinary)
-          /bin/cat \(plist) > \(destPlist)
-          /usr/sbin/chown root:wheel \(destBinary) \(destPlist)
-          /bin/chmod 755 \(destBinary)
-          /bin/chmod 644 \(destPlist)
-          /usr/bin/xattr -c \(destBinary) \(destPlist) 2>/dev/null || true
-          /usr/bin/xattr -d com.apple.quarantine \(destBinary) 2>/dev/null || true
-          /usr/bin/xattr -d com.apple.quarantine \(destPlist) 2>/dev/null || true
-          /usr/bin/xattr -d com.apple.provenance \(destBinary) 2>/dev/null || true
-          /usr/bin/xattr -d com.apple.provenance \(destPlist) 2>/dev/null || true
-          /bin/echo \(ProxyHelperConstants.helperVersion) > \(versionFile)
-        )
-        /bin/echo $? > \(donePath)
-        CLASHBAR_INSTALL_EOF
-        /bin/launchctl submit -l \(jobLabel) -- /bin/sh \(innerPath) >\(outPath) 2>\(errPath)
-        i=0
-        while [ ! -f \(donePath) ] && [ "$i" -lt 60 ]; do /bin/sleep 0.5; i=$((i+1)); done
-        /bin/launchctl remove \(jobLabel) >/dev/null 2>&1 || true
-        if [ ! -f \(donePath) ]; then
-            echo "Helper install job did not complete." >&2
-            /bin/cat \(errPath) >&2 2>/dev/null || true
-            exit 1
-        fi
-        rc=$(/bin/cat \(donePath))
-        /bin/rm -f \(innerPath) \(donePath)
-        if [ "$rc" != "0" ]; then
-            /bin/cat \(errPath) >&2 2>/dev/null || true
-            exit 1
-        fi
-        /bin/rm -f \(outPath) \(errPath)
-        if /usr/bin/xattr -p com.apple.quarantine \(destBinary) >/dev/null 2>&1; then
-            echo "Failed to remove quarantine attribute from helper binary." >&2
-            exit 1
-        fi
-        if /usr/bin/xattr -p com.apple.quarantine \(destPlist) >/dev/null 2>&1; then
-            echo "Failed to remove quarantine attribute from helper plist." >&2
-            exit 1
-        fi
-        if /usr/bin/xattr -p com.apple.provenance \(destBinary) >/dev/null 2>&1; then
-            echo "Failed to remove provenance attribute from helper binary." >&2
-            exit 1
-        fi
-        if /usr/bin/xattr -p com.apple.provenance \(destPlist) >/dev/null 2>&1; then
-            echo "Failed to remove provenance attribute from helper plist." >&2
-            exit 1
-        fi
-        /bin/launchctl enable system/\(label) >/dev/null 2>&1 || true
-        if ! /bin/launchctl bootstrap system \(destPlist) 2>/dev/null; then
-            /bin/sleep 0.1
-            /bin/launchctl bootout system/\(label) >/dev/null 2>&1 || true
-            /bin/launchctl bootstrap system \(destPlist)
-        fi
-        /bin/launchctl kickstart -k system/\(label)
-        """
+        var options = HelperInstallScriptOptions(
+            sourceBinaryPath: sourceBinary,
+            sourcePlistPath: sourcePlist)
+        options.prefixCommands = prefixCommands
+        options.confirmation = confirmation
+        return HelperInstallScript.plan(options).script
     }
 }

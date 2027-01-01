@@ -55,6 +55,31 @@ extension AppViewModel {
             confirmTitle: tr("app.system_proxy.preinstall.confirm"))
     }
 
+    /// 件N：安装事务未确认（已回滚／回滚失败）时中止开关流程，旧 Helper 保持可用，
+    /// 提示信息分别指明回滚结果与保留的备份目录。
+    private func abortSystemProxyToggleAfterInstallOutcome(_ outcome: HelperInstallOutcome) async {
+        let message: String
+        let failureReason: String
+        switch outcome {
+        case let .rolledBack(reason):
+            message = tr("log.system_proxy.helper_install_rolled_back", reason)
+            failureReason = reason
+        case let .rollbackFailed(reason, backupDirectory) where backupDirectory.isEmpty:
+            // 无备份（首装）时不存在备份目录，不报路径。
+            message = tr("log.system_proxy.helper_install_rollback_failed_no_backup", reason)
+            failureReason = reason
+        case let .rollbackFailed(reason, backupDirectory):
+            message = tr("log.system_proxy.helper_install_rollback_failed", backupDirectory, reason)
+            failureReason = "\(reason) (backup: \(backupDirectory))"
+        case .confirmed:
+            return
+        }
+        appendLog(level: "error", message: message)
+        self.updateSystemProxyOpenFailureHint(
+            for: SystemProxyServiceError.helperInstallFailed(failureReason))
+        await self.refreshSystemProxyHelperStatus()
+    }
+
     func toggleSystemProxy(_ enabled: Bool) async {
         // v1.5 件C 统一互斥：本地内核写事务在途时本地系统代理写入提示后被拒（用户重试）。
         guard !self.showsDashboard, !self.isCoreActionProcessing else { return }
@@ -78,7 +103,11 @@ extension AppViewModel {
                     // 授权前必须应用层先说明原因，否则用户莫名被要求授权。
                     guard self.confirmHelperPreInstall() else { return }
                     appendLog(level: "info", message: tr("log.system_proxy.helper_installing"))
-                    try await self.systemProxyService.installOrUpdateHelper()
+                    let outcome = try await self.systemProxyService.installOrUpdateHelper()
+                    guard case .confirmed = outcome else {
+                        await self.abortSystemProxyToggleAfterInstallOutcome(outcome)
+                        return
+                    }
                 }
                 let target = try await resolveSystemProxyTargetFromRuntimeConfig()
                 // 授权／取数期间切到远程预览：不写本机系统代理。
