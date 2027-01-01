@@ -36,8 +36,10 @@ enum RegionLockEvent: Equatable, Sendable {
     case wake
     /// 远程目标切换（预览远程／切回本地）。
     case remoteTargetChanged(isRemote: Bool)
-    /// 手动发起一轮核验（供 L2.3c；测试同入口）。
-    case manualProbeRequested
+    /// 手动发起一轮核验（供 L2.3c；测试同入口）。identities 非 nil＝单节点重测，
+    /// 过滤身份随事件绑定到本轮探测（评审 I1：不用共享存储过滤器，杜绝被偏离重测等
+    /// 非手动轮误消费）；nil＝整组。
+    case manualProbeRequested(identities: Set<String>?)
     /// 副作用回填：受限／解除产物提交并读回完成。
     case applySettled(reason: RegionLockApplyReason, outcome: RegionLockApplyOutcome)
     /// 副作用回填：一轮探测完成。
@@ -180,6 +182,9 @@ struct RegionLockControlState: Equatable, Sendable {
         let policyFingerprint: String
         /// 发起时的提交代次快照（沿用 configSubmitSequence）：期间有任何提交即视为过期。
         let submitBaseline: Int
+        /// 单节点重测的过滤身份（评审 I1：随本轮登记绑定；nil＝整组）。组级核验时间
+        /// 只在整组轮刷新（评审 M1）；非手动轮恒 nil，不会被单节点过滤收窄。
+        let identities: Set<String>?
     }
 
     var probeGenerationSequence = 0
@@ -271,8 +276,9 @@ enum RegionLockCoordinator {
                 control: &control,
                 runtime: &runtime,
                 world: world)
-        case .manualProbeRequested:
-            self.beginProbe(control: &control, runtime: &runtime, world: world, reason: .manual)
+        case let .manualProbeRequested(identities):
+            self.beginProbe(
+                control: &control, runtime: &runtime, world: world, reason: .manual, identities: identities)
         case let .applySettled(reason, outcome):
             self.handleApplySettled(
                 reason: reason,
@@ -920,7 +926,11 @@ enum RegionLockCoordinator {
         }
         control.activeProbe = nil
         runtime.progress = nil
-        runtime.lastVerifiedAt = world.now
+        // 评审 M1：组级「上次核验」只在整组轮刷新；单节点重测（identities 非 nil）
+        // 不代表整组完成核验，不刷新组级时间。
+        if active.identities == nil {
+            runtime.lastVerifiedAt = world.now
+        }
         let isRecheck = active.reason == .driftRecheck
 
         // 逐节点落账（同一套判据；country 取实测国家码大写；未知不写不合格）。
@@ -938,7 +948,8 @@ enum RegionLockCoordinator {
                     sampledAt: outcome.sampledAt,
                     recheckIntervalHours: policy.probeIntervalHours),
                 portHint: outcome.port,
-                policyFingerprint: policy.judgmentFingerprint))
+                policyFingerprint: policy.judgmentFingerprint,
+                unknownReason: outcome.unknownReasonRawValue))
             if outcome.status == .unqualified,
                world.evidence.previouslyQualifiedIdentities.contains(outcome.identity)
             {
@@ -997,20 +1008,27 @@ enum RegionLockCoordinator {
         control: inout RegionLockControlState,
         runtime: inout RegionLockRuntimeState,
         world: RegionLockWorld,
-        reason: RegionLockProbeReason) -> [RegionLockIntent]
+        reason: RegionLockProbeReason,
+        identities: Set<String>? = nil) -> [RegionLockIntent]
     {
         guard let configID = world.configID,
               let policy = world.policy, policy.enabled, !policy.group.isEmpty,
-              !world.isRemoteTarget, !world.isRemoteOnly,
-              control.activeProbe == nil
+              !world.isRemoteTarget, !world.isRemoteOnly
         else { return [] }
+        if control.activeProbe != nil {
+            // 评审 I2：在途时手动重测被拒给明确反馈（自动轮仍按「重复请求合并」静默）。
+            return reason == .manual
+                ? [RegionLockNotice(level: "info", key: "log.region_lock.probe_busy").intent]
+                : []
+        }
         control.probeGenerationSequence += 1
         control.activeProbe = RegionLockControlState.ActiveProbe(
             generation: control.probeGenerationSequence,
             reason: reason,
             configID: configID,
             policyFingerprint: policy.judgmentFingerprint,
-            submitBaseline: world.submitSequence)
+            submitBaseline: world.submitSequence,
+            identities: identities)
         if !(control.awaitingDriftConfirmation && reason == .driftRecheck) {
             runtime.phase = .pendingVerification
         }

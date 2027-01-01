@@ -54,6 +54,9 @@ enum RegionLockProbeTargetCollector {
     private struct SubtreeWalker {
         let catalog: RegionCandidateCatalog
         let portHints: [String: Int]
+        /// 身份过滤（v1.5 件L L2.3c2 单节点重测）：nil＝子树全部候选；非 nil 只收
+        /// 集合内身份。不影响候选计数（空池判定不被探测过滤收窄）。
+        var identities: Set<String>?
         var visitedGroups: Set<String> = []
         var seenIdentities: Set<String> = []
 
@@ -66,6 +69,7 @@ enum RegionLockProbeTargetCollector {
             if let candidates = self.catalog.nodes[name] {
                 self.candidateCount += candidates.count
                 for candidate in candidates where self.seenIdentities.insert(candidate.identity).inserted {
+                    if let identities = self.identities, !identities.contains(candidate.identity) { continue }
                     guard let nodeJSON = RegionLockProbeTargetCollector.nodeJSON(candidate.payload) else { continue }
                     self.nodes.append(RegionProbeTargetNode(
                         name: candidate.name,
@@ -96,10 +100,14 @@ enum RegionLockProbeTargetCollector {
     }
 
     /// 子树下的全部候选（同名多来源一并收入，重名由会话预检判不可判定——不猜）。
+    /// identities 非 nil 时只收集合内身份（v1.5 件L L2.3c2 单节点重测；缺省整组）。
     static func collect(
-        option: String, catalog: RegionCandidateCatalog, portHints: [String: Int]) -> [RegionProbeTargetNode]
+        option: String,
+        catalog: RegionCandidateCatalog,
+        portHints: [String: Int],
+        identities: Set<String>? = nil) -> [RegionProbeTargetNode]
     {
-        var walker = SubtreeWalker(catalog: catalog, portHints: portHints)
+        var walker = SubtreeWalker(catalog: catalog, portHints: portHints, identities: identities)
         walker.walk(option)
         return walker.nodes
     }

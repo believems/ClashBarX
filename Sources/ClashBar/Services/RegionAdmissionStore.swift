@@ -43,6 +43,9 @@ struct RegionAdmissionRecord: Codable, Equatable, Sendable {
     /// nil＝旧记录或调用方未提供：按「需重新验证」处理（读取侧过滤见同文件
     /// `admissionView(configID:group:expectedCountry:policyFingerprint:now:)`）。
     var policyFingerprint: String?
+    /// 未知原因（v1.5 件L L2.3c2）：`RegionProbeUnknownReason.rawValue`，仅状态为
+    /// unknown 时由落账方写入；旧记录缺字段解码为 nil。同样不含 IP／凭据／跳转 URL。
+    var unknownReason: String?
 }
 
 /// 记账入参（与记录字段一致；同样不含 IP／凭据／跳转 URL）。
@@ -55,6 +58,31 @@ struct RegionAdmissionEntry: Equatable, Sendable {
     let validUntil: Date?
     let portHint: Int?
     let policyFingerprint: String?
+    /// 未知原因（v1.5 件L L2.3c2）：枚举 rawValue；缺省 nil 保持既有构造点兼容。
+    let unknownReason: String?
+
+    /// 显式 memberwise：unknownReason 缺省 nil，既有构造点无需传新字段。
+    init(
+        identity: String,
+        country: String?,
+        status: RegionAdmissionStatus,
+        ipv4Only: Bool,
+        sampledAt: Date,
+        validUntil: Date?,
+        portHint: Int?,
+        policyFingerprint: String?,
+        unknownReason: String? = nil)
+    {
+        self.identity = identity
+        self.country = country
+        self.status = status
+        self.ipv4Only = ipv4Only
+        self.sampledAt = sampledAt
+        self.validUntil = validUntil
+        self.portHint = portHint
+        self.policyFingerprint = policyFingerprint
+        self.unknownReason = unknownReason
+    }
 }
 
 // MARK: - 诊断种类
@@ -148,7 +176,8 @@ final class RegionAdmissionStore {
             sampledAt: entry.sampledAt,
             validUntil: entry.validUntil,
             portHint: entry.portHint,
-            policyFingerprint: entry.policyFingerprint)
+            policyFingerprint: entry.policyFingerprint,
+            unknownReason: entry.unknownReason)
         self.cachedRecords[configID, default: [:]][group, default: [:]][entry.identity] = next
         self.persist()
     }

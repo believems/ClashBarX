@@ -540,7 +540,7 @@ final class RegionLockOrchestrationTests: XCTestCase {
             try? await Task.sleep(nanoseconds: 150_000_000)
             return Recorder.qualifiedResult(for: request, at: recorder.now)
         }
-        await model.regionLockHandle(.manualProbeRequested, effects: recorder.effects(for: model))
+        await model.regionLockHandle(.manualProbeRequested(identities: nil), effects: recorder.effects(for: model))
         // 在途期间模拟外部提交（提交代次快照已取自发起时）。
         model.configSubmitSequence += 1
         await self.waitUntil("在途探测应完成") { model.regionLockControl.activeProbe == nil }
