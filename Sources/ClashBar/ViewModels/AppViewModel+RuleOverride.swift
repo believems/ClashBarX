@@ -4,10 +4,12 @@ import Foundation
 /// 交给 mihomo 的实际配置：订阅合并生效时是 state/merged/ 下的产物，
 /// 覆写生效时是 state/runtime/ 下的生成文件，内网前置代理启用时是 state/corp/
 /// 下的注入文件，工作目录仍取原配置的。
+/// 组装链各环节基于上游产物派生时一律值复制、只改本环节负责的字段，
+/// 上游标志原样跟随——防止新增标志被逐字段抄写漏传。
 struct CoreLaunchConfig {
-    let path: String
-    let workingDirectory: URL?
-    let overrideContent: RuleOverrideContent?
+    var path: String
+    var workingDirectory: URL?
+    var overrideContent: RuleOverrideContent?
     /// 订阅合并管道产物（Issue #3）。
     var isMergePipelined = false
     /// 前置代理注入版（Issue #2）。
@@ -52,19 +54,17 @@ extension AppViewModel {
                 let content = try service.loadContent()
                 self.ruleOverrideStore.counts = content.counts
                 if content.counts.isEmpty {
-                    launch = CoreLaunchConfig(
-                        path: launch.path,
-                        workingDirectory: launch.workingDirectory,
-                        overrideContent: content,
-                        isMergePipelined: launch.isMergePipelined)
+                    var derived = launch
+                    derived.overrideContent = content
+                    launch = derived
                 } else {
                     let runtimeURL = try service.writeRuntimeConfig(originalConfigPath: launch.path, content: content)
-                    launch = CoreLaunchConfig(
-                        path: runtimeURL.path,
-                        workingDirectory: launch.workingDirectory
-                            ?? MihomoProcessManager.resolveWorkingDirectoryURL(configPath: configPath),
-                        overrideContent: content,
-                        isMergePipelined: launch.isMergePipelined)
+                    var derived = launch
+                    derived.path = runtimeURL.path
+                    derived.workingDirectory = launch.workingDirectory
+                        ?? MihomoProcessManager.resolveWorkingDirectoryURL(configPath: configPath)
+                    derived.overrideContent = content
+                    launch = derived
                 }
             } catch {
                 self.markRuleOverrideFailed(error.localizedDescription)
@@ -108,14 +108,10 @@ extension AppViewModel {
                 return launch
             }
             self.announceSmartGroupDegradation(result)
-            return CoreLaunchConfig(
-                path: target.path,
-                workingDirectory: launch.workingDirectory,
-                overrideContent: launch.overrideContent,
-                isMergePipelined: launch.isMergePipelined,
-                isCorpInjected: launch.isCorpInjected,
-                isProcessOverridden: launch.isProcessOverridden,
-                isCapabilityAdapted: true)
+            var derived = launch
+            derived.path = target.path
+            derived.isCapabilityAdapted = true
+            return derived
         }
     }
 
@@ -218,13 +214,10 @@ extension AppViewModel {
         let target = try self.workingDirectoryManager.normalizeAndValidateWithinRoot(
             directory.appendingPathComponent(name, isDirectory: false))
         try Data(output.yaml.utf8).write(to: target, options: .atomic)
-        return CoreLaunchConfig(
-            path: target.path,
-            workingDirectory: launch.workingDirectory,
-            overrideContent: launch.overrideContent,
-            isMergePipelined: launch.isMergePipelined,
-            isCorpInjected: launch.isCorpInjected,
-            isProcessOverridden: true)
+        var derived = launch
+        derived.path = target.path
+        derived.isProcessOverridden = true
+        return derived
     }
 
     /// details 传入已取得的校验失败详情（件B2 自愈链复用同一次 mihomo -t 的输出，

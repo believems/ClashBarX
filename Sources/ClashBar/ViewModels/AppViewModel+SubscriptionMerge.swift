@@ -30,11 +30,11 @@ extension AppViewModel {
             self.appendLog(
                 level: "info",
                 message: self.tr("log.merge.applied", configName))
-            return CoreLaunchConfig(
-                path: runtimeURL.path,
-                workingDirectory: MihomoProcessManager.resolveWorkingDirectoryURL(configPath: launch.path),
-                overrideContent: launch.overrideContent,
-                isMergePipelined: true)
+            var derived = launch
+            derived.path = runtimeURL.path
+            derived.workingDirectory = MihomoProcessManager.resolveWorkingDirectoryURL(configPath: launch.path)
+            derived.isMergePipelined = true
+            return derived
         } catch {
             self.markSubscriptionMergeFailed(error.localizedDescription)
             if self.processManager.isRunning {

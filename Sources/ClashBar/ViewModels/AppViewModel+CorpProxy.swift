@@ -41,12 +41,10 @@ extension AppViewModel {
             self.appendLog(
                 level: "info",
                 message: self.tr("log.corpproxy.applied", settings.trimmedHost, settings.port))
-            return CoreLaunchConfig(
-                path: target.path,
-                workingDirectory: launch.workingDirectory,
-                overrideContent: launch.overrideContent,
-                isMergePipelined: launch.isMergePipelined,
-                isCorpInjected: true)
+            var derived = launch
+            derived.path = target.path
+            derived.isCorpInjected = true
+            return derived
         } catch {
             self.appendLog(level: "error", message: self.tr("log.corpproxy.failed", "\(error)"))
             return launch
