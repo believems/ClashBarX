@@ -18,6 +18,9 @@ struct CoreLaunchConfig {
     var isProcessOverridden = false
     /// 件B2：内核能力适配降级产物（smart → url-test）。
     var isCapabilityAdapted = false
+    /// 件L2：地区锁定受限产物（映射说明随产物带出，供 L2.3 呈报与读回核对）。
+    var isRegionLocked = false
+    var regionLockMapping: RegionRestrictionNote?
 
     var isOverridden: Bool {
         self.overrideContent?.counts.isEmpty == false
@@ -28,7 +31,7 @@ struct CoreLaunchConfig {
     /// state 下的生成文件不在 mihomo 的 -d 之内，按路径加载会被拒绝。
     var isGenerated: Bool {
         self.isOverridden || self.isCorpInjected || self.isMergePipelined || self.isProcessOverridden
-            || self.isCapabilityAdapted
+            || self.isCapabilityAdapted || self.isRegionLocked
     }
 }
 
@@ -92,14 +95,16 @@ extension AppViewModel {
         // 压过手写 prepend 与订阅原规则；合成失败如实上抛，不悄悄退回原配置。
         launch = try self.applyProcessOverridesToLaunch(launch, skip: skipProcessOverrides)
         let corpInjected = self.applyCorpProxyToLaunch(launch)
-        switch capabilityContext {
+        let adapted: CoreLaunchConfig = switch capabilityContext {
         case .managed:
-            return self.applyCoreCapabilityAdaptationToLaunch(corpInjected)
+            self.applyCoreCapabilityAdaptationToLaunch(corpInjected)
         case let .candidate(binaryURL):
-            return self.applyCoreCapabilityAdaptationToLaunch(corpInjected, binaryURL: binaryURL)
+            self.applyCoreCapabilityAdaptationToLaunch(corpInjected, binaryURL: binaryURL)
         case .bypass:
-            return corpInjected
+            corpInjected
         }
+        // 件L2：地区锁定策略在内核能力适配之后收尾；失败即阻断（不加载无限制配置）。
+        return try self.applyRegionLockPolicyIfNeeded(adapted, sourceConfigPath: configPath)
     }
 
     /// 件B2 内核能力适配：目标内核记录为「不支持 smart」且配置含 smart 组时，把该组

@@ -40,8 +40,8 @@ struct RegionAdmissionRecord: Codable, Equatable, Sendable {
     var portHint: Int?
     /// 策略指纹（件L2.1 `RegionLockPolicyRecord.judgmentFingerprint`，十六进制）：
     /// 覆盖「是否校验 IPv6 出口」等会改变判定结论的策略项，由调用方在写入时传入。
-    /// nil＝旧记录或调用方未提供：按「需重新验证」处理（读取侧过滤在件L2.1 的
-    /// `RegionAdmissionLedger.load`，本账本不代行）。
+    /// nil＝旧记录或调用方未提供：按「需重新验证」处理（读取侧过滤见同文件
+    /// `admissionView(configID:group:expectedCountry:policyFingerprint:now:)`）。
     var policyFingerprint: String?
 }
 
@@ -55,6 +55,15 @@ struct RegionAdmissionEntry: Equatable, Sendable {
     let validUntil: Date?
     let portHint: Int?
     let policyFingerprint: String?
+}
+
+// MARK: - 诊断种类
+
+/// 账本诊断种类：加载损伤（状态文件不可读，按无记录处理）与持久化写入失败
+/// （内存保护保留，持久化恢复后可再报）。
+enum RegionAdmissionDiagnosticKind: Equatable, Sendable {
+    case loadDamaged
+    case persistFailed
 }
 
 // MARK: - 账本
@@ -72,12 +81,13 @@ final class RegionAdmissionStore {
     let fileURL: URL
     private let fileManager: FileManager
     private var cachedRecords: [String: [String: [String: RegionAdmissionRecord]]]
-    private var didEmitDiagnostic = false
+    private var didEmitPersistDiagnostic = false
     private var pendingLoadDiagnostic: String?
     private(set) var isPersistenceDegraded = false
 
     /// 状态文件损坏、写入失败等持续性故障的日志出口（装配时接到 appendLog）。
-    var onDiagnostic: (@MainActor (String) -> Void)?
+    /// kind 区分两类：加载损伤按无记录处理；持久化写入失败内存保护保留、恢复后可再报。
+    var onDiagnostic: (@MainActor (RegionAdmissionDiagnosticKind, String) -> Void)?
 
     /// 写入健康状态翻转时通知（供界面持续提示）。
     var onPersistenceHealthChanged: (@MainActor (Bool) -> Void)?
@@ -197,7 +207,7 @@ final class RegionAdmissionStore {
     private func flushLoadDiagnosticIfNeeded() {
         if let reason = self.pendingLoadDiagnostic {
             self.pendingLoadDiagnostic = nil
-            self.diagnoseOnce(reason)
+            self.onDiagnostic?(.loadDamaged, reason)
         }
     }
 
@@ -216,11 +226,14 @@ final class RegionAdmissionStore {
             if self.isPersistenceDegraded {
                 self.setPersistenceDegraded(false)
             }
-            self.didEmitDiagnostic = false
+            self.didEmitPersistDiagnostic = false
         } catch {
-            // 磁盘写入失败：内存保护保留，降级状态可查询，同一持续性故障只告警一次。
+            // 磁盘写入失败：内存保护保留，降级状态可查询，同一持续性故障只告警一次
+            // （持久化恢复后复位，可再报）。
             self.setPersistenceDegraded(true)
-            self.diagnoseOnce("\(error)")
+            guard !self.didEmitPersistDiagnostic else { return }
+            self.didEmitPersistDiagnostic = true
+            self.onDiagnostic?(.persistFailed, "\(error)")
         }
     }
 
@@ -229,10 +242,54 @@ final class RegionAdmissionStore {
         self.isPersistenceDegraded = degraded
         self.onPersistenceHealthChanged?(degraded)
     }
+}
 
-    private func diagnoseOnce(_ reason: String) {
-        guard !self.didEmitDiagnostic else { return }
-        self.didEmitDiagnostic = true
-        self.onDiagnostic?(reason)
+// MARK: - 读取侧视图（件L2.1 链尾的统一读取契约）
+
+/// 准入视图：本配置、锁定组作用域下当前合格（状态合格、国家相符、未到期、指纹相符）
+/// 的身份标记集合，以及作用域内是否存在证据。
+struct RegionAdmissionView: Equatable, Sendable {
+    let qualifiedIdentities: Set<String>
+    let hasEvidence: Bool
+}
+
+/// 准入账本读取结果。
+enum RegionAdmissionLoadResult: Equatable, Sendable {
+    /// 无账本（首次启用／冷启动／L2.3 未接线）。
+    case noRecords
+    case loaded(RegionAdmissionView)
+    /// 账本加载损伤：按无记录处理并给出原因（受保护路径走显式拒绝产物）。
+    case damaged(String)
+}
+
+extension RegionAdmissionStore {
+    /// 读取侧准入视图：按「配置稳定 ID＋锁定组」作用域取本实例记录并求合格集合。
+    /// 合格 = `status == .qualified` 且 `country` 与 `expectedCountry` 大小写不敏感相等（nil 不等）且记录可沿用
+    /// （`isRecordUsable`：未到期、无时钟倒退、有效期可判定），且（未传指纹，或记录
+    /// 指纹相符；缺字段视为不符、需重新验证）。`hasEvidence` = 作用域内记录非空
+    /// （unknown 记录不据此当成「确证无同国路径」，该三态判定属 builder 的 reachability）。
+    /// 文件加载损伤时返回 damaged（下游按无记录处理，原因经诊断出口告警）。
+    func admissionView(
+        configID: String,
+        group: String,
+        expectedCountry: String,
+        policyFingerprint: String? = nil,
+        now: Date = Date()) -> RegionAdmissionLoadResult
+    {
+        if let reason = self.pendingLoadDiagnostic {
+            self.flushLoadDiagnosticIfNeeded()
+            return .damaged(reason)
+        }
+        let scoped = self.cachedRecords[configID]?[group] ?? [:]
+        guard !scoped.isEmpty else { return .noRecords }
+        let qualified = scoped.values.filter { record in
+            record.status == .qualified
+                && record.country?.uppercased() == expectedCountry.uppercased()
+                && Self.isRecordUsable(record, identity: record.identity, now: now)
+                && (policyFingerprint == nil || record.policyFingerprint == policyFingerprint)
+        }
+        return .loaded(RegionAdmissionView(
+            qualifiedIdentities: Set(qualified.map(\.identity)),
+            hasEvidence: true))
     }
 }
