@@ -261,6 +261,8 @@ extension AppViewModel {
         defer {
             self.coreTransactionWriteLockHeld = false
             self.coreTransactionTask = nil
+            // 件G（评审 I3）：事务收尾失效待对账缓存（件G 抑制轮询下次重新读盘一次）。
+            self.pendingCoreTransactionRecordCached = nil
         }
         self.coreUpgradeFeedbackClearTask?.cancel()
         self.coreUpgradeFeedbackClearTask = nil
@@ -1124,7 +1126,11 @@ extension AppViewModel {
     func reconcilePendingCoreUpgradeTransactionIfNeeded() async {
         guard !self.isRemoteTarget, !self.showsDashboard, !self.coreTransactionReconcileInFlight else { return }
         self.coreTransactionReconcileInFlight = true
-        defer { self.coreTransactionReconcileInFlight = false }
+        defer {
+            self.coreTransactionReconcileInFlight = false
+            // 件G（评审 I3）：对账收尾失效待对账缓存（件G 抑制轮询下次重新读盘一次）。
+            self.pendingCoreTransactionRecordCached = nil
+        }
 
         let store = self.coreTransactionRecordStore
         guard let record = store.load() else { return }

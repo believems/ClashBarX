@@ -31,7 +31,8 @@ final class CoreCrashRestartPolicyTests: XCTestCase {
             policy.recordLaunchFailure()
         }
         XCTAssertEqual(
-            policy.admitLaunch(now: 100), .refused(reason: .consecutiveFailuresExhausted),
+            policy.admitLaunch(now: 100),
+            .refused(reason: .consecutiveFailuresExhausted),
             "退避三次（2／6／15）后停止")
     }
 
@@ -56,7 +57,8 @@ final class CoreCrashRestartPolicyTests: XCTestCase {
         XCTAssertEqual(policy.state.launchTimes.count, 3, "成功不清空滚动记录")
         XCTAssertEqual(policy.state.consecutiveFailures, 0, "第三次成功不熔断")
         XCTAssertEqual(
-            policy.admitLaunch(now: now), .refused(reason: .rollingWindowBudgetExhausted),
+            policy.admitLaunch(now: now),
+            .refused(reason: .rollingWindowBudgetExhausted),
             "600 秒窗口内实际发起的自启最多三次")
     }
 
@@ -64,7 +66,8 @@ final class CoreCrashRestartPolicyTests: XCTestCase {
         var policy = CoreCrashRestartPolicy()
         policy.state.launchTimes = [100, 101, 102]
         XCTAssertEqual(
-            policy.admitLaunch(now: 699), .refused(reason: .rollingWindowBudgetExhausted),
+            policy.admitLaunch(now: 699),
+            .refused(reason: .rollingWindowBudgetExhausted),
             "不足 600 秒的样本仍在窗口内")
         policy.state.launchTimes = [100, 101, 102]
         guard case let .launch(delay, attempt) = policy.admitLaunch(now: 700) else {

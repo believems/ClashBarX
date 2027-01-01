@@ -119,8 +119,10 @@ enum CoreCrashRecoveryLaunchOutcome {
     case success
     /// 启动抛错／握手超时／启动过程中再次退出：按退避序列重试。
     case retryableFailure
-    /// 旧状态无法安全恢复（无配置／配置校验失败）：保持停止并明确提示。
-    case unsafeState(message: String)
+    /// 旧状态无法安全恢复（无配置／配置校验失败）：保持停止并明确提示；
+    /// alertAlreadyReported＝该失败已弹过带详情的窗（配置校验失败）——
+    /// 不安全收尾只降为状态栏横幅与日志，不再弹第二次窗（评审 I2）。
+    case unsafeState(message: String, alertAlreadyReported: Bool)
 }
 
 // MARK: - Type + CoreCrashRecovery
@@ -138,6 +140,10 @@ extension AppViewModel {
         if let registeredSession {
             guard registeredSession.matches(report) else { return }
         }
+        // 崩溃发生时已在远程目标：沿用既有仪表盘行为（不清理本地状态、不安排本地
+        // 自启）。登记刻意保留——切机前已调度的恢复任务依赖它在切回本地后重新判定；
+        // 无任务时它只是指向已退出进程的登记值，后续本地启动会覆盖、停核路径会清除，
+        // 旧进程的延迟回调因身份核对不会改写新会话状态（评审裁量 3）。
         guard !self.showsDashboard else { return }
 
         let message = self.tr("log.process.terminated", report.exitCode)
@@ -245,9 +251,10 @@ extension AppViewModel {
             case .retryableFailure:
                 self.coreCrashRestartPolicy.recordLaunchFailure()
                 continue
-            case let .unsafeState(message):
+            case let .unsafeState(message, alertAlreadyReported):
                 // 旧状态无法安全恢复：保持停止并明确提示，不回退到未经保护的配置。
-                self.finishCoreCrashRecoveryUnsafeState(message: message)
+                self.finishCoreCrashRecoveryUnsafeState(
+                    message: message, alertAlreadyReported: alertAlreadyReported)
                 return
             }
         }
@@ -261,8 +268,18 @@ extension AppViewModel {
         if self.coreActionState != .idle { return "core-action-in-flight" }
         if self.isCoreUpgradeInFlight { return "core-upgrade-transaction" }
         if self.coreTransactionReconcileInFlight { return "transaction-reconciliation" }
-        if let record = self.coreTransactionRecordStore.load(), record.outcome == nil {
-            return "pending-transaction-reconciliation"
+        // 件G（评审 I3）：待对账记录判定不每轮同步读盘——内存标志（写锁、对账在途、
+        // 升级状态）已在前面回答的就不再查；缓存读盘一次的结果（含无记录的负结果），
+        // 对账收尾与新记录写入处置为无效。
+        if let pending = self.pendingCoreTransactionRecordCached {
+            if pending { return "pending-transaction-reconciliation" }
+        } else {
+            var hasPendingRecord = false
+            if let record = self.coreTransactionRecordStore.load(), record.outcome == nil {
+                hasPendingRecord = true
+            }
+            self.pendingCoreTransactionRecordCached = hasPendingRecord
+            if hasPendingRecord { return "pending-transaction-reconciliation" }
         }
         if self.memoryGuardEngine?.state.tripped == true { return "memory-guard-tripped" }
         if self.shouldResumeCoreAfterNetworkRecovery { return "network-recovery" }
@@ -303,16 +320,25 @@ extension AppViewModel {
         }
     }
 
-    private func finishCoreCrashRecoveryUnsafeState(message: String) {
+    private func finishCoreCrashRecoveryUnsafeState(message: String, alertAlreadyReported: Bool) {
         self.clearManagedCoreSession()
         self.statusText = "Failed"
         self.apiStatus = .failed
         self.appendLog(level: "error", message: message)
-        self.presentCoreFailureAlert(
-            title: self.tr("app.core.alert.crash_recovery_unsafe.title"),
-            message: self.tr("app.core.alert.crash_recovery_unsafe.message", message),
-            dedupeKey: "core-crash-recovery-unsafe",
-            style: .critical)
+        if alertAlreadyReported {
+            // 配置校验失败已弹过带详情的窗（只提示一次）：这里降为状态栏横幅＋日志。
+            self.statusItemBanner = StatusItemBanner(
+                symbolName: "exclamationmark.triangle.fill",
+                title: self.tr("app.core.alert.crash_recovery_unsafe.title"),
+                primaryDetail: message,
+                secondaryDetail: nil)
+        } else {
+            self.presentCoreFailureAlert(
+                title: self.tr("app.core.alert.crash_recovery_unsafe.title"),
+                message: self.tr("app.core.alert.crash_recovery_unsafe.message", message),
+                dedupeKey: "core-crash-recovery-unsafe",
+                style: .critical)
+        }
     }
 
     // MARK: 自启尝试（.auto 语义，走件B 拆出的内部步骤）
@@ -327,7 +353,7 @@ extension AppViewModel {
         defer { self.coreActionState = .idle }
 
         guard let configPath = await self.resolveSelectedConfigPath() else {
-            return .unsafeState(message: self.tr("log.start.no_config"))
+            return .unsafeState(message: self.tr("log.start.no_config"), alertAlreadyReported: false)
         }
         var overlay = self.currentEditableSettingsSnapshot()
         overlay = self.overlayApplyingPendingCoreFeatureRecovery(overlay)
@@ -337,8 +363,11 @@ extension AppViewModel {
             guard let launch = try await self.prepareValidatedCoreLaunchConfig(configPath: configPath) else {
                 self.preserveLocalSettingsOnNextSync = false
                 let fileName = URL(fileURLWithPath: configPath).lastPathComponent
+                // 校验失败已弹过带详情的窗（prepareValidatedCoreLaunchConfig 内的
+                // handleConfigValidationFailure）——不安全收尾不再弹第二次窗（评审 I2）。
                 return .unsafeState(
-                    message: self.tr("app.config.validation_failed.startup", fileName))
+                    message: self.tr("app.config.validation_failed.startup", fileName),
+                    alertAlreadyReported: true)
             }
             let launchController = self.applyExternalControllerFromSelectedConfigFile(configPath: configPath)
             let startStatus = try await self.startCoreProcessWithPortRetry(

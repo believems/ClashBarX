@@ -173,9 +173,20 @@ extension AppViewModel {
     /// 件H：实际重启前复核（异步返回后再核对目标、阈值、守护开关和最新内存样本）
     /// 与计次——被拦截（事务／远程／动作互斥）或内存已回落时不重启、不计数、
     /// 不误报已重启，也不因被拦截提前熔断。
+    /// 单一在途控制（评审 I1）：检查并置位在同一主线程同步段内完成（两者之间不得有
+    /// 等待点），重启调用返回后清除；在途期间到达的其他决策任务（如慢 GC 失败后的
+    /// 回退任务）直接结束，不消耗计数、不重复重启。
     private func performMemoryGuardRestartIfStillOverThreshold(thresholdBytes: Int64) async {
-        guard self.canPerformMemoryGuardRestartNow(thresholdBytes: thresholdBytes), var engine = self.memoryGuardEngine,
-              engine.thresholdBytes == thresholdBytes else { return }
+        guard !self.memoryGuardRestartInFlight else { return }
+        guard self.canPerformMemoryGuardRestartNow(thresholdBytes: thresholdBytes) else {
+            // 拦截只是推迟：复位去抖，避免长事务期间每个超限样本都再产生一个空转
+            // 决策任务（复位后需重新积累连续超限样本才会再决策）。
+            self.resetMemoryGuardDebounceAfterInterception()
+            return
+        }
+        guard var engine = self.memoryGuardEngine, engine.thresholdBytes == thresholdBytes else { return }
+        self.memoryGuardRestartInFlight = true
+        defer { self.memoryGuardRestartInFlight = false }
         let allowed = engine.consumeActualRestart(now: Date().timeIntervalSinceReferenceDate)
         self.memoryGuardEngine = engine
         if !allowed {
@@ -204,11 +215,20 @@ extension AppViewModel {
     }
 
     /// 件H：实际重启可执行判定——守护开关仍开、阈值未被改（引擎未被重建）、目标
-    /// 仍是本地、无内核操作／升级事务在途、最新内存样本仍超限。
+    /// 仍是本地、无内核操作／升级事务在途、引擎不在刚重启过的冷却窗内（迟到的
+    /// 决策任务被冷却挡住，见 I1）、最新内存样本仍超限。
     private func canPerformMemoryGuardRestartNow(thresholdBytes: Int64) -> Bool {
-        guard self.memoryGuardEnabled, self.memoryGuardEngine?.thresholdBytes == thresholdBytes, !self.isRemoteTarget,
-              !self.showsDashboard, !self.isCoreActionProcessing, !self.isCoreUpgradeInFlight,
+        guard let engine = self.memoryGuardEngine, engine.thresholdBytes == thresholdBytes, self.memoryGuardEnabled,
+              !self.isRemoteTarget, !self.showsDashboard, !self.isCoreActionProcessing, !self.isCoreUpgradeInFlight,
+              Date().timeIntervalSinceReferenceDate >= engine.state.cooldownUntil,
               self.memory.inuse > thresholdBytes else { return false }
         return true
+    }
+
+    /// 件H（评审 I1）：被拦截的决策任务复位去抖（不动计数、冷却与 GC 尝试位）。
+    private func resetMemoryGuardDebounceAfterInterception() {
+        guard var engine = self.memoryGuardEngine, engine.state.overThresholdStreak > 0 else { return }
+        engine.state.overThresholdStreak = 0
+        self.memoryGuardEngine = engine
     }
 }

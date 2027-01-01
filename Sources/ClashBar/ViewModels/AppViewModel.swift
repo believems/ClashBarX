@@ -309,6 +309,9 @@ final class AppViewModel: ObservableObject {
     /// —— 内核内存守护（MEMORY_GUARD_SPEC r3，IL3QHI）：阈值五档 0=关/500/1024/2048/5120 MB ——
     @AppStorage("clashbar.memoryguard.thresholdmb") var memoryGuardThresholdMB: Int = 0
     var memoryGuardEngine: MemoryGuardEngine?
+    /// 件H（评审 I1）：内存守护实际重启在途——检查与计次同段内置位、重启调用返回后
+    /// 清除；在途期间到达的其他决策任务直接结束，不消耗计数、不重复重启。
+    var memoryGuardRestartInFlight = false
 
     // —— 内网前置代理（Issue #2）：组装逻辑见 AppViewModel+CorpProxy.swift ——
     @AppStorage("clashbar.corpproxy.enabled") var corpProxyEnabled: Bool = false
@@ -710,6 +713,9 @@ final class AppViewModel: ObservableObject {
     var coreCrashRecoveryTask: Task<Void, Never>?
     /// 恢复任务节奏（测试可注入极小间隔）。
     var coreCrashRecoveryTiming = CoreCrashRecoveryTiming()
+    /// 件G（评审 I3）：待对账事务记录的缓存判定——抑制轮询不每轮同步读盘；读盘一次
+    /// 后缓存，对账收尾与新记录写入处置为无效（见 AppViewModel+CoreTransaction）。
+    var pendingCoreTransactionRecordCached: Bool?
 
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager

@@ -197,6 +197,62 @@ final class MemoryGuardCoreGCTests: XCTestCase {
         XCTAssertEqual(model.memoryGuardEngine?.state.tripped, false, "被拦截不提前熔断")
     }
 
+    // MARK: - 评审 I1：单一在途控制与拦截去抖复位
+
+    /// GC 在途期间去抖再次通过：并发的重启决策与 GC 失败回退只消耗一次计数、
+    /// 只重启一次（在途标志＋冷却复核）。
+    func testConcurrentRestartDecisionsDuringSlowGCCollapseIntoOne() async throws {
+        let (model, home) = try self.makeModel(logLevel: "debug", gcStatus: 500)
+        defer { try? FileManager.default.removeItem(at: home) }
+        GCStubURLProtocol.beginHoldingRequests()
+
+        // 第一组去抖通过 → GC 请求挂起（任务 A 在途）。
+        self.feedOverThresholdSamples(model, count: MemoryGuardEngine.debounceSamples)
+        let gcSent = await self.waitUntil { !self.gcRequests.isEmpty }
+        XCTAssertTrue(gcSent, "GC 请求已发出（挂起中）")
+
+        // GC 仍在途时第二组去抖通过 → 新的重启决策任务 B 先行执行。
+        self.feedOverThresholdSamples(model, count: MemoryGuardEngine.debounceSamples)
+        let restarted = await self.waitUntil { self.restartLogCount(model) == 1 }
+        XCTAssertTrue(restarted, "决策任务 B 应完成一次实际重启（含计数）")
+        XCTAssertEqual(model.memoryGuardEngine?.state.consecutiveRestarts, 1)
+
+        // 释放挂起的 GC → 任务 A 的 GC 失败回退：在途／冷却复核将其挡下。
+        GCStubURLProtocol.releaseHeldRequests()
+        try await Task.sleep(nanoseconds: 400_000_000)
+        XCTAssertEqual(
+            model.memoryGuardEngine?.state.consecutiveRestarts, 1, "GC 失败回退不重复消耗计数")
+        XCTAssertEqual(self.restartLogCount(model), 1, "只重启一次（不重复误报已重启）")
+    }
+
+    /// 拦截期间连续样本只产生一个决策任务：被拦截的决策复位去抖，后续样本需
+    /// 重新积累去抖才会再决策（不再每个样本都空转一个任务）。
+    func testInterceptionResetsDebounceToThrottleDecisionTasks() async throws {
+        let (model, home) = try self.makeModel(logLevel: "debug", gcStatus: 204)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        // 先消耗掉本轮 GC 尝试位（GC 成功），后续超限判定走 .restart 需求。
+        self.feedOverThresholdSamples(model, count: MemoryGuardEngine.debounceSamples)
+        let gcDone = await self.waitUntil { self.gcRequests.count == 1 }
+        XCTAssertTrue(gcDone)
+        model.coreTransactionWriteLockHeld = true
+
+        // 拦截期间：第一组去抖通过产生一个决策任务（被拦截后复位去抖）。
+        self.feedOverThresholdSamples(model, count: MemoryGuardEngine.debounceSamples)
+        let debounced = await self.waitUntil {
+            model.memoryGuardEngine?.state.overThresholdStreak == 0
+        }
+        XCTAssertTrue(debounced, "被拦截的决策任务应复位去抖")
+        // 再喂两个超限样本：去抖不足（未积累到 5），不产生新的决策任务。
+        self.feedOverThresholdSamples(model, count: 2)
+        XCTAssertEqual(
+            model.memoryGuardEngine?.state.overThresholdStreak,
+            2,
+            "拦截期间连续样本不再逐个产生决策任务（无复位时会持续 ≥ 去抖门限）")
+        XCTAssertEqual(model.memoryGuardEngine?.state.consecutiveRestarts, 0, "拦截不计数")
+        XCTAssertFalse(self.hasRestartLog(model), "拦截期间不重启、不误报")
+    }
+
     // MARK: - Helpers
 
     private func makeModel(logLevel: String, gcStatus: Int) throws -> (AppViewModel, URL) {
@@ -254,6 +310,11 @@ final class MemoryGuardCoreGCTests: XCTestCase {
         return model.errorLogs.contains { $0.message == expected }
     }
 
+    private func restartLogCount(_ model: AppViewModel) -> Int {
+        let expected = model.tr("app.memoryguard.restarted", model.memoryGuardThresholdMB)
+        return model.errorLogs.filter { $0.message == expected }.count
+    }
+
     @MainActor
     private func waitUntil(
         timeout: TimeInterval = 5,
@@ -276,12 +337,16 @@ private struct StubbedRequest: Equatable {
 private final class GCStubURLProtocol: URLProtocol {
     private nonisolated(unsafe) static var requests: [StubbedRequest] = []
     private nonisolated(unsafe) static var statusByPath: [String: Int] = [:]
+    private nonisolated(unsafe) static var isHoldingRequests = false
+    private nonisolated(unsafe) static var heldProtocols: [GCStubURLProtocol] = []
     private static let lock = NSLock()
 
     static func reset() {
         self.lock.withLock {
             Self.requests = []
             Self.statusByPath = [:]
+            Self.isHoldingRequests = false
+            Self.heldProtocols = []
         }
     }
 
@@ -299,21 +364,56 @@ private final class GCStubURLProtocol: URLProtocol {
         self.lock.withLock { Self.statusByPath[path] ?? 204 }
     }
 
+    // swiftlint:disable:next static_over_final_class
     override class func canInit(with request: URLRequest) -> Bool { true }
+    // swiftlint:disable:next static_over_final_class
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        guard let client = self.client, let url = self.request.url else { return }
+        guard let url = self.request.url else { return }
         let method = self.request.httpMethod ?? "GET"
         let path = url.path
         Self.lock.withLock {
             Self.requests.append(StubbedRequest(method: method, path: path))
         }
-        let status = Self.status(for: path)
+        if Self.isHoldingRequests {
+            // 评审 I1 用例：挂起请求（记录已入账），待测试释放后再响应。
+            Self.lock.withLock { Self.heldProtocols.append(self) }
+            return
+        }
+        self.respond(to: url)
+    }
+
+    /// 挂起到达的请求（释放后统一响应）。
+    static func beginHoldingRequests() {
+        self.lock.withLock {
+            Self.isHoldingRequests = true
+            Self.heldProtocols = []
+        }
+    }
+
+    /// 释放挂起的请求并逐一响应。
+    static func releaseHeldRequests() {
+        var held: [GCStubURLProtocol] = []
+        self.lock.withLock {
+            Self.isHoldingRequests = false
+            held = Self.heldProtocols
+            Self.heldProtocols = []
+        }
+        for instance in held {
+            if let url = instance.request.url {
+                instance.respond(to: url)
+            }
+        }
+    }
+
+    private func respond(to url: URL) {
+        guard let client = self.client else { return }
+        let status = Self.status(for: url.path)
         let response = HTTPURLResponse(
             url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
         client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client.urlProtocol(self, didLoad: Data("{}".data(using: .utf8) ?? Data()))
+        client.urlProtocol(self, didLoad: Data("{}".utf8))
         client.urlProtocolDidFinishLoading(self)
     }
 

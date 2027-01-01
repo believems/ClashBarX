@@ -21,6 +21,8 @@ final class CoreCrashRecoveryTests: XCTestCase {
         "clashbar.settings.editable.snapshot.v1",
         "clashbar.memoryguard.thresholdmb",
         "clashbar.tun.stack",
+        // 评审 I4：选择配置路径时 resolveSelectedConfigPath 会写入该键。
+        "clashbar.config.selected.filename",
     ]
     private nonisolated(unsafe) var savedDefaults: [String: Any?] = [:]
 
@@ -95,7 +97,7 @@ final class CoreCrashRecoveryTests: XCTestCase {
     private func installSelectedConfig(model: AppViewModel) throws {
         model.configService.setConfigDirectory(self.directories.configDirectoryURL)
         let config = self.directories.configDirectoryURL.appendingPathComponent("plain.yaml")
-        try """
+        try Data("""
         mixed-port: 7890
         proxy-groups:
         - name: Picker
@@ -104,7 +106,7 @@ final class CoreCrashRecoveryTests: XCTestCase {
           - DIRECT
         rules:
         - MATCH,Picker
-        """.data(using: .utf8)!.write(to: config, options: .atomic)
+        """.utf8).write(to: config, options: .atomic)
         _ = model.configService.reloadConfigs()
         model.configService.selectConfig(config)
         self.stub.route("127.0.0.1/version", json: ["version": "v1.19.34"])
@@ -220,7 +222,8 @@ final class CoreCrashRecoveryTests: XCTestCase {
         XCTAssertEqual(model.coreCrashRestartPolicy.state.launchTimes.count, 1, "成功不清空滚动记录")
         XCTAssertEqual(model.managedCoreSession, ManagedCoreSessionRecord(pid: 200, launchGeneration: 2))
         XCTAssertNotEqual(
-            model.lastCoreFailureAlertKey, "core-process-terminated",
+            model.lastCoreFailureAlertKey,
+            "core-process-terminated",
             "可恢复阶段不弹每轮失败弹窗")
 
         // 单一任务：不再重复启动。
@@ -271,7 +274,8 @@ final class CoreCrashRecoveryTests: XCTestCase {
         XCTAssertTrue(stopped, "握手超时按失败消费并退避三次后停止（实际 \(self.core.startCalls) 次）")
     }
 
-    /// 旧状态无法安全恢复（配置校验失败）：保持停止并明确提示，不回退未保护配置。
+    /// 旧状态无法安全恢复（配置校验失败）：保持停止；带详情的校验弹窗只弹一次，
+    /// 不安全收尾降为状态栏横幅＋日志（评审 I2），不回退未保护配置。
     func testUnsafeConfigKeepsStoppedWithPrompt() async throws {
         try self.makeEnvironment()
         defer { try? FileManager.default.removeItem(at: self.home) }
@@ -284,12 +288,20 @@ final class CoreCrashRecoveryTests: XCTestCase {
         self.crashManagedCore(model: model, pid: 99, generation: 1)
 
         let finished = await self.waitUntil {
-            model.lastCoreFailureAlertKey == "core-crash-recovery-unsafe"
+            model.statusItemBanner != nil && model.managedCoreSession == nil
         }
-        XCTAssertTrue(finished, "配置无法安全恢复时保持停止并明确提示")
+        XCTAssertTrue(finished, "配置无法安全恢复时保持停止并以横幅提示")
         XCTAssertEqual(self.core.startCalls, 0, "不得回退到未经保护的配置（不启动）")
         XCTAssertNil(model.managedCoreSession)
         XCTAssertEqual(model.statusText, "Failed")
+        XCTAssertNotEqual(
+            model.lastCoreFailureAlertKey,
+            "core-crash-recovery-unsafe",
+            "校验失败已弹过带详情的窗，不安全收尾不再弹第二次窗（评审 I2）")
+        XCTAssertEqual(
+            model.statusItemBanner?.primaryDetail,
+            model.tr("app.config.validation_failed.startup", "plain.yaml"),
+            "横幅保留失败详情")
     }
 
     /// 无选中配置：旧状态无法安全恢复，保持停止并提示。
@@ -463,12 +475,18 @@ final class CoreCrashRecoveryTests: XCTestCase {
         self.makeRunningSession(model: model, pid: 99, generation: 1)
         let store = CoreTransactionRecordStore(stateDirectory: self.directories.stateDirectoryURL)
         try store.save(CoreTransactionRecord(
-            transactionID: "g1", startedAt: Date(), channel: .stable, version: "v1.19.36",
-            wasRunning: true, isFirstInstall: false,
+            transactionID: "g1",
+            startedAt: Date(),
+            channel: .stable,
+            version: "v1.19.36",
+            wasRunning: true,
+            isFirstInstall: false,
             oldFile: CoreTransactionDigest(contentSHA256: "old", size: 10),
             newFile: CoreTransactionDigest(contentSHA256: "new", size: 10),
-            stagedPath: "/tmp/stage", managedPath: "/tmp/managed",
-            phase: .switching, outcome: nil))
+            stagedPath: "/tmp/stage",
+            managedPath: "/tmp/managed",
+            phase: .switching,
+            outcome: nil))
 
         self.crashManagedCore(model: model, pid: 99, generation: 1)
 
@@ -545,7 +563,8 @@ final class CoreCrashRecoveryTests: XCTestCase {
         await model.launchSelectedCore(trigger: .configSwitch)
 
         XCTAssertEqual(
-            model.coreCrashRestartPolicy.state, CoreCrashRestartPolicy.State(),
+            model.coreCrashRestartPolicy.state,
+            CoreCrashRestartPolicy.State(),
             "主动切换配置重置退避与窗口记录")
         // 完整重启链已走到内部启动段（测试环境下 teardown 重建的 apiClient 不经
         // 注入桩，就绪握手必然超时进失败收尾——会话登记断言由
@@ -661,7 +680,9 @@ private final class CrashStubProtocol: URLProtocol {
         return URLSession(configuration: configuration)
     }
 
+    // swiftlint:disable:next static_over_final_class
     override class func canInit(with request: URLRequest) -> Bool { true }
+    // swiftlint:disable:next static_over_final_class
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
@@ -669,7 +690,9 @@ private final class CrashStubProtocol: URLProtocol {
         let key = "\(url.host ?? "")\(url.path)"
         let route = Self.lock.withLock { Self.routes[key] }
         let response = HTTPURLResponse(
-            url: url, statusCode: route?.status ?? 404, httpVersion: "HTTP/1.1",
+            url: url,
+            statusCode: route?.status ?? 404,
+            httpVersion: "HTTP/1.1",
             headerFields: ["Content-Length": String(route?.data.count ?? 0)])!
         client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         if let data = route?.data, !data.isEmpty {
