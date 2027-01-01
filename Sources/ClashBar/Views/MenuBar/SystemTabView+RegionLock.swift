@@ -50,6 +50,9 @@ extension SystemTabView {
                 self.regionLockNotifyOnlyArea(notifyOnly)
             }
         }
+        .sheet(isPresented: self.$appViewModel.isRegionLockLinkGraphSheetVisible) {
+            RegionLockLinkGraphView()
+        }
     }
 
     /// 仅提醒状态区：期望国家＋最近一次主动检测的不一致提示＋重开严格／清除入口。
@@ -368,6 +371,18 @@ extension SystemTabView {
                 }
                 .appBorderedButtonStyle()
                 .controlSize(.small)
+
+                // 链路图入口：远程态内容恒为空态，禁用避免误导（showsDashboard 同 c1 批口径）。
+                Button {
+                    self.appViewModel.presentRegionLockLinkGraph()
+                } label: {
+                    Label(
+                        self.tr("ui.settings.region_lock_link_graph"),
+                        systemImage: "point.3.connected.trianglepath.dotted")
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+                .disabled(self.appViewModel.showsDashboard)
 
                 if state.driftPendingConfirmation {
                     Button {

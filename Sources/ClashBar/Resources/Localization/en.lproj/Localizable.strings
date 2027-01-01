@@ -1128,6 +1128,7 @@
 "ui.settings.region_lock_enable_confirm" = "Enable";
 "ui.settings.region_lock_country_placeholder" = "Country code (e.g. US)";
 "ui.settings.region_lock_probe_notice" = "When enabled, checks use third-party IP and region services, not AI service pages.";
+"ui.settings.region_lock_link_graph" = "Link Graph";
 "ui.proxy.region_lock_badge" = "Locked to %@";
 "ui.proxy.region_lock_switch_confirm" = "AI exit is locked to `%1$@`; switching to `%2$@` moves the lock to `%2$@`.";
 "ui.proxy.region_lock_pending" = "Checking exit";
@@ -1146,6 +1147,7 @@
 "ui.proxy.region_lock_account_mismatch" = "Account region %@ differs from measured exit %@. Review recommended (local comparison only).";
 "ui.proxy.region_lock_sniffer_hint" = "Sniffer skip references for AI rule sets were rewritten in the running config. Check your browser's secure DNS settings.";
 "ui.proxy.region_lock_change_region" = "Change locked region";
+"ui.proxy.region_lock_link_graph" = "Link Graph";
 "ui.proxy.region_lock_locked_help" = "Region locked: switching regions asks you to confirm a lock change.";
 "app.regionlock.general_passthrough" = "No eligible node in the locked region for \"%@\". Original route kept; region may differ.";
 "app.regionlock.general_narrowed" = "General group \"%@\" narrowed to eligible nodes in the locked country.";
