@@ -497,9 +497,18 @@ final class RegionLockLinkGraphOrchestrationTests: XCTestCase {
             model.regionLockControl.probeGenerationSequence > generationBefore
         }
         XCTAssertFalse(model.isRegionLockLinkGraphSheetVisible, "预览远程即关闭链路图")
+        // 切回本地（贴真实流程：先同步切回本地目标，再走 fire-and-forget 通知）。
+        model.remoteMachineStore.activeTargetID = nil
         model.regionLockNoteRemoteTargetChanged(isRemote: false)
         XCTAssertFalse(model.isRegionLockLinkGraphSheetVisible, "切回本地不强制打开")
-        try? await Task.sleep(nanoseconds: 100_000_000)
+        // 切回本地不递增探测代次（状态机仅切远程时递增），以链路图模型缓存被事件
+        // 消化置 nil 为消化信号：先读一次模型确保缓存非 nil，再等事件消化清空。
+        _ = model.regionLockLinkGraphModel()
+        XCTAssertNotNil(model.regionLockLinkGraphModelCache)
+        await self.waitUntil("切回本地事件应消化") {
+            model.regionLockLinkGraphModelCache == nil
+        }
+        XCTAssertFalse(model.isRegionLockLinkGraphSheetVisible, "切回本地事件消化后 sheet 不自动打开")
     }
 
     func testGraphModelExposesRuntimeFacts() async throws {

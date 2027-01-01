@@ -238,6 +238,15 @@ final class RegionLockLinkGraphTests: XCTestCase {
         let emptyPoolLabel = RegionLockLinkGraphText.changeOptionLabel(emptyPool[0], t: keyEcho)
         XCTAssertTrue(emptyPoolLabel.contains("ui.regionlock.linkgraph.change.empty_pool"))
         XCTAssertFalse(emptyPoolLabel.contains("ui.regionlock.linkgraph.change.undeterminable"))
+        // 候选数 >0 但无国家建议（第三分支）：label 标注国家未知，不冒充前两种不可选原因。
+        let noCountry = RegionLockLinkGraphAssembler.changeLockOptions(
+            originalOptions: ["日本"], catalog: Fixture.makeCatalog(), lockedOption: "", countryTable: table)
+        XCTAssertEqual(noCountry[0].candidateCount, 1)
+        XCTAssertFalse(noCountry[0].isSelectable, "无国家建议不可新选")
+        let noCountryLabel = RegionLockLinkGraphText.changeOptionLabel(noCountry[0], t: keyEcho)
+        XCTAssertTrue(noCountryLabel.contains("ui.regionlock.linkgraph.change.no_country"))
+        XCTAssertFalse(noCountryLabel.contains("ui.regionlock.linkgraph.change.undeterminable"))
+        XCTAssertFalse(noCountryLabel.contains("ui.regionlock.linkgraph.change.empty_pool"))
     }
 
     func testChangeLockDraftConfirmability() {
