@@ -343,6 +343,7 @@ extension AppViewModel {
                 queue.append(pending)
             }
             let world = self.regionLockWorld(now: effects.now())
+            let probeActivityBefore = self.regionLockControl.activeProbe.map(\.generation)
             let intents = RegionLockCoordinator.step(
                 event: current,
                 control: &self.regionLockControl,
@@ -367,6 +368,12 @@ extension AppViewModel {
             // v1.5 件L L2.3c2 评审 I3：编排关键点失效链路图缓存——整页模型每事件失效，
             // 目录在配置／证据关键点失效（装配移出 View 热路径，body 只读缓存）。
             self.regionLockLinkGraphNoteEventDigested(current)
+            // 复验 Minor-1：driftRecheck 轮被接受时 phase 不变、progress 已为 nil，无
+            // @Published 变化——activeProbe 登记／清退（代次变化）立即推进发布代次，
+            // 在途禁用态不必等首个进度回调刷新。
+            if self.regionLockControl.activeProbe.map(\.generation) != probeActivityBefore {
+                self.regionLockProbeActivityTick += 1
+            }
         }
     }
 

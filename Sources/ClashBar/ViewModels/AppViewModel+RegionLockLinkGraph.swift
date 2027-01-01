@@ -454,14 +454,25 @@ extension AppViewModel {
 
     // MARK: 数据装配（评审 I3：缓存化，装配移出 View 热路径）
 
-    /// 链路图整页模型（View body 只读此入口）：命中缓存直接返回；缓存由编排关键点
-    /// 失效（每事件／进度发布），重建用缓存目录＋缓存国家表，无关键点变化时零合成。
+    /// 链路图整页模型（View body 只读此入口）：按「配置稳定 ID＋远程态＋分钟桶」键控
+    /// 命中（复验 Important-1/Minor-2）——内核停转下切换配置不发事件也不串用上一配置
+    /// 的模型，跨分钟桶重建让「合格／已过期」徽标随时钟推进刷新；缓存仍由编排关键点
+    /// （每事件／进度发布）整体失效，重建用缓存目录＋缓存国家表。
     func regionLockLinkGraphModel(now: Date = Date()) -> RegionLockLinkGraphModel {
-        if let cached = self.regionLockLinkGraphModelCache {
-            return cached
+        let configID = self.manualSelectionConfigID
+        let isRemote = self.isRemoteTarget
+        let minuteBucket = Int(now.timeIntervalSince1970 / 60)
+        if let cached = self.regionLockLinkGraphModelCache,
+           cached.configID == configID, cached.isRemote == isRemote, cached.minuteBucket == minuteBucket
+        {
+            return cached.model
         }
         let model = self.buildRegionLockLinkGraphModel(now: now)
-        self.regionLockLinkGraphModelCache = model
+        self.regionLockLinkGraphModelCache = (
+            configID: configID,
+            isRemote: isRemote,
+            minuteBucket: minuteBucket,
+            model: model)
         return model
     }
 

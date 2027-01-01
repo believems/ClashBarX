@@ -9,6 +9,13 @@ private typealias T = MenuBarLayoutTokens
 /// 取消零写入）、解除锁定、偏离恢复确认；复制报告仅用户点击（脱敏）。入口按钮由 L2.3c1
 /// 放置，经 isRegionLockLinkGraphSheetVisible 呈现本视图（先例：ExitRegionSectionView）。
 struct RegionLockLinkGraphView: TranslatingView {
+    /// 节点行高估算（评审 M6／复验 Important-2）：纵向 padding 8 + 标题 HStack 24（重测
+    /// 按钮 minHeight 主导）+ 行距 2 + 明细 11pt 最多 3 行（en 文案约 3 行、行高约 13.2）
+    /// ≈ 74，取 84 留余量——估算不足会在小行数时裁切行内容。
+    static let rowHeightEstimate: CGFloat = 84
+    /// 节点区高度上限（行数多时改为滚动）。
+    static let heightCap: CGFloat = 320
+
     @EnvironmentObject var appViewModel: AppViewModel
     /// 改锁二次确认草稿（nil＝未发起；取消仅清空草稿，不调用任何编排入口）。
     @State private var changeLockDraft: RegionLockLinkGraphChangeLockDraft?
@@ -224,8 +231,6 @@ struct RegionLockLinkGraphView: TranslatingView {
             } else {
                 // 评审 M6：节点区确定性限高——「行高估算×行数」与上限取 min，超出可滚动。
                 // ScrollView 单独使用，不与 fixedSize(vertical:) 组合（避免高度抖动）。
-                let rowHeightEstimate: CGFloat = 56
-                let heightCap: CGFloat = 320
                 ScrollView {
                     VStack(alignment: .leading, spacing: T.space2) {
                         ForEach(model.rows, id: \.identity) { row in
@@ -234,7 +239,7 @@ struct RegionLockLinkGraphView: TranslatingView {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxHeight: min(CGFloat(model.rows.count) * rowHeightEstimate, heightCap))
+                .frame(maxHeight: min(CGFloat(model.rows.count) * Self.rowHeightEstimate, Self.heightCap))
             }
         }
         .menuRowPadding(vertical: T.space4)

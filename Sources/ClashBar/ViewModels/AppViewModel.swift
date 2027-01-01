@@ -884,9 +884,16 @@ final class AppViewModel: ObservableObject {
     /// —— v1.5 件L L2.3c2：链路图视图（逻辑见 AppViewModel+RegionLockLinkGraph.swift）——
     /// 链路图 sheet 呈现标记（入口按钮由 L2.3c1 接线；present/dismiss 见链路图扩展）。 // v1.5 件L L2.3c2
     @Published var isRegionLockLinkGraphSheetVisible = false
-    /// 评审 I3：整页模型缓存——编排关键点（每事件／进度发布）失效，View body 只读缓存，
-    /// 装配不在视图热路径重算。nil＝需重建。 // v1.5 件L L2.3c2
-    var regionLockLinkGraphModelCache: RegionLockLinkGraphModel?
+    /// 复验 Minor-1：探测活动发布代次——driftRecheck 轮被接受时 phase 不变、progress 已
+    /// 为 nil，regionLockState 无 @Published 变化，重测按钮的在途禁用不会刷新；编排层在
+    /// activeProbe 登记／清退（代次变化）时推进本字段立即发布一次刷新。 // v1.5 件L L2.3c2
+    @Published var regionLockProbeActivityTick = 0
+    /// 评审 I3＋复验 Important-1/Minor-2：整页模型缓存——键＝配置稳定 ID＋远程态＋分钟桶，
+    /// 键不符视为未命中重建（与目录缓存同构：内核停转下切换配置不发事件也不串用上一
+    /// 配置的模型；跨分钟桶重建让「合格／已过期」徽标随时钟推进刷新）。仍由编排关键点
+    /// （每事件／进度发布）整体失效。nil＝需重建。 // v1.5 件L L2.3c2
+    var regionLockLinkGraphModelCache:
+        (configID: String?, isRemote: Bool, minuteBucket: Int, model: RegionLockLinkGraphModel)?
     /// 评审 I3：目录缓存（按配置稳定 ID＋远程态键控；配置／证据关键点失效）。外层 nil＝
     /// 尚未计算；内层 catalog 为 nil＝已计算但无目录（远程／无配置）。 // v1.5 件L L2.3c2
     var regionLockLinkGraphCatalogCache: (configID: String?, isRemote: Bool, catalog: RegionCandidateCatalog?)?
