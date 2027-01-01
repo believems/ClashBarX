@@ -298,12 +298,17 @@ extension AppViewModel {
     /// 指纹与提交产物一致才确认（0.7.4）；进程覆写参与时按启动链同口径 /rules 读回
     /// 核验，失败作废指纹并提示。请求超时按结果不明处理：先核对代次，再查运行内容
     /// 能否证实已生效（进程覆写产物经 /rules 读回证实），无法证明即返回 unverified。
+    /// recordsRunningLaunch 置 false 时不写运行记录，由调用方在事务真正提交成功后
+    /// 显式记录（I-2：回退需要未被本次提交覆盖的旧记录）；verifiesProcessRules
+    /// 置 false 时跳过本层的 /rules 核验，由调用方事务承接同内容核验（M-3 去重）。
     @discardableResult
     func submitCoreLaunchConfig(
         _ launch: CoreLaunchConfig,
         client: MihomoAPIService,
         sourceConfigPath: String? = nil,
-        content: String? = nil) async throws -> ConfigSubmitOutcome
+        content: String? = nil,
+        recordsRunningLaunch: Bool = true,
+        verifiesProcessRules: Bool = true) async throws -> ConfigSubmitOutcome
     {
         // 远程机器重载自己的配置（RemoteCoreAction），绝不传本机产物。
         guard !self.isRemoteTarget else { throw CancellationError() }
@@ -321,6 +326,9 @@ extension AppViewModel {
         self.ruleOverrideStore.applyingContent = launch.overrideContent
         defer { self.ruleOverrideStore.applyingContent = nil }
 
+        // M-3：超时证实经发布版 /rules 读回（核验＋发布一次完成），证实后跳过
+        // 成功路径的同内容重复读回。
+        var processRulesConfirmed = false
         do {
             try self.throwIfConfigCommitStale(identity)
             try await client.requestNoResponse(.putConfigs(force: false, path: launch.path, payload: payload))
@@ -332,7 +340,10 @@ extension AppViewModel {
             let reason = self.coreErrorMessage(error)
             var verifiedByReadback = false
             if launch.isProcessOverridden, let yaml = payload {
-                verifiedByReadback = await (try? self.verifiedProcessRules(yaml)) != nil
+                if await (try? self.confirmProcessRules(yaml)) != nil {
+                    verifiedByReadback = true
+                    processRulesConfirmed = true
+                }
             }
             guard verifiedByReadback else {
                 self.invalidateRuntimeFingerprintAfterSubmit()
@@ -356,8 +367,10 @@ extension AppViewModel {
         if Task.isCancelled || self.isConfigCommitStale(identity) { throw CancellationError() }
 
         // 件H D1 两段式第二段（与启动链同口径）：先确认指纹，账本参与时 /rules 读回 fail-closed。
+        // verifiesProcessRules 置 false 时由调用方事务承接同内容核验（进程保存路径），
+        // 核验职责不缺位；超时证实已读过时不再重复读。
         self.confirmRuntimeFingerprintForSubmittedLaunch(launch, content: payload)
-        if launch.isProcessOverridden, let yaml = payload {
+        if !processRulesConfirmed, verifiesProcessRules, launch.isProcessOverridden, let yaml = payload {
             do {
                 try await self.confirmProcessRules(yaml)
             } catch {
@@ -367,7 +380,11 @@ extension AppViewModel {
             }
         }
         if Task.isCancelled || self.isConfigCommitStale(identity) { throw CancellationError() }
-        self.recordRunningLaunch(launch: launch, sourcePath: resolvedSourcePath, content: payload)
+        // recordsRunningLaunch 置 false 时由调用方在事务真正提交成功后显式记录
+        // （I-2：避免提交点先行覆盖旧运行记录，回退需要旧产物）。
+        if recordsRunningLaunch {
+            self.recordRunningLaunch(launch: launch, sourcePath: resolvedSourcePath, content: payload)
+        }
         return .applied
     }
 
@@ -562,14 +579,16 @@ extension AppViewModel {
     }
 
     private func reloadRuleOverridesAfterWake() async {
+        // M-6：提交身份核对客户端实例（apiClient 重建即过期），改经当前客户端
+        // 提交而不是自建实例；唤醒场景内核在跑、客户端应可用。
         guard self.ruleOverrideStore.lastContent?.counts.isEmpty == false
             || !self.ruleOverrideStore.counts.isEmpty,
             let configPath = await self.resolveSelectedConfigPath(),
+            let client = try? self.clientOrThrow(),
             !self.isRemoteTarget, self.processManager.isRunning, !self.isCoreActionProcessing
         else { return }
 
         let coreStatus = self.processManager.status
-        let client = MihomoAPIService(controller: self.controller, secret: self.controllerSecret)
         var settingsPatch: [String: JSONValue]?
         var shouldRestoreSettings = false
 

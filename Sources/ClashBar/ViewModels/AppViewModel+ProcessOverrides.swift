@@ -266,19 +266,28 @@ extension AppViewModel {
                         draft: session.draft,
                         dynamic: dynamic,
                         route: route)
+                    // M-1：draft 合成产物是一次性提交件——运行记录按冻结内容回退
+                    // （runningLaunch.content），回退不依赖产物文件，事务收尾一律清理。
+                    defer { try? FileManager.default.removeItem(at: URL(fileURLWithPath: draftLaunch.launch.path)) }
                     try await self.processManager.validateConfigAsync(
                         configPath: draftLaunch.launch.path,
                         workingDirectory: draftLaunch.launch.workingDirectory
                             ?? MihomoProcessManager.resolveWorkingDirectoryURL(configPath: path))
                     try check()
                     let client = try self.clientOrThrow()
+                    // I-2：进事务前冻结「之前已确认的运行记录」（属于当前源配置时）——
+                    // 回退恢复这一份，不依赖可能被本次提交覆盖的 runningLaunch。
+                    let previousConfirmedLaunch = self.confirmedRunningLaunchForCurrentSource
                     try await ProcessTransaction.run {
                         // 运行核吃合成产物：生成文件不在 -d 之内，按内容推送而不是路径。
+                        // 运行记录与 /rules 核验均由事务承接（I-2／M-3）。
                         _ = try await self.submitCoreLaunchConfig(
                             draftLaunch.launch,
                             client: client,
                             sourceConfigPath: path,
-                            content: draftLaunch.content)
+                            content: draftLaunch.content,
+                            recordsRunningLaunch: false,
+                            verifiesProcessRules: false)
                         ProcessTransaction.observe?(.config)
                         try await self.confirmProcessRules(draftLaunch.content)
                     } commit: {
@@ -287,9 +296,17 @@ extension AppViewModel {
                         try pending.commit()
                         self.processBook = pending.book
                         self.processSession?.draft = pending.book
+                        // I-2：事务真正提交成功后才记录运行产物——提交结果不明但核验
+                        // 与提交都成功时同样算确认（核验已证明新产物生效）。
+                        self.recordRunningLaunch(
+                            launch: draftLaunch.launch,
+                            sourcePath: path,
+                            content: draftLaunch.content)
                     } recover: {
                         ProcessTransaction.observe?(.rollback)
-                        try await self.recoverProcessSaveToConfirmedLaunch(client: client, sourceYAML: yaml)
+                        try await self.recoverProcessSaveToConfirmedLaunch(
+                            previousConfirmedLaunch: previousConfirmedLaunch,
+                            sourceYAML: yaml)
                         ProcessTransaction.observe?(.restored)
                     }
                 }
@@ -346,13 +363,17 @@ extension AppViewModel {
         return (derived, payload)
     }
 
-    /// T01：进程保存失败回退——经统一提交点重推最近一次确认的运行产物；
-    /// 不可得（尚未接入或归属不符）时保持现有保守行为（推原订阅 YAML）并记录原因，
+    /// I-2：进程保存失败回退——经统一提交点重推进入事务前冻结的旧运行记录，
+    /// 不依赖可能已被本次提交覆盖的 runningLaunch；冻结记录不可得（尚未接入或
+    /// 归属不符）时保持现有保守行为（推原订阅 YAML）并记录原因，
     /// 不把未经确认的内容当作旧产物。
-    private func recoverProcessSaveToConfirmedLaunch(client: MihomoAPIService, sourceYAML: String) async throws {
-        if try await self.submitConfirmedRunningLaunch() { return }
+    private func recoverProcessSaveToConfirmedLaunch(
+        previousConfirmedLaunch: RunningLaunchConfig?,
+        sourceYAML: String) async throws
+    {
+        if try await self.submitRunningLaunchRecord(previousConfirmedLaunch) { return }
         self.appendLog(level: "warning", message: self.tr("log.config.restore_source_fallback"))
-        try await client.requestNoResponse(.putConfigs(force: false, path: "", payload: sourceYAML))
+        try await self.clientOrThrow().requestNoResponse(.putConfigs(force: false, path: "", payload: sourceYAML))
     }
 
     private func invalidateProcessSnapshot(live: ProcessReadback, route: ProcessRoute) {

@@ -56,11 +56,20 @@ extension AppViewModel {
     }
 
     /// T01（0.2 恢复行）：经统一提交点重推最近一次确认的运行产物（按记录内容提交）。
-    /// 返回 false 表示无可用的确认记录（尚未接入或归属不符），调用方保持既有
-    /// 保守行为并记录原因；重推结果不明（超时等）抛错交由上层按失败恢复处理。
+    /// 导入／订阅恢复路径使用——候选提交失败时 live 记录尚未被覆盖。返回 false 表示
+    /// 无可用的确认记录（尚未接入或归属不符），调用方保持既有保守行为并记录原因；
+    /// 重推结果不明（超时等）抛错交由上层按失败恢复处理。
     @discardableResult
     func submitConfirmedRunningLaunch() async throws -> Bool {
-        guard let confirmed = self.confirmedRunningLaunchForCurrentSource else { return false }
+        try await self.submitRunningLaunchRecord(self.confirmedRunningLaunchForCurrentSource)
+    }
+
+    /// I-2：重推指定的已确认运行记录（经统一提交点、按记录内容提交）。
+    /// 进程保存回退传入事务前冻结的旧记录，不依赖可能已被本次提交覆盖的
+    /// runningLaunch；记录为 nil 时返回 false，由调用方保持保守回退。
+    @discardableResult
+    func submitRunningLaunchRecord(_ confirmed: RunningLaunchConfig?) async throws -> Bool {
+        guard let confirmed else { return false }
         switch try await self.submitCoreLaunchConfig(
             confirmed.launch,
             client: self.clientOrThrow(),

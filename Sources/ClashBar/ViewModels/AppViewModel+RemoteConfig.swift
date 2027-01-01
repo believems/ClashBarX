@@ -389,7 +389,14 @@ extension AppViewModel {
                 appendLog(level: "info", message: tr("log.action.success", actionName))
                 outcome = .applied
             case let .unverified(reason):
-                // 结果不明：不标记成功、不刷面板；指纹已在提交点作废。
+                // 结果不明：不标记成功、不刷面板；指纹已在提交点作废。但 PUT 已被
+                // 内核接受时重载会清运行时设置（模式／TUN／端口）——身份仍有效且
+                // 内核在跑就照常补设置与进程匹配（I-3：幂等补丁，代表用户当前设置
+                // 意图，旧行为是拿到 204 即恢复）；内核已停时维持现状。
+                if self.isRuntimeRunning, !self.isRemoteTarget {
+                    _ = await self.restoreSettingsAfterConfigReload(settingsOverlay)
+                    await self.enableTrafficStatisticsProcessMatching()
+                }
                 self.preserveLocalSettingsOnNextSync = false
                 outcome = .unknown(reason: reason)
             }
@@ -412,8 +419,9 @@ extension AppViewModel {
         return outcome
     }
 
-    /// T01/件C：升级事务收尾时调用——被拦下的重载只重算仍然有效的最新请求
-    /// （本地目标、内核运行中且无新升级在途），多次被拦合并为一次。
+    /// T01/件C：由升级事务与远程升级的收尾调用（接线由升级事务批次安排）——
+    /// 被拦下的重载只重算仍然有效的最新请求（本地目标、内核运行中且无新升级
+    /// 在途），多次被拦合并为一次。
     @discardableResult
     func flushPendingConfigReloadIfNeeded() async -> ConfigReloadOutcome? {
         guard self.pendingConfigReloadAfterUpgrade else { return nil }
