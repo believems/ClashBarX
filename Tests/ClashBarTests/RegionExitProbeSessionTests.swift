@@ -459,6 +459,71 @@ final class RegionExitProbeSessionTests: XCTestCase {
         await session.close()
     }
 
+    /// Min-1：控制器不就绪且轮数未耗尽 → 逐轮换控制器端口重试（每轮重新分配并
+    /// 按新端口重建控制器、销毁重建进程）；轮数耗尽才按启动失败定局。
+    func testSessionControllerNotReadyRetriesWithFreshControllerPort() async throws {
+        let harness = self.makeHarness(nodeNames: ["NodeA", "NodeB"])
+        harness.controller.versionResult = nil
+        let allocator = PortRecorder(base: 19000)
+        let controllerPorts = PortRecorder(base: 0)
+        let processLog = harness.processLog
+        let controller = harness.controller
+        let verifier = harness.verifier
+        let portChecker = harness.portChecker
+        let dependencies = RegionProbeSessionDependencies(
+            makeProcess: { processLog.make() },
+            makeController: { port, _ in
+                controllerPorts.record(port)
+                return controller
+            },
+            listenerVerifier: verifier,
+            portChecker: portChecker,
+            credentialGenerator: FixedCredentialGenerator(credential: self.fixedCredential),
+            equivalenceJudge: nil,
+            allocateControllerPort: { allocator.nextPort() })
+        var options = RegionProbeSessionOptions()
+        options.maxVerificationRounds = 2
+        options.controllerReadyTimeout = 0.3
+        let session = try await RegionExitProbeSession.start(
+            nodes: harness.nodes,
+            binary: URL(fileURLWithPath: "/nonexistent/mihomo"),
+            mainEnvironment: harness.environment,
+            dependencies: dependencies,
+            options: options)
+        XCTAssertEqual(allocator.ports, [19000, 19001], "每轮应重新分配控制器端口")
+        // 首个 0 是空 plannable 之外的占位控制器；随后逐轮按新端口重建。
+        XCTAssertEqual(controllerPorts.ports, [0, 19000, 19001], "每轮应按新端口重建控制器")
+        XCTAssertEqual(harness.processLog.processes.count, 2, "重试轮应销毁重建进程")
+        XCTAssertEqual(harness.processLog.processes.first?.terminatedCount, 1, "重试轮应销毁首轮进程")
+        XCTAssertTrue(session.entries.isEmpty)
+        XCTAssertTrue(session.nodeReports.allSatisfy { $0.state == .unknown(.startupFailed) })
+        await session.close()
+        XCTAssertEqual(harness.processLog.processes.last?.terminatedCount, 1, "close 回收末轮进程")
+    }
+
+    /// Min-2：重试轮启动失败清状态时保留已判定的 .indeterminable（更精确的原因
+    /// 不被 startupFailed 覆盖）。
+    func testSessionStartupFailurePreservesIndeterminableVerdicts() async throws {
+        let harness = self.makeHarness(nodeNames: ["NodeA", "NodeB"])
+        // NodeA 组读回不等于目标 → 不可判定；NodeB 端口被抢 → 进入重试轮后起核失败。
+        harness.controller.membersByGroup = ["CBX-RP-G0": ["OtherNode"], "CBX-RP-G1": ["NodeB"]]
+        harness.verifier.foreignPorts = [17921]
+        harness.processLog.failFromProcessIndex = 1
+        let session = try await RegionExitProbeSession.start(
+            nodes: harness.nodes,
+            binary: URL(fileURLWithPath: "/nonexistent/mihomo"),
+            mainEnvironment: harness.environment,
+            dependencies: harness.dependencies)
+        let reports = session.nodeReports
+        if case .indeterminable = reports.first(where: { $0.node.name == "NodeA" })?.state {} else {
+            XCTFail("NodeA 应保留不可判定，got \(reports)")
+        }
+        if case .unknown(.startupFailed) = reports.first(where: { $0.node.name == "NodeB" })?.state {} else {
+            XCTFail("NodeB 应为启动失败，got \(reports)")
+        }
+        await session.close()
+    }
+
     /// I-7：读回／三态验证逐节点检查取消——慢监听下取消不必等整轮。
     func testSessionStartCancellationIsPromptWithSlowVerifier() async throws {
         let harness = self.makeHarness(nodeNames: (0..<20).map { "Node\($0)" })
@@ -653,6 +718,34 @@ final class SnapshotCallRecorder: @unchecked Sendable {
             let value = (self.counts[pid] ?? 0) + 1
             self.counts[pid] = value
             return value
+        }
+    }
+}
+
+/// 端口记录盒（Min-1：断言逐轮控制器端口）。NSLock 盒子。
+final class PortRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var items: [Int] = []
+    private var next: Int
+
+    init(base: Int) {
+        self.next = base
+    }
+
+    var ports: [Int] {
+        self.lock.withLock { self.items }
+    }
+
+    func record(_ port: Int) {
+        self.lock.withLock { self.items.append(port) }
+    }
+
+    func nextPort() -> Int {
+        self.lock.withLock {
+            let port = self.next
+            self.next += 1
+            self.items.append(port)
+            return port
         }
     }
 }

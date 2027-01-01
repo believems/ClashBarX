@@ -216,6 +216,16 @@ final class RegionExitProbeRunnerTests: XCTestCase {
         }
     }
 
+    /// Min-3：跳向明文（insecureRedirect）与跳转超限同归 redirectAnomaly。
+    func testProberInsecureRedirectMapsToRedirectAnomaly() async {
+        self.stub.insecureRedirect(url: "https://ipv4.icanhazip.com")
+        let outcome = await self.probe(ipv6Enabled: false)
+        XCTAssertEqual(outcome.status, .unknown)
+        if case .unknown(.redirectAnomaly) = outcome.ipv4Evidence?.state {} else {
+            XCTFail("expected redirectAnomaly, got \(String(describing: outcome.ipv4Evidence))")
+        }
+    }
+
     // MARK: - 单节点核验（替身取数器）
 
     /// 双栈同国：v4 与 v6 分别请求各自的专用回显（不得把双栈服务一次响应当两族证明）。
@@ -555,6 +565,11 @@ final class StubNodeFetcher: ExitRegionFetching, @unchecked Sendable {
         self.lock.withLock { _ = self.cancelled.insert(url) }
     }
 
+    /// 抛 ExitRegionFetchError.insecureRedirect 的 URL（Min-3 归因测试）。
+    func insecureRedirect(url: String) {
+        self.lock.withLock { _ = self.insecureRedirects.insert(url) }
+    }
+
     /// 门闩（M-12）：首个请求挂起等 release（started 用于确定性取消时序）。
     func attachGate(_ gate: RequestGate) {
         self.lock.withLock {
@@ -564,6 +579,7 @@ final class StubNodeFetcher: ExitRegionFetching, @unchecked Sendable {
     }
 
     private var cancelled: Set<String> = []
+    private var insecureRedirects: Set<String> = []
     private var gate: RequestGate?
     private var gateRemaining = 0
 
@@ -594,6 +610,7 @@ final class StubNodeFetcher: ExitRegionFetching, @unchecked Sendable {
         return try self.lock.withLock {
             self.requested.append(key)
             if self.cancelled.contains(key) { throw URLError(.cancelled) }
+            if self.insecureRedirects.contains(key) { throw ExitRegionFetchError.insecureRedirect }
             if self.failures.contains(key) { throw URLError(.notConnectedToInternet) }
             if var sequence = self.sequences[key], !sequence.isEmpty {
                 let response = sequence.removeFirst()

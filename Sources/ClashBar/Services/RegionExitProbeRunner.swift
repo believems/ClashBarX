@@ -346,7 +346,10 @@ struct RegionNodeProber {
         } catch is CancellationError {
             return .failed(.cancelled)
         } catch let error as ExitRegionFetchError {
-            return .failed(error == .redirectLimitExceeded ? .redirectAnomaly : .noResponse)
+            // 跳转超限与跳向明文同为重定向异常（Min-3）：明文即取消任务抛
+            // insecureRedirect，与超限一样不换地址重试。
+            return .failed(
+                error == .redirectLimitExceeded || error == .insecureRedirect ? .redirectAnomaly : .noResponse)
         } catch {
             if let urlError = error as? URLError {
                 if urlError.code == .timedOut { return .failed(.timedOut) }
@@ -426,7 +429,10 @@ struct RegionNodeProber {
         } catch is CancellationError {
             return .failed(.cancelled)
         } catch let error as ExitRegionFetchError {
-            return .failed(error == .redirectLimitExceeded ? .redirectAnomaly : .noResponse)
+            // 跳转超限与跳向明文同为重定向异常（Min-3）：明文即取消任务抛
+            // insecureRedirect，与超限一样不换地址重试。
+            return .failed(
+                error == .redirectLimitExceeded || error == .insecureRedirect ? .redirectAnomaly : .noResponse)
         } catch {
             if let urlError = error as? URLError {
                 if urlError.code == .timedOut { return .failed(.timedOut) }

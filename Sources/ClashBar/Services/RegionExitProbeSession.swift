@@ -774,6 +774,8 @@ final class RegionExitProbeSession: @unchecked Sendable {
         /// 会话 entries 随之为空。
         func finalizeStartupFailure(_ nodes: [RegionProbeTargetNode]) {
             for node in nodes {
+                // 已判 .indeterminable（重名／成员异常）保留更精确的原因（Min-2）。
+                if let state = self.states[node.name], case .indeterminable = state { continue }
                 self.states[node.name] = .unknown(.startupFailed)
             }
         }
@@ -848,6 +850,11 @@ final class RegionExitProbeSession: @unchecked Sendable {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
+            // 控制器不就绪（端口被占时内核不退出、重载仍 204）：轮数未耗尽 → 换控制器
+            // 端口重试（与上方注释一致，Min-1）；已是最后一轮 → 按启动失败定局。
+            if round + 1 < max(1, scope.options.maxVerificationRounds) {
+                return true
+            }
             scope.finalizeStartupFailure(configuredNodes)
             return false
         }
