@@ -655,6 +655,23 @@ final class AppViewModel: ObservableObject {
     @Published var isExitRegionChecking = false
     @Published var exitRegionNotice: String?
 
+    /// v1.5 件O（CORE_UPGRADE_SPEC r12）：实际路径识别、站点可配与隐私提示。
+    /// 首次检测前的隐私确认弹层（确认后记 `clashbar.exitcheck.privacy_acknowledged`）。
+    @Published var isExitRegionPrivacySheetVisible = false
+    /// 配置／选择已变化：仅静态提示「建议重新检测」，不发起任何后台请求（O4）。
+    @Published var exitRegionRouteStale = false
+    /// 判「已拒绝」的站点主机：后续检测跳过请求（新配置变化时清空）。
+    var rejectedExitCheckHosts: Set<String> = []
+    /// 检测任务句柄（M5：停止按钮取消用；收尾时由 runExitRegionCheck 清空）。
+    var exitRegionCheckTask: Task<Void, Never>?
+    /// 检测站点与隐私确认标记（O2/O3）。
+    let exitCheckSiteStore: ExitCheckSiteStore
+    /// 自定义站点探测器与取数器工厂（测试注入替身）。
+    let exitCheckSiteProber: any ExitCheckSiteProbing
+    var exitRegionFetcherFactory: (Int) -> any ExitRegionFetching
+    /// 短时日志订阅的测试注入点（nil＝按 apiClient 构造真实订阅）。
+    var exitRegionLogTailerOverride: (() -> ExitRegionLogTailer)?
+
     /// —— v1.5 T01（CORE_UPGRADE_SPEC §6.8/0.2/0.7）：配置提交收口 ——
     /// 统一提交点操作序号（0.7.1）：每次本地提交递增，旧序号的在途请求视为过期。
     var configSubmitSequence = 0
@@ -832,6 +849,9 @@ final class AppViewModel: ObservableObject {
         self.ssidMonitorService = dependencies.ssidMonitorService
         self.remoteMachineStore = dependencies.remoteMachineStore
         self.serviceCheckStore = dependencies.serviceCheckStore
+        self.exitCheckSiteStore = dependencies.exitCheckSiteStore
+        self.exitCheckSiteProber = dependencies.exitCheckSiteProber
+        self.exitRegionFetcherFactory = dependencies.exitRegionFetcherFactory
         self.proxyGroupIconCache = dependencies.proxyGroupIconCache
         self.clashbarLogStore = dependencies.clashbarLogStore
         self.mihomoLogStore = dependencies.mihomoLogStore

@@ -151,6 +151,8 @@ extension AppViewModel {
         readBackGroup: ProxyGroup?,
         origin: ProxySelectionOrigin)
     {
+        // v1.5 件O O4：改选确认（含守护自动改选）即路由变化，出口检测结果过期（仅静态提示）。
+        self.noteExitRegionRouteInvalidation()
         if let configID, readBackGroup?.now == target {
             switch origin {
             case .user:
@@ -397,6 +399,8 @@ extension AppViewModel {
         self.manualSelectionBaseline = nil
         self.manualSelectionFirstCheckPrompt = nil
         self.noteFailoverSessionChanged()
+        // v1.5 件O O4：选择会话变化即路由变化，出口检测结果过期（仅静态提示）。
+        self.noteExitRegionRouteInvalidation()
     }
 
     /// 选中配置的 default-selected 只读缓存（文件签名变化时重读）。

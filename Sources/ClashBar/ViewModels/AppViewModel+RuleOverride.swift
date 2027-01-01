@@ -353,6 +353,8 @@ extension AppViewModel {
         self.noteProxySelectionSessionChanged()
         let resolvedSourcePath = sourceConfigPath ?? self.configService.selectedConfig?.path
         self.configSubmitSequence += 1
+        // v1.5 件O O4：配置提交后出口检测结果过期，仅静态提示，不做后台重查。
+        self.noteExitRegionRouteInvalidation()
         let identity = self.captureConfigCommitIdentity(client: client, sourceConfigPath: resolvedSourcePath)
 
         let payload: String? = if let content {

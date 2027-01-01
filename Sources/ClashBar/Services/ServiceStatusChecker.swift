@@ -114,9 +114,7 @@ actor ServiceStatusChecker: ServiceStatusChecking {
         // IP literals have no domain in Mihomo metadata. Match their actual
         // destination address; never use a resolved IP to guess a domain route.
         let literal = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        var v4 = in_addr()
-        var v6 = in6_addr()
-        guard inet_pton(AF_INET, literal, &v4) == 1 || inet_pton(AF_INET6, literal, &v6) == 1 else { return false }
+        guard IPLiteralValidator.isLiteral(literal) else { return false }
         return metadata?.destinationIP == literal
     }
 
