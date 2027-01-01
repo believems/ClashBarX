@@ -14,6 +14,11 @@ enum TunModeError: LocalizedError {
 @MainActor
 extension AppViewModel {
     func toggleTunMode(_ enabled: Bool) async {
+        // v1.5 件C 统一互斥（I1）：升级事务在途时提示后拒绝改 TUN（防切换后快照静默推翻）。
+        guard !self.isCoreUpgradeInFlight else {
+            self.noteCoreUpgradeInFlightRejection(tr("ui.quick.tun_mode"))
+            return
+        }
         guard !isTunSyncing, enabled != isTunEnabled else { return }
 
         isTunSyncing = true
@@ -64,6 +69,11 @@ extension AppViewModel {
     }
 
     func selectTunStack(_ stack: String) async {
+        // v1.5 件C 统一互斥（I1）：升级事务在途时提示后拒绝改 TUN 栈。
+        guard !self.isCoreUpgradeInFlight else {
+            self.noteCoreUpgradeInFlightRejection(tr("ui.quick.tun_mode"))
+            return
+        }
         guard !isTunSyncing else { return }
 
         if stack.caseInsensitiveCompare("mips") == .orderedSame, !self.isMipsStackSupported {

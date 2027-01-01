@@ -786,7 +786,8 @@ struct SystemTabView: TranslatingView {
                             item.title,
                             symbol: item.symbol,
                             isOn: item.isOn,
-                            isDisabled: self.appViewModel.isCoreSettingSyncing,
+                            isDisabled: self.appViewModel.isCoreSettingSyncing || self.appViewModel
+                                .isCoreUpgradeInFlight,
                             help: item.help)
                     }
                     // Stored by the app, but it closes connections on whichever core is active, so it

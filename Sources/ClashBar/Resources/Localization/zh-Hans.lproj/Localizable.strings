@@ -313,6 +313,7 @@
 "app.primary.processing" = "处理中...";
 "app.primary.restart" = "重启内核";
 "app.primary.start" = "启动内核";
+"app.primary.stop" = "停止内核";
 
 "app.settings.error.port_range" = "%@ 端口必须在 0~65535";
 "app.settings.saved.ports" = "代理端口已保存";
@@ -409,6 +410,9 @@
 "app.core_upgrade.tun_privilege.notice" = "即将安装内核 %1$@ 并恢复 TUN 模式，需要管理员权限为新内核文件（%2$@）授予特权。\n取消则放弃本次升级：已下载的暂存文件会被清理，当前内核、通道与设置保持不变。";
 "app.core_upgrade.tun_privilege.confirm" = "授权并继续";
 "app.core_upgrade.recovery_failed.banner" = "内核升级恢复失败";
+"app.core_upgrade.busy.title" = "内核升级进行中";
+"app.core_upgrade.update_available.banner" = "内核有新版本";
+"app.settings.busy.action" = "修改内核设置";
 
 "log.process.terminated" = "mihomo 已退出，退出码 %d";
 "log.working_dir_init_failed" = "初始化工作目录失败: %@";
@@ -452,6 +456,10 @@
 "log.core_upgrade.latest_version" = "内核已是最新版本（%@）";
 "log.core_upgrade.failed" = "内核更新失败: %@";
 "log.core_upgrade.update_available" = "检测到内核新版本：%@";
+"log.core_upgrade.selection_restored" = "升级后恢复策略组选择：%@ → %@";
+"log.core_upgrade.selection_restore_failed" = "升级后恢复策略组选择失败：%@ → %@";
+"log.core_upgrade.snapshot_compare_failed" = "升级后选择快照比对失败，已跳过恢复";
+"log.core_upgrade.busy" = "内核升级进行中，「%@」暂不可用，请稍后重试";
 "log.core_upgrade.installed" = "内核 %@ 已安装（安装成功与启动成功分开显示）";
 "log.core_upgrade.need_config" = "尚未选择配置文件：请先导入或选择配置，再启动内核";
 "log.core_upgrade.updated_stopped" = "内核已更新为 %@（保持停核状态）";
@@ -475,6 +483,7 @@
 
 "log.core_capability.smart_degraded" = "当前内核不支持 smart 策略组，已按 url-test 运行（%d 组）";
 "log.core_capability.smart_fields_dropped" = "smart 组降级已丢弃未识别字段：%@";
+"log.core_capability.record_inconsistent" = "内核能力记录与本次结论冲突（%@），已按升级失败处理";
 "log.core_capability.adaptation_skipped" = "无法安全降级 smart 策略组，沿用原配置：%@";
 "log.core_capability.product_write_failed" = "smart 降级产物写入失败：%@";
 "log.core_capability.state_unreadable" = "内核能力状态文件无法解析，按无记录处理：%@";
@@ -550,6 +559,7 @@
 "log.remote.switched_to_remote" = "已切换到远程机器: %@ (%@)";
 
 "log.action_name.reload_config" = "重载配置";
+"log.action_name.select_config" = "切换配置";
 "log.action_name.switch_mode" = "切换模式 -> %@";
 "log.action_name.switch_proxy" = "切换代理 %@ -> %@";
 "log.action_name.update_rule_provider" = "更新规则提供者 %@";

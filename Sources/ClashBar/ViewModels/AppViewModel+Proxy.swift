@@ -4,6 +4,11 @@ import ProxyHelperShared
 @MainActor
 extension AppViewModel {
     func switchMode(to target: CoreMode) async {
+        // v1.5 件C 统一互斥（I1）：升级事务在途时提示后拒绝切模式。
+        if self.isCoreUpgradeInFlight {
+            self.noteCoreUpgradeInFlightRejection(tr("log.action_name.switch_mode", target.rawValue))
+            return
+        }
         if !isModeSwitchEnabled || modeSwitchInFlight || target == currentMode {
             return
         }

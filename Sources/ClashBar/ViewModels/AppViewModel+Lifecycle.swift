@@ -19,6 +19,11 @@ extension AppViewModel {
     }
 
     func startCore(trigger: StartTrigger = .manual, skipProcessOverrides: Bool = false) async {
+        // v1.5 件C 统一互斥（I1）：本地写事务在途时用户主动启核提示后拒绝，不静默丢弃。
+        guard !self.isCoreUpgradeInFlight else {
+            self.noteCoreUpgradeInFlightRejection(tr("app.primary.start"))
+            return
+        }
         guard !self.showsDashboard, !isCoreActionProcessing else { return }
         let previousStatus = self.processManager.status
         let previousAPIStatus = self.apiStatus
@@ -123,7 +128,14 @@ extension AppViewModel {
     }
 
     func stopCore(trigger: StopTrigger = .manual) async {
-        guard !self.showsDashboard, !isCoreActionProcessing else { return }
+        // v1.5 件C 统一互斥（I1）：紧急停用不被升级事务静默拒绝——提示后允许停核，
+        // 事务在基线复核处按「旧核意外退出」中止（不吞退出事件）。
+        guard !self.showsDashboard, !isCoreActionProcessing, !self.isCoreUpgradeInFlight else {
+            if self.isCoreUpgradeInFlight {
+                self.noteCoreUpgradeInFlightRejection(tr("app.primary.stop"))
+            }
+            return
+        }
         if trigger == .manual {
             shouldResumeCoreAfterNetworkRecovery = false
         }
@@ -148,6 +160,11 @@ extension AppViewModel {
     }
 
     func restartCore(trigger: ProviderRefreshTrigger = .restart) async {
+        // v1.5 件C 统一互斥（I1）：升级事务在途时提示后拒绝。
+        guard !self.isCoreUpgradeInFlight else {
+            self.noteCoreUpgradeInFlightRejection(tr("app.primary.restart"))
+            return
+        }
         guard !self.showsDashboard, !isCoreActionProcessing else { return }
         preserveLocalSettingsOnNextSync = true
         await self.launchSelectedCore(trigger: trigger)
@@ -698,16 +715,31 @@ extension AppViewModel {
         }
     }
 
-    /// 稳定版三段仅允许前导 `v` 差异；Alpha 比完整标识（`alpha-<hash>`）。
+    /// 稳定版三段仅允许前导 `v` 差异（显式剥离单个 `v` 后按三段整数比较，其余形态不可比，
+    /// M1：实测 /version 稳定版返回 `v1.19.34`、Alpha 返回 `alpha-<hash>`）；
+    /// Alpha 比完整标识。
     static func matchesExpectedCoreVersion(running: String, expected: String) -> Bool {
         let trimmed = running.trimmingCharacters(in: .whitespacesAndNewlines)
         if expected.hasPrefix("alpha-") {
             return trimmed == expected
         }
-        guard let expectedVersion = AppSemanticVersion(expected),
-              let runningVersion = AppSemanticVersion(trimmed)
+        guard let expectedTriple = Self.coreVersionTriple(expected),
+              let runningTriple = Self.coreVersionTriple(trimmed)
         else { return false }
-        return expectedVersion == runningVersion
+        return expectedTriple == runningTriple
+    }
+
+    /// 剥离单个前导 `v` 后解析三段整数；多余前缀、后缀或段数不符均不可比。
+    private static func coreVersionTriple(_ raw: String) -> (Int, Int, Int)? {
+        var text = raw
+        if text.hasPrefix("v") {
+            text = String(text.dropFirst())
+        }
+        let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3,
+              let major = Int(parts[0]), let minor = Int(parts[1]), let patch = Int(parts[2])
+        else { return nil }
+        return (major, minor, patch)
     }
 
     private func overlayApplyingPendingCoreFeatureRecovery(_ overlay: EditableSettingsSnapshot)

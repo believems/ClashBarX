@@ -58,6 +58,10 @@ final class CoreTransactionOrchestrationTests: XCTestCase {
     }
 
     private func makeModel() throws -> AppViewModel {
+        try self.makeModelWithCore().0
+    }
+
+    private func makeModelWithCore() throws -> (AppViewModel, TransactionTestCore) {
         let core = TransactionTestCore()
         let session = URLSession(configuration: .ephemeral)
         let dependencies = AppDependencies(
@@ -87,7 +91,25 @@ final class CoreTransactionOrchestrationTests: XCTestCase {
         model.controller = "127.0.0.1:1"
         model.externalControllerDisplay = model.controller
         model.coreInstallationService = CoreInstallationService(session: self.stub.makeSession())
-        return model
+        return (model, core)
+    }
+
+    /// 有选中配置的环境（供候选试跑路径）。
+    private func installSelectedConfig(model: AppViewModel) throws {
+        model.configService.setConfigDirectory(self.directories.configDirectoryURL)
+        let config = self.directories.configDirectoryURL.appendingPathComponent("plain.yaml")
+        try """
+        mixed-port: 7890
+        proxy-groups:
+        - name: Picker
+          type: select
+          proxies:
+          - DIRECT
+        rules:
+        - MATCH,Picker
+        """.data(using: .utf8)!.write(to: config, options: .atomic)
+        _ = model.configService.reloadConfigs()
+        model.configService.selectConfig(config)
     }
 
     /// 官方稳定版 release JSON（资产摘要与 exeGz 夹具一致）。
@@ -364,6 +386,184 @@ final class CoreTransactionOrchestrationTests: XCTestCase {
         XCTAssertFalse(AppViewModel.matchesExpectedCoreVersion(running: "1.19.36", expected: "alpha-65f9593"))
     }
 
+    // MARK: - I1 mutual exclusion on core actions
+
+    /// 写事务在途时用户主动启核／重启／TUN／切模式被拦且给提示，不静默丢弃。
+    func testCoreActionsRejectedWhileUpgradeInFlight() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = try self.makeModel()
+        model.coreTransactionWriteLockHeld = true
+        model.coreUpgradeState = .downloading(version: "v1.19.36", progress: nil)
+
+        await model.startCore(trigger: .manual)
+        await model.restartCore()
+        await model.toggleTunMode(true)
+        await model.switchMode(to: .global)
+
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.message.contains("log.core_upgrade.busy") },
+            "被拦的操作给出「内核升级进行中」提示")
+
+        XCTAssertFalse(model.isPrimaryCoreActionEnabled, "电源按钮在事务期间不可用")
+        XCTAssertFalse(model.isTunToggleEnabled)
+        XCTAssertFalse(model.isModeSwitchEnabled)
+        XCTAssertFalse(model.canEnableSystemProxy)
+    }
+
+    // MARK: - I4 stage cleanup on internal failure
+
+    /// 试跑失败（resolveStagedCandidate 内部抛出）时暂存目录由 defer 兜底清理。
+    func testStagedDirectoryCleanedWhenCandidateValidationFails() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        try self.routeStableRelease()
+        let (model, core) = try self.makeModelWithCore()
+        try self.installSelectedConfig(model: model)
+        let managed = self.directories.managedMihomoBinaryURL
+        try Data("old-core".utf8).write(to: managed, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: managed.path)
+        core.validationError = MihomoConfigValidationError.failed(
+            exitCode: 1, details: "proxy group[0]: unsupported type: urltest")
+
+        await model.upgradeCore()
+
+        guard case .failed = model.coreUpgradeState else {
+            return XCTFail("试跑失败应置 failed：\(model.coreUpgradeState)")
+        }
+        let rootChildren = try FileManager.default.contentsOfDirectory(
+            atPath: self.directories.coreDirectoryURL.deletingLastPathComponent().path)
+        XCTAssertFalse(
+            rootChildren.contains { $0.hasPrefix("core-upgrade-stage-") },
+            "试跑失败后暂存目录必须清理（I4）：\(rootChildren)")
+        XCTAssertEqual(try String(contentsOf: managed, encoding: .utf8), "old-core", "旧核不动")
+    }
+
+    // MARK: - I5 baseline re-verification
+
+    /// 下载完成、试跑通过后旧内核意外退出：基线复核中止本次升级（零次交换），
+    /// 不吞退出事件（不自动恢复启动、不覆盖退出状态）。
+    func testOldCoreExitDuringDownloadAbortsBeforeSwap() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        try self.routeStableRelease()
+        let (model, core) = try self.makeModelWithCore()
+        try self.installSelectedConfig(model: model)
+        let managed = self.directories.managedMihomoBinaryURL
+        try Data("old-core".utf8).write(to: managed, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: managed.path)
+        core.simulateExit()
+
+        await model.upgradeCore()
+
+        guard case .failed = model.coreUpgradeState else {
+            return XCTFail("旧核退出应中止事务：\(model.coreUpgradeState)")
+        }
+        XCTAssertEqual(try String(contentsOf: managed, encoding: .utf8), "old-core", "零次交换")
+        let rootChildren = try FileManager.default.contentsOfDirectory(
+            atPath: self.directories.coreDirectoryURL.deletingLastPathComponent().path)
+        XCTAssertFalse(rootChildren.contains { $0.hasPrefix("core-upgrade-stage-") }, "暂存已清理")
+        XCTAssertFalse(core.isRunning, "不自动恢复启动（退出事件不被吞掉）")
+    }
+
+    // MARK: - I2 restoration verification
+
+    /// 关键状态恢复读回判定：期望 TUN 开启而运行时读回关闭 → 恢复失败（触发回滚的判定面）。
+    func testVerificationDetectsTunRestoreFailure() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let (model, _) = try self.makeModelWithCore()
+        self.stub.route(
+            "127.0.0.1/configs",
+            json: ["mode": "rule", "tun": ["enable": false]])
+        model.apiClient = MihomoAPIService(
+            controller: model.controller, secret: nil, session: self.stub.makeSession())
+
+        let failed = await model.verifyRestoredCoreFeatures(
+            expectedTunEnabled: true, expectedSystemProxyEnabled: false)
+        XCTAssertTrue(failed.tunRestoreFailed, "TUN 读回失败必须判定为恢复失败")
+
+        let notExpected = await model.verifyRestoredCoreFeatures(
+            expectedTunEnabled: false, expectedSystemProxyEnabled: false)
+        XCTAssertFalse(notExpected.tunRestoreFailed)
+        XCTAssertFalse(notExpected.systemProxyRestoreFailed)
+    }
+
+    // MARK: - I3 / C1 reconciliation with identity checks
+
+    /// 未提交的交换（托管=新核、暂存侧=旧核、记录 outcome 为空）：启动对账按身份
+    /// 核对后交换回一次，托管恢复旧核并写 rolledBack。
+    func testReconciliationSwapsBackAndVerifiesIdentities() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = try self.makeModel()
+        let managed = self.directories.managedMihomoBinaryURL
+        let store = CoreTransactionRecordStore(stateDirectory: self.directories.stateDirectoryURL)
+        try FileManager.default.createDirectory(
+            at: managed.deletingLastPathComponent(),
+            withIntermediateDirectories: true)
+
+        // 交换后状态：托管=新核、暂存目录内=旧核。
+        try Data("new-core".utf8).write(to: managed, options: .atomic)
+        let stageDirectory = self.directories.coreDirectoryURL.deletingLastPathComponent()
+            .appendingPathComponent("core-upgrade-stage-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: stageDirectory, withIntermediateDirectories: true)
+        let stagedOld = stageDirectory.appendingPathComponent("mihomo")
+        try Data("old-core".utf8).write(to: stagedOld, options: .atomic)
+        try store.save(CoreTransactionRecord(
+            transactionID: "t1", startedAt: Date(), channel: .stable, version: "v1.19.36",
+            wasRunning: false, isFirstInstall: false,
+            oldFile: CoreTransactionDigest(
+                contentSHA256: CoreUpgradeService.contentSHA256(atPath: stagedOld.path) ?? "", size: 8),
+            newFile: CoreTransactionDigest(
+                contentSHA256: CoreUpgradeService.contentSHA256(atPath: managed.path) ?? "", size: 8),
+            stagedPath: stageDirectory.path, managedPath: managed.path,
+            phase: .verifying, outcome: nil))
+
+        await model.reconcilePendingCoreUpgradeTransactionIfNeeded()
+
+        XCTAssertEqual(
+            try String(contentsOf: managed, encoding: .utf8), "old-core", "对账交换回旧核")
+        XCTAssertNil(store.load(), "交换回成功后记录收尾")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stageDirectory.path), "暂存目录清理")
+    }
+
+    /// 暂存侧身份与记录不符：对账保留现场（不动托管文件、不删暂存）并提示。
+    func testReconciliationKeepsSceneWhenStagedIdentityMismatches() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = try self.makeModel()
+        let managed = self.directories.managedMihomoBinaryURL
+        let store = CoreTransactionRecordStore(stateDirectory: self.directories.stateDirectoryURL)
+        try FileManager.default.createDirectory(
+            at: managed.deletingLastPathComponent(),
+            withIntermediateDirectories: true)
+
+        try Data("new-core".utf8).write(to: managed, options: .atomic)
+        let stageDirectory = self.directories.coreDirectoryURL.deletingLastPathComponent()
+            .appendingPathComponent("core-upgrade-stage-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: stageDirectory, withIntermediateDirectories: true)
+        let stagedForeign = stageDirectory.appendingPathComponent("mihomo")
+        try Data("foreign-file".utf8).write(to: stagedForeign, options: .atomic)
+        try store.save(CoreTransactionRecord(
+            transactionID: "t2", startedAt: Date(), channel: .stable, version: "v1.19.36",
+            wasRunning: false, isFirstInstall: false,
+            oldFile: CoreTransactionDigest(
+                contentSHA256: CoreUpgradeService.contentSHA256(atPath: managed.path) ?? "", size: 8),
+            newFile: CoreTransactionDigest(
+                contentSHA256: CoreUpgradeService.contentSHA256(atPath: managed.path) ?? "", size: 8),
+            stagedPath: stageDirectory.path, managedPath: managed.path,
+            phase: .verifying, outcome: nil))
+
+        await model.reconcilePendingCoreUpgradeTransactionIfNeeded()
+
+        XCTAssertEqual(
+            try String(contentsOf: managed, encoding: .utf8), "new-core", "身份不符不动托管文件")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: stageDirectory.path), "暂存现场保留")
+        XCTAssertNotNil(store.load(), "记录保留待人工处理")
+        XCTAssertTrue(model.didAttemptAutoStart, "无法判定时停止自动动作")
+    }
+
     // MARK: - Helpers
 
     private static let exeGz = Data(
@@ -399,7 +599,18 @@ private final class TransactionTestCore: MihomoControlling, @unchecked Sendable 
         return false
     }
 
-    func validateConfigAsync(configPath: String, workingDirectory: URL?) async throws {}
+    /// 注入的校验错误（候选试跑失败路径）。
+    var validationError: Error?
+
+    func validateConfigAsync(configPath: String, workingDirectory: URL?) async throws {
+        if let validationError {
+            throw validationError
+        }
+    }
+
+    func simulateExit() {
+        self.lock.withLock { self.currentStatus = .stopped }
+    }
 
     func startAsync(
         configPath: String,

@@ -356,6 +356,8 @@ final class AppViewModel: ObservableObject {
     var coreDirectoryWatchSource: DispatchSourceFileSystemObject?
     /// 目录变化后的识别刷新去抖任务。
     var managedCoreAvailabilityRefreshTask: Task<Void, Never>?
+    /// 启动对账单飞标志（两个调用点并发进入时后到者直接返回）。
+    var coreTransactionReconcileInFlight = false
     /// 件A 下载服务（复用，不另写下载器）。
     var coreInstallationService = CoreInstallationService()
     /// 用户请求通道与生效通道分开：失败、取消、回滚不写新通道（只改请求值）。
@@ -370,6 +372,7 @@ final class AppViewModel: ObservableObject {
         let coreRunning = self.isRemoteTarget || self.processManager.isRunning
         return coreRunning && self.apiStatus == .healthy
             && !self.isCoreActionProcessing && !self.isCoreBootstrapInFlight
+            && !self.isCoreUpgradeInFlight
     }
 
     var isSystemProxyToggleEnabled: Bool {
@@ -481,11 +484,13 @@ final class AppViewModel: ObservableObject {
 
     var isModeSwitchEnabled: Bool {
         (self.isRemoteTarget || self.processManager.isRunning) && self.apiStatus == .healthy
+            && !self.isCoreUpgradeInFlight
     }
 
     var isTunToggleEnabled: Bool {
         (self.isRemoteTarget || self.isRuntimeRunning) && !self.isCoreActionProcessing && !self.isTunSyncing
             && (!self.showsDashboard || self.remoteConfig != nil)
+            && !self.isCoreUpgradeInFlight
     }
 
     var autoStartCoreEnabled: Bool {
@@ -512,7 +517,7 @@ final class AppViewModel: ObservableObject {
     }
 
     var isPrimaryCoreActionEnabled: Bool {
-        !self.isCoreActionProcessing
+        !self.isCoreActionProcessing && !self.isCoreUpgradeInFlight
     }
 
     let processManager: any MihomoControlling

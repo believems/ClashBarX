@@ -96,38 +96,62 @@ final class CoreCapabilityStore {
         return self.loadRecords()[key]
     }
 
-    /// 记录「不支持 smart」；尚无记录时补写并返回 true，已有记录沿用不重复写返回 false。
+    /// 记录结果（件B 事务要求显式处理）：区分「新写入／已存在且结论一致（沿用成功）／
+    /// 已存在但结论相反（同一内容出现两个结论，未能保证重启一致）／读写失败」。
+    enum RecordResult: Equatable, Sendable {
+        case written
+        case reused
+        case inconsistent
+        case ioFailure
+        case unavailable
+
+        /// 新写入或已有一致记录沿用＝生效；其余（结论相反／读写失败／不可用）＝未生效。
+        var isEffective: Bool {
+            self == .written || self == .reused
+        }
+    }
+
+    /// 记录「不支持 smart」；新写入或已有一致记录沿用均视为生效返回 true，
+    /// 结论相反或读写失败返回 false（事务据此中止）。
     @discardableResult
     func recordSmartGroupsUnsupported(binaryURL: URL, version: String?) -> Bool {
-        self.record(supportsSmartGroups: false, binaryURL: binaryURL, version: version)
+        self.recordSmartGroupsSupportState(supportsSmartGroups: false, binaryURL: binaryURL, version: version)
+            .isEffective
     }
 
     /// 记录「支持 smart」（件B 通道切换试跑通过且配置含 smart 组时写入）。
     @discardableResult
     func recordSmartGroupsSupported(binaryURL: URL, version: String?) -> Bool {
-        self.record(supportsSmartGroups: true, binaryURL: binaryURL, version: version)
+        self.recordSmartGroupsSupportState(supportsSmartGroups: true, binaryURL: binaryURL, version: version)
+            .isEffective
     }
 
-    // MARK: - Records I/O
-
-    private func record(supportsSmartGroups: Bool, binaryURL: URL, version: String?) -> Bool {
+    /// 详细结果入口（件B 事务用：区分「沿用」「不一致」「I/O 失败」并分别处置）。
+    func recordSmartGroupsSupportState(
+        supportsSmartGroups: Bool, binaryURL: URL, version: String?) -> RecordResult
+    {
         guard let fingerprint = Self.fingerprint(of: binaryURL),
               let key = self.cachedSHA256(for: fingerprint, at: binaryURL)
-        else { return false }
+        else { return .unavailable }
         var records = self.loadRecords()
-        guard records[key] == nil else { return false }
+        if let existing = records[key] {
+            // 同一二进制内容出现相反结论：键不可信或状态被外部改写，未能保证重启一致。
+            return existing.supportsSmartGroups == supportsSmartGroups ? .reused : .inconsistent
+        }
         records[key] = CoreCapabilityRecord(
             supportsSmartGroups: supportsSmartGroups,
             version: version,
             recordedAt: Date())
         do {
             try self.save(records)
-            return true
+            return .written
         } catch {
             self.diagnoseOnce("\(error)")
-            return false
+            return .ioFailure
         }
     }
+
+    // MARK: - Records I/O
 
     /// 状态文件缺失按无记录（正常态，不记日志）；无法解析按无记录并记一次日志，不阻断。
     private func loadRecords() -> [String: CoreCapabilityRecord] {

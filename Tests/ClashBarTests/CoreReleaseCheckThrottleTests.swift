@@ -41,19 +41,28 @@ final class CoreReleaseCheckThrottleTests: XCTestCase {
         XCTAssertTrue(throttle.admitCheck(key: self.stableKey, now: self.now.addingTimeInterval(2)))
     }
 
-    /// 旧响应不得覆盖新通道：迟到响应按代次丢弃。
+    /// 旧响应不得覆盖新请求：迟到响应按代次丢弃（M7：按键分别计代，
+    /// 一个通道的慢响应不被另一通道的新查询丢弃）。
     func testStaleResponseGenerationIsDiscarded() {
         var throttle = CoreReleaseCheckThrottle(interval: -1)
 
         XCTAssertTrue(throttle.admitCheck(key: self.stableKey, now: self.now))
-        let stableGeneration = throttle.checkGeneration
-        _ = throttle.finishCheck(key: self.stableKey)
+        let stableGeneration = throttle.currentGeneration(key: self.stableKey)
+        throttle.finishCheck(key: self.stableKey)
 
-        // 新通道查询开始，代次递增。
+        // 新通道查询开始：另一通道的代次不受影响（M7）。
         XCTAssertTrue(throttle.admitCheck(key: self.alphaKey, now: self.now))
-        _ = throttle.finishCheck(key: self.alphaKey)
+        throttle.finishCheck(key: self.alphaKey)
 
-        XCTAssertFalse(throttle.isCurrent(generation: stableGeneration), "旧代次响应应丢弃")
-        XCTAssertTrue(throttle.isCurrent(generation: throttle.checkGeneration))
+        XCTAssertFalse(throttle.isCurrent(key: self.stableKey, generation: stableGeneration - 1), "旧代次响应应丢弃")
+        XCTAssertTrue(throttle.isCurrent(key: self.stableKey, generation: stableGeneration), "他通道新查询不丢本通道响应")
+
+        // 同键再次发起：本键代次递增，旧代次响应丢弃。
+        XCTAssertTrue(throttle.admitCheck(key: self.stableKey, now: self.now))
+        let newStableGeneration = throttle.currentGeneration(key: self.stableKey)
+        throttle.finishCheck(key: self.stableKey)
+        XCTAssertNotEqual(newStableGeneration, stableGeneration)
+        XCTAssertFalse(throttle.isCurrent(key: self.stableKey, generation: stableGeneration))
+        XCTAssertTrue(throttle.isCurrent(key: self.stableKey, generation: newStableGeneration))
     }
 }

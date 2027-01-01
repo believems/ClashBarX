@@ -88,6 +88,9 @@ struct CoreTransactionRecordStore: @unchecked Sendable {
         return try? decoder.decode(CoreTransactionRecord.self, from: data)
     }
 
+    /// 落盘（M4）：`.partial` 原子写 → fsync 文件 → POSIX rename（原子覆盖）→
+    /// fsync 目录。设计稿 B4 把断电列入恢复场景：rename 前后各 fsync 一次，
+    /// 崩溃窗口内要么读到旧记录、要么读到新记录，不会读到半截或丢失目录项。
     func save(_ record: CoreTransactionRecord) throws {
         try self.fileManager.createDirectory(
             at: self.fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -97,6 +100,7 @@ struct CoreTransactionRecordStore: @unchecked Sendable {
         let data = try encoder.encode(record)
         let partialURL = URL(fileURLWithPath: self.fileURL.path + ".partial")
         try data.write(to: partialURL, options: .atomic)
+        Self.fsyncItem(atPath: partialURL.path)
         // POSIX rename 对已存在目标是原子覆盖；目标首次落位同样原子。
         let renameResult = partialURL.path.withCString { from in
             self.fileURL.path.withCString { to in rename(from, to) }
@@ -107,6 +111,14 @@ struct CoreTransactionRecordStore: @unchecked Sendable {
                 NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(errno)),
             ])
         }
+        Self.fsyncItem(atPath: self.fileURL.deletingLastPathComponent().path)
+    }
+
+    private static func fsyncItem(atPath path: String) {
+        let descriptor = open(path, O_EVTONLY)
+        guard descriptor >= 0 else { return }
+        _ = fsync(descriptor)
+        close(descriptor)
     }
 
     func clear() {

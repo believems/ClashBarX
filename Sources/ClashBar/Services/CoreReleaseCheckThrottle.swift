@@ -17,14 +17,14 @@ struct CoreReleaseCheckThrottle: Equatable, Sendable {
     private(set) var lastCheckAt: [CoreReleaseCheckKey: Date] = [:]
     /// 在途查询合并：同键查询进行中时不再发起。
     private(set) var inFlightKeys: Set<CoreReleaseCheckKey> = []
-    /// 请求代次：每次新查询开始递增，迟到响应按代次丢弃。
-    private(set) var checkGeneration = 0
+    /// 请求代次（M7：按键分别计）——一个通道的慢响应不再被另一通道的新查询丢弃。
+    private(set) var checkGenerations: [CoreReleaseCheckKey: Int] = [:]
 
     init(interval: TimeInterval = CoreReleaseCheckThrottle.defaultInterval) {
         self.interval = interval
     }
 
-    /// 是否允许发起新检查：节流窗口外且同键无在途查询。允许时登记在途并递增代次。
+    /// 是否允许发起新检查：节流窗口外且同键无在途查询。允许时登记在途并递增该键代次。
     mutating func admitCheck(key: CoreReleaseCheckKey, now: Date) -> Bool {
         guard !self.inFlightKeys.contains(key) else { return false }
         if let lastCheck = self.lastCheckAt[key], now.timeIntervalSince(lastCheck) < self.interval {
@@ -32,19 +32,22 @@ struct CoreReleaseCheckThrottle: Equatable, Sendable {
         }
         self.inFlightKeys.insert(key)
         self.lastCheckAt[key] = now
-        self.checkGeneration += 1
+        self.checkGenerations[key, default: 0] += 1
         return true
     }
 
-    /// 查询结束（成败都算）：移除在途标记。返回移除前的代次供迟到响应核对。
-    @discardableResult
-    mutating func finishCheck(key: CoreReleaseCheckKey) -> Int {
-        self.inFlightKeys.remove(key)
-        return self.checkGeneration
+    /// 该键的当前代次（查询发起后取值，供迟到响应核对）。
+    func currentGeneration(key: CoreReleaseCheckKey) -> Int {
+        self.checkGenerations[key, default: 0]
     }
 
-    /// 代次是否仍为当前（旧响应不得覆盖新通道）。
-    func isCurrent(generation: Int) -> Bool {
-        generation == self.checkGeneration
+    /// 查询结束（成败都算）：移除在途标记。
+    mutating func finishCheck(key: CoreReleaseCheckKey) {
+        self.inFlightKeys.remove(key)
+    }
+
+    /// 该键代次是否仍为当前（旧响应不得覆盖新请求）。
+    func isCurrent(key: CoreReleaseCheckKey, generation: Int) -> Bool {
+        self.currentGeneration(key: key) == generation
     }
 }

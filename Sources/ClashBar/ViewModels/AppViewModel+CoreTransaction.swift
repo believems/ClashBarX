@@ -139,8 +139,13 @@ extension AppViewModel {
 
     /// 切换通道：只写请求值并触发件B 事务；失败、取消、回滚不改生效通道（不写新通道）。
     /// 事务失败后请求值回退到生效值，避免界面长期显示未生效的通道。
+    /// M2：事务在途时直接提示并拒绝修改请求值（用户选择不被收尾覆盖丢失）。
     func setCoreReleaseChannel(_ channel: CoreReleaseChannel) {
         guard channel != self.requestedCoreChannel else { return }
+        guard !self.isCoreUpgradeInFlight, self.coreTransactionTask == nil else {
+            self.noteCoreUpgradeInFlightRejection(tr("ui.settings.core_release_channel"))
+            return
+        }
         self.requestedCoreChannelRaw = channel.rawValue
         Task { [weak self] in
             await self?.upgradeLocalCore(trigger: .userInitiated)
@@ -155,11 +160,11 @@ extension AppViewModel {
 
         let key = CoreReleaseCheckKey(channel: self.requestedCoreChannel, architecture: .current)
         guard self.coreReleaseCheckThrottleState.admitCheck(key: key, now: Date()) else { return }
-        let generation = self.coreReleaseCheckThrottleState.checkGeneration
+        let generation = self.coreReleaseCheckThrottleState.currentGeneration(key: key)
 
         do {
             let candidate = try await self.coreInstallationService.latestCandidate(channel: key.channel)
-            guard self.coreReleaseCheckThrottleState.isCurrent(generation: generation) else {
+            guard self.coreReleaseCheckThrottleState.isCurrent(key: key, generation: generation) else {
                 return
             }
             let decision = CoreUpgradeService.decideUpgrade(
@@ -173,8 +178,24 @@ extension AppViewModel {
         self.coreReleaseCheckThrottleState.finishCheck(key: key)
     }
 
+    /// M2：节流检查发现新版本——不只写日志，界面给可见提示（状态栏横幅）。
     private func noteAvailableCoreReleaseUpdate(_ version: String) {
         appendLog(level: "info", message: tr("log.core_upgrade.update_available", version))
+        self.statusItemBanner = StatusItemBanner(
+            symbolName: "arrow.down.circle",
+            title: self.tr("app.core_upgrade.update_available.banner"),
+            primaryDetail: tr("log.core_upgrade.update_available", version),
+            secondaryDetail: nil)
+    }
+
+    /// I1：写事务在途时用户主动内核操作的统一提示（不静默丢弃）。
+    func noteCoreUpgradeInFlightRejection(_ actionName: String) {
+        appendLog(level: "warning", message: tr("log.core_upgrade.busy", actionName))
+        self.statusItemBanner = StatusItemBanner(
+            symbolName: "clock.badge.exclamationmark",
+            title: self.tr("app.core_upgrade.busy.title"),
+            primaryDetail: tr("log.core_upgrade.busy", actionName),
+            secondaryDetail: nil)
     }
 
     private var runningVersionForVersionCheck: String? {
@@ -224,7 +245,14 @@ extension AppViewModel {
         let managedURL: URL
         let managedFactsBefore: ManagedCoreFileFacts
         let wasRunning: Bool
+        /// 事务自己执行过停核（恢复段据此决定是否重启旧核；下载期间意外退出不自启）。
+        let didTearDownCore: Bool
         let settingsOverlay: EditableSettingsSnapshot
+        /// B3 步 1 基线：停核前的 TUN／系统代理实际生效状态（验收读回判定用）。
+        let expectedTunEnabled: Bool
+        let expectedSystemProxyEnabled: Bool
+        /// B3 步 7：停核前的策略组选择快照（新核就绪后比对恢复，不写任何手选账本）。
+        let selectionSnapshot: [String: String]
     }
 
     private func runLocalCoreTransaction(trigger: CoreUpgradeTrigger) async {
@@ -267,14 +295,20 @@ extension AppViewModel {
         }
         let managedFactsBefore = facts
 
-        // 基线留存（B3 步 1）：文件身份与内容指纹、原通道、实际版本、运行意愿。
+        // 基线留存（B3 步 1）：文件身份与内容指纹、原通道、实际版本、运行意愿、
+        // TUN／系统代理生效状态、provider 代次与策略组选择快照。
         let wasRunning = mode == .runningCoreUpdate
         let previousVersion = self.runningVersionForVersionCheck ?? self.version.trimmed
         let settingsOverlay = self.currentEditableSettingsSnapshot()
+        let expectedTunEnabled = self.isTunEnabled || self.pendingCoreFeatureRecoveryState?.tunEnabled == true
+        let expectedSystemProxyEnabled = self.isSystemProxyEnabled
+        let baselineProviderGeneration = self.providerRefreshGeneration
+        let selectionSnapshot = wasRunning ? await self.captureProxySelectionSnapshot() : [:]
 
         var phase = CoreTransactionPhase.staged
         var stagedDirectory: URL?
         var swapSucceeded: Bool?
+        var didTearDownCore = false
 
         do {
             // B3 步 2-4：查询比版本 → 暂存下载 → 内容裁决 → 候选试跑 → 独立授权。
@@ -286,6 +320,16 @@ extension AppViewModel {
             else { return }
             stagedDirectory = staged.stageDirectory
             phase = .validated
+
+            // I5：进入不可取消段之前复核基线——托管文件身份仍等于基线、进程运行意愿
+            // 未变（运行中被意外退出即中止，不吞退出事件）、候选摘要未变、provider
+            // 代次未变、可用空间足够。不符即中止（交换前失败，零次反向交换）。
+            try await self.verifyBaselineBeforeSwitch(
+                mode: mode,
+                staged: staged,
+                managedFactsBefore: managedFactsBefore,
+                baselineProviderGeneration: baselineProviderGeneration,
+                wasRunning: wasRunning)
 
             // B3 步 5：进入切换前写入可恢复的事务记录（破坏性动作前写意图）。
             var record = try self.makeTransactionRecord(
@@ -326,6 +370,7 @@ extension AppViewModel {
             self.coreActionState = .restarting
             defer { self.coreActionState = .idle }
             await self.teardownManagedCoreOnce(reason: "core upgrade")
+            didTearDownCore = true
             try Task.checkCancellation()
 
             // B3 步 6：只交换一次；交换后旧文件在暂存侧，核对两边身份再起新核。
@@ -358,6 +403,20 @@ extension AppViewModel {
                     refreshSystemProxyBeforeOverlay: false,
                     refreshSystemProxyAfterBootstrap: true,
                     autoTestGroupLatencies: false))
+
+            // B3 步 7：选择快照比对恢复（停核前取的新鲜快照；恢复不写任何手选账本）。
+            await self.restoreProxySelectionSnapshotIfDrifted(snapshot: selectionSnapshot)
+
+            // I2：关键状态恢复读回判定——新核 TUN／系统代理恢复失败则回滚，
+            // 不把异步恢复任务排队当成成功；升级导致的 TUN 失败不写进持久设置。
+            let verification = await self.verifyRestoredCoreFeatures(
+                expectedTunEnabled: expectedTunEnabled,
+                expectedSystemProxyEnabled: expectedSystemProxyEnabled)
+            if verification.tunRestoreFailed || verification.systemProxyRestoreFailed {
+                self.restoreTunIntentAfterFailedVerification(baselineTunEnabled: expectedTunEnabled)
+                throw CoreTransactionOrchestrationError.criticalStateRestoreFailed
+            }
+
             record.phase = .committed
             record.outcome = .committed
             try self.coreTransactionRecordStore.save(record)
@@ -373,7 +432,11 @@ extension AppViewModel {
                 managedURL: managedURL,
                 managedFactsBefore: managedFactsBefore,
                 wasRunning: wasRunning,
-                settingsOverlay: settingsOverlay)
+                didTearDownCore: didTearDownCore,
+                settingsOverlay: settingsOverlay,
+                expectedTunEnabled: expectedTunEnabled,
+                expectedSystemProxyEnabled: expectedSystemProxyEnabled,
+                selectionSnapshot: selectionSnapshot)
             await self.recoverFromTransactionFailure(service: service, context: context, error: error)
         }
     }
@@ -402,6 +465,14 @@ extension AppViewModel {
 
         let stageDirectory = try service.makePrivateStageDirectory(
             beside: self.workingDirectoryManager.coreDirectoryURL)
+        // I4：函数内任何失败（下载后取消、试跑失败、授权取消）都清掉自己的暂存目录——
+        // 此刻事务记录尚未写盘，外层与下次启动对账都拿不到这个目录。
+        var didHandOverStageDirectory = false
+        defer {
+            if !didHandOverStageDirectory {
+                service.removeStageDirectory(stageDirectory)
+            }
+        }
         let stagedBinary = try await self.stageCandidate(candidate, in: stageDirectory)
         try Task.checkCancellation()
 
@@ -443,6 +514,8 @@ extension AppViewModel {
             candidate: candidate, stagedBinary: stagedBinary, stagedFacts: stagedFacts)
         try Task.checkCancellation()
 
+        // 暂存目录所有权移交外层（进入有事务记录的失败恢复路径）。
+        didHandOverStageDirectory = true
         return StagedCoreCandidate(
             candidate: candidate,
             stageDirectory: stageDirectory,
@@ -477,6 +550,134 @@ extension AppViewModel {
 
     // MARK: - Transaction steps
 
+    /// B3 步 1：停核前从控制器取新鲜选择快照（组名→now；恢复操作不写任何手选账本，
+    /// 账本判断由后续施工组叠加）。控制器不可达时不阻断（空快照＝只比对不恢复）。
+    private func captureProxySelectionSnapshot() async -> [String: String] {
+        guard let client = self.apiClient else { return [:] }
+        do {
+            let list: ProxyGroupsResponse = try await client.request(.proxies)
+            var snapshot: [String: String] = [:]
+            for (_, group) in list.proxies {
+                if let now = group.now, !now.isEmpty {
+                    snapshot[group.name] = now
+                }
+            }
+            return snapshot
+        } catch {
+            return [:]
+        }
+    }
+
+    /// B3 步 7：新核就绪后比对选择快照——不一致且目标仍在组内时恢复并记日志，
+    /// 恢复失败告警。恢复是运行态操作，不新建或覆盖任何手选记录。
+    private func restoreProxySelectionSnapshotIfDrifted(snapshot: [String: String]) async {
+        guard !snapshot.isEmpty, let client = self.apiClient else { return }
+        do {
+            let list: ProxyGroupsResponse = try await client.request(.proxies)
+            for (_, group) in list.proxies {
+                guard let expected = snapshot[group.name], expected != group.now,
+                      group.all.contains(expected)
+                else { continue }
+                do {
+                    try await client.requestNoResponse(.switchProxy(name: group.name, target: expected))
+                    self.appendLog(
+                        level: "info",
+                        message: tr("log.core_upgrade.selection_restored", group.name, expected))
+                } catch {
+                    self.appendLog(
+                        level: "warning",
+                        message: tr("log.core_upgrade.selection_restore_failed", group.name, expected))
+                }
+            }
+        } catch {
+            // 快照比对读失败：非关键路径，只记日志不回滚（B4 非保护性缓存单列警告）。
+            self.appendLog(
+                level: "warning",
+                message: tr("log.core_upgrade.snapshot_compare_failed"))
+        }
+    }
+
+    /// I5：进入不可取消段（写 switching 记录）之前的基线复核。任一不符即中止——
+    /// 交换前失败零次反向交换。运行中模式进程已退出＝下载期间旧核意外退出，中止本次
+    /// 升级并保留退出事件（由异常退出处理决定是否自启，不吞掉）。
+    private func verifyBaselineBeforeSwitch(
+        mode: LocalCoreTransactionMode,
+        staged: StagedCoreCandidate,
+        managedFactsBefore: ManagedCoreFileFacts,
+        baselineProviderGeneration: Int,
+        wasRunning: Bool) async throws
+    {
+        // 托管文件身份仍等于基线（指纹后台线程取，主线程只比对）。
+        let managedNow = await Self.fileFactsDetached(at: self.workingDirectoryManager.managedMihomoBinaryURL)
+        guard managedNow.digest == managedFactsBefore.digest else {
+            throw CoreTransactionOrchestrationError.baselineChangedDuringUpgrade
+        }
+
+        // 候选摘要未变（授权或试跑后暂存侧被外部替换）。
+        let stagedNow = await Self.fileFactsDetached(at: staged.stagedBinary)
+        guard stagedNow.contentSHA256 == staged.stagedFacts.contentSHA256 else {
+            throw CoreTransactionOrchestrationError.baselineChangedDuringUpgrade
+        }
+
+        // 进程运行意愿未变：运行中被退出即中止（不吞退出事件）。
+        if wasRunning, !self.processManager.isRunning {
+            throw CoreTransactionOrchestrationError.oldCoreExitedDuringUpgrade
+        }
+        if !wasRunning, mode == .runningCoreUpdate {
+            throw CoreTransactionOrchestrationError.baselineChangedDuringUpgrade
+        }
+
+        // provider 代次未变（后台提供者刷新不动旧基线）。
+        guard self.providerRefreshGeneration == baselineProviderGeneration else {
+            throw CoreTransactionOrchestrationError.baselineChangedDuringUpgrade
+        }
+
+        // 可用空间足够（候选二进制两倍＋余量）。
+        let requiredBytes = max((staged.stagedFacts.sizeBytes ?? 0) * 2, 100 * 1024 * 1024)
+        if let volume = try? self.workingDirectoryManager.rootDirectoryURL
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            .volumeAvailableCapacityForImportantUsage, volume < requiredBytes
+        {
+            throw CoreTransactionOrchestrationError.insufficientDiskSpace
+        }
+    }
+
+    /// I2：关键状态恢复读回判定——TUN 从运行时配置读回、系统代理按目标读回；
+    /// 不能把异步恢复任务排队当成成功。
+    struct TransactionStateVerification: Equatable {
+        let tunRestoreFailed: Bool
+        let systemProxyRestoreFailed: Bool
+    }
+
+    func verifyRestoredCoreFeatures(
+        expectedTunEnabled: Bool,
+        expectedSystemProxyEnabled: Bool) async -> TransactionStateVerification
+    {
+        var tunFailed = false
+        var proxyFailed = false
+        if expectedTunEnabled {
+            let config = try? await self.fetchRuntimeConfigSnapshot()
+            tunFailed = config?.tunEnabled != true
+        }
+        if expectedSystemProxyEnabled {
+            do {
+                let target = try await self.resolveSystemProxyTargetFromRuntimeConfig()
+                let configured = try await self.isSystemProxyConfigured(host: target.host, ports: target.ports)
+                proxyFailed = !configured
+            } catch {
+                proxyFailed = true
+            }
+        }
+        return TransactionStateVerification(tunRestoreFailed: tunFailed, systemProxyRestoreFailed: proxyFailed)
+    }
+
+    /// I2：升级导致的 TUN 失败不得写进用户的持久设置——验收失败时把意图恢复为基线值。
+    private func restoreTunIntentAfterFailedVerification(baselineTunEnabled: Bool) {
+        guard baselineTunEnabled, !self.isTunEnabled else { return }
+        self.isTunEnabled = true
+        self.persistEditableSettingsSnapshot()
+    }
+
     private func stageCandidate(
         _ candidate: CoreReleaseCandidate, in stageDirectory: URL) async throws -> URL
     {
@@ -510,9 +711,10 @@ extension AppViewModel {
                 throw MihomoConfigValidationError.failed(exitCode: 1, details: details)
             }
             // 只有明确的类型错误才记「不支持」（排除 smart-* 前缀误命中已在归因判据收口）。
-            guard self.noteSmartGroupsUnsupported(binaryURL: stagedBinary, version: candidate.version) else {
-                throw CoreTransactionOrchestrationError.capabilityRecordWriteFailed
-            }
+            // 已有一致记录视为沿用成功（同一内核二次试跑不再误判为写入失败）；
+            // 结论相反或读写失败才中止（未能保证重启一致）。
+            try self.ensureCandidateCapabilityRecordEffective(
+                supportsSmartGroups: false, binaryURL: stagedBinary, version: candidate.version)
             // 按候选记录降级重试一次；降级产物核对成员语义，不能保真即拒绝。
             let retryProduct = try self.prepareCoreLaunchConfig(
                 configPath: configPath, capabilityContext: .candidate(stagedBinary))
@@ -531,14 +733,32 @@ extension AppViewModel {
             if case .notNeeded = SmartGroupAdapter.adapt(raw) {
                 // 无 smart 组：不推断能力。
             } else {
-                guard self.coreCapabilityStore.recordSmartGroupsSupported(
-                    binaryURL: stagedBinary, version: candidate.version)
-                else {
-                    throw CoreTransactionOrchestrationError.capabilityRecordWriteFailed
-                }
+                try self.ensureCandidateCapabilityRecordEffective(
+                    supportsSmartGroups: true, binaryURL: stagedBinary, version: candidate.version)
             }
         }
         return product
+    }
+
+    /// C2：能力记录写入的显式处置——新写入或已有一致记录沿用均继续；
+    /// 已存在但结论相反（同一内容两个结论）按「未能保证重启一致」中止并记日志；
+    /// 读写失败同样中止，不得假定已写成功。
+    private func ensureCandidateCapabilityRecordEffective(
+        supportsSmartGroups: Bool, binaryURL: URL, version: String) throws
+    {
+        let result = self.coreCapabilityStore.recordSmartGroupsSupportState(
+            supportsSmartGroups: supportsSmartGroups, binaryURL: binaryURL, version: version)
+        switch result {
+        case .written, .reused:
+            return
+        case .inconsistent:
+            self.appendLog(
+                level: "error",
+                message: tr("log.core_capability.record_inconsistent", version))
+            throw CoreTransactionOrchestrationError.capabilityRecordInconsistent
+        case .ioFailure, .unavailable:
+            throw CoreTransactionOrchestrationError.capabilityRecordWriteFailed
+        }
     }
 
     private func candidateValidationFailureDetails(
@@ -688,6 +908,8 @@ extension AppViewModel {
     // MARK: - B4 failure recovery
 
     /// 分阶段失败恢复：交换前失败零次反向交换；交换后失败最多反向一次；身份不明保留现场。
+    /// C1：`rolledBack` 只在交换回成功且托管摘要等于基线旧核摘要之后写盘——交换回失败
+    /// 保持 outcome 为空，让下次启动对账重新尝试（暂存侧的旧核不清理）。
     private func recoverFromTransactionFailure(
         service: CoreUpgradeService,
         context: TransactionFailureContext,
@@ -698,25 +920,19 @@ extension AppViewModel {
         let stagedDirectory = context.stagedDirectory
         let managedURL = context.managedURL
         let managedFactsBefore = context.managedFactsBefore
-        let wasRunning = context.wasRunning
+        let didTearDownCore = context.didTearDownCore
         let settingsOverlay = context.settingsOverlay
         let plan = CoreTransactionFailurePlanner.plan(phase: phase, swapSucceeded: swapSucceeded)
         let cancelled = error.isRequestCancellation || Task.isCancelled
         let reason = self.coreErrorMessage(error)
 
-        if let record = self.coreTransactionRecordStore.load(), record.outcome == nil {
+        // 未交换的失败（无破坏性动作）可安全写 aborted；交换后的结果只在动作成功后写。
+        if plan == .restorePreviousState || plan == .restoreOldCoreInPlace,
+           let record = self.coreTransactionRecordStore.load(), record.outcome == nil
+        {
             var applied = record
-            switch plan {
-            case .restorePreviousState, .restoreOldCoreInPlace:
-                applied.outcome = .aborted
-            case .swapBackOnce:
-                applied.outcome = .rolledBack
-            case .keepScene:
-                applied.outcome = nil
-            }
-            if applied.outcome != nil {
-                try? self.coreTransactionRecordStore.save(applied)
-            }
+            applied.outcome = .aborted
+            try? self.coreTransactionRecordStore.save(applied)
         }
 
         switch plan {
@@ -734,14 +950,19 @@ extension AppViewModel {
                 if let stagedDirectory {
                     service.removeStageDirectory(stagedDirectory)
                 }
-                if wasRunning {
-                    await self.restoreOldCoreAfterFailure(settingsOverlay: settingsOverlay)
+                // 只有事务自己停的核才由事务恢复启动；下载期间意外退出保持退出状态
+                // （onTermination 已置失败态，是否自启由异常退出处理决定，不吞掉）。
+                if didTearDownCore {
+                    let restored = await self.restoreOldCoreAfterFailure(
+                        context: context, settingsOverlay: settingsOverlay)
+                    if restored {
+                        self.finishTransactionFailureState(cancelled: cancelled, reason: reason)
+                    } else {
+                        self.enterRecoveryFailedState(reason: reason)
+                    }
                 } else {
-                    // 原本停核则保持停核。
-                    self.statusText = "Stopped"
-                    self.apiStatus = .unknown
+                    self.finishTransactionFailureState(cancelled: cancelled, reason: reason)
                 }
-                self.finishTransactionFailureState(cancelled: cancelled, reason: reason)
             } else {
                 self.enterRecoveryFailedState(reason: reason)
             }
@@ -752,10 +973,19 @@ extension AppViewModel {
             if self.processManager.isRunning {
                 await self.teardownManagedCoreOnce(reason: "core upgrade rollback")
             }
-            let stagedPath = stagedDirectory?.appendingPathComponent("mihomo")
-            guard let stagedPath, service.fileFacts(at: stagedPath).digest != nil,
-                  service.fileFacts(at: managedURL).digest != nil
-            else {
+            guard let stagedPath = stagedDirectory?.appendingPathComponent("mihomo") else {
+                self.enterRecoveryFailedState(reason: reason)
+                return
+            }
+            // I3：交换前核对两侧身份——暂存侧是记录中的旧核、托管位置是未验收的新核。
+            let record = self.coreTransactionRecordStore.load()
+            guard let record, record.outcome == nil else {
+                self.enterRecoveryFailedState(reason: reason)
+                return
+            }
+            let stagedFacts = service.fileFacts(at: stagedPath)
+            let managedNow = service.fileFacts(at: managedURL)
+            guard stagedFacts.digest == record.oldFile, managedNow.digest == record.newFile else {
                 self.enterRecoveryFailedState(reason: reason)
                 return
             }
@@ -770,23 +1000,32 @@ extension AppViewModel {
                 if let stagedDirectory {
                     service.removeStageDirectory(stagedDirectory)
                 }
-                if let record = self.coreTransactionRecordStore.load(), record.outcome == nil {
-                    var applied = record
-                    applied.outcome = .rolledBack
-                    try? self.coreTransactionRecordStore.save(applied)
-                }
-                if wasRunning {
-                    await self.restoreOldCoreAfterFailure(settingsOverlay: settingsOverlay)
+                // C1：交换回成功且托管位置已核对为旧核，才写 rolledBack。
+                var applied = record
+                applied.outcome = .rolledBack
+                try? self.coreTransactionRecordStore.save(applied)
+
+                var restored = true
+                if didTearDownCore {
+                    restored = await self.restoreOldCoreAfterFailure(
+                        context: context, settingsOverlay: settingsOverlay)
                 } else {
                     self.statusText = "Stopped"
                     self.apiStatus = .unknown
                 }
-                self.applyLocalTransactionTerminalState(
-                    .rolledBack(message: reason.isEmpty ? nil : reason))
-                // 已回滚的提示照常自动清除（恢复失败才保留）。
-                self.scheduleCoreUpgradeFeedbackAutoClear()
-                self.appendLog(level: "warning", message: tr("log.core_upgrade.rolled_back", reason))
+                if restored {
+                    self.applyLocalTransactionTerminalState(
+                        .rolledBack(message: reason.isEmpty ? nil : reason))
+                    // 已回滚的提示照常自动清除（恢复失败才保留）。
+                    self.scheduleCoreUpgradeFeedbackAutoClear()
+                    self.appendLog(level: "warning", message: tr("log.core_upgrade.rolled_back", reason))
+                } else {
+                    // I2：旧核已换回但关键状态恢复失败——报「恢复失败」，不报「已回滚」。
+                    self.enterRecoveryFailedState(reason: reason)
+                }
             } catch {
+                // 交换回失败：不写 rolledBack、不清暂存（暂存侧是唯一旧核副本），
+                // 记录保持未提交，下次启动对账重新尝试交换回。
                 self.enterRecoveryFailedState(reason: reason)
             }
 
@@ -796,20 +1035,23 @@ extension AppViewModel {
         }
     }
 
-    /// 恢复旧核（托管位置已是旧文件）：用冻结的已确认产物重启并核对（不新建 user 记录、
-    /// 不走会吞错的公共入口）。
-    private func restoreOldCoreAfterFailure(settingsOverlay: EditableSettingsSnapshot) async {
+    /// 恢复旧核（托管位置已是旧文件）：用冻结的已确认产物重启、比对选择快照并验收
+    /// （不新建 user 记录、不走会吞错的公共入口）。返回 false＝关键状态恢复失败
+    /// （调用方报「恢复失败」，不报「已回滚」）。
+    private func restoreOldCoreAfterFailure(
+        context: TransactionFailureContext, settingsOverlay: EditableSettingsSnapshot) async -> Bool
+    {
         self.coreUpgradeState = .restoring
         self.coreActionState = .restarting
         defer { self.coreActionState = .idle }
         do {
-            guard let configPath = await self.resolveSelectedConfigPath() else { return }
+            guard let configPath = await self.resolveSelectedConfigPath() else { return false }
             let launch = try self.prepareCoreLaunchConfig(configPath: configPath, capabilityContext: .managed)
             let launchController = self.applyExternalControllerFromSelectedConfigFile(configPath: configPath)
             _ = try await self.startCoreProcessWithPortRetry(launch: launch, controller: launchController)
             self.markRuleOverrideApplied(launch)
             let readiness = await self.waitForCoreReadiness()
-            guard readiness == .ready else { return }
+            guard readiness == .ready else { return false }
             await self.completeCoreBootstrap(
                 configPath: configPath,
                 settingsOverlay: settingsOverlay,
@@ -820,10 +1062,20 @@ extension AppViewModel {
                     refreshSystemProxyBeforeOverlay: false,
                     refreshSystemProxyAfterBootstrap: true,
                     autoTestGroupLatencies: false))
+            await self.restoreProxySelectionSnapshotIfDrifted(snapshot: context.selectionSnapshot)
+            let verification = await self.verifyRestoredCoreFeatures(
+                expectedTunEnabled: context.expectedTunEnabled,
+                expectedSystemProxyEnabled: context.expectedSystemProxyEnabled)
+            if verification.tunRestoreFailed || verification.systemProxyRestoreFailed {
+                self.restoreTunIntentAfterFailedVerification(baselineTunEnabled: context.expectedTunEnabled)
+                return false
+            }
+            return true
         } catch {
             self.appendLog(
                 level: "error",
                 message: tr("log.core_upgrade.old_core_restore_failed", self.coreErrorMessage(error)))
+            return false
         }
     }
 
@@ -867,8 +1119,13 @@ extension AppViewModel {
 
     /// 下次启动在自动启动、目录补位和守护之前按两侧文件对账：未提交优先恢复旧状态，
     /// 已提交只收尾，首次安装单独辨认；无法判定则保留现场、停止自动动作并提示恢复路径。
+    /// I6：对账单飞——首个 await 前置位（startupRefreshTask 与 autoStartTask 两个调用点
+    /// 并发进入时，后到者直接返回，避免按陈旧快照误报）。
     func reconcilePendingCoreUpgradeTransactionIfNeeded() async {
-        guard !self.isRemoteTarget, !self.showsDashboard else { return }
+        guard !self.isRemoteTarget, !self.showsDashboard, !self.coreTransactionReconcileInFlight else { return }
+        self.coreTransactionReconcileInFlight = true
+        defer { self.coreTransactionReconcileInFlight = false }
+
         let store = self.coreTransactionRecordStore
         guard let record = store.load() else { return }
 
@@ -881,7 +1138,11 @@ extension AppViewModel {
         case .cleanupStageOnly:
             service.removeStageDirectory(URL(fileURLWithPath: record.stagedPath))
             store.clear()
-            if record.outcome == .committed || record.phase == .committed {
+            // M6：首装在「独占落位成功」与「写 committed 记录」之间崩溃时，托管位置已是
+            // 新文件——对账据此同步通道与已验证版本（文件事实优先于记录阶段）。
+            if record.outcome == .committed || record.phase == .committed
+                || (record.isFirstInstall && managedFacts.digest == record.newFile)
+            {
                 self.lastVerifiedCoreVersion = record.version
                 self.effectiveCoreChannelRaw = record.channel.rawValue
                 self.requestedCoreChannelRaw = record.channel.rawValue
@@ -889,7 +1150,20 @@ extension AppViewModel {
         case let .swapBackOnce(reason):
             let stagedBinary = URL(fileURLWithPath: record.stagedPath).appendingPathComponent("mihomo")
             do {
+                // I3：与运行时回滚一致——交换前核对暂存侧是记录中的旧核、托管是未验收的
+                // 新核；交换后核对托管已恢复为旧核。任一不符走保留现场。
+                let stagedFacts = service.fileFacts(at: stagedBinary)
+                guard stagedFacts.digest == record.oldFile, managedFacts.digest == record.newFile else {
+                    self.reportInconclusiveTransactionScene(reason: reason)
+                    return
+                }
                 try service.swapFiles(at: stagedBinary, with: managedURL)
+                let managedAfter = service.fileFacts(at: managedURL)
+                guard managedAfter.digest == record.oldFile else {
+                    self.reportInconclusiveTransactionScene(reason: reason)
+                    return
+                }
+                // 交换回成功且已核对，才写 rolledBack（C1）。
                 var applied = record
                 applied.outcome = .rolledBack
                 try store.save(applied)
@@ -922,8 +1196,13 @@ extension AppViewModel {
 enum CoreTransactionOrchestrationError: Error, LocalizedError, Equatable {
     case noConfigToValidate
     case capabilityRecordWriteFailed
+    case capabilityRecordInconsistent
     case candidateIdentityChangedDuringAuthorization
     case swappedIdentityMismatch
+    case baselineChangedDuringUpgrade
+    case oldCoreExitedDuringUpgrade
+    case insufficientDiskSpace
+    case criticalStateRestoreFailed
 
     var errorDescription: String? {
         switch self {
@@ -931,10 +1210,20 @@ enum CoreTransactionOrchestrationError: Error, LocalizedError, Equatable {
             "No selected config available for candidate validation."
         case .capabilityRecordWriteFailed:
             "The core capability record could not be written; restart consistency is not guaranteed."
+        case .capabilityRecordInconsistent:
+            "The core capability record for this binary contradicts the observed result."
         case .candidateIdentityChangedDuringAuthorization:
             "The candidate core binary changed during authorization."
         case .swappedIdentityMismatch:
             "File identities after the swap do not match the transaction record."
+        case .baselineChangedDuringUpgrade:
+            "The core baseline changed while the upgrade was staging."
+        case .oldCoreExitedDuringUpgrade:
+            "The running core exited during the upgrade; aborting without touching it."
+        case .insufficientDiskSpace:
+            "Not enough disk space to switch the core."
+        case .criticalStateRestoreFailed:
+            "Critical state (TUN or system proxy) could not be restored after the switch."
         }
     }
 }

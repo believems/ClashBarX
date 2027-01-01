@@ -153,19 +153,39 @@ final class CoreTransactionRecoveryTests: XCTestCase {
     }
 
     /// 对账幂等：未提交的交换对账后写 outcome，再对账只收尾。
+    /// C1：`rolledBack` 只在交换回成功后写——未提交的交换在 outcome 为空时对账必然
+    /// 返回 swapBackOnce（不删暂存侧旧内核）；写 outcome 之后才落 cleanupStageOnly（幂等）。
     func testReconciliationIsIdempotentAfterOutcomeWritten() throws {
         let store = CoreTransactionRecordStore(stateDirectory: self.stateDirectory)
         try store.save(self.record(phase: .verifying))
 
+        // 交换回尚未发生（outcome 为空）：对账必须反向恢复，绝不能只收尾删暂存。
         let first = try CoreTransactionReconciler.decide(record: XCTUnwrap(store.load()), managedDigest: self.newDigest)
-        guard case .swapBackOnce = first else { return XCTFail("首次对账应反向恢复") }
+        guard case .swapBackOnce = first else { return XCTFail("未提交的交换应反向恢复") }
 
-        // 应用决策后写 outcome：再对账只收尾、不再交换。
+        // 交换回成功后写 outcome：再对账只收尾、不再交换。
         var applied = try XCTUnwrap(store.load())
         applied.outcome = .rolledBack
         try store.save(applied)
         XCTAssertEqual(
             try CoreTransactionReconciler.decide(record: XCTUnwrap(store.load()), managedDigest: self.newDigest),
             .cleanupStageOnly)
+    }
+
+    /// C1：交换回失败后崩溃（outcome 仍为空、暂存侧仍是唯一旧核副本）——
+    /// 下次启动对账重新尝试交换回，而不是只收尾删暂存。
+    func testReconciliationRetriesSwapBackAfterFailedRollbackCrash() {
+        let decision = CoreTransactionReconciler.decide(
+            record: self.record(phase: .verifying), managedDigest: self.newDigest)
+        guard case .swapBackOnce = decision else {
+            return XCTFail("交换回失败后崩溃，下次对账应重新尝试交换回：\(decision)")
+        }
+
+        // 崩溃窗口后记录未被写成 rolledBack（outcome 仍空）：再判仍为 swapBackOnce。
+        let decisionAgain = CoreTransactionReconciler.decide(
+            record: self.record(phase: .swapped), managedDigest: self.newDigest)
+        guard case .swapBackOnce = decisionAgain else {
+            return XCTFail("outcome 为空时对账不得只收尾（会删除唯一旧核副本）：\(decisionAgain)")
+        }
     }
 }

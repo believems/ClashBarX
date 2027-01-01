@@ -311,6 +311,7 @@
 "app.primary.processing" = "Processing...";
 "app.primary.restart" = "Restart Core";
 "app.primary.start" = "Start Core";
+"app.primary.stop" = "Stop Core";
 
 "app.settings.error.port_range" = "%@ port must be in 0~65535";
 "app.settings.saved.ports" = "Proxy ports saved";
@@ -407,6 +408,9 @@
 "app.core_upgrade.tun_privilege.notice" = "Core %1$@ is about to be installed and TUN restored; administrator permission is required to grant privileges to the new core file (%2$@).\nCancelling abandons this upgrade: staged files are cleaned up and the current core, channel, and settings stay unchanged.";
 "app.core_upgrade.tun_privilege.confirm" = "Authorize and Continue";
 "app.core_upgrade.recovery_failed.banner" = "Core upgrade recovery failed";
+"app.core_upgrade.busy.title" = "Core upgrade in progress";
+"app.core_upgrade.update_available.banner" = "Core update available";
+"app.settings.busy.action" = "Change core settings";
 
 "log.process.terminated" = "mihomo terminated with code %d";
 "log.working_dir_init_failed" = "Failed to initialize working directory: %@";
@@ -450,6 +454,10 @@
 "log.core_upgrade.latest_version" = "Core is already on the latest version (%@)";
 "log.core_upgrade.failed" = "Core upgrade failed: %@";
 "log.core_upgrade.update_available" = "New core version available: %@";
+"log.core_upgrade.selection_restored" = "Selection restored after upgrade: %@ -> %@";
+"log.core_upgrade.selection_restore_failed" = "Failed to restore selection after upgrade: %@ -> %@";
+"log.core_upgrade.snapshot_compare_failed" = "Selection snapshot comparison failed after upgrade; restore skipped";
+"log.core_upgrade.busy" = "A core upgrade is in progress; "%@" is unavailable, retry later";
 "log.core_upgrade.installed" = "Core %@ installed (install and start are reported separately)";
 "log.core_upgrade.need_config" = "No config selected yet: import or pick a config before starting the core";
 "log.core_upgrade.updated_stopped" = "Core updated to %@ (stays stopped)";
@@ -473,6 +481,7 @@
 
 "log.core_capability.smart_degraded" = "The current core does not support smart proxy groups; running them as url-test (%d group(s))";
 "log.core_capability.smart_fields_dropped" = "Unrecognized fields dropped while degrading smart groups: %@";
+"log.core_capability.record_inconsistent" = "The core capability record contradicts this result (%@); treated as a failed upgrade";
 "log.core_capability.adaptation_skipped" = "Cannot safely degrade smart proxy groups; keeping the original configuration: %@";
 "log.core_capability.product_write_failed" = "Failed to write the smart-degraded launch config: %@";
 "log.core_capability.state_unreadable" = "The core capability state file is unreadable; treating it as no record: %@";
@@ -548,6 +557,7 @@
 "ui.startup.dashboard" = "Remote Dashboard";
 "ui.startup.local" = "Local Mode";
 "log.action_name.reload_config" = "Reload config";
+"log.action_name.select_config" = "Switch Config";
 "log.action_name.switch_mode" = "Switch mode to %@";
 "log.action_name.switch_proxy" = "Switch proxy %@ -> %@";
 "log.action_name.update_rule_provider" = "Update rule provider %@";
