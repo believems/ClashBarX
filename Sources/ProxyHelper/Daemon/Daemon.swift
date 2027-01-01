@@ -646,8 +646,9 @@ private final class ProxyHelperService: NSObject, ProxyHelperProtocol {
     }
 
     private static func waitUntilNotAlive(pid: Int32, expectedPath: String, timeout: TimeInterval) {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline, Self.isTargetAlive(pid: pid, expectedPath: expectedPath) {
+        // 单调时钟：系统时间跳变（校时/手动改时）不应改变等待语义。
+        let deadline = ContinuousClock.now + .seconds(timeout)
+        while ContinuousClock.now < deadline, Self.isTargetAlive(pid: pid, expectedPath: expectedPath) {
             usleep(50000)
         }
     }

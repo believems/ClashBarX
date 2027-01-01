@@ -414,20 +414,22 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
 
     @discardableResult
     private func waitForControllerPortRelease(_ controller: String, timeout: TimeInterval) throws -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+        // 单调时钟：系统时间跳变（校时/手动改时）不应改变等待语义。
+        let deadline = ContinuousClock.now + .seconds(timeout)
         repeat {
             switch self.controllerPortProbe(controller) {
             case .available: return true
             case let .failed(code): throw LocalControllerError.probeFailed(code)
             case .occupied: break
             }
-            if Date() >= deadline { return false }
+            if ContinuousClock.now >= deadline { return false }
             usleep(100_000)
         } while true
     }
 
     func waitForControllerPortAvailability(_ controller: String, timeout: TimeInterval) async throws -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+        // 单调时钟：系统时间跳变（校时/手动改时）不应改变等待语义。
+        let deadline = ContinuousClock.now + .seconds(timeout)
         repeat {
             try Task.checkCancellation()
             let result = try await self.runBlockingOperation(on: self.lifecycleQueue) {
@@ -438,7 +440,7 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
             case let .failed(code): throw LocalControllerError.probeFailed(code)
             case .occupied: break
             }
-            if Date() >= deadline { return false }
+            if ContinuousClock.now >= deadline { return false }
             try await Task.sleep(for: .milliseconds(100))
         } while true
     }
@@ -657,8 +659,9 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
     }
 
     private func waitForProcessExit(_ process: Process, timeout: TimeInterval) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while process.isRunning, Date() < deadline {
+        // 单调时钟：系统时间跳变（校时/手动改时）不应改变等待语义。
+        let deadline = ContinuousClock.now + .seconds(timeout)
+        while process.isRunning, ContinuousClock.now < deadline {
             usleep(50000)
         }
         return !process.isRunning

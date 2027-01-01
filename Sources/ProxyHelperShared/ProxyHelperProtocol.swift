@@ -10,7 +10,8 @@ public enum ProxyHelperConstants {
     public static let installedHelperPath = "/Library/PrivilegedHelperTools/\(machServiceName)"
     public static let installedPlistPath = "/Library/LaunchDaemons/\(daemonPlistName)"
     public static let installedVersionPath = "\(installedHelperPath).version"
-    public static let helperVersion = 7
+    /// v1.5：7→8，随「Helper 等待超时改单调时钟」升级（时间跳变不再改变 kill／等待语义）。
+    public static let helperVersion = 8
     public static let allowedClientBundleIdentifiers = ["com.clashbar", "ClashBar"]
     public static let allowedClientRequirement = allowedClientBundleIdentifiers
         .map { "identifier \"\($0)\"" }

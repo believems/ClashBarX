@@ -508,9 +508,10 @@ final class HelperInstallTransactionTests: XCTestCase {
         try (sourcePlistPayload ?? self.validPlistPayload).write(to: sourcePlist)
 
         if installsOldHelper {
+            // 旧版 Helper 夹具＝版本 7（上一发布版）：升级路径即真实的 7→8 事务安装。
             try self.oldBinaryPayload.write(to: helperToolsDirectory.appendingPathComponent(self.service))
             try self.oldPlistPayload.write(to: launchDaemonsDirectory.appendingPathComponent("\(self.service).plist"))
-            try Data("6\n".utf8).write(to: helperToolsDirectory.appendingPathComponent("\(self.service).version"))
+            try Data("7\n".utf8).write(to: helperToolsDirectory.appendingPathComponent("\(self.service).version"))
         }
 
         try self.writeFakeLaunchctl(toolsDirectory: toolsDirectory)
@@ -737,11 +738,11 @@ final class HelperInstallTransactionTests: XCTestCase {
         self.root.appendingPathComponent("tools/launchctl.log").path
     }
 
-    /// 旧三件套逐字节一致（回滚后旧 Helper 原样可用）。
+    /// 旧三件套逐字节一致（回滚后旧 Helper 原样可用，版本保持旧版 7）。
     private func assertOldHelperIntact(_ sandbox: Sandbox, _ context: String) throws {
         XCTAssertEqual(try self.fileData(self.helperBinaryPath(sandbox)), self.oldBinaryPayload, context)
         XCTAssertEqual(try self.fileData(self.helperPlistPath(sandbox)), self.oldPlistPayload, context)
-        XCTAssertEqual(try self.fileData(self.helperVersionPath(sandbox)), Data("6\n".utf8), context)
+        XCTAssertEqual(try self.fileData(self.helperVersionPath(sandbox)), Data("7\n".utf8), context)
     }
 
     /// 新件完整（新二进制／plist 内容＝源件，版本文件＝helperVersion）。

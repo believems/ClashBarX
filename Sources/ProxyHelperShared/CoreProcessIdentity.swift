@@ -99,8 +99,9 @@ public enum CoreProcessIdentity {
             return []
         }
 
-        let deadline = Date().addingTimeInterval(2)
-        while process.isRunning, Date() < deadline {
+        // 单调时钟：系统时间跳变（校时/手动改时）不应改变等待语义。
+        let deadline = ContinuousClock.now + .seconds(2)
+        while process.isRunning, ContinuousClock.now < deadline {
             usleep(20000)
         }
         if process.isRunning {
@@ -118,8 +119,9 @@ public enum CoreProcessIdentity {
     }
 
     private static func waitUntilGone(_ pid: Int32, timeout: TimeInterval) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
+        // 单调时钟：系统时间跳变（校时/手动改时）不应改变等待语义。
+        let deadline = ContinuousClock.now + .seconds(timeout)
+        while ContinuousClock.now < deadline {
             if !self.isRunning(pid: pid) { return true }
             usleep(50000)
         }

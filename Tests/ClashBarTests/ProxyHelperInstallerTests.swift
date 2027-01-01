@@ -116,8 +116,8 @@ final class ProxyHelperInstallerTests: XCTestCase {
         XCTAssertTrue(command.contains("\"$LAUNCHCTL\" bootout \"system/$LEGACY_SERVICE\" >/dev/null 2>&1 || true"))
         XCTAssertTrue(command.contains("/bin/rm -f \"$LEGACY_BIN\" \"$LEGACY_PLIST\" \"$LEGACY_VERSION\""))
         XCTAssertEqual(ProxyHelperConstants.legacyServiceName, "com.clashbar.helper")
-        XCTAssertEqual(ProxyHelperConstants.helperVersion, 7)
-        XCTAssertTrue(command.contains("EXPECT_VERSION='7'"))
+        XCTAssertEqual(ProxyHelperConstants.helperVersion, 8)
+        XCTAssertTrue(command.contains("EXPECT_VERSION='8'"))
         // N3：暂存名在目标目录内，替换后版本文件最后落盘＝提交点。
         XCTAssertTrue(command.contains("NEW_BIN=\"$BIN.new\""))
         XCTAssertTrue(command.contains("NEW_PLIST=\"$PLIST.new\""))
