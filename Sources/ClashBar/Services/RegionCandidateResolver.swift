@@ -113,6 +113,20 @@ enum RegionMemberRef: Equatable {
     case group(name: String)
     case builtin(name: String)
     case unresolved(name: String, reason: String)
+
+    /// 成员显示名（锁定选项定位与同名扫描用）。
+    var displayName: String {
+        switch self {
+        case let .node(name, _):
+            name
+        case let .group(name):
+            name
+        case let .builtin(name):
+            name
+        case let .unresolved(name, _):
+            name
+        }
+    }
 }
 
 /// 单个策略组的原始成员解析结果。
