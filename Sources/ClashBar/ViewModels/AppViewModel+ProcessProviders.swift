@@ -70,8 +70,15 @@ extension AppViewModel {
         let book = self.processBook
         let client = self.apiClient
         func current() -> Bool {
-            !Task.isCancelled && !self.isRemoteTarget && self.processProviderRequest == request
+            let valid = !Task.isCancelled && !self.isRemoteTarget && self.processProviderRequest == request
                 && self.processBook == book && !self.isProcessMutationBusy && self.apiClient === client
+            if !valid, self.isCoreUpgradeInFlight {
+                // 复审观察 1：整轮被升级在途挡下（含取数挂起期间翻转的竞态窗口，
+                // current() 在 fetch 后第一个 await 返回点即拦）时并入待办——与
+                // 入口、重载闭包内两处拦截同口径，不再静默放弃整轮。
+                self.deferConfigReloadDuringUpgradeTransaction()
+            }
+            return valid
         }
         do {
             let (summary, proxies) = try await fetch()

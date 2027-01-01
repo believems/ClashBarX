@@ -239,6 +239,62 @@ final class CoreTransactionOrchestrationTests: XCTestCase {
 
     // MARK: - Channel split（件C）
 
+    /// 复审观察 1（I1 闭包拦截分支）：入口判定通过后、重载闭包执行前升级开始
+    /// （取数挂起期间翻转升级状态——竞态窗口），闭包内命中升级在途并入待办，
+    /// 结果 .skipped、不发生本地提交。
+    func testProviderReloadDefersWhenUpgradeStartsDuringFetch() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = try self.makeModel()
+        // 选中配置含 proxy-providers（入口的 yaml 判定通过）。
+        model.configService.setConfigDirectory(self.directories.configDirectoryURL)
+        let config = self.directories.configDirectoryURL.appendingPathComponent("provider.yaml")
+        let providerYAML = """
+        mixed-port: 7890
+        proxy-providers:
+          p1:
+            type: file
+            path: ./p1.yaml
+        rules:
+        - MATCH,DIRECT
+        """
+        try Data(providerYAML.utf8).write(to: config, options: .atomic)
+        _ = model.configService.reloadConfigs()
+        model.configService.selectConfig(config)
+        // 启用中的进程账本（合并后规则有变化 → 到达重载闭包）。
+        var book = ProcessBook()
+        book.enabled = true
+        book.records = [ProcessEntry(key: ProcessKey(.name, "Safari"), target: .direct)]
+        model.processBook = book
+
+        let fetchModel = model
+        await model.refreshProcessProviders(
+            fetch: {
+                // 取数期间升级开始（入口判定已通过）。
+                fetchModel.coreUpgradeState = .running
+                let node = ProviderProxyNode(name: "node-p1")
+                let detail = ProviderDetail(
+                    name: "p1", vehicleType: "file", testUrl: nil, timeout: nil,
+                    updatedAt: nil, ruleCount: nil, subscriptionInfo: nil, proxies: [node])
+                let listed = ProxyGroup(
+                    name: "node-p1", type: "Shadowsocks", now: nil, all: [],
+                    testUrl: nil, timeout: nil, icon: nil, hidden: nil, fixed: nil,
+                    delayHistory: [])
+                return (
+                    ProviderSummary(providers: ["p1": detail]),
+                    ProxyGroupsResponse(proxies: ["node-p1": listed]))
+            },
+            validate: { _ in })
+
+        XCTAssertTrue(
+            model.pendingConfigReloadAfterUpgrade,
+            "取数期间升级开始时，重载闭包内的拦截并入待办（不静默跳过）")
+        XCTAssertFalse(
+            self.stub.requestedPaths.contains("/configs"),
+            "被拦的重载不发生本地提交：\(self.stub.requestedPaths)")
+        XCTAssertNotEqual(model.processMessage, model.tr("process.failed"), ".skipped 不走失败分支")
+    }
+
     /// 评审 I1：升级在途时进程提供者刷新的重载并入待办（入口与 run 闭包两处
     /// 拦截同口径），不静默跳过。
     func testProviderRefreshDefersReloadDuringUpgradeTransaction() async throws {
