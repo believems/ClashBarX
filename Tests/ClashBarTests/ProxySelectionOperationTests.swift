@@ -132,6 +132,58 @@ final class ProxySelectionOperationTests: XCTestCase {
         XCTAssertTrue(SelectionRouterURLProtocol.recorded(method: "PUT", path: "/proxies/GOOGLE").isEmpty)
     }
 
+    /// 升级写事务在途时：事务凭证匹配的恢复改选放行（写入成功、不记账），
+    /// 普通入口、令牌不匹配的凭证与非恢复 origin（即便凭证匹配）均被忙拒绝
+    /// （评审 I2：事务旁路只服务恢复语义，不可自我授权普通写入）。
+    func testTransactionAuthorityPermitsRecoverySelectionDuringUpgrade() async throws {
+        // PUT 被接受后读回 now＝美国（与下发目标一致）。
+        SelectionRouterURLProtocol.reset(self.route(groups: [self.google(now: "美国")]))
+        let (model, home, _) = try self.makeModel()
+        self.home = home
+        let configID = try XCTUnwrap(model.manualSelectionConfigID)
+        model.coreUpgradeState = .running
+
+        // 普通入口（无凭证）仍被拦。
+        do {
+            _ = try await model.performProxySelection(group: "GOOGLE", target: "美国", origin: .user)
+            XCTFail("升级进行中普通入口应返回忙")
+        } catch let error as ProxySelectionError {
+            XCTAssertEqual(error, .busy)
+        }
+        // 凭证与当前在途事务不一致：同样拒绝。
+        let staleAuthority = CoreTransactionAuthorityStore().begin()
+        do {
+            _ = try await model.performProxySelection(
+                group: "GOOGLE", target: "美国", origin: .recovery, transactionAuthority: staleAuthority)
+            XCTFail("凭证与在途事务不符应返回忙")
+        } catch let error as ProxySelectionError {
+            XCTAssertEqual(error, .busy)
+        }
+
+        // 凭证匹配但 origin 不是恢复（评审 I2）：即便凭证有效也拒绝。
+        let authority = CoreTransactionAuthorityStore().begin()
+        model.coreTransactionAuthorityStore.replaceForTesting(authority)
+        do {
+            _ = try await model.performProxySelection(
+                group: "GOOGLE", target: "美国", origin: .user, transactionAuthority: authority)
+            XCTFail("凭证匹配但非恢复 origin 应返回忙")
+        } catch let error as ProxySelectionError {
+            XCTAssertEqual(error, .busy)
+        }
+
+        // 凭证匹配且 origin 为恢复：事务内恢复能写入（同代读回确认、不写账本）。
+        let result = try await model.performProxySelection(
+            group: "GOOGLE", target: "美国", origin: .recovery, transactionAuthority: authority)
+        XCTAssertEqual(result, .confirmed)
+        XCTAssertEqual(
+            SelectionRouterURLProtocol.recorded(method: "PUT", path: "/proxies/GOOGLE").count,
+            1,
+            "事务内恢复经统一入口下发了一次改选")
+        XCTAssertNil(
+            model.manualSelectionStore.records(configID: configID)["GOOGLE"],
+            "恢复操作不新建手选记录")
+    }
+
     /// 恢复操作：不新建 user、也不把既有 user 改成 auto。
     func testRecoveryOriginDoesNotCreateOrDowngradeRecords() async throws {
         let aiGroup: (name: String, type: String, now: String?, all: [String], fixed: String?, history: [Int]?) =

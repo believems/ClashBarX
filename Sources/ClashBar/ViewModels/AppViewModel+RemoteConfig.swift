@@ -352,16 +352,23 @@ extension AppViewModel {
         case unknown(reason: String)
     }
 
+    /// T01/件C：升级写事务在途时的本地重载合并入口——记一次「需要重算」待办
+    /// （多次被拦只记一次日志），由升级收尾 flushPendingConfigReloadIfNeeded 重算。
+    /// 供 reloadConfig 与导入／恢复、企业代理变更、唤醒恢复等被拦入口共用。
+    func deferConfigReloadDuringUpgradeTransaction() {
+        if !self.pendingConfigReloadAfterUpgrade {
+            appendLog(level: "info", message: tr("log.config.reload_deferred"))
+        }
+        self.pendingConfigReloadAfterUpgrade = true
+    }
+
     /// T01/件C 统一互斥（0.2）：升级写事务在途时不执行本地重载，记一次
     /// 「需要重算」待办（多次被拦合并为一次），事务收尾由 flush 重算。
     @discardableResult
     func reloadConfig() async -> ConfigReloadOutcome {
         let actionName = tr("log.action_name.reload_config")
         if self.isCoreUpgradeInFlight {
-            if !self.pendingConfigReloadAfterUpgrade {
-                appendLog(level: "info", message: tr("log.config.reload_deferred"))
-            }
-            self.pendingConfigReloadAfterUpgrade = true
+            self.deferConfigReloadDuringUpgradeTransaction()
             return .busy
         }
         let settingsOverlay = self.currentEditableSettingsSnapshot()
@@ -426,7 +433,20 @@ extension AppViewModel {
     func flushPendingConfigReloadIfNeeded() async -> ConfigReloadOutcome? {
         guard self.pendingConfigReloadAfterUpgrade else { return nil }
         self.pendingConfigReloadAfterUpgrade = false
-        guard !self.isRemoteTarget, self.isRuntimeRunning, !self.isCoreUpgradeInFlight else { return nil }
+        // 评审 M1：待办失效（不再重算）时说明原因，不静默丢弃。
+        let invalidReason: String? = if self.isCoreUpgradeInFlight {
+            tr("log.config.reload_deferred_reason.still_busy")
+        } else if self.isRemoteTarget {
+            tr("log.config.reload_deferred_reason.remote")
+        } else if !self.isRuntimeRunning {
+            tr("log.config.reload_deferred_reason.core_not_running")
+        } else {
+            nil
+        }
+        if let invalidReason {
+            appendLog(level: "info", message: tr("log.config.reload_deferred_dropped", invalidReason))
+            return nil
+        }
         return await self.reloadConfig()
     }
 

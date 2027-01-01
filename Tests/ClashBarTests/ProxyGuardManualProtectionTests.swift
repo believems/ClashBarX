@@ -97,8 +97,9 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
         tuples.map { ProxyGroup(name: $0.name, type: $0.type, now: $0.now, all: $0.all) }
     }
 
-    private func logsContain(_ model: AppViewModel, fragment: String) -> Bool {
-        model.errorLogs.contains { $0.message.contains(fragment) }
+    /// 日志断言不依赖本地化回退：以 model.tr 的同源输出做精确比较。
+    private func logsContain(_ model: AppViewModel, expected: String) -> Bool {
+        model.errorLogs.contains { $0.message == expected }
     }
 
     /// 断言某组从未被下发改选。
@@ -138,8 +139,9 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
         self.assertNoSwitchTo("GOOGLE")
         XCTAssertEqual(SelectionRouterURLProtocol.recorded(method: "PUT", path: "/proxies/Ordinary").count, 1)
         // 已保持清单进日志（同一故障一次）。
-        XCTAssertTrue(self.logsContain(model, fragment: "app.proxyguard.manual_kept"))
-        XCTAssertEqual(model.errorLogs.filter { $0.message.contains("app.proxyguard.manual_kept") }.count, 1)
+        let manualKeptMessage = model.tr("app.proxyguard.manual_kept", "GOOGLE", "美国")
+        XCTAssertTrue(self.logsContain(model, expected: manualKeptMessage))
+        XCTAssertEqual(model.errorLogs.filter { $0.message == manualKeptMessage }.count, 1)
     }
 
     /// 关闭「手动选择恒定」后手选组可被改选（链路约束仍在：须在探测链上）。
@@ -266,7 +268,7 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
         await model.proxyGuardRecover(initialEvidence: nil)
         self.assertNoSwitchTo("G1")
         self.assertNoSwitchTo("G2")
-        XCTAssertTrue(self.logsContain(model, fragment: "app.proxyguard.chain_unknown"))
+        XCTAssertTrue(self.logsContain(model, expected: model.tr("app.proxyguard.chain_unknown")))
     }
 
     /// 一次改选后重新探测，不拿旧链连续改多个组。
@@ -336,7 +338,7 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
         // 第一次改选发生；第二次因取不到新的故障路径证据被跳过。
         XCTAssertEqual(SelectionRouterURLProtocol.recorded(method: "PUT", path: "/proxies/G1").count, 1)
         self.assertNoSwitchTo("G2")
-        XCTAssertTrue(self.logsContain(model, fragment: "app.proxyguard.chain_unknown"))
+        XCTAssertTrue(self.logsContain(model, expected: model.tr("app.proxyguard.chain_unknown")))
     }
 
     /// 候选 AI 分组无组记录时（首检未确认）暂停自动改选——不把曾被守护误切的结果静默固化。
@@ -428,7 +430,7 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
 
         await model.prepareProxyGuardForCLIKickoff()
         XCTAssertFalse(SelectionRouterURLProtocol.recorded(method: "GET", path: "/proxies").isEmpty, "命令行触发应先取组快照")
-        XCTAssertFalse(self.logsContain(model, fragment: "app.proxyguard.cli_snapshot_unavailable"))
+        XCTAssertFalse(self.logsContain(model, expected: model.tr("app.proxyguard.cli_snapshot_unavailable")))
     }
 
     /// 评审 I2：快照取不到（应用刚启动、API 未就绪）——提示链路未知口径，不崩溃。
@@ -442,7 +444,7 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
         SelectionRouterURLProtocol.reset { _ in .failure(.badServer) }
 
         await model.prepareProxyGuardForCLIKickoff()
-        XCTAssertTrue(self.logsContain(model, fragment: "app.proxyguard.cli_snapshot_unavailable"))
+        XCTAssertTrue(self.logsContain(model, expected: model.tr("app.proxyguard.cli_snapshot_unavailable")))
     }
 
     /// 评审 M2：API 客户端不可用——本轮探测跳过、不递增失败计数、记日志。
@@ -458,7 +460,7 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
         await model.proxyGuardProbe()
         XCTAssertEqual(model.proxyGuardConsecutiveFailures, 0, "客户端不可用不递增失败计数")
         XCTAssertEqual(prober.requests.count, 0, "客户端不可用不发探测")
-        XCTAssertTrue(self.logsContain(model, fragment: "app.proxyguard.client_unavailable"))
+        XCTAssertTrue(self.logsContain(model, expected: model.tr("app.proxyguard.client_unavailable")))
 
         // 客户端恢复后正常推进（失败计数从零开始）。
         let session = URLSession(configuration: .ephemeral)

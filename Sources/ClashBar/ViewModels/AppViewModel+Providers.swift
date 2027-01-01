@@ -276,6 +276,11 @@ extension AppViewModel {
                 ruleProvidersTask,
                 rulesTask)
 
+            // 件C 互斥（升级期间作废旧代轮询）：响应到达时客户端已被重建（升级停核/
+            // 切换重建 apiClient）即丢弃，不把旧内核代次的数据合并进状态——与
+            // refreshMediumFrequency 的同款守卫同口径（静默丢弃，不弹提示）。
+            guard client === self.apiClient, !Task.isCancelled else { throw CancellationError() }
+
             let filteredProxyProviders = proxyProviders.providers.filter { key, detail in
                 self.shouldIncludeProxyProvider(named: key, detail: detail)
             }

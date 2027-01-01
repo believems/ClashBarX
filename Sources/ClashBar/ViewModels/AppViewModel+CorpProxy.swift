@@ -52,7 +52,15 @@ extension AppViewModel {
     }
 
     /// 设置变更后让内核立即重载（配置组装链会重新注入）；内核未运行时下次启动自动生效。
+    /// 件C 统一互斥（0.2 自动事件按配置身份合并）：升级写事务在途时并入待办，
+    /// 由升级收尾重算——重算经同一组装链，新企业代理设置随之注入生效。
     func reloadForCorpProxyChange() async {
+        // 评审 M2：升级在途判定前置——切换窗口（内核已停）等其他前置 guard
+        // 挡掉时也并入待办，由升级收尾重算（新企业代理设置随之注入生效）。
+        if self.isCoreUpgradeInFlight {
+            self.deferConfigReloadDuringUpgradeTransaction()
+            return
+        }
         guard self.isRuntimeRunning, !self.isRemoteTarget,
               let configPath = await self.resolveSelectedConfigPath() else { return }
         do {

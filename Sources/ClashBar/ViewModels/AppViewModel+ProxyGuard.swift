@@ -787,8 +787,11 @@ extension AppViewModel {
     /// 订阅自愈后轮询等待任一 Selector 组出现可用节点（最多 60 秒）：更新刚落地、
     /// 节点未就绪时过早判定恢复失败，是 12-06 凌晨断网事件里假阴性的来源。
     private func waitForProxyProvidersToBecomeUsable() async {
-        let deadline = Date().addingTimeInterval(ProxyGuardConstants.providerReadinessTimeoutSeconds)
-        while Date() < deadline {
+        // 单调时钟计 60 秒窗口（件G 同款口径）：Date() 会随系统时间跳变改变窗口
+        // 语义（时间前拨会误判恢复失败）。
+        let deadline = ContinuousClock.now
+            + .seconds(ProxyGuardConstants.providerReadinessTimeoutSeconds)
+        while ContinuousClock.now < deadline {
             // 评审 M3：组类型经归一化精确匹配（去连字符小写），避免 contains 误命中。
             if let group = self.proxyGroups.first(where: { ManualSelectionChangeDetector.isSelector($0.type) }),
                let results = await self.measureGroupDelays(group),

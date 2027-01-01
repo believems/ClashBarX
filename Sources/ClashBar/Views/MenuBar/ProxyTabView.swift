@@ -368,6 +368,12 @@ struct ProxyTabView: TranslatingView {
             if self.appViewModel.manualSelectionPersistenceDegraded {
                 self.manualSelectionPersistenceBanner()
             }
+            // 评审 I4/复审观察 3：账本损坏单独提示（旧手选未加载——写入降级文案的
+            // 「当前会话保护仍在」对损坏场景是错误陈述）。与写入降级可并存
+            // （损坏未修复期间再次写入失败），两条独立呈现、空态零占位。
+            if self.appViewModel.manualSelectionLedgerCorrupted {
+                self.manualLedgerCorruptedBanner()
+            }
             self.proxyQuickRows
             if !self.proxyStore.sortedProxyProviderNames.isEmpty {
                 proxyProvidersSection
@@ -845,6 +851,25 @@ struct ProxyTabView: TranslatingView {
 
 /// v1.5 件L L1/评审 S1：代理页顶部提示条（结构体长度所限放文件末扩展）。
 extension ProxyTabView {
+    /// 评审 I4：账本损坏（旧手选未加载）单独提示，与写入降级分列。
+    private func manualLedgerCorruptedBanner() -> some View {
+        HStack(alignment: .center, spacing: T.space4) {
+            Image(systemName: "externaldrive.badge.exclamationmark")
+                .font(.system(size: T.FontSize.callout, weight: .regular))
+                .foregroundStyle(nativeWarning.opacity(T.Opacity.solid))
+
+            Text(self.tr("ui.proxy.manual_ledger_corrupted"))
+                .font(.app(size: T.FontSize.caption, weight: .regular))
+                .foregroundStyle(nativePrimaryLabel)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, T.space6)
+        .padding(.vertical, T.space4)
+        .groupedSection()
+    }
+
     /// 评审 S1：账本写入降级——持续提示（不依赖通知授权，代理页常驻可见）。
     private func manualSelectionPersistenceBanner() -> some View {
         HStack(alignment: .center, spacing: T.space4) {

@@ -319,8 +319,12 @@ enum ServiceProbeProcess {
             DispatchQueue.global(qos: .utility).async {
                 // curl and Mihomo normally exit on SIGTERM immediately. Enforce
                 // a bound even if a future binary stops handling SIGTERM.
-                let deadline = Date().addingTimeInterval(1)
-                while process.isRunning, Date() < deadline { Thread.sleep(forTimeInterval: 0.01) }
+                // Monotonic clock (same policy as the core lifecycle waits):
+                // a wall-clock jump must not change the grace-period semantics.
+                let deadline = ContinuousClock.now + .seconds(1)
+                while process.isRunning, ContinuousClock.now < deadline {
+                    Thread.sleep(forTimeInterval: 0.01)
+                }
                 if process.isRunning { kill(process.processIdentifier, SIGKILL) }
                 // isRunning becomes false after Foundation has reaped the
                 // child. waitUntilExit on a different thread can strand its

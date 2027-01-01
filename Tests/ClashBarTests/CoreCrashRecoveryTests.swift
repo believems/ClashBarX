@@ -16,6 +16,8 @@ final class CoreCrashRecoveryTests: XCTestCase {
     private var directories: WorkingDirectoryManager!
     private var stub: CrashStubProtocol!
     private var core: CrashRecoveryTestCore!
+    /// 评审 M11：非模态弹窗呈现探针记录（断言「弹过恰好一次」）。
+    private let alertProbe = NonModalAlertProbeBox()
     private let observedDefaultKeys = [
         "clashbar.last.success.config.path",
         "clashbar.settings.editable.snapshot.v1",
@@ -23,6 +25,8 @@ final class CoreCrashRecoveryTests: XCTestCase {
         "clashbar.tun.stack",
         // 评审 I4：选择配置路径时 resolveSelectedConfigPath 会写入该键。
         "clashbar.config.selected.filename",
+        // 评审 M3：resolveSelectedConfigPath 的 legacy 迁移分支会永久删除该键。
+        "clashbar.config.selected",
     ]
     private nonisolated(unsafe) var savedDefaults: [String: Any?] = [:]
 
@@ -84,6 +88,10 @@ final class CoreCrashRecoveryTests: XCTestCase {
             mihomoLogStore: AppLogStore(logFileURL: self.directories.logsDirectoryURL
                 .appendingPathComponent("core.log")))
         let model = AppViewModel(dependencies: dependencies)
+        let probe = self.alertProbe
+        model.nonModalAlertPresentedHandler = { kind in
+            probe.record(kind)
+        }
         model.controller = "127.0.0.1:1"
         model.externalControllerDisplay = model.controller
         model.apiClient = MihomoAPIService(controller: model.controller, secret: nil, session: self.stub.makeSession())
@@ -231,6 +239,55 @@ final class CoreCrashRecoveryTests: XCTestCase {
         XCTAssertEqual(self.core.startCalls, 1, "单一恢复任务（R7）")
     }
 
+    /// 评审 I5：件G 自启链就绪后登记运行产物（源路径＝选中配置；无进程账本时
+    /// 无 /rules 核验，就绪即登记——startCore 形态）。
+    func testCrashRecoveryRegistersRunningLaunchAfterReadiness() async throws {
+        try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: self.home) }
+        let model = self.makeModel()
+        try self.installSelectedConfig(model: model)
+        let configPath = try XCTUnwrap(model.configService.selectedConfig?.path)
+        self.makeRunningSession(model: model, pid: 99, generation: 1)
+
+        self.crashManagedCore(model: model, pid: 99, generation: 1)
+
+        let restarted = await self.waitUntil {
+            model.statusText == "Running" && model.runningLaunch != nil
+        }
+        XCTAssertTrue(restarted, "自启完成并登记运行产物")
+        XCTAssertEqual(model.runningLaunch?.sourcePath, configPath, "登记的源路径＝选中配置")
+        XCTAssertEqual(model.runningLaunch?.launch.path, configPath, "无账本时原配置按路径提交")
+        XCTAssertNil(model.runningLaunch?.content)
+    }
+
+    /// 评审 I3/I5：自启链 /rules 核验失败不登记（口径同统一提交点——未生效产物
+    /// 不得被当作「已确认产物」；/rules 桩不可达即核验失败路径）。
+    func testCrashRecoveryDoesNotRegisterWhenProcessRulesVerificationFails() async throws {
+        try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: self.home) }
+        let model = self.makeModel()
+        try self.installSelectedConfig(model: model)
+        // 启用中的进程账本：自启产物 isProcessOverridden → 走 /rules 核验。
+        var book = ProcessBook()
+        book.enabled = true
+        book.records = [ProcessEntry(key: ProcessKey(.name, "Safari"), target: .direct)]
+        try JSONEncoder().encode(book).write(
+            to: self.directories.stateDirectoryURL.appendingPathComponent("process-overrides.json"),
+            options: .atomic)
+        self.makeRunningSession(model: model, pid: 99, generation: 1)
+
+        self.crashManagedCore(model: model, pid: 99, generation: 1)
+
+        let finished = await self.waitUntil {
+            model.statusText == "Running" && model.managedCoreSession != nil
+        }
+        XCTAssertTrue(finished, "核验失败不阻断自启完成（指纹作废＋日志提示）")
+        XCTAssertNil(model.runningLaunch, "核验失败不得登记运行产物")
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.message == model.tr("process.unverified") },
+            "核验失败有日志提示")
+    }
+
     /// 启动抛错由恢复任务消费：按退避序列重试三次后停止并给出最终一次提示。
     func testLaunchThrowIsConsumedAndRetriesThenStops() async throws {
         try self.makeEnvironment()
@@ -298,6 +355,12 @@ final class CoreCrashRecoveryTests: XCTestCase {
             model.lastCoreFailureAlertKey,
             "core-crash-recovery-unsafe",
             "校验失败已弹过带详情的窗，不安全收尾不再弹第二次窗（评审 I2）")
+        // 评审 M11：以呈现探针断言「配置校验失败窗弹过恰好一次」（原先只能证明
+        // 没弹第二次窗）。
+        XCTAssertEqual(
+            self.alertProbe.count("config-validation-failed"),
+            1,
+            "配置校验失败窗恰好呈现一次")
         XCTAssertEqual(
             model.statusItemBanner?.primaryDetail,
             model.tr("app.config.validation_failed.startup", "plain.yaml"),
@@ -574,6 +637,20 @@ final class CoreCrashRecoveryTests: XCTestCase {
 }
 
 // MARK: - Test doubles
+
+/// 评审 M11：非模态弹窗呈现记录盒（测试注入的只读探针）。
+final class NonModalAlertProbeBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var kinds: [String] = []
+
+    func record(_ kind: String) {
+        self.lock.withLock { self.kinds.append(kind) }
+    }
+
+    func count(_ kind: String) -> Int {
+        self.lock.withLock { self.kinds.filter { $0 == kind }.count }
+    }
+}
 
 private final class CrashRecoveryTestCore: MihomoControlling, @unchecked Sendable {
     private let lock = NSLock()

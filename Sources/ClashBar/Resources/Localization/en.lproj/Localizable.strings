@@ -450,6 +450,10 @@
 "log.config.recovery_failed" = "Config recovery failed: %@";
 "log.config.reload_unverified" = "Config reload outcome unknown (treated as unconfirmed): %@";
 "log.config.reload_deferred" = "Core upgrade in progress; the pending config reload will rerun after it finishes";
+"log.config.reload_deferred_dropped" = "Deferred reload was not executed: %@.";
+"log.config.reload_deferred_reason.still_busy" = "core upgrade still in progress";
+"log.config.reload_deferred_reason.remote" = "current target is a remote machine";
+"log.config.reload_deferred_reason.core_not_running" = "core is not running";
 "log.config.restore_source_fallback" = "No confirmed running product recorded; recovery submits the source file (conservative fallback)";
 "log.config.working_directory_mismatch" = "Config submit working directory differs from launch (%@ != %@); dropped as stale";
 "log.config.rejected_copy" = "Rejected edit archived to: %@";
@@ -473,7 +477,7 @@
 "log.core_upgrade.selection_restored" = "Selection restored after upgrade: %@ -> %@";
 "log.core_upgrade.selection_restore_failed" = "Failed to restore selection after upgrade: %@ -> %@";
 "log.core_upgrade.snapshot_compare_failed" = "Selection snapshot comparison failed after upgrade; restore skipped";
-"log.core_upgrade.busy" = "A core upgrade is in progress; "%@" is unavailable, retry later";
+"log.core_upgrade.busy" = "A core upgrade is in progress; \"%@\" is unavailable, retry later";
 "log.core_upgrade.installed" = "Core %@ installed (install and start are reported separately)";
 "log.core_upgrade.need_config" = "No config selected yet: import or pick a config before starting the core";
 "log.core_upgrade.updated_stopped" = "Core updated to %@ (stays stopped)";
@@ -518,6 +522,13 @@
 "log.system_proxy.toggle_failed" = "System proxy toggle failed: %@";
 "log.system_proxy.port_synced" = "System proxy port synced to %d";
 "log.system_proxy.port_sync_failed" = "Failed to sync system proxy port: %@";
+"log.system_proxy.port_sync_skipped_unowned" = "System proxy is not managed by this app; port sync skipped";
+"log.system_proxy.port_sync_conflict" = "System proxy is set by another app; port sync left it untouched";
+"log.system_proxy.port_sync_abandoned" = "Port sync abandoned: the target changed mid-flight";
+"log.system_proxy.stop_clear_skipped" = "System proxy is not managed by this app; stopping the core left it untouched";
+"log.system_proxy.stop_clear_partial" = "Some network services still point to this app's proxy; stopping the core cleared only those";
+"log.system_proxy.restore_skipped_conflict" = "System proxy is set by another app; restore left it untouched";
+"log.system_proxy.port_sync_skipped_remote" = "Remote target active; local port sync skipped";
 "log.system_proxy.auto_enable_armed" = "Auto-enable system proxy on launch is armed, waiting for the core to be ready";
 "log.system_proxy.auto_enable_skipped" = "Core is not ready; system proxy was not auto-enabled on this launch, enable it manually";
 "log.system_proxy.startup_repaired" = "Startup check fixed system proxy to %@:%d";
@@ -705,6 +716,7 @@
 "app.failover.forced_closed" = "Forced cleanup finished: closed %3$d connection(s) on revoked path \"%2$@\" of group \"%1$@\".";
 // v1.5 评审修复
 "ui.proxy.manual_persistence_degraded" = "The manual-selection ledger cannot be written to disk right now: protection still works in this session, but recent selections may be lost after a restart.";
+"ui.proxy.manual_ledger_corrupted" = "The manual-selection ledger cannot be read; saved selections were not loaded. This session runs without them until you save selections again.";
 "app.proxyguard.client_unavailable" = "API client unavailable (switching or rebuilding); skipping this probe.";
 "app.proxyguard.cli_snapshot_unavailable" = "CLI trigger: proxy group snapshot unavailable, recovery proceeds as unknown chain.";
 "app.proxyguard.correlation_failed" = "This probe could not be uniquely matched in the connection table; no chain evidence, proceeding as unknown chain.";
