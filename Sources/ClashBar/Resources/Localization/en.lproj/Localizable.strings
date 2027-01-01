@@ -709,6 +709,8 @@
 "app.proxyguard.cli_snapshot_unavailable" = "CLI trigger: proxy group snapshot unavailable, recovery proceeds as unknown chain.";
 "app.proxyguard.correlation_failed" = "This probe could not be uniquely matched in the connection table; no chain evidence, proceeding as unknown chain.";
 "log.manual_selection.state_unreadable" = "Manual selection ledger read/write failed: %@";
+"log.region_lock.policy_state_unreadable" = "Region lock policy state read/write failed: %@";
+"log.region_lock.admission_state_unreadable" = "Region admission ledger read failed: %@";
 
 "app.memoryguard.restarted" = "Kernel memory exceeded the %d MB threshold; memory guard restarted the kernel.";
 "app.memoryguard.gc_triggered" = "Kernel memory exceeded the threshold; core garbage collection was triggered first (debug log level).";

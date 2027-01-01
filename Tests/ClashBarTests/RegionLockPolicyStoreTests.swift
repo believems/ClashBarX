@@ -27,7 +27,7 @@ final class RegionLockPolicyStoreTests: XCTestCase {
     }
 
     private func makeStore() throws -> RegionLockPolicyStore {
-        RegionLockPolicyStore(stateDirectory: try self.makeDirectories().stateDirectoryURL)
+        try RegionLockPolicyStore(stateDirectory: self.makeDirectories().stateDirectoryURL)
     }
 
     // MARK: - 默认值（配置项表，D13～D20 确认值）

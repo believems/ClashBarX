@@ -709,6 +709,8 @@
 "app.proxyguard.cli_snapshot_unavailable" = "命令行触发：暂未取得代理组快照，本轮恢复按链路未知处理。";
 "app.proxyguard.correlation_failed" = "本次探测未能与连接表唯一关联，链路证据缺失，按链路未知处理。";
 "log.manual_selection.state_unreadable" = "手选账本状态读写失败：%@";
+"log.region_lock.policy_state_unreadable" = "地区锁定策略记录读写失败：%@";
+"log.region_lock.admission_state_unreadable" = "地区准入记录读取失败：%@";
 
 "app.memoryguard.restarted" = "内核内存超过 %d MB 阈值，内存守护已自动重启内核。";
 "app.memoryguard.gc_triggered" = "内核内存超过阈值，已先触发内核垃圾回收（debug 日志级别）。";
