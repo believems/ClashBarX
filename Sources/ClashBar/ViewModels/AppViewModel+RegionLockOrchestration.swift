@@ -189,6 +189,8 @@ struct RegionLockEffects {
     var prepareCleanupScopes: @MainActor ([String]) async -> [FailoverForcedCleanupScope]
     /// 件F 强制清理执行（不受普通开关控制）。
     var performCleanup: @MainActor ([FailoverForcedCleanupScope]) async -> Void
+    /// 偏离节点连接清理（按 chains 精确；经本机上下文客户端）。
+    var closeDriftConnections: @MainActor ([String]) async -> Void
     /// 时钟注入。
     var now: @MainActor () -> Date
 }
@@ -201,27 +203,31 @@ extension AppViewModel {
 
     /// 启用地区锁定（确认交互属 L2.3c；本入口为确认后调用）。
     func enableRegionLock(group: String, option: String, country: String) async {
-        await self.regionLockHandle(.enable(group: group, option: option, country: country))
+        await self.regionLockHandle(
+            .enable(group: group, option: option, country: country),
+            effects: self.regionLockEffectsOverride)
     }
 
     /// 改锁（D16；确认弹窗属 L2.3c，本入口为经确认后调用）。
     func changeRegionLock(option: String, country: String) async {
-        await self.regionLockHandle(.changeLock(option: option, country: country))
+        await self.regionLockHandle(
+            .changeLock(option: option, country: country),
+            effects: self.regionLockEffectsOverride)
     }
 
     /// 解除锁定。
     func disableRegionLock() async {
-        await self.regionLockHandle(.disable)
+        await self.regionLockHandle(.disable, effects: self.regionLockEffectsOverride)
     }
 
     /// D14 第三档：手工确认偏离恢复。
     func confirmRegionLockDriftRecovery() async {
-        await self.regionLockHandle(.confirmDriftRecovery)
+        await self.regionLockHandle(.confirmDriftRecovery, effects: self.regionLockEffectsOverride)
     }
 
     /// 手动发起一轮核验（含必要的主核复核；过期后不静默续期）。
     func regionLockRequestManualProbe() async {
-        await self.regionLockHandle(.manualProbeRequested)
+        await self.regionLockHandle(.manualProbeRequested, effects: self.regionLockEffectsOverride)
     }
 
     /// 候选发现（供 L2.3c 一键开启提示）：按名称匹配候选模式表的第一个 select 组
@@ -265,28 +271,31 @@ extension AppViewModel {
     /// 内核就绪（completeCoreBootstrap 末段）：启动后立即核验与状态推导。
     func regionLockNoteCoreBootstrapComplete() {
         Task { [weak self] in
-            await self?.regionLockHandle(.coreReady)
+            await self?.regionLockHandle(.coreReady, effects: self?.regionLockEffectsOverride)
         }
     }
 
     /// 订阅／provider 更新、外部重载完成。
     func regionLockNoteExternalInputChanged() {
         Task { [weak self] in
-            await self?.regionLockHandle(.externalInputChanged)
+            await self?.regionLockHandle(
+                .externalInputChanged, effects: self?.regionLockEffectsOverride)
         }
     }
 
     /// 唤醒补到期检查。
     func regionLockNoteSystemWake() {
         Task { [weak self] in
-            await self?.regionLockHandle(.wake)
+            await self?.regionLockHandle(.wake, effects: self?.regionLockEffectsOverride)
         }
     }
 
     /// 远程目标切换（预览远程／切回本地；isRemote 取切换后的当前值）。
     func regionLockNoteRemoteTargetChanged(isRemote: Bool) {
         Task { [weak self] in
-            await self?.regionLockHandle(.remoteTargetChanged(isRemote: isRemote))
+            await self?.regionLockHandle(
+                .remoteTargetChanged(isRemote: isRemote),
+                effects: self?.regionLockEffectsOverride)
         }
     }
 
@@ -328,6 +337,15 @@ extension AppViewModel {
         self.cancelRegionLockScheduledCheck()
     }
 
+    /// 应用退出：取消在途探测并作废代次（旧回包不得在下次会话前重锁）。
+    func regionLockCancelForTermination() {
+        self.regionLockProbeTask?.cancel()
+        self.regionLockProbeTask = nil
+        self.regionLockControl.probeGenerationSequence += 1
+        self.regionLockControl.activeProbe = nil
+        self.cancelRegionLockScheduledCheck()
+    }
+
     // MARK: 意图执行
 
     private func executeRegionLockIntent(
@@ -366,7 +384,7 @@ extension AppViewModel {
             }
             return []
         case let .cleanupDriftConnections(nodeNames):
-            await self.regionLockCleanupDriftConnections(nodeNames: nodeNames)
+            await effects.closeDriftConnections(nodeNames)
             return []
         case let .notice(notice):
             self.appendLog(
@@ -560,7 +578,7 @@ extension AppViewModel {
 
     /// 偏离节点连接清理：按 chains 精确（连接链上出现被撤销节点名即关闭，
     /// 宁可漏关不误关——不关经其他节点的连接）。
-    private func regionLockCleanupDriftConnections(nodeNames: [String]) async {
+    func regionLockCleanupDriftConnections(nodeNames: [String]) async {
         guard !nodeNames.isEmpty, let client = self.regionLockLocalControllerClientOrNil() else { return }
         let controllerAtStart = self.controller
         let snapshot: ConnectionRoutesSnapshot
@@ -621,7 +639,9 @@ extension AppViewModel {
         self.regionLockProbeTask = Task { [weak self, effects] in
             let result = await effects.probe(request)
             guard let self else { return }
-            await self.regionLockHandle(.probeSettled(generation: generation, result: result))
+            await self.regionLockHandle(
+                .probeSettled(generation: generation, result: result),
+                effects: effects)
         }
         return []
     }
@@ -739,7 +759,7 @@ extension AppViewModel {
         return RegionLockCatalogContext(yaml: content, workingDirectory: workingDirectory)
     }
 
-    private func regionLockCurrentCatalog() -> RegionCandidateCatalog? {
+    func regionLockCurrentCatalog() -> RegionCandidateCatalog? {
         guard let configID = self.manualSelectionConfigID,
               let context = self.regionLockCatalogContext()
         else { return nil }
@@ -850,6 +870,9 @@ extension AppViewModel {
             },
             performCleanup: { [weak self] scopes in
                 await self?.performForcedFailoverCleanup(scopes)
+            },
+            closeDriftConnections: { [weak self] nodeNames in
+                await self?.regionLockCleanupDriftConnections(nodeNames: nodeNames)
             },
             now: { Date() })
     }

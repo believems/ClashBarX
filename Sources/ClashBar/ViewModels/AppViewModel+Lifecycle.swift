@@ -578,6 +578,9 @@ extension AppViewModel {
     private func prepareForTermination() {
         self.defaults.set(self.isSystemProxyEnabled, forKey: self.systemProxyEnabledOnQuitKey)
         self.cancelOwnedTasks()
+        // 件L L2.3a：退出取消在途探测并作废代次（探测子进程残留由既有的按身份
+        // 孤儿清理兜底）。
+        self.regionLockCancelForTermination()
         self.flushPendingMihomoLogsIfNeeded()
         // Bounded so a stalled disk write cannot hang the quit.
         let timeout: TimeInterval = 0.4

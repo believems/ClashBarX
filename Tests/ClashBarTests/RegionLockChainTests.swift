@@ -143,11 +143,13 @@ final class RegionLockChainTests: XCTestCase {
         return policy
     }
 
+    /// 写策略经 model 持有的长生命周期实例（L2.3a 起链尾读同一实例——另行新建
+    /// store 直写不再被链尾看见，夹具与生产接线同形）。
     private func writePolicy(
+        _ model: AppViewModel,
         group: String = "国外AI", option: String = "美国AI", country: String = "US") throws
     {
-        let store = RegionLockPolicyStore(stateDirectory: self.directories.stateDirectoryURL)
-        XCTAssertTrue(store.replacePolicy(configID: self.configID, self.makePolicy(
+        XCTAssertTrue(model.regionLockPolicyStore.replacePolicy(configID: self.configID, self.makePolicy(
             group: group, option: option, country: country)))
     }
 
@@ -213,7 +215,7 @@ final class RegionLockChainTests: XCTestCase {
             to: self.directories.stateDirectoryURL.appendingPathComponent("process-overrides.json"),
             options: .atomic)
         try self.writeAdmission(model, names: ["US-A", "US-B"])
-        try self.writePolicy()
+        try self.writePolicy(model)
 
         let launch = try model.prepareCoreLaunchConfig(configPath: self.configURL.path)
 
@@ -258,7 +260,7 @@ final class RegionLockChainTests: XCTestCase {
         let model = self.makeModel()
         self.installAndSelect(model)
         try self.writeAdmission(model, names: ["US-A", "US-B"])
-        try self.writePolicy()
+        try self.writePolicy(model)
 
         let workingDirectory = home.appendingPathComponent("wd")
         let overrideContent = RuleOverrideContent(prependRules: ["MATCH,REJECT"])
@@ -292,7 +294,7 @@ final class RegionLockChainTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: home) }
         let model = self.makeModel()
         self.installAndSelect(model)
-        try self.writePolicy()
+        try self.writePolicy(model)
 
         let launch = try model.prepareCoreLaunchConfig(configPath: self.configURL.path)
 
@@ -314,7 +316,7 @@ final class RegionLockChainTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: home) }
         let model = self.makeModel()
         self.installAndSelect(model)
-        try self.writePolicy()
+        try self.writePolicy(model)
         try self.writeAdmission(model, names: ["US-A", "US-B"])
 
         // 读侧视图（统一账本读取契约）：作用域＝配置＋锁定组，策略指纹过滤生效。
@@ -398,7 +400,7 @@ final class RegionLockChainTests: XCTestCase {
         let model = self.makeModel()
         self.installAndSelect(model)
         try self.writeAdmission(model, names: ["US-A", "US-B"])
-        try self.writePolicy(group: "不存在的组")
+        try self.writePolicy(model, group: "不存在的组")
 
         XCTAssertThrowsError(try model.prepareCoreLaunchConfig(configPath: self.configURL.path)) { error in
             guard let buildError = error as? RegionRestrictedConfigBuilder.BuildError else {

@@ -330,7 +330,6 @@ enum RegionLockCoordinator {
             return intents
         }
         control.pendingRestorePolicy = policy
-        runtime.phase = .pendingVerification
         intents.append(.applyUnrestricted)
         return intents
     }
@@ -374,6 +373,7 @@ enum RegionLockCoordinator {
         runtime.lockedOption = option
         runtime.expectedCountry = record.country
         runtime.drifts = []
+        runtime.measuredCountries = []
         runtime.driftPendingConfirmation = false
         runtime.blockedReason = nil
         runtime.progress = nil
@@ -711,15 +711,13 @@ enum RegionLockCoordinator {
                 RegionLockNotice(key: "log.region_lock.disabled").intent,
             ]
         case .submitFailed, .readbackInconsistent, .controllerUnreachable:
-            // 失败时保留原状态（:331）：恢复策略意愿，运行产物仍是受限版，如实提示。
+            // 失败时保留原状态（:331）：恢复策略意愿、相位原样不动（运行产物仍是
+            // 受限版），如实提示。
             var intents: [RegionLockIntent] = []
             if let old = control.pendingRestorePolicy {
                 control.pendingRestorePolicy = nil
                 intents.append(.writePolicy(old))
             }
-            runtime.syncPolicyFields(world.policy)
-            runtime.hints = Self.hints(from: world.runningNote)
-            Self.derivePhaseAfterApply(runtime: &runtime, world: world, note: world.runningNote)
             intents.append(
                 RegionLockNotice(
                     level: "warning",
@@ -748,6 +746,10 @@ enum RegionLockCoordinator {
               world.submitSequence == active.submitBaseline
         else {
             // 结果过期作废（代次／配置稳定 ID／策略指纹／提交代次任一不符，:327）。
+            // 同代探测已结束：清掉在途登记，不得永久阻塞后续「每代单任务」。
+            if control.activeProbe?.generation == generation {
+                control.activeProbe = nil
+            }
             return [RegionLockNotice(level: "info", key: "log.region_lock.probe_result_discarded").intent]
         }
         control.activeProbe = nil
@@ -859,6 +861,7 @@ enum RegionLockCoordinator {
         world: RegionLockWorld,
         note: RegionRestrictionNote?)
     {
+        runtime.measuredCountries.formUnion(world.evidence.measuredCountries)
         if let note, note.rejected {
             runtime.phase = .blocked
             runtime.blockedReason = self.classifyBlocked(world: world, note: note)

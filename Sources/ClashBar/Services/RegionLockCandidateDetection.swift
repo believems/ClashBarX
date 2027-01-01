@@ -86,15 +86,32 @@ struct RegionCountryTable: Equatable, Sendable {
 // MARK: - 数据文件装载
 
 /// ConfigTemplates 数据文件装载（资源根候选：模块 bundle 与主 bundle；兼容
-/// SwiftPM .process 的目录形态差异——ConfigTemplates／扁平两级都试）。
+/// SwiftPM .process 的目录形态差异——ConfigTemplates／扁平两级都试）。另含
+/// swift-test 宿主探测：xctest 运行器的 Bundle.main 不是测试 bundle，模块资源
+/// bundle 装在测试 bundle 的 Resources 内——按本镜像所属 bundle 兜底定位
+/// （只作用于本数据装载，不改共享的文案定位行为）。
 enum RegionLockDataTables {
+    private static let moduleBundleName = "ClashBar_ClashBar.bundle"
+
+    /// 宿主 bundle 探针（本镜像所属 bundle；应用进程内与应用主 bundle 一致）。
+    private final class HostBundleToken: NSObject {}
+
     static func loadData(name: String) -> Data? {
         let relativeCandidates = [
             "ConfigTemplates/\(name).json",
             "\(name).json",
             "Resources/ConfigTemplates/\(name).json",
         ]
-        for root in AppResourceBundleLocator.candidateResourceRoots() {
+        var roots = AppResourceBundleLocator.candidateResourceRoots()
+        if let hostRoot = Bundle(for: HostBundleToken.self).resourceURL {
+            roots.append(hostRoot)
+            if let moduleRoot = Bundle(
+                url: hostRoot.appendingPathComponent(self.moduleBundleName, isDirectory: true))?.resourceURL
+            {
+                roots.append(moduleRoot)
+            }
+        }
+        for root in roots {
             for relative in relativeCandidates {
                 let url = root.appendingPathComponent(relative, isDirectory: false)
                 if let data = try? Data(contentsOf: url) {

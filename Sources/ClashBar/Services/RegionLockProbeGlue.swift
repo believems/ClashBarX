@@ -154,16 +154,17 @@ enum RegionLockEnvironmentSampler {
               let nameservers = nameserverRaw as? [String]
         else { return nil }
         var summary = RegionProbeDNSSummary(isEnabled: true, nameservers: nameservers)
-        if let raw = section["proxy-server-nameserver"] as? [Any] {
-            guard let list = raw as? [String], !list.isEmpty else { return nil }
+        // 各可选通道：空列表／空表按「未设置」处理；存在但非字符串标量形态判不可证。
+        if let raw = section["proxy-server-nameserver"] as? [Any], !raw.isEmpty {
+            guard let list = raw as? [String] else { return nil }
             summary.proxyServerNameservers = list
         }
-        if let raw = section["nameserver-policy"] as? [String: Any] {
-            guard !raw.isEmpty, let policy = raw as? [String: String] else { return nil }
+        if let raw = section["nameserver-policy"] as? [String: Any], !raw.isEmpty {
+            guard let policy = raw as? [String: String] else { return nil }
             summary.nameserverPolicy = policy
         }
-        if let raw = section["proxy-server-nameserver-policy"] as? [String: Any] {
-            guard !raw.isEmpty, let policy = raw as? [String: String] else { return nil }
+        if let raw = section["proxy-server-nameserver-policy"] as? [String: Any], !raw.isEmpty {
+            guard let policy = raw as? [String: String] else { return nil }
             summary.proxyServerNameserverPolicy = policy
         }
         return summary
