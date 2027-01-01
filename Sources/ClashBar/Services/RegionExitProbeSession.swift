@@ -305,6 +305,8 @@ final class RegionProbeCoreProcess: RegionProbeCoreProcessControlling, @unchecke
     private let launchQueue = DispatchQueue(
         label: "com.clashbarx.region-probe-core.launch", qos: .userInitiated)
     private let fileManager = FileManager.default
+    /// 私有临时目录的父目录（生产＝系统临时目录；测试可注入独立子目录，M-4）。
+    private let parentDirectory: URL
     private nonisolated(unsafe) var process: Process?
     private nonisolated(unsafe) var directory: URL?
     private nonisolated(unsafe) var logHandle: FileHandle?
@@ -316,6 +318,10 @@ final class RegionProbeCoreProcess: RegionProbeCoreProcessControlling, @unchecke
 
     var isRunning: Bool {
         self.lock.withLock { self.process?.isRunning ?? false }
+    }
+
+    init(parentDirectory: URL = FileManager.default.temporaryDirectory) {
+        self.parentDirectory = parentDirectory
     }
 
     func launch(binary: URL, configYAML: String, preflight: Bool) async throws {
@@ -333,7 +339,7 @@ final class RegionProbeCoreProcess: RegionProbeCoreProcessControlling, @unchecke
     }
 
     private func performLaunch(binary: URL, configYAML: String, preflight: Bool) throws {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = self.parentDirectory
             .appendingPathComponent("\(Self.directoryPrefix)\(UUID().uuidString)")
         try self.fileManager.createDirectory(
             at: directory,
@@ -655,29 +661,15 @@ final class RegionExitProbeSession: @unchecked Sendable {
                 currentProcess: nil)
         }
 
-        let controllerPort: Int
-        do {
-            controllerPort = try dependencies.allocateControllerPort()
-        } catch {
-            for node in plannable where states[node.name] == nil {
-                states[node.name] = .unknown(.startupFailed)
-            }
-            return RegionExitProbeSession(
-                nodeReports: Self.orderedReports(nodes: nodes, states: states),
-                isDialEnvironmentEquivalent: equivalence.isProven,
-                controller: dependencies.makeController(0, controllerSecret),
-                currentProcess: nil)
-        }
-        let controller = dependencies.makeController(controllerPort, controllerSecret)
-
         let scope = RegionProbeStartScope(
             nodes: nodes,
             plannable: plannable,
             states: states,
             binary: binary,
             environment: equivalence.embedded,
-            controller: controller,
-            controllerPort: controllerPort,
+            isEquivalenceProven: equivalence.isProven,
+            controller: dependencies.makeController(0, controllerSecret),
+            controllerPort: 0,
             controllerSecret: controllerSecret,
             names: names,
             groupByNode: groupByNode,
@@ -686,10 +678,20 @@ final class RegionExitProbeSession: @unchecked Sendable {
             dependencies: dependencies,
             options: options)
 
-        for round in 0..<max(1, options.maxVerificationRounds) {
-            try Task.checkCancellation()
-            let needsRetry = try await Self.runVerificationRound(scope: scope, round: round)
-            if !needsRetry { break }
+        do {
+            for round in 0..<max(1, options.maxVerificationRounds) {
+                try Task.checkCancellation()
+                let needsRetry = try await Self.runVerificationRound(scope: scope, round: round)
+                if !needsRetry { break }
+            }
+        } catch {
+            // 取消（或任何异常）向上抛前回收已起进程：无特权内核不随任务终止，
+            // 不清理即泄漏进程与监听（I-7 逐节点取消检查揭出）。
+            if let process = scope.currentProcess {
+                await process.terminate()
+                scope.currentProcess = nil
+            }
+            throw error
         }
 
         // 轮数耗尽仍未定局 → 端口冲突未知。
@@ -700,7 +702,7 @@ final class RegionExitProbeSession: @unchecked Sendable {
         return RegionExitProbeSession(
             nodeReports: Self.orderedReports(nodes: nodes, states: scope.states),
             isDialEnvironmentEquivalent: equivalence.isProven,
-            controller: controller,
+            controller: scope.controller,
             currentProcess: scope.currentProcess)
     }
 
@@ -710,8 +712,11 @@ final class RegionExitProbeSession: @unchecked Sendable {
         let plannable: [RegionProbeTargetNode]
         let binary: URL
         let environment: RegionProbeEnvironmentSummary?
-        let controller: any RegionProbeControlling
-        let controllerPort: Int
+        /// 拨号环境与主核等价是否可证（不可证时三态验证跳过 correctAuth，I-2）。
+        let isEquivalenceProven: Bool
+        /// 当前轮控制器（随控制器端口逐轮重建，M-7）。
+        var controller: any RegionProbeControlling
+        var controllerPort: Int
         let controllerSecret: String
         let names: RegionProbeNameAllocator.Names
         let groupByNode: [String: String]
@@ -731,6 +736,7 @@ final class RegionExitProbeSession: @unchecked Sendable {
             states: [String: RegionProbeNodeStartupState],
             binary: URL,
             environment: RegionProbeEnvironmentSummary?,
+            isEquivalenceProven: Bool,
             controller: any RegionProbeControlling,
             controllerPort: Int,
             controllerSecret: String,
@@ -746,6 +752,7 @@ final class RegionExitProbeSession: @unchecked Sendable {
             self.states = states
             self.binary = binary
             self.environment = environment
+            self.isEquivalenceProven = isEquivalenceProven
             self.controller = controller
             self.controllerPort = controllerPort
             self.controllerSecret = controllerSecret
@@ -762,8 +769,11 @@ final class RegionExitProbeSession: @unchecked Sendable {
             self.plannable.filter { self.portAssignments[$0.name] != nil }
         }
 
+        /// 启动失败＝最后一轮进程不可用：清掉全部已配置节点的既有状态（含上一轮
+        /// .ready——进程已终止，端口可能被他人抢占，陈旧条目不得外发凭据），
+        /// 会话 entries 随之为空。
         func finalizeStartupFailure(_ nodes: [RegionProbeTargetNode]) {
-            for node in nodes where self.states[node.name] == nil {
+            for node in nodes {
                 self.states[node.name] = .unknown(.startupFailed)
             }
         }
@@ -775,6 +785,15 @@ final class RegionExitProbeSession: @unchecked Sendable {
         scope: RegionProbeStartScope,
         round: Int) async throws -> Bool
     {
+        // 控制器端口并入每轮重试：端口被占导致控制器不就绪时，下一轮换端口重建
+        // （端口被占时内核不退出，M-7／评审）。
+        do {
+            scope.controllerPort = try scope.dependencies.allocateControllerPort()
+            scope.controller = scope.dependencies.makeController(scope.controllerPort, scope.controllerSecret)
+        } catch {
+            scope.finalizeStartupFailure(scope.configuredNodes)
+            return false
+        }
         self.planRoundPorts(scope: scope, round: round)
         scope.retryNames = []
         let configuredNodes = scope.configuredNodes
@@ -833,8 +852,8 @@ final class RegionExitProbeSession: @unchecked Sendable {
             return false
         }
 
-        await Self.readBackMembers(scope: scope, nodes: configuredNodes)
-        await Self.verifyRoundListeners(scope: scope, nodes: configuredNodes)
+        try await self.readBackMembers(scope: scope, nodes: configuredNodes)
+        try await self.verifyRoundListeners(scope: scope, nodes: configuredNodes)
         return !scope.retryNames.isEmpty
     }
 
@@ -868,9 +887,10 @@ final class RegionExitProbeSession: @unchecked Sendable {
     /// 不可判定是终局；读回通过则清状态，交给本轮三态验证重判。
     private static func readBackMembers(
         scope: RegionProbeStartScope,
-        nodes: [RegionProbeTargetNode]) async
+        nodes: [RegionProbeTargetNode]) async throws
     {
         for node in nodes {
+            try Task.checkCancellation()
             if let state = scope.states[node.name], case .indeterminable = state { continue }
             let members = try? await scope.controller.groupMembers(scope.groupByNode[node.name] ?? "")
             scope.states[node.name] = members == [node.name] ? nil : .indeterminable
@@ -881,9 +901,10 @@ final class RegionExitProbeSession: @unchecked Sendable {
     /// 都要做；端口被抢换端口重试）。
     private static func verifyRoundListeners(
         scope: RegionProbeStartScope,
-        nodes: [RegionProbeTargetNode]) async
+        nodes: [RegionProbeTargetNode]) async throws
     {
         for node in nodes {
+            try Task.checkCancellation()
             if let state = scope.states[node.name], case .indeterminable = state { continue }
             let port = scope.portAssignments[node.name] ?? 0
             let credential = scope.credentials[node.name] ?? RegionProbeCredential(username: "", password: "")
@@ -897,6 +918,17 @@ final class RegionExitProbeSession: @unchecked Sendable {
                 authorization: Self.wrongAuthorizationHeader,
                 target: scope.options.connectTarget,
                 timeout: scope.options.connectTimeout)
+            if !scope.isEquivalenceProven {
+                // 等价性不可证（I-2）：跳过 correctAuth（那一步会经节点向 connectTarget
+                // 建隧道，而结果已定为未知）；407／403 归属检查保留，归属成立即记
+                // environmentUnequivalent，由核验层归未知。
+                if noAuth == 407, wrongAuth == 403 {
+                    scope.states[node.name] = .unknown(.environmentUnequivalent)
+                } else {
+                    scope.retryNames.insert(node.name)
+                }
+                continue
+            }
             let correctAuth = await scope.dependencies.listenerVerifier.connectStatusCode(
                 port: port,
                 authorization: credential.proxyAuthorizationHeader,
@@ -1025,6 +1057,13 @@ enum RegionProbeOrphanCleaner {
                       let executablePath = snapshot.executablePath,
                       Self.isExecutable(executablePath, inside: url)
                 else { continue } // pid 复用：不是我们的进程，不动。
+                // 快照核验与 kill 之间 pid 可能被回收复用：再取一次快照比对启动时间
+                // 与可执行路径，不一致则跳过（M-1／评审）。
+                guard let recheck = processSnapshot(pid),
+                      recheck.startTime == snapshot.startTime,
+                      CoreProcessIdentity.normalizedPath(recheck.executablePath)
+                      == CoreProcessIdentity.normalizedPath(snapshot.executablePath)
+                else { continue }
                 CoreProcessIdentity.terminate(pid: pid, gracePeriod: 2)
                 outcome.terminatedProcessIdentifiers.append(pid)
             }

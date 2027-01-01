@@ -8,9 +8,10 @@ import XCTest
 /// 会话测试替身集合：假进程工厂、假控制器、假三态验证器、假端口检查。
 final class RegionProbeHarness {
     let nodes: [RegionProbeTargetNode]
+    /// 完备且无回环的合成主核摘要（DNS 示例值用文档段地址，M-13）。
     let environment = RegionProbeEnvironmentSummary(
-        dns: RegionProbeDNSSummary(isEnabled: true, nameservers: ["223.5.5.5"]),
-        corpProxy: nil)
+        dns: RegionProbeDNSSummary(isEnabled: true, nameservers: ["192.0.2.53"]),
+        corpProxy: .absent)
     let processLog: FakeProcessLog
     let controller: FakeProbeController
     let verifier: FakeListenerVerifier
@@ -99,6 +100,9 @@ final class FakeProcessLog: @unchecked Sendable {
     private var items: [FakeProbeProcess] = []
     var launchError: Error?
 
+    /// 从第 N 个进程（0 基）起注入启动失败（I-1：重试轮起核失败）。
+    var failFromProcessIndex: Int?
+
     var totalLaunchCount: Int {
         self.lock.withLock { self.items.reduce(0) { $0 + $1.launchCount } }
     }
@@ -110,7 +114,11 @@ final class FakeProcessLog: @unchecked Sendable {
     func make() -> FakeProbeProcess {
         self.lock.withLock {
             let process = FakeProbeProcess()
-            process.launchError = self.launchError
+            if let launchError = self.launchError {
+                process.launchError = launchError
+            } else if let failFrom = self.failFromProcessIndex, self.items.count >= failFrom {
+                process.launchError = RegionProbeCoreProcessError.launchFailed
+            }
             self.items.append(process)
             return process
         }
@@ -174,15 +182,23 @@ final class FakeProbeController: RegionProbeControlling, @unchecked Sendable {
 }
 
 /// 假三态验证器：默认按会话语义应答（nil→407、错凭据→403、正确凭据→200）；
-/// foreignPorts 模拟端口被外部进程占用（任何 CONNECT 都 200，与凭据无关）。
+/// foreignPorts 模拟端口被外部进程占用（任何 CONNECT 都 200，与凭据无关）；
+/// delay 模拟慢监听（驱动取消路径，I-7）；correctAuthRequestCount 记录正确凭据
+/// 探测次数（I-2：等价性不可证时不得发起）。
 final class FakeListenerVerifier: RegionProbeListenerVerifying, @unchecked Sendable {
     private let lock = NSLock()
     private let correctAuthorization: String?
     var foreignPorts: Set<Int> = []
     var allForeign = false
+    var delay: TimeInterval = 0
+    private var correctAuthRequests = 0
 
     init(correctCredential: RegionProbeCredential?) {
         self.correctAuthorization = correctCredential?.proxyAuthorizationHeader
+    }
+
+    var correctAuthRequestCount: Int {
+        self.lock.withLock { self.correctAuthRequests }
     }
 
     func connectStatusCode(
@@ -191,12 +207,18 @@ final class FakeListenerVerifier: RegionProbeListenerVerifying, @unchecked Senda
         target: String,
         timeout: TimeInterval) async -> Int?
     {
+        if self.delay > 0 {
+            try? await Task.sleep(for: .seconds(self.delay))
+        }
         if self.lock.withLock({ self.allForeign || self.foreignPorts.contains(port) }) {
             return 200
         }
         if authorization == nil { return 407 }
         if authorization == RegionExitProbeSession.wrongAuthorizationHeader { return 403 }
-        if authorization == self.correctAuthorization { return 200 }
+        if authorization == self.correctAuthorization {
+            self.lock.withLock { self.correctAuthRequests += 1 }
+            return 200
+        }
         return 403
     }
 }

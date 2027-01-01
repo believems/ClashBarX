@@ -34,10 +34,43 @@ struct RegionProbeTargetNode: Equatable, Sendable {
     }
 }
 
-/// 主核有效 DNS 摘要：调用方拿不到时传 nil（等价性不可证 → 节点全未知）。
+/// 主核有效 DNS 摘要：调用方拿不到时传 nil（等价性不可证 → 节点全未知）；
+/// 「主核已禁用 DNS」用 isEnabled: false 显式表达，不用 nil。按域策略只承载字符串值
+/// 形态（生产注入器写入的 `system` 即此形态）；列表值形态的主核条目无法如实摘要，
+/// 由调用方判不可证。
 struct RegionProbeDNSSummary: Equatable, Sendable {
     var isEnabled: Bool
     var nameservers: [String]
+    /// 主核 proxy-server-nameserver 有效值（前置代理与节点服务器域名的解析通道；
+    /// nil＝主核未设置该字段）。
+    var proxyServerNameservers: [String]?
+    /// 主核既有 nameserver-policy（nil＝未设置）。
+    var nameserverPolicy: [String: String]?
+    /// 主核既有 proxy-server-nameserver-policy（nil＝未设置）。
+    var proxyServerNameserverPolicy: [String: String]?
+
+    init(
+        isEnabled: Bool,
+        nameservers: [String],
+        proxyServerNameservers: [String]? = nil,
+        nameserverPolicy: [String: String]? = nil,
+        proxyServerNameserverPolicy: [String: String]? = nil)
+    {
+        self.isEnabled = isEnabled
+        self.nameservers = nameservers
+        self.proxyServerNameservers = proxyServerNameservers
+        self.nameserverPolicy = nameserverPolicy
+        self.proxyServerNameserverPolicy = proxyServerNameserverPolicy
+    }
+
+    /// mihomo 实测约束：`proxy-server-nameserver-policy` 非空时必须同时存在非空
+    /// `proxy-server-nameserver` 列表，否则配置被内核拒载（2027-01-01 无特权副本
+    /// `-t` 实测）。违反该形态的摘要不可能来自可运行的主核，判不完备。
+    var isProxyServerChannelConsistent: Bool {
+        let policy = self.proxyServerNameserverPolicy ?? [:]
+        guard !policy.isEmpty else { return true }
+        return !(self.proxyServerNameservers ?? []).isEmpty
+    }
 }
 
 /// 主核侧企业代理摘要（节点拨号经 dialer-proxy 所指的前置代理）。
@@ -50,16 +83,33 @@ struct RegionProbeCorpProxySummary: Equatable, Sendable {
     var password: String?
 }
 
-/// 主核有效环境摘要：DNS 与企业代理。整个摘要拿不到（nil）＝等价性不可证。
+/// 主核侧企业代理状态：absent＝主核确认无企业代理；active＝生效设置。
+/// 整个字段为 nil＝调用方拿不到企业代理状态（等价性不可证，不用 nil 表达「无」）。
+enum RegionProbeCorpProxyState: Equatable, Sendable {
+    case absent
+    case active(RegionProbeCorpProxySummary)
+}
+
+/// 主核有效环境摘要：DNS 与企业代理。nil 语义是「调用方拿不到该字段」——
+/// 任一字段为 nil 即等价性不可证（整段拿不到、DNS 拿不到、企业代理状态拿不到都一样）。
 struct RegionProbeEnvironmentSummary: Equatable, Sendable {
     var dns: RegionProbeDNSSummary?
-    var corpProxy: RegionProbeCorpProxySummary?
+    var corpProxy: RegionProbeCorpProxyState?
 
-    /// 无回环：DNS 服务器与企业代理主机均不得为回环地址，否则探测流量会绕回主核。
+    /// 字段完备：任一字段 nil 都不可证；DNS 摘要违反 mihomo 形态约束（按域策略
+    /// 非空而无解析通道列表）同样不可证——无法如实复刻成可加载的探测配置。
+    var isComplete: Bool {
+        self.dns != nil && self.corpProxy != nil && self.dns?.isProxyServerChannelConsistent ?? false
+    }
+
+    /// 无回环：DNS 服务器（含 proxy-server 解析通道）与企业代理主机均不得为回环地址，
+    /// 否则探测流量会绕回主核；非地址值（如 system）不参与判定。
     var isLoopbackFree: Bool {
-        let dnsLoopback = self.dns?.nameservers.contains { Self.isLoopbackAddress($0) } ?? false
-        let corpLoopback = self.corpProxy.map { Self.isLoopbackAddress($0.host) } ?? false
-        return !dnsLoopback && !corpLoopback
+        if case let .active(corp)? = self.corpProxy, Self.isLoopbackAddress(corp.host) {
+            return false
+        }
+        let dnsServers = (self.dns?.nameservers ?? []) + (self.dns?.proxyServerNameservers ?? [])
+        return !dnsServers.contains { Self.isLoopbackAddress($0) }
     }
 
     static func isLoopbackAddress(_ value: String) -> Bool {
@@ -88,18 +138,21 @@ struct RegionProbeEquivalenceAssessment: Equatable, Sendable {
     let embedded: RegionProbeEnvironmentSummary?
 }
 
-/// 等价性判定（L2.2.1）：输入由调用方传入（主核有效 DNS／企业代理摘要）；比对可注入；
-/// 拿不到摘要、摘要带回环（无法无回环复刻）或比对不等 → 不可证。
+/// 等价性判定（L2.2.1）：输入由调用方传入（主核有效 DNS／企业代理摘要）；比对可注入，
+/// 闭包参数为（实际嵌入探测配置的环境，主核摘要）——当前嵌入即主核摘要原样（未做
+/// 归一化），两参恒等，保留双参形态供未来改写嵌入逻辑时复用；任一字段缺失（nil）、
+/// 摘要带回环（无法无回环复刻）或比对不等 → 不可证。
 enum RegionProbeEquivalence {
     static func assess(
         main: RegionProbeEnvironmentSummary?,
         judge: (@Sendable (RegionProbeEnvironmentSummary, RegionProbeEnvironmentSummary) -> Bool)? = nil)
         -> RegionProbeEquivalenceAssessment
     {
-        guard let main, main.isLoopbackFree else {
+        guard let main, main.isComplete, main.isLoopbackFree else {
             return RegionProbeEquivalenceAssessment(isProven: false, embedded: nil)
         }
-        return RegionProbeEquivalenceAssessment(isProven: judge?(main, main) ?? true, embedded: main)
+        let embedded = main
+        return RegionProbeEquivalenceAssessment(isProven: judge?(embedded, main) ?? true, embedded: embedded)
     }
 }
 
@@ -279,7 +332,7 @@ enum RegionExitProbeConfigComposer {
         into lines: inout [String],
         environment: RegionProbeEnvironmentSummary?)
     {
-        // 等价环境按主核摘要嵌入（带回环的摘要已在等价性评估中拒绝嵌入）；
+        // 等价环境按主核摘要嵌入（带回环或字段缺失的摘要已在等价性评估中拒绝嵌入）；
         // 拿不到摘要＝系统解析（等价性已判不可证）。
         if let dns = environment?.dns, dns.isEnabled, !dns.nameservers.isEmpty {
             lines.append("dns:")
@@ -287,12 +340,32 @@ enum RegionExitProbeConfigComposer {
             lines.append("  listen: ''")
             lines.append("  enhanced-mode: normal")
             lines.append("  use-hosts: false")
-            if let corp = environment?.corpProxy, isDNSName(corp.host) {
-                // 前置代理域名的解析导向系统 DNS（对齐主核注入④；proxy-server-nameserver
-                // 独立通道不经 nameserver-policy）。
-                lines.append("  proxy-server-nameserver: ['system']")
-                lines.append("  nameserver-policy:")
-                lines.append("    \(self.yamlSingleQuoted(corp.host)): 'system'")
+            // 前置代理与节点服务器域名的解析通道（proxy-server-nameserver）：与主核
+            // 有效值一致；主核未设置（nil）时探测实例同样不设置。
+            let carriesProxyServerChannel = !(dns.proxyServerNameservers ?? []).isEmpty
+            if let proxyServerNameservers = dns.proxyServerNameservers, carriesProxyServerChannel {
+                lines.append("  proxy-server-nameserver:")
+                for server in proxyServerNameservers {
+                    lines.append("    - \(self.yamlSingleQuoted(server))")
+                }
+            }
+            // 按域策略与生产注入器同形（nameserver-policy＋proxy-server-nameserver-policy，
+            // 按域导向）：合并主核既有条目，前置代理域名导向系统 DNS（主核注入④；
+            // proxy-server-nameserver 独立通道不经 nameserver-policy，两个策略都要写）。
+            // mihomo 实测约束：proxy-server-nameserver-policy 非空时必须同时写非空
+            // proxy-server-nameserver 列表（否则 -t 拒载），故该策略仅在列表存在时写。
+            var nameserverPolicy = dns.nameserverPolicy ?? [:]
+            var proxyServerNameserverPolicy = dns.proxyServerNameserverPolicy ?? [:]
+            if case let .active(corp)? = environment?.corpProxy, isDNSName(corp.host) {
+                nameserverPolicy[corp.host] = "system"
+                if carriesProxyServerChannel {
+                    proxyServerNameserverPolicy[corp.host] = "system"
+                }
+            }
+            self.appendDomainPolicy(into: &lines, key: "nameserver-policy", policy: nameserverPolicy)
+            if carriesProxyServerChannel {
+                self.appendDomainPolicy(
+                    into: &lines, key: "proxy-server-nameserver-policy", policy: proxyServerNameserverPolicy)
             }
             lines.append("  nameserver:")
             for server in dns.nameservers {
@@ -304,11 +377,23 @@ enum RegionExitProbeConfigComposer {
         }
     }
 
+    private static func appendDomainPolicy(
+        into lines: inout [String],
+        key: String,
+        policy: [String: String])
+    {
+        guard !policy.isEmpty else { return }
+        lines.append("  \(key):")
+        for domain in policy.keys.sorted() {
+            lines.append("    \(self.yamlSingleQuoted(domain)): \(self.yamlSingleQuoted(policy[domain] ?? ""))")
+        }
+    }
+
     private static func appendCorpProxy(
         into lines: inout [String],
         environment: RegionProbeEnvironmentSummary?)
     {
-        guard let corp = environment?.corpProxy else { return }
+        guard case let .active(corp)? = environment?.corpProxy else { return }
         lines.append("proxies:")
         lines.append("  - name: \(self.yamlSingleQuoted(corp.nodeName))")
         lines.append("    type: http")

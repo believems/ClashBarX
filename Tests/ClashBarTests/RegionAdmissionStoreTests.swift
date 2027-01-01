@@ -34,7 +34,8 @@ final class RegionAdmissionStoreTests: XCTestCase {
         ipv4Only: Bool = false,
         sampledAt: Date = Date(timeIntervalSince1970: 1_800_000_000),
         validUntil: Date? = Date(timeIntervalSince1970: 1_800_021_600),
-        portHint: Int? = 17920) -> RegionAdmissionEntry
+        portHint: Int? = 17920,
+        policyFingerprint: String? = "a1b2c3d4e5f6") -> RegionAdmissionEntry
     {
         RegionAdmissionEntry(
             identity: identity,
@@ -43,7 +44,8 @@ final class RegionAdmissionStoreTests: XCTestCase {
             ipv4Only: ipv4Only,
             sampledAt: sampledAt,
             validUntil: validUntil,
-            portHint: portHint)
+            portHint: portHint,
+            policyFingerprint: policyFingerprint)
     }
 
     // MARK: - 持久化与隔离
@@ -89,7 +91,8 @@ final class RegionAdmissionStoreTests: XCTestCase {
                 ipv4Only: false,
                 sampledAt: Date(timeIntervalSince1970: 1_800_000_000),
                 validUntil: Date(timeIntervalSince1970: 1_800_021_600),
-                portHint: 17921))
+                portHint: 17921,
+                policyFingerprint: "feedface"))
         let text = try String(contentsOf: store.fileURL, encoding: .utf8)
         XCTAssertTrue(text.contains("sha256-node-fingerprint"))
         XCTAssertTrue(text.contains("17921"))
@@ -253,6 +256,51 @@ final class RegionAdmissionStoreTests: XCTestCase {
         store.record(configID: "/tmp/a.yaml", group: "H", entry: self.makeEntry(identity: "id-x"))
         XCTAssertEqual(diagnostics.count, 1)
         XCTAssertEqual(store.records(configID: "/tmp/a.yaml", group: "G").count, 1)
+    }
+
+    /// 策略指纹（件L2.1 契约）：写入携带、读回一致；旧记录缺字段＝nil。
+    func testPolicyFingerprintRoundTrip() {
+        let first = self.makeStore()
+        first.record(
+            configID: "/tmp/a.yaml",
+            group: "G",
+            entry: self.makeEntry(identity: "id-fp", policyFingerprint: "feedface"))
+        let record = first.effectiveRecord(
+            configID: "/tmp/a.yaml",
+            group: "G",
+            identity: "id-fp",
+            now: Date(timeIntervalSince1970: 1_800_010_000))
+        XCTAssertEqual(record?.policyFingerprint, "feedface")
+        // 未提供（nil）也可写入（调用方缺指纹时如实落 nil，读取侧按需重新验证）。
+        first.record(
+            configID: "/tmp/a.yaml", group: "G",
+            entry: self.makeEntry(identity: "id-nil", policyFingerprint: nil))
+        XCTAssertNil(first.effectiveRecord(
+            configID: "/tmp/a.yaml",
+            group: "G",
+            identity: "id-nil",
+            now: Date(timeIntervalSince1970: 1_800_010_000))?.policyFingerprint)
+    }
+
+    /// 旧版本账本文件（无 policyFingerprint 字段）可解码，字段为 nil。
+    func testLegacyRecordWithoutPolicyFingerprintDecodesAsNil() throws {
+        let directories = WorkingDirectoryManager(homeDirectory: self.home)
+        try directories.bootstrapDirectories()
+        let fileURL = directories.stateDirectoryURL.appendingPathComponent("region-admission.json")
+        let legacy = """
+        {"schemaVersion":1,"configs":{"/tmp/a.yaml":{"G":{"legacy-id":{"schemaVersion":1,
+        "identity":"legacy-id","country":"US","status":"qualified","ipv4Only":false,
+        "sampledAt":"2027-01-01T00:00:00Z","validUntil":"2027-01-01T06:00:00Z","portHint":17920}}}}}
+        """
+        try legacy.data(using: .utf8)?.write(to: fileURL)
+        let store = RegionAdmissionStore(stateDirectory: directories.stateDirectoryURL)
+        let record = try store.effectiveRecord(
+            configID: "/tmp/a.yaml",
+            group: "G",
+            identity: "legacy-id",
+            now: XCTUnwrap(ISO8601DateFormatter().date(from: "2027-01-01T03:00:00Z")))
+        XCTAssertEqual(record?.status, .qualified)
+        XCTAssertNil(record?.policyFingerprint)
     }
 
     /// 磁盘写入失败：内存保护保留，只告警一次。

@@ -38,6 +38,11 @@ struct RegionAdmissionRecord: Codable, Equatable, Sendable {
     var validUntil: Date?
     /// 端口提示：仅作下次尝试顺序，不是占用证明。
     var portHint: Int?
+    /// 策略指纹（件L2.1 `RegionLockPolicyRecord.judgmentFingerprint`，十六进制）：
+    /// 覆盖「是否校验 IPv6 出口」等会改变判定结论的策略项，由调用方在写入时传入。
+    /// nil＝旧记录或调用方未提供：按「需重新验证」处理（读取侧过滤在件L2.1 的
+    /// `RegionAdmissionLedger.load`，本账本不代行）。
+    var policyFingerprint: String?
 }
 
 /// 记账入参（与记录字段一致；同样不含 IP／凭据／跳转 URL）。
@@ -49,6 +54,7 @@ struct RegionAdmissionEntry: Equatable, Sendable {
     let sampledAt: Date
     let validUntil: Date?
     let portHint: Int?
+    let policyFingerprint: String?
 }
 
 // MARK: - 账本
@@ -131,7 +137,8 @@ final class RegionAdmissionStore {
             ipv4Only: entry.ipv4Only,
             sampledAt: entry.sampledAt,
             validUntil: entry.validUntil,
-            portHint: entry.portHint)
+            portHint: entry.portHint,
+            policyFingerprint: entry.policyFingerprint)
         self.cachedRecords[configID, default: [:]][group, default: [:]][entry.identity] = next
         self.persist()
     }

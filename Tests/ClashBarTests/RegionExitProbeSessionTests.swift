@@ -48,27 +48,76 @@ final class RegionExitProbeSessionTests: XCTestCase {
         XCTAssertTrue(yaml.contains("    payload:\n      - {\"name\":\"N1\"}"))
     }
 
-    /// 等价环境嵌入：DNS nameserver 与企业代理节点（dialer-proxy 引用可解析）。
+    /// 等价环境嵌入：DNS（nameserver、proxy-server 通道、既有按域策略）与企业代理节点
+    /// （dialer-proxy 引用可解析）；按域策略与生产注入器同形并合并既有条目（I-3）。
     func testComposerEmbedsEnvironment() {
         let blueprint = self.makeBlueprint(nodeNames: ["N1"])
         let environment = RegionProbeEnvironmentSummary(
-            dns: RegionProbeDNSSummary(isEnabled: true, nameservers: ["223.5.5.5", "8.8.8.8"]),
-            corpProxy: RegionProbeCorpProxySummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53", "198.51.100.53"],
+                proxyServerNameservers: ["198.51.100.53"],
+                nameserverPolicy: ["existing.example": "8.8.4.4"],
+                proxyServerNameserverPolicy: nil),
+            corpProxy: .active(RegionProbeCorpProxySummary(
                 nodeName: "clashbarx-corp-forward-proxy",
                 host: "proxy.corp.example",
                 port: 8080,
                 username: "u",
-                password: "p"))
+                password: "p")))
         let yaml = RegionExitProbeConfigComposer.compose(blueprint: blueprint, environment: environment)
         XCTAssertTrue(yaml.contains("  enable: true"))
-        XCTAssertTrue(yaml.contains("    - '223.5.5.5'"))
-        XCTAssertTrue(yaml.contains("    - '8.8.8.8'"))
-        XCTAssertTrue(yaml.contains("proxy-server-nameserver: ['system']"))
+        XCTAssertTrue(yaml.contains("    - '192.0.2.53'"))
+        XCTAssertTrue(yaml.contains("    - '198.51.100.53'"))
+        // proxy-server 解析通道与主核有效值一致。
+        XCTAssertTrue(yaml.contains("  proxy-server-nameserver:\n    - '198.51.100.53'"))
+        // 按域策略（与生产注入器同形）：主核既有条目合并＋前置代理域名导向 system。
+        XCTAssertTrue(yaml.contains("  nameserver-policy:"))
+        XCTAssertTrue(yaml.contains("    'existing.example': '8.8.4.4'"))
+        XCTAssertTrue(yaml.contains("    'proxy.corp.example': 'system'"))
+        XCTAssertTrue(yaml.contains("  proxy-server-nameserver-policy:"))
         XCTAssertTrue(yaml.contains("    'proxy.corp.example': 'system'"))
         XCTAssertTrue(yaml.contains("  - name: 'clashbarx-corp-forward-proxy'"))
         XCTAssertTrue(yaml.contains("    server: 'proxy.corp.example'"))
         XCTAssertTrue(yaml.contains("    port: 8080"))
         XCTAssertTrue(yaml.contains("    username: 'u'"))
+    }
+
+    /// 主核未设 proxy-server 通道时探测实例同样不设置该字段（等价）。
+    func testComposerOmitsProxyServerChannelWhenMainCoreOmitsIt() {
+        let blueprint = self.makeBlueprint(nodeNames: ["N1"])
+        let environment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(isEnabled: true, nameservers: ["192.0.2.53"]),
+            corpProxy: .absent)
+        let yaml = RegionExitProbeConfigComposer.compose(blueprint: blueprint, environment: environment)
+        XCTAssertFalse(yaml.contains("proxy-server-nameserver:"))
+        XCTAssertFalse(yaml.contains("nameserver-policy:"))
+        XCTAssertTrue(yaml.contains("  enable: true"))
+    }
+
+    /// mihomo 实测约束（I-3）：按域 proxy-server 策略非空时必须伴随非空解析通道
+    /// 列表，否则配置拒载——作曲器在无列表时省略该策略（配置保持可加载），
+    /// 企业代理域名仍进 nameserver-policy。
+    func testComposerOmitsProxyServerPolicyWhenChannelListIsMissing() {
+        let blueprint = self.makeBlueprint(nodeNames: ["N1"])
+        let environment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53"],
+                proxyServerNameservers: nil,
+                nameserverPolicy: nil,
+                proxyServerNameserverPolicy: ["stale.example": "system"]),
+            corpProxy: .active(RegionProbeCorpProxySummary(
+                nodeName: "corp",
+                host: "proxy.corp.example",
+                port: 8080,
+                username: nil,
+                password: nil)))
+        let yaml = RegionExitProbeConfigComposer.compose(blueprint: blueprint, environment: environment)
+        XCTAssertTrue(yaml.contains("  nameserver-policy:"))
+        XCTAssertTrue(yaml.contains("    'proxy.corp.example': 'system'"))
+        XCTAssertFalse(yaml.contains("proxy-server-nameserver-policy"))
+        XCTAssertFalse(yaml.contains("proxy-server-nameserver:"))
     }
 
     /// 拿不到环境摘要：DNS 关闭（系统解析），无企业代理段。
@@ -158,29 +207,59 @@ final class RegionExitProbeSessionTests: XCTestCase {
     // MARK: - 等价性评估
 
     func testEquivalenceAssessment() {
-        // 拿不到摘要 → 不可证。
+        // 整段拿不到 → 不可证。
         XCTAssertFalse(RegionProbeEquivalence.assess(main: nil).isProven)
+        // 任一字段 nil（字段级拿不到）→ 不可证（I-5）：DNS 缺、企业代理状态缺都不行。
+        XCTAssertFalse(RegionProbeEquivalence.assess(
+            main: RegionProbeEnvironmentSummary(dns: nil, corpProxy: .absent)).isProven)
+        XCTAssertFalse(RegionProbeEquivalence.assess(
+            main: RegionProbeEnvironmentSummary(
+                dns: RegionProbeDNSSummary(isEnabled: false, nameservers: []),
+                corpProxy: nil)).isProven)
+        // 「主核已禁用 DNS」＋「确认无企业代理」的显式形态 → 完备，可证。
+        let disabled = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(isEnabled: false, nameservers: []),
+            corpProxy: .absent)
+        XCTAssertTrue(RegionProbeEquivalence.assess(main: disabled).isProven)
         // 摘要带回环 DNS → 不可证且不嵌入。
         let loopback = RegionProbeEnvironmentSummary(
             dns: RegionProbeDNSSummary(isEnabled: true, nameservers: ["127.0.0.1"]),
-            corpProxy: nil)
+            corpProxy: .absent)
         let loopbackAssessment = RegionProbeEquivalence.assess(main: loopback)
         XCTAssertFalse(loopbackAssessment.isProven)
         XCTAssertNil(loopbackAssessment.embedded)
+        // proxy-server 解析通道带回环 → 不可证。
+        let channelLoopback = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53"],
+                proxyServerNameservers: ["127.0.0.1"]),
+            corpProxy: .absent)
+        XCTAssertFalse(RegionProbeEquivalence.assess(main: channelLoopback).isProven)
         // 企业代理主机为回环 → 不可证。
         let corpLoopback = RegionProbeEnvironmentSummary(
-            dns: nil,
-            corpProxy: RegionProbeCorpProxySummary(
+            dns: RegionProbeDNSSummary(isEnabled: false, nameservers: []),
+            corpProxy: .active(RegionProbeCorpProxySummary(
                 nodeName: "corp",
                 host: "127.0.0.1",
                 port: 1,
                 username: nil,
-                password: nil))
+                password: nil)))
         XCTAssertFalse(RegionProbeEquivalence.assess(main: corpLoopback).isProven)
+        // 按域 proxy-server 策略非空而无通道列表（mihomo 拒载形态，不可能来自
+        // 运行中的主核）→ 不可证。
+        let inconsistent = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53"],
+                proxyServerNameservers: nil,
+                proxyServerNameserverPolicy: ["a.example": "system"]),
+            corpProxy: .absent)
+        XCTAssertFalse(RegionProbeEquivalence.assess(main: inconsistent).isProven)
         // 摘要可用且比对通过 → 可证并嵌入。
         let main = RegionProbeEnvironmentSummary(
-            dns: RegionProbeDNSSummary(isEnabled: true, nameservers: ["223.5.5.5"]),
-            corpProxy: nil)
+            dns: RegionProbeDNSSummary(isEnabled: true, nameservers: ["192.0.2.53"]),
+            corpProxy: .absent)
         let ok = RegionProbeEquivalence.assess(main: main)
         XCTAssertTrue(ok.isProven)
         XCTAssertEqual(ok.embedded, main)
@@ -330,24 +409,95 @@ final class RegionExitProbeSessionTests: XCTestCase {
     }
 
     /// 主核摘要拿不到 → 等价性不可证（会话照常起，核验层判未知）。
+    /// 主核摘要拿不到 → 等价性不可证：节点记 environmentUnequivalent、不产生探测入口，
+    /// 且不发起 correctAuth（I-2：那一步会向 connectTarget 建隧道）。
     func testSessionEnvironmentUnavailableIsNotEquivalent() async throws {
-        let harness = self.makeHarness(nodeNames: ["NodeA"])
+        let harness = self.makeHarness(nodeNames: ["NodeA", "NodeB"])
         let session = try await RegionExitProbeSession.start(
             nodes: harness.nodes,
             binary: URL(fileURLWithPath: "/nonexistent/mihomo"),
             mainEnvironment: nil,
             dependencies: harness.dependencies)
         XCTAssertFalse(session.isDialEnvironmentEquivalent)
-        XCTAssertEqual(session.entries.count, 1)
+        XCTAssertTrue(session.entries.isEmpty)
+        XCTAssertEqual(session.nodeReports.filter { $0.state == .unknown(.environmentUnequivalent) }.count, 2)
+        XCTAssertEqual(harness.verifier.correctAuthRequestCount, 0)
         await session.close()
+    }
+
+    /// 字段级拿不到（DNS 摘要缺失）同样不可证（I-5）。
+    func testSessionIncompleteEnvironmentIsNotEquivalent() async throws {
+        let harness = self.makeHarness(nodeNames: ["NodeA"])
+        let session = try await RegionExitProbeSession.start(
+            nodes: harness.nodes,
+            binary: URL(fileURLWithPath: "/nonexistent/mihomo"),
+            mainEnvironment: RegionProbeEnvironmentSummary(dns: nil, corpProxy: .absent),
+            dependencies: harness.dependencies)
+        XCTAssertFalse(session.isDialEnvironmentEquivalent)
+        XCTAssertTrue(session.entries.isEmpty)
+        XCTAssertEqual(harness.verifier.correctAuthRequestCount, 0)
+        await session.close()
+    }
+
+    /// I-1：重试轮起核失败时，上一轮已验证（.ready）的节点不得残留——全部清为
+    /// startupFailed，entries 为空（陈旧条目的端口已随进程释放，不得外发凭据）。
+    func testSessionRetryRoundLaunchFailureClearsStaleReadyEntries() async throws {
+        let harness = self.makeHarness(nodeNames: ["NodeA", "NodeB"])
+        // 首轮 NodeA 的端口被外部占用 → 需要第二轮（NodeB 首轮即 .ready）。
+        harness.verifier.foreignPorts = [17920]
+        // 第二个进程起核即抛错。
+        harness.processLog.failFromProcessIndex = 1
+        let session = try await RegionExitProbeSession.start(
+            nodes: harness.nodes,
+            binary: URL(fileURLWithPath: "/nonexistent/mihomo"),
+            mainEnvironment: harness.environment,
+            dependencies: harness.dependencies)
+        XCTAssertTrue(session.entries.isEmpty, "陈旧 ready 条目必须被清空")
+        XCTAssertTrue(session.nodeReports.allSatisfy { $0.state == .unknown(.startupFailed) })
+        XCTAssertEqual(harness.processLog.totalLaunchCount, 1)
+        XCTAssertEqual(harness.processLog.processes.count, 2)
+        await session.close()
+    }
+
+    /// I-7：读回／三态验证逐节点检查取消——慢监听下取消不必等整轮。
+    func testSessionStartCancellationIsPromptWithSlowVerifier() async throws {
+        let harness = self.makeHarness(nodeNames: (0..<20).map { "Node\($0)" })
+        harness.verifier.delay = 0.4
+        let nodes = harness.nodes
+        let environment = harness.environment
+        let dependencies = harness.dependencies
+        let task = Task {
+            try await RegionExitProbeSession.start(
+                nodes: nodes,
+                binary: URL(fileURLWithPath: "/nonexistent/mihomo"),
+                mainEnvironment: environment,
+                dependencies: dependencies)
+        }
+        // 等第一轮进入三态验证（首个慢探测返回后取消）。
+        try await Task.sleep(for: .milliseconds(500))
+        task.cancel()
+        let started = Date()
+        do {
+            _ = try await task.value
+            XCTFail("expected cancellation")
+        } catch is CancellationError {
+            // 预期：单个节点的验证时长量级内收束，不等 20 个节点 × 3 次慢探测。
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(started), 2.0, "取消应在单个慢探测内收束")
+        XCTAssertTrue(harness.processLog.processes.allSatisfy { !$0.isRunning })
     }
 
     // MARK: - 无特权进程生命周期（真实文件系统＋脚本二进制）
 
     /// 复制副本、目录登记与 terminate 回收：进程登记表进出成对，临时目录删除。
+    /// 用独立测试子目录作父目录（M-4），不扫真实临时根。
     func testCoreProcessLifecycleWithScriptBinary() async throws {
         let script = try self.makeSleepScript()
-        let process = RegionProbeCoreProcess()
+        let parent = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-probe-parent-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let process = RegionProbeCoreProcess(parentDirectory: parent)
         try await process.launch(
             binary: script,
             configYAML: "mode: rule\nrules:\n  - MATCH,REJECT\n",
@@ -356,35 +506,35 @@ final class RegionExitProbeSessionTests: XCTestCase {
         XCTAssertTrue(process.isRunning)
         XCTAssertTrue(ServiceDirectSession.liveSessionProcessIdentifiers().contains(pid))
         // 身份文件在目录内（按身份清理的依据）。
-        let directories = self.probeDirectories()
-        XCTAssertEqual(directories.count, 1)
+        XCTAssertEqual(self.probeDirectories(in: parent).count, 1)
 
         await process.terminate()
         XCTAssertFalse(process.isRunning)
         XCTAssertNil(process.processIdentifier)
         XCTAssertFalse(ServiceDirectSession.liveSessionProcessIdentifiers().contains(pid))
-        XCTAssertTrue(self.probeDirectories().isEmpty, "terminate 后临时目录应删除")
+        XCTAssertTrue(self.probeDirectories(in: parent).isEmpty, "terminate 后临时目录应删除")
     }
 
-    /// 按身份清理残留：存活且可执行文件位于目录内 → 终止＋删目录；已死亡 → 删目录；
-    /// pid 复用（可执行文件不在目录内）→ 不动；受保护在册进程 → 跳过。
+    /// 按身份清理残留（独立扫描目录，M-4）：存活且可执行文件位于目录内 → 终止＋删
+    /// 目录（kill 前再核一次身份，M-1）；已死亡 → 删目录；pid 复用（可执行文件不在
+    /// 目录内）→ 不动；kill 前身份变化（pid 被回收复用）→ 不动。
     func testOrphanCleanerScenarios() async throws {
         let script = try self.makeSleepScript()
-        let workDirectory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("orphan-clean-tests-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: workDirectory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: workDirectory) }
+        let parent = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-probe-parent-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: parent) }
 
         // 1) 存活且 ours（快照返回目录内可执行文件）→ 终止＋删除。
-        let owned = RegionProbeCoreProcess()
+        let owned = RegionProbeCoreProcess(parentDirectory: parent)
         try await owned.launch(binary: script, configYAML: "mode: rule\n", preflight: false)
         let ownedPID = try XCTUnwrap(owned.processIdentifier)
         // 模拟登记表丢失（应用崩溃后进程仍在跑）。
         ServiceDirectSession.untrackLiveSession(pid: ownedPID)
-        let ownedDirectory = try XCTUnwrap(self.probeDirectories().first)
+        let ownedDirectory = try XCTUnwrap(self.probeDirectories(in: parent).first)
 
-        // 2) 已死亡 pid 的目录（直接建在临时根：清理只扫描一层）。
-        let deadDirectory = FileManager.default.temporaryDirectory
+        // 2) 已死亡 pid 的目录。
+        let deadDirectory = parent
             .appendingPathComponent(RegionProbeCoreProcess.directoryPrefix + "dead-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: deadDirectory, withIntermediateDirectories: true)
         let deadPID: Int32 = 99999
@@ -393,38 +543,52 @@ final class RegionExitProbeSessionTests: XCTestCase {
             .write(to: deadDirectory.appendingPathComponent(RegionProbeCoreProcess.identityFileName))
 
         // 3) pid 复用：目录指向当前测试进程（可执行文件不在该目录内）。
-        let recycledDirectory = FileManager.default.temporaryDirectory
+        let recycledDirectory = parent
             .appendingPathComponent(RegionProbeCoreProcess.directoryPrefix + "recycled-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: recycledDirectory, withIntermediateDirectories: true)
         let recycledIdentity = #"{"pid":\#(ProcessInfo.processInfo.processIdentifier)}"#
         try recycledIdentity.data(using: .utf8)?
             .write(to: recycledDirectory.appendingPathComponent(RegionProbeCoreProcess.identityFileName))
 
-        addTeardownBlock {
-            try? FileManager.default.removeItem(at: deadDirectory)
-            try? FileManager.default.removeItem(at: recycledDirectory)
-        }
+        // 4) kill 前身份变化（M-1）：首次快照 ours、复核快照启动时间不同 → 不动。
+        let hijackedDirectory = parent
+            .appendingPathComponent(RegionProbeCoreProcess.directoryPrefix + "hijacked-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: hijackedDirectory, withIntermediateDirectories: true)
+        let hijackedPID: Int32 = 4321
+        let hijackedIdentity = #"{"pid":\#(hijackedPID)}"#
+        try hijackedIdentity.data(using: .utf8)?
+            .write(to: hijackedDirectory.appendingPathComponent(RegionProbeCoreProcess.identityFileName))
+
+        let snapshotCalls = SnapshotCallRecorder()
         let outcome = await RegionProbeOrphanCleaner.clean(RegionProbeOrphanCleaner.Scan(
-            directory: FileManager.default.temporaryDirectory,
+            directory: parent,
             protectedPids: [],
             processSnapshot: { pid in
-                guard pid == ownedPID else {
+                if pid == ownedPID {
                     return CoreProcessInfo(
                         pid: pid,
-                        startTime: 0,
-                        executablePath: "/usr/bin/xctest",
+                        startTime: 100,
+                        executablePath: ownedDirectory.appendingPathComponent("mihomo").path,
+                        uid: 501)
+                }
+                if pid == hijackedPID {
+                    // 首次（归属核验）＝ours；复核（kill 前）＝已被复用（启动时间变化）。
+                    let startTime: UInt64 = snapshotCalls.next(for: pid) == 1 ? 200 : 300
+                    return CoreProcessInfo(
+                        pid: pid,
+                        startTime: startTime,
+                        executablePath: hijackedDirectory.appendingPathComponent("mihomo").path,
                         uid: 501)
                 }
                 return CoreProcessInfo(
                     pid: pid,
                     startTime: 0,
-                    executablePath: ownedDirectory.appendingPathComponent("mihomo").path,
+                    executablePath: "/usr/bin/xctest",
                     uid: 501)
             },
             isProcessRunning: { pid in
                 pid == ownedPID ? owned.isRunning : pid == deadPID ? false : true
             }))
-
         XCTAssertTrue(outcome.terminatedProcessIdentifiers.contains(ownedPID), "\(outcome)")
         XCTAssertFalse(owned.isRunning)
         XCTAssertFalse(FileManager.default.fileExists(atPath: ownedDirectory.path))
@@ -432,6 +596,9 @@ final class RegionExitProbeSessionTests: XCTestCase {
         XCTAssertTrue(outcome.removedDirectories.contains(deadDirectory.lastPathComponent))
         // pid 复用目录不动。
         XCTAssertTrue(FileManager.default.fileExists(atPath: recycledDirectory.path))
+        // kill 前身份变化的目录不动（不误杀被复用的 pid）。
+        XCTAssertTrue(FileManager.default.fileExists(atPath: hijackedDirectory.path))
+        XCTAssertFalse(outcome.terminatedProcessIdentifiers.contains(hijackedPID))
     }
 
     // MARK: - 辅助
@@ -470,10 +637,22 @@ final class RegionExitProbeSessionTests: XCTestCase {
         return script
     }
 
-    private func probeDirectories() -> [URL] {
-        (try? FileManager.default.contentsOfDirectory(
-            at: FileManager.default.temporaryDirectory,
-            includingPropertiesForKeys: nil))?
+    private func probeDirectories(in parent: URL) -> [URL] {
+        (try? FileManager.default.contentsOfDirectory(at: parent, includingPropertiesForKeys: nil))?
             .filter { $0.lastPathComponent.hasPrefix(RegionProbeCoreProcess.directoryPrefix) } ?? []
+    }
+}
+
+/// 快照调用计数（按 pid）：区分首次核验与 kill 前复核。
+final class SnapshotCallRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var counts: [Int32: Int] = [:]
+
+    func next(for pid: Int32) -> Int {
+        self.lock.withLock {
+            let value = (self.counts[pid] ?? 0) + 1
+            self.counts[pid] = value
+            return value
+        }
     }
 }
