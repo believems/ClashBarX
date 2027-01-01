@@ -1,4 +1,6 @@
+import Darwin
 import Foundation
+import Network
 import ProxyHelperShared
 import XCTest
 @testable import ClashBar
@@ -244,5 +246,290 @@ struct FixedCredentialGenerator: RegionProbeCredentialGenerating {
 
     func makeControllerSecret() -> String {
         "fixed-secret"
+    }
+}
+
+// MARK: - 回环网络基建与替身（集成与系统行为测试共享）
+
+/// 回环测试基建：自选端口、就绪探测、仅回环监听复核（lsof）。
+enum LoopbackTestSupport {
+    static func freeLoopbackPorts(from base: Int, count: Int) throws -> [Int] {
+        var found: [Int] = []
+        var port = base
+        while found.count < count, port < 65535 {
+            let fd = socket(AF_INET, SOCK_STREAM, 0)
+            guard fd >= 0 else { throw POSIXError(.EIO) }
+            defer { Darwin.close(fd) }
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_port = UInt16(port).bigEndian
+            address.sin_addr.s_addr = in_addr_t(INADDR_LOOPBACK).bigEndian
+            let bound = withUnsafePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                }
+            }
+            if bound == 0 { found.append(port) }
+            port += 1
+        }
+        guard found.count == count else { throw POSIXError(.EADDRINUSE) }
+        return found
+    }
+
+    static func waitForTCP(port: Int, timeout: TimeInterval = 10) async throws {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            let fd = socket(AF_INET, SOCK_STREAM, 0)
+            defer { Darwin.close(fd) }
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_port = UInt16(port).bigEndian
+            address.sin_addr.s_addr = in_addr_t(INADDR_LOOPBACK).bigEndian
+            let connected = withUnsafePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    Darwin.connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                }
+            }
+            if connected == 0 { return }
+            try Task.checkCancellation()
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        throw URLError(.timedOut)
+    }
+
+    /// lsof 复核端口只回环监听（无通配绑定）。
+    static func assertBindsLoopbackOnly(port: Int) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
+        process.arguments = ["-nP", "-iTCP:\(port)", "-sTCP:LISTEN"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        XCTAssertTrue(
+            output.contains("127.0.0.1:\(port)"),
+            "mock must listen on 127.0.0.1 only, lsof: \(output)")
+        XCTAssertFalse(output.contains("*:"), "wildcard binding is not allowed, lsof: \(output)")
+    }
+}
+
+/// CONNECT 请求头记录器：事件驱动——收到即用 continuation 唤醒等待者。NSLock 盒子。
+final class ConnectHeadRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var heads: [String] = []
+    private var waiters: [CheckedContinuation<String?, Never>] = []
+
+    var connectHeads: [String] {
+        self.lock.withLock { self.heads }
+    }
+
+    func record(_ head: String) {
+        let waiter: CheckedContinuation<String?, Never>? = self.lock.withLock {
+            self.heads.append(head)
+            return self.waiters.isEmpty ? nil : self.waiters.removeFirst()
+        }
+        waiter?.resume(returning: head)
+    }
+
+    /// 事件驱动等待首个 CONNECT 头：到达即返回（无轮询）；超时返回 nil 仅作诊断兜底。
+    func awaitFirstHead(timeout: TimeInterval) async -> String? {
+        if let head = self.lock.withLock({ self.heads.first }) { return head }
+        return await withTaskGroup(of: String?.self) { group -> String? in
+            group.addTask {
+                await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+                    self.enqueueWaiter(continuation)
+                }
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(timeout))
+                self.failWaiters()
+                return nil
+            }
+            let result = await group.next() ?? nil
+            group.cancelAll()
+            if let result { return result }
+            return self.lock.withLock { self.heads.first }
+        }
+    }
+
+    private func enqueueWaiter(_ continuation: CheckedContinuation<String?, Never>) {
+        let alreadySatisfied: Bool = self.lock.withLock {
+            if let first = self.heads.first {
+                continuation.resume(returning: first)
+                return true
+            }
+            self.waiters.append(continuation)
+            return false
+        }
+        _ = alreadySatisfied
+    }
+
+    /// 超时兜底：唤醒全部等待者（nil）。
+    private func failWaiters() {
+        let drained: [CheckedContinuation<String?, Never>] = self.lock.withLock {
+            let waiters = self.waiters
+            self.waiters = []
+            return waiters
+        }
+        for continuation in drained {
+            continuation.resume(returning: nil)
+        }
+    }
+}
+
+/// 回环 HTTP 代理（模拟订阅节点上游）：CONNECT 按目标回环中继并记录请求头；代理
+/// 形态（绝对 URI）请求转发给目标。仅绑定 127.0.0.1、只收回环目标（沙箱绝不外联）。
+final class MockLoopbackHTTPProxy: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "com.clashbarx.test.mock-proxy")
+    private let listener: NWListener
+    private let port: Int
+    /// CONNECT 请求头记录（https 凭据头转发实测）。
+    let recorder = ConnectHeadRecorder()
+
+    init(port: Int) throws {
+        self.port = port
+        guard let endpoint = NWEndpoint.Port(rawValue: UInt16(port)) else {
+            throw URLError(.badURL)
+        }
+        // 仅绑定 127.0.0.1（不占通配地址，外机不可见）。
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: endpoint)
+        self.listener = try NWListener(using: parameters)
+        self.listener.newConnectionHandler = { [weak self] connection in
+            guard let self else { return }
+            connection.start(queue: self.queue)
+            MockProxyRelay(client: connection, queue: self.queue, recorder: self.recorder).start()
+        }
+        self.listener.start(queue: self.queue)
+    }
+
+    var listeningPort: Int { self.port }
+
+    func stop() {
+        self.listener.cancel()
+    }
+}
+
+/// 单连接的代理中继：CONNECT 握手后双向透传；绝对 URI 请求转发。
+final class MockProxyRelay: @unchecked Sendable {
+    private let client: NWConnection
+    private let queue: DispatchQueue
+    private let recorder: ConnectHeadRecorder
+    private var handshakeBuffer = Data()
+
+    init(client: NWConnection, queue: DispatchQueue, recorder: ConnectHeadRecorder) {
+        self.client = client
+        self.queue = queue
+        self.recorder = recorder
+    }
+
+    func start() {
+        self.receiveHandshake()
+    }
+
+    private func receiveHandshake() {
+        self.client.receive(minimumIncompleteLength: 1, maximumLength: 16384) { data, _, isComplete, error in
+            if let data { self.handshakeBuffer.append(data) }
+            if let range = self.handshakeBuffer.range(of: Data("\r\n\r\n".utf8)) {
+                let head = String(decoding: self.handshakeBuffer[..<range.lowerBound], as: UTF8.self)
+                let rest = Data(self.handshakeBuffer[range.upperBound...])
+                self.handle(head: head, rest: rest)
+                return
+            }
+            if error != nil || isComplete {
+                self.client.cancel()
+                return
+            }
+            self.receiveHandshake()
+        }
+    }
+
+    private func handle(head: String, rest: Data) {
+        let firstLine = head.split(separator: "\r\n").first.map(String.init) ?? ""
+        let target: String
+        if firstLine.hasPrefix("CONNECT ") {
+            self.recorder.record(head)
+            target = String(firstLine.dropFirst("CONNECT ".count).split(separator: " ").first ?? "")
+        } else if firstLine.contains(" http://") {
+            // 代理形态：GET http://host:port/path → 目标取 URI 的 host:port。
+            let uri = firstLine.split(separator: " ").dropFirst().first.map(String.init) ?? ""
+            target = String(uri.dropFirst("http://".count).split(separator: "/").first ?? "")
+        } else {
+            self.client.cancel()
+            return
+        }
+        let parts = target.split(separator: ":")
+        guard parts.count == 2, let host = parts.first, let port = UInt16(parts.last ?? ""),
+              let upstreamPort = NWEndpoint.Port(rawValue: port)
+        else {
+            self.client.cancel()
+            return
+        }
+        // 模拟中继只接受回环目标（沙箱绝不触外网）。
+        guard ["127.0.0.1", "::1", "localhost"].contains(String(host)) else {
+            self.client.cancel()
+            return
+        }
+        let upstream = NWConnection(
+            to: .hostPort(host: NWEndpoint.Host(String(host)), port: upstreamPort),
+            using: .tcp)
+        upstream.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                if firstLine.hasPrefix("CONNECT ") {
+                    self.client.send(
+                        content: Data("HTTP/1.1 200 Connection established\r\n\r\n".utf8),
+                        contentContext: .defaultMessage,
+                        isComplete: true,
+                        completion: .contentProcessed { _ in
+                            self.relay(from: self.client, to: upstream)
+                            self.relay(from: upstream, to: self.client)
+                        })
+                } else {
+                    // 转发请求（改写为源形式）并双向中继。
+                    let rewritten = head.replacingOccurrences(
+                        of: firstLine,
+                        with: firstLine.replacingOccurrences(of: " http://\(target)", with: ""))
+                    var outbound = Data(rewritten.utf8)
+                    outbound.append(Data("\r\n\r\n".utf8))
+                    outbound.append(rest)
+                    upstream.send(
+                        content: outbound,
+                        contentContext: .defaultMessage,
+                        isComplete: true,
+                        completion: .contentProcessed { _ in
+                            self.relay(from: self.client, to: upstream)
+                            self.relay(from: upstream, to: self.client)
+                        })
+                }
+            case .failed, .cancelled:
+                self.client.cancel()
+            default:
+                break
+            }
+        }
+        upstream.start(queue: self.queue)
+    }
+
+    private func relay(from: NWConnection, to: NWConnection) {
+        from.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { data, _, isComplete, error in
+            if let data, !data.isEmpty {
+                to.send(
+                    content: data,
+                    contentContext: .defaultMessage,
+                    isComplete: true,
+                    completion: .contentProcessed { _ in })
+            }
+            if error == nil, !isComplete {
+                self.relay(from: from, to: to)
+            } else {
+                from.cancel()
+                to.cancel()
+            }
+        }
     }
 }
