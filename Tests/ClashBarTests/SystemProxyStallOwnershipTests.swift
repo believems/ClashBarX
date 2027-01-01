@@ -31,6 +31,7 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
         private var snapshotError: (any Error)?
         private var applyCalls: [ApplyCall] = []
         private var clearBlockingCalls = 0
+        private var installCalls = 0
 
         init(
             configured: Bool,
@@ -44,6 +45,7 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
 
         var calls: [ApplyCall] { self.lock.withLock { self.applyCalls } }
         var clearBlockingCallCount: Int { self.lock.withLock { self.clearBlockingCalls } }
+        var installOrUpdateHelperCallCount: Int { self.lock.withLock { self.installCalls } }
 
         func setConfigured(_ value: Bool) { self.lock.withLock { self.configured = value } }
         func setApplyError(_ error: (any Error)?) { self.lock.withLock { self.applyError = error } }
@@ -75,7 +77,10 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
 
         func setExceptionsList(_ exceptions: [String]) async throws {}
 
-        func installOrUpdateHelper() async throws {}
+        func installOrUpdateHelper() async throws -> HelperInstallOutcome {
+            self.lock.withLock { self.installCalls += 1 }
+            return .confirmed
+        }
 
         func readHelperHealthSnapshot() async -> SystemProxyHelperHealthSnapshot {
             SystemProxyHelperHealthSnapshot(
@@ -375,7 +380,8 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
 
     /// 释放成功（走 applySystemProxy(enabled: false)）：删凭据。
     func testReleaseSuccessDeletesCredential() async throws {
-        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let service = StallRecordingSystemProxyService(
+            configured: true, enabled: true, snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890))
         let model = try self.makeModel(systemProxyService: service)
         model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
         model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
@@ -528,7 +534,8 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
 
     /// D23 关闭：停摆处置释放系统代理、删凭据、记恢复意愿，横幅提示已关闭直连。
     func testKeepWhenCoreStopsDisabledReleasesAndPendsRecovery() async throws {
-        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let service = StallRecordingSystemProxyService(
+            configured: true, enabled: true, snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890))
         let model = try self.makeModel(systemProxyService: service)
         model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
         model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
@@ -576,7 +583,8 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
 
     /// 横幅显示期间切换开关不追溯已完成的处置（两个方向）。
     func testSwitchingTogglesDuringBannerDoesNotRetract() async throws {
-        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let service = StallRecordingSystemProxyService(
+            configured: true, enabled: true, snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890))
         let model = try self.makeModel(systemProxyService: service)
         model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
         model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
@@ -619,7 +627,8 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
     /// 释放失败（写入未确认、系统仍是本库目标）：凭据保留，横幅改为
     /// 「无法确认系统代理状态，可能仍指向 host:port」。
     func testReleaseFailureKeepsCredentialAndNotifiesUnconfirmed() async throws {
-        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let service = StallRecordingSystemProxyService(
+            configured: true, enabled: true, snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890))
         let model = try self.makeModel(systemProxyService: service)
         model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
         model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
@@ -634,7 +643,8 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
 
     /// 释放失败后重试成功：释放、删凭据、横幅转「已关闭，当前流量直连」。
     func testRetryAfterReleaseFailureSucceeds() async throws {
-        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let service = StallRecordingSystemProxyService(
+            configured: true, enabled: true, snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890))
         let model = try self.makeModel(systemProxyService: service)
         model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
         model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
@@ -661,7 +671,7 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
         model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
         model.keepSystemProxyWhenCoreStops = false
         service.setApplyError(SystemProxyServiceError.helperConnectionFailed("xpc"))
-        service.setConfiguredError(SystemProxyServiceError.configurationUnavailable)
+        service.setSnapshotError(SystemProxyServiceError.configurationUnavailable)
 
         await model.reconcileSystemProxyAfterCoreStall()
 
@@ -752,5 +762,222 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
         XCTAssertEqual(model.systemProxyExpectedTarget, legacy, "旧登记目标应迁移为凭据目标")
         await model.reconcileSystemProxyOwnershipOnLaunch()
         XCTAssertEqual(model.systemProxyStallNotice, .dangling)
+    }
+
+    @MainActor
+    private func waitUntil(
+        timeout: TimeInterval = 5,
+        _ condition: () -> Bool) async -> Bool
+    {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        return condition()
+    }
+
+    /// 部分匹配快照（C1）：服务 A 完全匹配本库目标，服务 B 的 SOCKS 被外部改动
+    /// （HTTP/HTTPS 仍指向本库）——对账与清理判定按「任一服务匹配」算本库条目。
+    private static func partialMatchSnapshot(host: String, port: Int) -> SystemProxySnapshot {
+        let matching: [String: Any] = [
+            "HTTPEnable": 1, "HTTPProxy": host, "HTTPPort": port,
+            "HTTPSEnable": 1, "HTTPSProxy": host, "HTTPSPort": port,
+            "SOCKSEnable": 1, "SOCKSProxy": host, "SOCKSPort": port,
+        ]
+        let partiallyAltered: [String: Any] = [
+            "HTTPEnable": 1, "HTTPProxy": host, "HTTPPort": port,
+            "HTTPSEnable": 1, "HTTPSProxy": host, "HTTPSPort": port,
+            "SOCKSEnable": 1, "SOCKSProxy": "10.0.0.9", "SOCKSPort": 9999,
+        ]
+        return SystemProxySnapshot(configurations: [
+            SystemProxySnapshot.Configuration(dictionary: matching),
+            SystemProxySnapshot.Configuration(dictionary: partiallyAltered),
+        ])
+    }
+
+    // MARK: - C1 释放前置判定与对账口径一致
+
+    /// 部分匹配（仅 HTTP/HTTPS 匹配、SOCKS 被外部改动）驱动释放：前置判定按
+    /// 对账同一口径（partial 仍属本库）执行清理，不因 Helper 全匹配口径早退。
+    func testPartialMatchReleaseStillClearsSystemProxy() async throws {
+        // isConfigured 返回 false＝Helper 侧全匹配口径会判「非本库」（旧实现的
+        // 早退路径）；修正后前置判定走 readSnapshot 口径，释放照常执行。
+        let service = StallRecordingSystemProxyService(
+            configured: false, enabled: true, snapshot: Self.partialMatchSnapshot(host: "127.0.0.1", port: 7890))
+        let model = try self.makeModel(systemProxyService: service)
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
+
+        let wasEnabled = try await model.releaseManagedSystemProxy()
+
+        XCTAssertTrue(wasEnabled, "部分匹配仍是本库条目：不早退")
+        XCTAssertEqual(
+            service.calls,
+            [ApplyCall(enabled: false, host: "127.0.0.1", ports: .disabled)],
+            "部分匹配应执行选择性清理")
+        XCTAssertNil(model.systemProxyOwnershipRecord)
+    }
+
+    /// 停摆释放的早退分支（系统已非本库目标）：横幅不得谎称「已关闭直连」，
+    /// 按 M5 释放失败档处置（C1 分流）。
+    func testEarlyExitReleaseReportsFailureNoticeNotClosed() async throws {
+        let service = StallRecordingSystemProxyService(
+            configured: false, enabled: true, snapshot: Self.foreignSnapshot())
+        let model = try self.makeModel(systemProxyService: service)
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.keepSystemProxyWhenCoreStops = false
+
+        await model.reconcileSystemProxyAfterCoreStall()
+
+        XCTAssertEqual(model.systemProxyStallNotice, .releaseFailed(host: "127.0.0.1", port: 7890))
+        XCTAssertTrue(service.calls.isEmpty, "系统已非本库目标：不触碰系统设置")
+    }
+
+    // MARK: - m6 释放路径不触发助手安装
+
+    /// 停摆自动释放（D23 关闭档）与释放未确认的补偿读回都不触发助手安装：
+    /// Helper 就绪自愈只属于用户显式开关与恢复写入路径。
+    func testStallReleaseDoesNotTriggerHelperInstall() async throws {
+        let service = StallRecordingSystemProxyService(
+            configured: false, enabled: true, snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890))
+        let model = try self.makeModel(systemProxyService: service)
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.keepSystemProxyWhenCoreStops = false
+        service.setApplyError(SystemProxyServiceError.helperConnectionFailed("xpc"))
+
+        await model.reconcileSystemProxyAfterCoreStall()
+
+        XCTAssertEqual(model.systemProxyStallNotice, .releaseFailed(host: "127.0.0.1", port: 7890))
+        XCTAssertEqual(
+            service.installOrUpdateHelperCallCount, 0,
+            "释放前置、清理与补偿读回均不得触发助手安装授权")
+    }
+
+    // MARK: - I1 状态行（菜单栏警示与系统通知）
+
+    /// 停摆横幅挂出期间菜单栏状态项显示持续警示，横幅清除后恢复。
+    func testMenuBarShowsProxyStallWarningWhileNoticeActive() async throws {
+        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+
+        await model.reconcileSystemProxyAfterCoreStall()
+        XCTAssertNotNil(model.systemProxyStallNotice)
+        XCTAssertTrue(model.menuBarDisplaySnapshot.showsProxyStallWarning, "横幅在期间菜单栏警示在")
+
+        model.clearSystemProxyStallNoticeOnCoreReady()
+        XCTAssertNil(model.systemProxyStallNotice)
+        XCTAssertFalse(model.menuBarDisplaySnapshot.showsProxyStallWarning, "清除后警示消失")
+    }
+
+    /// 系统通知按事件粒度只发一次：横幅挂出时置位、档位切换不重发、
+    /// 横幅清除（内核就绪）复位。
+    func testStallNoticeNotificationArmedOncePerEvent() async throws {
+        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+
+        XCTAssertFalse(model.systemProxyStallNoticePosted)
+        await model.reconcileSystemProxyAfterCoreStall()
+        XCTAssertTrue(model.systemProxyStallNoticePosted, "事件首次出现已发通知")
+
+        model.systemProxyStallNotice = .released
+        XCTAssertTrue(model.systemProxyStallNoticePosted, "同事件档位切换不重发")
+
+        model.clearSystemProxyStallNoticeOnCoreReady()
+        XCTAssertFalse(model.systemProxyStallNoticePosted, "事件结束复位已发标记")
+    }
+
+    // MARK: - I2 恢复任务退出后补报横幅
+
+    /// 恢复任务在「登记已撤销且内核未运行」时退出：退出路径补评估停摆处置，
+    /// 横幅补出（手动启动失败被在途判定挡下的场景）。
+    func testRecoveryTaskExitAfterRevocationSurfacesBanner() async throws {
+        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        // 登记已撤销（手动停止／会话清理后）且进程停止：恢复任务首个复核直接退出。
+        XCTAssertNil(model.managedCoreSession)
+
+        XCTAssertTrue(model.ensureCoreCrashRecoveryTask())
+        let surfaced = await self.waitUntil(timeout: 5) {
+            model.systemProxyStallNotice != nil
+        }
+        XCTAssertTrue(surfaced, "任务退出路径应补报停摆横幅")
+        XCTAssertEqual(model.systemProxyStallNotice, .dangling)
+    }
+
+    // MARK: - I3 不安全状态收尾补报
+
+    /// 放弃自启的不安全状态收尾（配置被移走等）同样触发停摆处置。
+    func testUnsafeStateFinishSurfacesBanner() async throws {
+        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+
+        await model.finishCoreCrashRecoveryUnsafeState(
+            message: "config missing", alertAlreadyReported: true)
+
+        XCTAssertEqual(model.systemProxyStallNotice, .dangling)
+    }
+
+    // MARK: - m3 豁免与挡位的真实驱动
+
+    /// finishingRecoveryTask 豁免由真实在途任务驱动：任务非 nil 仍出横幅。
+    func testFinishingRecoveryTaskExemptionWithLiveTask() async throws {
+        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        let gateTask = Task<Void, Never> { try? await Task.sleep(for: .seconds(60)) }
+        model.coreCrashRecoveryTask = gateTask
+        defer { gateTask.cancel() }
+
+        await model.reconcileSystemProxyAfterCoreStall(finishingRecoveryTask: true)
+
+        XCTAssertEqual(model.systemProxyStallNotice, .dangling, "收尾豁免在途任务判定")
+    }
+
+    /// 内存守护熔断（tripped）期间不出横幅。
+    func testMemoryGuardTrippedSuppressesBanner() async throws {
+        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.memoryGuardEngine = MemoryGuardEngine(thresholdBytes: 1024)
+        model.memoryGuardEngine?.state.tripped = true
+
+        await model.reconcileSystemProxyAfterCoreStall()
+
+        XCTAssertNil(model.systemProxyStallNotice, "熔断期间不出横幅")
+    }
+
+    /// 远程目标不出本机横幅（I4：本地 notice 状态保留，不追加新横幅）。
+    func testRemoteTargetSuppressesStallBanner() async throws {
+        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        let machine = RemoteMachine(name: "remote", host: "10.0.0.2", port: 9090)
+        model.remoteMachineStore.addMachine(machine)
+        model.remoteMachineStore.activeTargetID = machine.id
+        model.controller = machine.controllerAddress
+        XCTAssertTrue(model.isRemoteTarget)
+
+        await model.reconcileSystemProxyAfterCoreStall()
+
+        XCTAssertNil(model.systemProxyStallNotice, "远程目标不出本机停摆横幅")
+    }
+
+    /// 待对账升级记录在场（自动拉起仍可能发生）不出横幅。
+    func testPendingTransactionRecordSuppressesBanner() async throws {
+        let service = StallRecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.pendingCoreTransactionRecordCached = true
+
+        await model.reconcileSystemProxyAfterCoreStall()
+
+        XCTAssertNil(model.systemProxyStallNotice, "待对账记录期间不出横幅")
     }
 }
