@@ -71,7 +71,7 @@ struct CoreTransactionRecord: Codable, Equatable, Sendable {
 }
 
 /// 事务记录存储：`state/core-upgrade-transaction.json`，原子落盘（.partial + rename）。
-struct CoreTransactionRecordStore {
+struct CoreTransactionRecordStore: @unchecked Sendable {
     let fileURL: URL
     let fileManager: FileManager
 

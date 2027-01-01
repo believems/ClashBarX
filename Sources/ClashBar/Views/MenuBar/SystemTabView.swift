@@ -807,6 +807,25 @@ struct SystemTabView: TranslatingView {
                             Task { await self.appViewModel.applyEditableCoreSetting(.logLevel, to: level.rawValue) }
                         },
                         help: self.tr("ui.settings.log_level.help")))
+
+                    // v1.5 件C：内核通道（稳定版／Alpha）。切换触发件B 本地事务；区分请求值
+                    // 与生效值（失败、取消、回滚不写新通道）。仅在本地显示通道和安装动作。
+                    if !isRemote {
+                        self.settingsSelectionRow(.init(
+                            title: self.tr("ui.settings.core_release_channel"),
+                            symbol: "arrow.triangle.2.circlepath",
+                            valueText: self.coreReleaseChannelValueText,
+                            options: CoreReleaseChannel.allCases,
+                            optionTitle: { self.coreReleaseChannelOptionTitle($0) },
+                            isSelected: { $0 == self.appViewModel.requestedCoreChannel },
+                            onSelect: { channel in
+                                self.appViewModel.setCoreReleaseChannel(channel)
+                            },
+                            help: self.coreReleaseChannelHelp))
+                    }
+
+                    // 件K（POST /upgrade/ui）归位：与「内核通道」并列，远端入口保留、独立反馈。
+                    self.coreReleaseChannelDashboardUpgradeRow
                 }
 
                 self.settingsSection(
@@ -847,33 +866,6 @@ struct SystemTabView: TranslatingView {
                             .disabled(!self.geoUpdateActionEnabled)
                             .opacity(self.geoUpdateActionEnabled ? 1 : 0.62)
 
-                            // 件K：升级内核内置面板（POST /upgrade/ui）。设计稿原定「内核通道」旁，
-                            // 件C 落地前先置于系统维护区（内核版本与升级能力所在语境），届时归位。
-                            Button {
-                                Task { await self.appViewModel.upgradeDashboardUI() }
-                            } label: {
-                                HStack(spacing: T.space4) {
-                                    Group {
-                                        if self.appViewModel.isDashboardUIUpgradeInFlight {
-                                            ProgressView()
-                                                .controlSize(.mini)
-                                        } else if let symbol = self.dashboardUIUpgradeFeedbackSymbol {
-                                            Image(systemName: symbol)
-                                                .foregroundStyle(self.dashboardUIUpgradeFeedbackColor)
-                                        } else {
-                                            Image(systemName: "square.and.arrow.down.on.square")
-                                        }
-                                    }
-                                    .frame(width: 16, height: 16)
-                                    Text(self.tr("ui.action.upgrade_dashboard_ui"))
-                                }
-                                .frame(maxWidth: .infinity, alignment: .center)
-                            }
-                            .appBorderedButtonStyle()
-                            .controlSize(.small)
-                            .disabled(!self.dashboardUIUpgradeActionEnabled)
-                            .opacity(self.dashboardUIUpgradeActionEnabled ? 1 : 0.62)
-
                             Button {
                                 self.appViewModel.showCoreDirectoryInFinder()
                             } label: {
@@ -905,6 +897,62 @@ extension SystemTabView {
     /// v1.5 件K：升级面板按钮的可用与反馈态（放 extension 以控制 struct 主体行数）。
     var dashboardUIUpgradeActionEnabled: Bool {
         self.appViewModel.isRuntimeRunning && !self.appViewModel.isDashboardUIUpgradeInFlight
+    }
+
+    // MARK: - v1.5 件C：内核通道
+
+    /// 请求值与生效值分开显示：切换在途时请求已是新通道、生效仍是旧通道；
+    /// 收尾后两者一致。事务失败／取消／回滚后请求值回退到生效值。
+    var coreReleaseChannelValueText: String {
+        self.coreReleaseChannelOptionTitle(self.appViewModel.requestedCoreChannel)
+    }
+
+    var coreReleaseChannelHelp: String? {
+        let requested = self.appViewModel.requestedCoreChannel
+        let effective = self.appViewModel.effectiveCoreChannel
+        if self.appViewModel.isCoreUpgradeInFlight, requested != effective {
+            return tr(
+                "ui.settings.core_release_channel.help.switching",
+                self.coreReleaseChannelOptionTitle(effective))
+        }
+        return tr("ui.settings.core_release_channel.help")
+    }
+
+    var coreReleaseChannelOptionTitle: (CoreReleaseChannel) -> String {
+        { channel in
+            tr("ui.settings.core_release_channel.\(channel.rawValue)")
+        }
+    }
+
+    /// 件K 归位：升级面板按钮与内核通道并列（本地与远端共用入口，独立反馈）。
+    var coreReleaseChannelDashboardUpgradeRow: some View {
+        HStack(spacing: T.space6) {
+            Button {
+                Task { await self.appViewModel.upgradeDashboardUI() }
+            } label: {
+                HStack(spacing: T.space4) {
+                    Group {
+                        if self.appViewModel.isDashboardUIUpgradeInFlight {
+                            ProgressView()
+                                .controlSize(.mini)
+                        } else if let symbol = self.dashboardUIUpgradeFeedbackSymbol {
+                            Image(systemName: symbol)
+                                .foregroundStyle(self.dashboardUIUpgradeFeedbackColor)
+                        } else {
+                            Image(systemName: "square.and.arrow.down.on.square")
+                        }
+                    }
+                    .frame(width: 16, height: 16)
+                    Text(self.tr("ui.action.upgrade_dashboard_ui"))
+                }
+                .frame(maxWidth: .infinity, alignment: .center)
+            }
+            .appBorderedButtonStyle()
+            .controlSize(.small)
+            .disabled(!self.dashboardUIUpgradeActionEnabled)
+            .opacity(self.dashboardUIUpgradeActionEnabled ? 1 : 0.62)
+        }
+        .menuRowPadding(vertical: T.space4)
     }
 
     var dashboardUIUpgradeFeedbackSymbol: String? {

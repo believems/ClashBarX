@@ -105,7 +105,7 @@ struct CoreDownloadProgress: Equatable, Sendable {
 /// 只做可单测的原语；换芯、起核、回滚的编排在 AppViewModel+CoreTransaction。
 /// 件B 接入约束：限制跳转、响应体与解压大小；不信任 Content-Length 做无界预分配；
 /// 下载中检查取消；进度按显示变化合并投递，不明长度报不定进度。
-struct CoreInstallationService {
+struct CoreInstallationService: @unchecked Sendable {
     static let repository = "MetaCubeX/mihomo"
     static let downloadBase = "https://github.com/\(Self.repository)/releases/download"
 

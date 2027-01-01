@@ -62,7 +62,7 @@ enum CoreUpgradeFileError: Error, Equatable, LocalizedError {
 }
 
 /// 件B 原语服务：纯 struct，无 UI 依赖，可用临时目录单测。
-struct CoreUpgradeService {
+struct CoreUpgradeService: @unchecked Sendable {
     /// Darwin renamex_np 的 RENAME_SWAP 标志（同卷原子交换两个路径的内容）。
     private static let RENAME_SWAP: UInt32 = 0x02
 

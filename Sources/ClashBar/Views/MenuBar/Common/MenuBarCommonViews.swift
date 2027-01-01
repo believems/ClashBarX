@@ -79,7 +79,16 @@ extension MenuBarRootView {
         }
     }
 
+    /// 下载中显示进度摘要（单行截断，不造成横向漂移）；进度无总长时不显示伪百分比。
     var footerMihomoVersionText: String {
+        if !self.appViewModel.isRemoteTarget,
+           case let .downloading(_, progress) = self.appViewModel.coreUpgradeState
+        {
+            if let progress {
+                return tr("ui.footer.core_upgrade.downloading_percent", Int((progress * 100).rounded()))
+            }
+            return tr("ui.footer.core_upgrade.downloading")
+        }
         let version = self.appViewModel.version.trimmingCharacters(in: .whitespacesAndNewlines)
         guard version.first?.isNumber == true else { return version }
         return "v\(version)"
@@ -118,37 +127,82 @@ extension MenuBarRootView {
         .help(text)
     }
 
+    /// v1.5 件C：本机缺核／未运行也可用（一键安装）；下载中提供独立取消按钮
+    /// （不被主按钮 loading 一并禁用）；远程目标保留远端自升级语义。
     var footerCoreUpgradeControl: some View {
-        self.compactAsyncIconButton(
-            symbol: self.footerCoreUpgradeButtonSymbolName ?? "arrow.down.circle",
-            label: self.footerCoreUpgradeButtonTitle,
-            tint: self.footerCoreUpgradeButtonTint,
-            isLoading: self.appViewModel.isCoreUpgradeInFlight,
-            size: 20,
-            showsRestingFill: false)
-        {
-            await self.appViewModel.upgradeCore()
+        HStack(spacing: T.space1) {
+            if self.isLocalCoreDownloadCancellable {
+                self.compactAsyncIconButton(
+                    symbol: "xmark.circle",
+                    label: tr("ui.footer.core_upgrade.cancel"),
+                    tint: self.nativeSecondaryLabel,
+                    size: 20,
+                    showsRestingFill: false)
+                {
+                    self.appViewModel.cancelLocalCoreTransaction()
+                }
+                .help(tr("ui.footer.core_upgrade.help.cancel"))
+            }
+
+            self.compactAsyncIconButton(
+                symbol: self.footerCoreUpgradeButtonSymbolName ?? "arrow.down.circle",
+                label: self.footerCoreUpgradeButtonTitle,
+                tint: self.footerCoreUpgradeButtonTint,
+                isLoading: self.appViewModel.isCoreUpgradeInFlight,
+                size: 20,
+                showsRestingFill: false)
+            {
+                await self.appViewModel.upgradeCore()
+            }
+            .disabled(!self.isFooterCoreUpgradeEnabled)
+            .help(self.footerCoreUpgradeButtonHelp)
         }
-        .disabled(!self.isFooterCoreUpgradeEnabled)
-        .help(self.footerCoreUpgradeButtonHelp)
+    }
+
+    /// 下载中（本地事务可取消段）显示取消入口；取消按钮不受主按钮 loading 影响。
+    var isLocalCoreDownloadCancellable: Bool {
+        self.appViewModel.isRemoteTarget == false
+            && self.appViewModel.isLocalCoreTransactionCancelable
+            && self.appViewModel.hasActiveCoreTransaction
     }
 
     var isFooterCoreUpgradeEnabled: Bool {
-        self.appViewModel.isRuntimeRunning && !self.appViewModel.isCoreUpgradeInFlight
+        if self.appViewModel.isRemoteTarget {
+            return self.appViewModel.isRuntimeRunning && !self.appViewModel.isCoreUpgradeInFlight
+        }
+        // 本地：未运行／缺核入口可用（一键安装）；文件异常时禁用并给诊断。
+        if case .irregular = self.appViewModel.managedCoreAvailability {
+            return false
+        }
+        return !self.appViewModel.isCoreUpgradeInFlight
     }
 
     var footerCoreUpgradeButtonTitle: String {
         switch self.appViewModel.coreUpgradeState {
         case .idle:
             tr("ui.action.upgrade_core")
-        case .running:
+        case .running, .checking, .verifying, .installing, .restoring:
             tr("ui.footer.core_upgrade.running")
+        case let .downloading(_, progress):
+            if let progress {
+                tr("ui.footer.core_upgrade.downloading_percent", Int((progress * 100).rounded()))
+            } else {
+                tr("ui.footer.core_upgrade.downloading")
+            }
         case .succeeded:
             tr("ui.footer.core_upgrade.success")
         case .alreadyLatest:
             tr("ui.footer.core_upgrade.latest")
+        case .cancelled:
+            tr("ui.footer.core_upgrade.cancelled")
         case .failed:
             tr("ui.footer.core_upgrade.failed")
+        case .rollingBack:
+            tr("ui.footer.core_upgrade.rolling_back")
+        case .rolledBack:
+            tr("ui.footer.core_upgrade.rolled_back")
+        case .recoveryFailed:
+            tr("ui.footer.core_upgrade.recovery_failed")
         }
     }
 
@@ -156,38 +210,69 @@ extension MenuBarRootView {
         switch self.appViewModel.coreUpgradeState {
         case .idle:
             "arrow.down.circle"
-        case .running:
+        case .running, .checking, .downloading, .verifying, .installing, .restoring, .rollingBack:
             nil
         case .succeeded:
             "checkmark.circle.fill"
         case .alreadyLatest:
             "checkmark.circle"
+        case .cancelled:
+            "slash.circle"
         case .failed:
             "exclamationmark.triangle.fill"
+        case .rolledBack:
+            "arrow.uturn.backward.circle"
+        case .recoveryFailed:
+            "exclamationmark.octagon.fill"
         }
     }
 
     var footerCoreUpgradeButtonTint: Color? {
         switch self.appViewModel.coreUpgradeState {
-        case .idle, .running:
+        case .idle, .running, .checking, .downloading, .verifying, .installing, .restoring, .rollingBack:
             nil
         case .succeeded, .alreadyLatest:
             self.nativePositive.opacity(T.Opacity.solid)
+        case .cancelled:
+            self.nativeSecondaryLabel
         case .failed:
+            self.nativeCritical.opacity(T.Opacity.solid)
+        case .rolledBack:
+            self.nativeWarning.opacity(T.Opacity.solid)
+        case .recoveryFailed:
             self.nativeCritical.opacity(T.Opacity.solid)
         }
     }
 
     var footerCoreUpgradeButtonHelp: String {
-        if !self.appViewModel.isRuntimeRunning {
-            return tr("ui.footer.core_upgrade.help.disabled")
+        if self.appViewModel.isRemoteTarget {
+            if !self.appViewModel.isRuntimeRunning {
+                return tr("ui.footer.core_upgrade.help.disabled")
+            }
+            // 远端自升级不含本机回滚（件C）。
+            return tr("ui.footer.core_upgrade.help.remote")
+        }
+
+        if case let .irregular(reasonKey) = self.appViewModel.managedCoreAvailability {
+            return tr("ui.footer.core_upgrade.help.irregular.\(reasonKey)")
         }
 
         switch self.appViewModel.coreUpgradeState {
-        case .idle:
+        case .idle, .cancelled:
+            if self.appViewModel.managedCoreAvailability == .missing {
+                return tr("ui.footer.core_upgrade.help.install")
+            }
             return tr("ui.footer.core_upgrade.help")
-        case .running:
+        case .running, .checking:
             return tr("ui.footer.core_upgrade.help.running")
+        case let .downloading(version, _):
+            return tr("ui.footer.core_upgrade.help.downloading", version)
+        case .verifying:
+            return tr("ui.footer.core_upgrade.help.verifying")
+        case .installing:
+            return tr("ui.footer.core_upgrade.help.installing")
+        case .restoring:
+            return tr("ui.footer.core_upgrade.help.restoring")
         case .succeeded:
             return tr("ui.footer.core_upgrade.help.success")
         case let .alreadyLatest(version):
@@ -197,6 +282,15 @@ extension MenuBarRootView {
             return tr("ui.footer.core_upgrade.help.latest")
         case let .failed(message):
             return tr("ui.footer.core_upgrade.help.failed", message)
+        case .rollingBack:
+            return tr("ui.footer.core_upgrade.help.rolling_back")
+        case let .rolledBack(message):
+            if let message, !message.isEmpty {
+                return tr("ui.footer.core_upgrade.help.rolled_back", message)
+            }
+            return tr("ui.footer.core_upgrade.rolled_back")
+        case let .recoveryFailed(message):
+            return tr("ui.footer.core_upgrade.help.recovery_failed", message)
         }
     }
 
