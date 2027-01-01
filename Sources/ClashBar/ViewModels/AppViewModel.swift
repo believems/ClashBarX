@@ -347,6 +347,23 @@ final class AppViewModel: ObservableObject {
     let manualSelectionStore: ManualSelectionStore
     /// v1.5 件L L2.2：准入账本（长生命周期单实例；链尾读取、L2.3 探测写入共用）。
     let regionAdmissionStore: RegionAdmissionStore
+    /// v1.5 件L L2.3a：地区锁定策略存储（长生命周期单实例；链尾读取、编排意愿写入共用）。
+    let regionLockPolicyStore: RegionLockPolicyStore
+    /// v1.5 件L L2.3a：探测运行器（经 AppDependencies 注入；测试替身可控结果、延迟、取消）。
+    let regionExitProbing: any RegionExitProbeRunning
+    /// v1.5 件L L2.3a：地区锁定运行态（低频、@Published；RegionLockCoordinator 状态机
+    /// 独占写，L2.3c 只读）。不持久化——「待核验、已锁定、已阻断、保护未确认」来自
+    /// 本代运行证据，意愿持久化在 RegionLockPolicyStore。
+    @Published var regionLockState = RegionLockRuntimeState()
+    /// v1.5 件L L2.3a：编排控制态（非 UI；每代单任务合并、代次作废、改锁恢复暂存）。
+    var regionLockControl = RegionLockControlState()
+    /// 在途探测任务（作废旧探测＝取消任务并递增代次）。
+    var regionLockProbeTask: Task<Void, Never>?
+    /// 周期复核排程任务。
+    var regionLockScheduledCheckTask: Task<Void, Never>?
+    /// 事件循环单飞行标志（重入事件并入待处理队列）。
+    var regionLockProcessing = false
+    var regionLockPendingEvents: [RegionLockEvent] = []
     /// M3：账本损伤告警每进程只落一次（init 装配的诊断出口消费，跨重启收敛不刷屏）。
     private static var didLogAdmissionDamage = false
     /// v1.5 件L L1：守护隧道探测（CONNECT + 同连接 TLS + HEAD，可注入测试替身）。
@@ -847,6 +864,9 @@ final class AppViewModel: ObservableObject {
             stateDirectory: dependencies.workingDirectoryManager.stateDirectoryURL)
         self.regionAdmissionStore = RegionAdmissionStore(
             stateDirectory: dependencies.workingDirectoryManager.stateDirectoryURL)
+        self.regionLockPolicyStore = RegionLockPolicyStore(
+            stateDirectory: dependencies.workingDirectoryManager.stateDirectoryURL)
+        self.regionExitProbing = dependencies.regionExitProbing
         self.coreCapabilityStore = CoreCapabilityStore(
             workingDirectoryManager: dependencies.workingDirectoryManager)
         self.processStorage = ProcessStorage(
@@ -892,6 +912,12 @@ final class AppViewModel: ObservableObject {
             guard !degraded else { return }
             // 持久化恢复：复位加载损伤告警守卫，新故障可再报（对齐账本「恢复后可再报」语义）。
             Self.didLogAdmissionDamage = false
+        }
+        self.regionLockPolicyStore.onDiagnostic = { [weak self] reason in
+            guard let self else { return }
+            self.appendLog(
+                level: "warning",
+                message: self.tr("log.region_lock.policy_state_unreadable", reason))
         }
         self.manualSelectionPersistenceDegraded = self.manualSelectionStore.isPersistenceDegraded
         self.manualSelectionStore.onPersistenceHealthChanged = { [weak self] degraded in

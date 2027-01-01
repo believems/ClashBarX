@@ -1,0 +1,897 @@
+import Foundation
+
+// v1.5 件L L2.3a（CORE_UPGRADE_SPEC 件L L2.3）：AI 出口地区锁定的运行态模型与编排执行。
+// 运行态（RegionLockPhase 等，不持久化）存 AppViewModel 本体（@Published regionLockState，
+// 供 L2.3c 读取）；决策在 RegionLockCoordinator（纯状态机），本文件只执行副作用：
+// 合成、提交、读回、清连（件F）、落账（RegionAdmissionStore）、日志与通知。
+// 意愿持久化在 RegionLockPolicyStore（AppViewModel 长生命周期持有）。
+// 探测运行器经 AppDependencies.regionExitProbing 注入；提交／读回／时钟经
+// RegionLockEffects 闭包注入（生产默认实现，测试给替身）——不启动内核、不联网
+// 即可驱动全部流程。
+
+// MARK: - 运行态模型（L2.3b/c 按此消费；枚举名与 case 固定）
+
+/// 锁定运行态五相（:325「待核验、已锁定、已阻断、应用失败互斥」＋:343「保护未确认」）。
+enum RegionLockPhase: Equatable, Sendable {
+    /// 未启用。
+    case idle
+    /// 待核验：已启用、准入未完成或无证据（含核验进行中）。
+    case pendingVerification
+    /// 已锁定：读回与准入一致，仅有有效成员且实际路径通过。
+    case locked
+    /// 已阻断：无合格成员、不可判定或选项失效 → 拒绝产物。
+    case blocked
+    /// 应用失败：提交或读回失败且已回退（首次启用不成功明确撤销）。
+    case applyFailed
+    /// 保护未确认：控制器失联或拒绝产物无法验证，持续告警。
+    case protectionUnconfirmed
+}
+
+/// 「已阻断」的原因细分（:326「区分未知、偏离和不可用」）。
+enum RegionLockBlockedReason: Equatable, Sendable {
+    /// 尚无准入（首次启用／冷启动），受保护路径先显式拒绝。
+    case unverified
+    /// 证据未知（回显失败等），不把一次服务异常说成整组全挂。
+    case unknown
+    /// 实测偏离（此前合格身份落到别国）。
+    case deviated
+    /// 有证据但无合格成员（不可用）。
+    case unavailable
+    /// 锁定组不可判定或选项失效（有合格成员却仍拒绝）。
+    case optionInvalid
+}
+
+/// 偏离记录（期望与实测地区、按节点身份；实测未知如实记未知）。
+struct RegionLockDriftRecord: Equatable, Sendable {
+    let identity: String
+    let nodeName: String
+    let expectedCountry: String
+    /// nil＝实测未知（回显失败），不是不合格。
+    let measuredCountry: String?
+    let occurredAt: Date
+}
+
+/// 核验进度（已核／总数）。
+struct RegionLockProgress: Equatable, Sendable {
+    let completed: Int
+    let total: Int
+}
+
+/// 提示集合（取自 RegionRestrictionNote.generalGroups 与 conflicts）。
+struct RegionLockHint: Equatable, Sendable {
+    enum Kind: Equatable, Sendable {
+        /// 手选与拟锁目标矛盾（lockedOptionMismatch）。
+        case manualConflict
+        /// 手选目标被准入剔除（不可用）。
+        case manualTargetUnavailable
+        /// 通用组已收窄（原组名整组换名）。
+        case generalGroupNarrowed
+        /// 通用组空池阻断。
+        case generalGroupBlocked
+        /// 通用组未同国（保留原路径并提醒）。
+        case generalGroupNotSameCountry
+        /// 通用组逐组例外（不改写）。
+        case generalGroupExcluded
+    }
+
+    let kind: Kind
+    let group: String
+    /// 手选目标或受限分支名（供展示）。
+    let detail: String?
+}
+
+/// 地区锁定运行态（全部字段不持久化；状态机独占写）。
+struct RegionLockRuntimeState: Equatable, Sendable {
+    static let maxDriftRecords = 20
+
+    var phase: RegionLockPhase = .idle
+    var lockedGroup = ""
+    var lockedOption = ""
+    /// 期望国家（策略记录的国家码，大写）。
+    var expectedCountry = ""
+    /// 实测国家（与期望分列展示；合格与偏离实测国家集合）。
+    var measuredCountries: Set<String> = []
+    var progress: RegionLockProgress?
+    /// 上次核验时间。
+    var lastVerifiedAt: Date?
+    /// 下次复核时间（仅自动模式）。
+    var nextRecheckAt: Date?
+    var drifts: [RegionLockDriftRecord] = []
+    var hints: [RegionLockHint] = []
+    var blockedReason: RegionLockBlockedReason?
+    /// D14 第三档：重测通过仍保持阻断，等待手工确认。
+    var driftPendingConfirmation = false
+
+    init() {}
+
+    init(policy: RegionLockPolicyRecord, phase: RegionLockPhase) {
+        self.phase = phase
+        self.lockedGroup = policy.group
+        self.lockedOption = policy.option
+        self.expectedCountry = policy.country
+    }
+
+    /// 策略字段回填（配置组／选项／期望国家），不清运行证据。
+    mutating func syncPolicyFields(_ policy: RegionLockPolicyRecord?) {
+        guard let policy, policy.enabled, !policy.group.isEmpty else { return }
+        self.lockedGroup = policy.group
+        self.lockedOption = policy.option
+        self.expectedCountry = policy.country
+    }
+
+    /// 回到 idle 时清作用域字段。
+    mutating func resetScopedFields() {
+        self.lockedGroup = ""
+        self.lockedOption = ""
+        self.expectedCountry = ""
+        self.measuredCountries = []
+        self.progress = nil
+        self.lastVerifiedAt = nil
+        self.nextRecheckAt = nil
+        self.drifts = []
+        self.hints = []
+        self.blockedReason = nil
+        self.driftPendingConfirmation = false
+    }
+
+    /// 追加偏离记录（封顶保留最近若干条）并合并实测国家。
+    mutating func appendDrifts(_ findings: [RegionLockDriftFinding], now: Date) {
+        let records = findings.map { finding in
+            RegionLockDriftRecord(
+                identity: finding.identity,
+                nodeName: finding.nodeName,
+                expectedCountry: finding.expectedCountry,
+                measuredCountry: finding.measuredCountry,
+                occurredAt: now)
+        }
+        self.drifts = Array((self.drifts + records).suffix(Self.maxDriftRecords))
+        for finding in findings {
+            if let country = finding.measuredCountry {
+                self.measuredCountries.insert(country.uppercased())
+            }
+        }
+    }
+}
+
+// MARK: - 副作用边界（生产默认实现；测试替身）
+
+/// 提交效果结果。
+enum RegionLockSubmitEffectOutcome: Equatable, Sendable {
+    case submitted
+    case failed(reason: String)
+    case unreachable(reason: String)
+    /// 被同代后续提交取代（0.7 身份核对拦截）。
+    case superseded
+}
+
+/// 读回效果结果。
+enum RegionLockReadbackEffectOutcome: Equatable, Sendable {
+    case consistent
+    case inconsistent(detail: String)
+    case unreachable(reason: String)
+}
+
+/// 编排副作用闭包集合（全部 @MainActor；全局 actor 隔离的结构体隐式 Sendable）。
+/// 生产默认由 regionLockLiveEffects() 装配；测试注入替身即可脱离网络与内核驱动全流程。
+@MainActor
+struct RegionLockEffects {
+    /// 合成受限／解除产物（链尾含地区锁定；读文件、不联网）。
+    var synthesize: @MainActor () throws -> CoreLaunchConfig
+    /// 当前运行产物内容（逐字比对「只有有效产物变化才重载」）。
+    var runningProductContent: @MainActor () -> String?
+    /// 经统一提交点提交（0.7 身份与代次核对）。
+    var submit: @MainActor (CoreLaunchConfig) async -> RegionLockSubmitEffectOutcome
+    /// 逐组读回核对（note.readback；经本机上下文客户端）。
+    var readback: @MainActor ([RegionRestrictionNote.ReadbackExpectation]) async -> RegionLockReadbackEffectOutcome
+    /// 运行一轮探测（经 AppDependencies 注入的运行器）。
+    var probe: @MainActor (RegionLockProbeRequest) async -> RegionExitProbeRunResult
+    /// 件F 清理范围准备（重载前快照旧路径与连接）。
+    var prepareCleanupScopes: @MainActor ([String]) async -> [FailoverForcedCleanupScope]
+    /// 件F 强制清理执行（不受普通开关控制）。
+    var performCleanup: @MainActor ([FailoverForcedCleanupScope]) async -> Void
+    /// 时钟注入。
+    var now: @MainActor () -> Date
+}
+
+// MARK: - 编排执行
+
+@MainActor
+extension AppViewModel {
+    // MARK: 生产入口（L2.3c 消费）
+
+    /// 启用地区锁定（确认交互属 L2.3c；本入口为确认后调用）。
+    func enableRegionLock(group: String, option: String, country: String) async {
+        await self.regionLockHandle(.enable(group: group, option: option, country: country))
+    }
+
+    /// 改锁（D16；确认弹窗属 L2.3c，本入口为经确认后调用）。
+    func changeRegionLock(option: String, country: String) async {
+        await self.regionLockHandle(.changeLock(option: option, country: country))
+    }
+
+    /// 解除锁定。
+    func disableRegionLock() async {
+        await self.regionLockHandle(.disable)
+    }
+
+    /// D14 第三档：手工确认偏离恢复。
+    func confirmRegionLockDriftRecovery() async {
+        await self.regionLockHandle(.confirmDriftRecovery)
+    }
+
+    /// 手动发起一轮核验（含必要的主核复核；过期后不静默续期）。
+    func regionLockRequestManualProbe() async {
+        await self.regionLockHandle(.manualProbeRequested)
+    }
+
+    /// 候选发现（供 L2.3c 一键开启提示）：按名称匹配候选模式表的第一个 select 组
+    /// （配置声明顺序）；锁定地区默认＝该组当前选中项；期望国家仅取建议表。
+    /// 无匹配由用户手选（返回空）。
+    func detectRegionLockCandidates() -> RegionLockCandidateSuggestion {
+        guard let context = self.regionLockCatalogContext(),
+              let root = RegionProviderContentLoader.parse(context.yaml),
+              let table = AIExitGroupPatternTable.load()
+        else { return .empty }
+        let groupOrder = (root["proxy-groups"] as? [[String: Any]] ?? [])
+            .compactMap { $0["name"] as? String }
+        guard !groupOrder.isEmpty else { return .empty }
+        // 模式表只认 select 组（锁定分组交互前提）。
+        let catalog = RegionCandidateResolver.resolve(
+            configID: self.manualSelectionConfigID ?? "",
+            yaml: context.yaml,
+            providers: RegionProviderContentLoader.load(
+                yaml: context.yaml, workingDirectory: context.workingDirectory))
+        let selectGroups = groupOrder.filter {
+            RegionCandidateResolver.normalizedGroupType(catalog.groups[$0]?.type) == "select"
+        }
+        guard let group = selectGroups.first(where: { table.matches(name: $0) }) else {
+            return .empty
+        }
+        // 当前选中项：优先 /proxies 快照的 now；缺失时取首个非内置成员。
+        let snapshotNow = self.proxyGroups
+            .first { $0.name == group }?
+            .now?
+            .trimmedNonEmpty
+        let fallbackMember = catalog.groups[group]?.members
+            .first { !RegionCandidateResolver.builtinPolicyNames.contains($0.displayName) }?
+            .displayName
+        let option = snapshotNow ?? fallbackMember
+        let country = option.flatMap { RegionCountryTable.load()?.countryCode(for: $0) }
+        return RegionLockCandidateSuggestion(group: group, option: option, suggestedCountry: country)
+    }
+
+    // MARK: 触发源接线（app 内部调用；fire-and-forget 不阻塞调用方）
+
+    /// 内核就绪（completeCoreBootstrap 末段）：启动后立即核验与状态推导。
+    func regionLockNoteCoreBootstrapComplete() {
+        Task { [weak self] in
+            await self?.regionLockHandle(.coreReady)
+        }
+    }
+
+    /// 订阅／provider 更新、外部重载完成。
+    func regionLockNoteExternalInputChanged() {
+        Task { [weak self] in
+            await self?.regionLockHandle(.externalInputChanged)
+        }
+    }
+
+    /// 唤醒补到期检查。
+    func regionLockNoteSystemWake() {
+        Task { [weak self] in
+            await self?.regionLockHandle(.wake)
+        }
+    }
+
+    /// 远程目标切换（预览远程／切回本地；isRemote 取切换后的当前值）。
+    func regionLockNoteRemoteTargetChanged(isRemote: Bool) {
+        Task { [weak self] in
+            await self?.regionLockHandle(.remoteTargetChanged(isRemote: isRemote))
+        }
+    }
+
+    // MARK: 事件循环（测试同入口注入替身效果）
+
+    /// 事件入口：快照世界 → 状态机决策 → 执行副作用 → 回填事件循环。
+    /// 单飞行（重入事件并入待处理队列，由当前循环统一消化，避免并发循环交错）。
+    func regionLockHandle(_ event: RegionLockEvent, effects: RegionLockEffects? = nil) async {
+        if self.regionLockProcessing {
+            self.regionLockPendingEvents.append(event)
+            return
+        }
+        let effects = effects ?? self.regionLockLiveEffects()
+        self.regionLockProcessing = true
+        defer { self.regionLockProcessing = false }
+        var queue = [event]
+        while !queue.isEmpty {
+            let current = queue.removeFirst()
+            while let pending = self.regionLockPendingEvents.first {
+                self.regionLockPendingEvents.removeFirst()
+                queue.append(pending)
+            }
+            let world = self.regionLockWorld(now: effects.now())
+            let intents = RegionLockCoordinator.step(
+                event: current,
+                control: &self.regionLockControl,
+                runtime: &self.regionLockState,
+                world: world)
+            for intent in intents {
+                await queue.append(contentsOf: self.executeRegionLockIntent(intent, effects: effects))
+            }
+        }
+    }
+
+    /// 停止编排后台任务（测试收尾用；生路径由状态机的取消意图覆盖）。
+    func cancelRegionLockBackgroundTasksForTesting() {
+        self.regionLockProbeTask?.cancel()
+        self.regionLockProbeTask = nil
+        self.cancelRegionLockScheduledCheck()
+    }
+
+    // MARK: 意图执行
+
+    private func executeRegionLockIntent(
+        _ intent: RegionLockIntent, effects: RegionLockEffects) async -> [RegionLockEvent]
+    {
+        switch intent {
+        case let .writePolicy(record):
+            guard let configID = self.manualSelectionConfigID else { return [] }
+            if !self.regionLockPolicyStore.replacePolicy(configID: configID, record) {
+                self.appendLog(
+                    level: "warning",
+                    message: self.tr("log.region_lock.policy_state_unreadable", "write failed"))
+            }
+            return []
+        case .removePolicy:
+            guard let configID = self.manualSelectionConfigID else { return [] }
+            self.regionLockPolicyStore.removePolicy(configID: configID)
+            return []
+        case let .applyRestricted(reason):
+            return await self.regionLockApplyRestricted(reason: reason, effects: effects)
+        case .applyUnrestricted:
+            return await self.regionLockApplyUnrestricted(effects: effects)
+        case .cancelActiveProbe:
+            self.regionLockProbeTask?.cancel()
+            self.regionLockProbeTask = nil
+            return []
+        case let .startProbe(reason):
+            return await self.regionLockStartProbe(reason: reason, effects: effects)
+        case let .recordAdmissions(entries):
+            guard let configID = self.manualSelectionConfigID,
+                  let policy = self.regionLockPolicyStore.policy(configID: configID),
+                  policy.enabled, !policy.group.isEmpty
+            else { return [] }
+            for entry in entries {
+                self.regionAdmissionStore.record(configID: configID, group: policy.group, entry: entry)
+            }
+            return []
+        case let .cleanupDriftConnections(nodeNames):
+            await self.regionLockCleanupDriftConnections(nodeNames: nodeNames)
+            return []
+        case let .notice(notice):
+            self.appendLog(
+                level: notice.level,
+                message: L10n.t(notice.key, language: self.uiLanguage, args: notice.arguments))
+            return []
+        case let .notifyUser(titleKey, bodyKey, arguments):
+            let title = L10n.t(titleKey, language: self.uiLanguage)
+            let body = L10n.t(bodyKey, language: self.uiLanguage, args: arguments)
+            Task {
+                await ProxyGuardNotifier.postRegionLockNotice(title: title, body: body)
+            }
+            return []
+        case let .scheduleCheck(at: date):
+            self.scheduleRegionLockCheck(at: date)
+            return []
+        case .cancelScheduledCheck:
+            self.cancelRegionLockScheduledCheck()
+            return []
+        case .invalidateAdmissionScope:
+            guard let configID = self.manualSelectionConfigID,
+                  let policy = self.regionLockPolicyStore.policy(configID: configID),
+                  policy.enabled, !policy.group.isEmpty
+            else { return [] }
+            self.regionAdmissionStore.invalidateScope(configID: configID, group: policy.group)
+            return []
+        }
+    }
+
+    // MARK: 产物应用（合成 → 比对 → 提交 → 读回 → 件F 清连）
+
+    /// 受限产物应用：经 prepareCoreLaunchConfig 重合成；产物与当前运行产物逐字相同
+    /// 则不重载、只读回（:327「只有有效产物变化才重载」）；不同才提交（统一提交点，
+    /// 0.7 身份与代次核对）→ 读回核对 note.readback → 件F 强制清连（锁定范围）。
+    private func regionLockApplyRestricted(
+        reason: RegionLockApplyReason, effects: RegionLockEffects) async -> [RegionLockEvent]
+    {
+        let launch: CoreLaunchConfig
+        do {
+            launch = try effects.synthesize()
+        } catch {
+            return [.applySettled(
+                reason: reason,
+                outcome: RegionLockApplyOutcome(result: .submitFailed(reason: error.localizedDescription)))]
+        }
+        guard launch.isRegionLocked, let note = launch.regionLockMapping else {
+            // 策略启用但链尾未产出受限产物（配置缺失或链首被跳过）：不能安装保护。
+            return [.applySettled(
+                reason: reason,
+                outcome: RegionLockApplyOutcome(
+                    result: .submitFailed(reason: self.tr("log.region_lock.product_not_generated"))))]
+        }
+        guard let content = try? String(contentsOfFile: launch.path, encoding: .utf8) else {
+            return [.applySettled(
+                reason: reason,
+                outcome: RegionLockApplyOutcome(
+                    result: .submitFailed(reason: self.tr("log.region_lock.product_unreadable", launch.path))))]
+        }
+        let running = effects.runningProductContent()
+        let previousNote = self.confirmedRunningLaunchForCurrentSource?.launch.regionLockMapping
+        let scopes = await effects.prepareCleanupScopes(
+            Self.regionLockCleanupGroups(current: note, previous: previousNote))
+        var didSubmit = false
+        if running == nil || running != content {
+            switch await effects.submit(launch) {
+            case .submitted:
+                didSubmit = true
+            case let .failed(failure):
+                await effects.performCleanup(scopes)
+                return [.applySettled(
+                    reason: reason,
+                    outcome: RegionLockApplyOutcome(result: .submitFailed(reason: failure)))]
+            case let .unreachable(failure):
+                await effects.performCleanup(scopes)
+                return [.applySettled(
+                    reason: reason,
+                    outcome: RegionLockApplyOutcome(result: .controllerUnreachable(reason: failure)))]
+            case .superseded:
+                return [.applySettled(reason: reason, outcome: RegionLockApplyOutcome(result: .superseded))]
+            }
+        }
+        let readback = await effects.readback(note.readback)
+        await effects.performCleanup(scopes)
+        if didSubmit {
+            self.appendLog(
+                level: "info",
+                message: self.tr("log.region_lock.product_reloaded", note.lockedGroup))
+        }
+        switch readback {
+        case .consistent:
+            return [.applySettled(reason: reason, outcome: RegionLockApplyOutcome(result: .applied, note: note))]
+        case let .inconsistent(detail):
+            return [.applySettled(
+                reason: reason,
+                outcome: RegionLockApplyOutcome(result: .readbackInconsistent(detail: detail)))]
+        case let .unreachable(failure):
+            return [.applySettled(
+                reason: reason,
+                outcome: RegionLockApplyOutcome(result: .controllerUnreachable(reason: failure)))]
+        }
+    }
+
+    /// 解除产物应用：按最新未受限输入重合成并立即重载（不等下一次偶然重载）；
+    /// 读回确认 L 专属分支消失（锁定组恢复原始成员）。
+    private func regionLockApplyUnrestricted(effects: RegionLockEffects) async -> [RegionLockEvent] {
+        let launch: CoreLaunchConfig
+        do {
+            launch = try effects.synthesize()
+        } catch {
+            return [.applySettled(
+                reason: .unlock,
+                outcome: RegionLockApplyOutcome(result: .submitFailed(reason: error.localizedDescription)))]
+        }
+        guard !launch.isRegionLocked else {
+            // 策略已删但产物仍受限：无法确认解除。
+            return [.applySettled(
+                reason: .unlock,
+                outcome: RegionLockApplyOutcome(
+                    result: .submitFailed(reason: self.tr("log.region_lock.product_not_generated"))))]
+        }
+        guard let content = try? String(contentsOfFile: launch.path, encoding: .utf8) else {
+            return [.applySettled(
+                reason: .unlock,
+                outcome: RegionLockApplyOutcome(
+                    result: .submitFailed(reason: self.tr("log.region_lock.product_unreadable", launch.path))))]
+        }
+        let running = effects.runningProductContent()
+        let previousNote = self.confirmedRunningLaunchForCurrentSource?.launch.regionLockMapping
+        let scopes = await effects.prepareCleanupScopes(
+            Self.regionLockCleanupGroups(current: nil, previous: previousNote))
+        if running == nil || running != content {
+            switch await effects.submit(launch) {
+            case .submitted:
+                break
+            case let .failed(failure):
+                await effects.performCleanup(scopes)
+                return [.applySettled(
+                    reason: .unlock,
+                    outcome: RegionLockApplyOutcome(result: .submitFailed(reason: failure)))]
+            case let .unreachable(failure):
+                await effects.performCleanup(scopes)
+                return [.applySettled(
+                    reason: .unlock,
+                    outcome: RegionLockApplyOutcome(result: .controllerUnreachable(reason: failure)))]
+            case .superseded:
+                return [.applySettled(reason: .unlock, outcome: RegionLockApplyOutcome(result: .superseded))]
+            }
+        }
+        // 读回核对：锁定组恢复原始成员（L 专属分支消失）；now 不核对（手选回放属 L2.3b）。
+        let expectations: [RegionRestrictionNote.ReadbackExpectation] = if let previousNote,
+                                                                           !previousNote.originalOptions.isEmpty
+        {
+            [RegionRestrictionNote.ReadbackExpectation(
+                group: previousNote.lockedGroup,
+                expectedAll: previousNote.originalOptions,
+                expectedNow: nil)]
+        } else {
+            []
+        }
+        let readback = await effects.readback(expectations)
+        await effects.performCleanup(scopes)
+        switch readback {
+        case .consistent:
+            return [.applySettled(
+                reason: .unlock,
+                outcome: RegionLockApplyOutcome(result: .applied, note: nil))]
+        case let .inconsistent(detail):
+            return [.applySettled(
+                reason: .unlock,
+                outcome: RegionLockApplyOutcome(result: .readbackInconsistent(detail: detail)))]
+        case let .unreachable(failure):
+            return [.applySettled(
+                reason: .unlock,
+                outcome: RegionLockApplyOutcome(result: .controllerUnreachable(reason: failure)))]
+        }
+    }
+
+    /// 件F 清理范围：锁定组＋受限分支（当前与上一次的 replacements／D20 收窄分支）。
+    static func regionLockCleanupGroups(
+        current: RegionRestrictionNote?, previous: RegionRestrictionNote?) -> [String]
+    {
+        var names: [String] = []
+        for note in [current, previous].compactMap(\.self) {
+            names.append(note.lockedGroup)
+            names.append(contentsOf: note.replacements.compactMap(\.branchName))
+            names.append(contentsOf: note.generalGroups.compactMap(\.narrowedBranchName))
+        }
+        var seen: Set<String> = []
+        return names.filter { seen.insert($0).inserted }
+    }
+
+    /// 偏离节点连接清理：按 chains 精确（连接链上出现被撤销节点名即关闭，
+    /// 宁可漏关不误关——不关经其他节点的连接）。
+    private func regionLockCleanupDriftConnections(nodeNames: [String]) async {
+        guard !nodeNames.isEmpty, let client = self.regionLockLocalControllerClientOrNil() else { return }
+        let controllerAtStart = self.controller
+        let snapshot: ConnectionRoutesSnapshot
+        do {
+            snapshot = try await client.request(.connections(interval: nil))
+        } catch {
+            return
+        }
+        guard self.controller == controllerAtStart else { return }
+        let names = Set(nodeNames)
+        let ids = snapshot.connections
+            .filter { route in
+                guard route.type != "Inner" else { return false }
+                return !route.chains.filter { names.contains($0) }.isEmpty
+            }
+            .map(\.id)
+        guard !ids.isEmpty else { return }
+        let failures = await Self.closeConnections(ids, using: client)
+        if failures > 0 {
+            self.appendLog(
+                level: "warning",
+                message: self.tr("log.connection.close_partial_failure", failures, ids.count))
+        } else {
+            self.appendLog(
+                level: "info",
+                message: self.tr("log.region_lock.drift_connections_closed", ids.count))
+        }
+    }
+
+    // MARK: 探测启动（目标装配＋环境摘要）
+
+    private func regionLockStartProbe(
+        reason: RegionLockProbeReason, effects: RegionLockEffects) async -> [RegionLockEvent]
+    {
+        guard let configID = self.manualSelectionConfigID,
+              let policy = self.regionLockPolicyStore.policy(configID: configID),
+              policy.enabled, !policy.group.isEmpty,
+              let generation = self.regionLockControl.activeProbe?.generation
+        else { return [] }
+        let context = self.regionLockCatalogContext()
+        let providers = context.map {
+            RegionProviderContentLoader.load(yaml: $0.yaml, workingDirectory: $0.workingDirectory)
+        } ?? [:]
+        let catalog = context.map {
+            RegionCandidateResolver.resolve(configID: configID, yaml: $0.yaml, providers: providers)
+        } ?? RegionCandidateCatalog.empty()
+        let targets = RegionLockProbeTargetCollector.collect(
+            option: policy.option,
+            catalog: catalog,
+            portHints: self.regionAdmissionStore.portHints(configID: configID, group: policy.group))
+        let environment = self.regionLockProbeEnvironmentSummary()
+        let request = RegionLockProbeRequest(
+            nodes: targets,
+            expectedCountry: policy.country,
+            environment: environment,
+            binary: self.workingDirectoryManager.managedMihomoBinaryURL,
+            ipv6Enabled: policy.probeIPv6)
+        self.regionLockProbeTask = Task { [weak self, effects] in
+            let result = await effects.probe(request)
+            guard let self else { return }
+            await self.regionLockHandle(.probeSettled(generation: generation, result: result))
+        }
+        return []
+    }
+
+    /// 探测进度回投（生产效果内经 AsyncStream 转回主线程）。
+    func regionLockNoteProbeProgress(completed: Int, total: Int) {
+        self.regionLockState.progress = RegionLockProgress(completed: completed, total: total)
+    }
+
+    // MARK: 周期排程
+
+    private func scheduleRegionLockCheck(at date: Date) {
+        self.regionLockScheduledCheckTask?.cancel()
+        let interval = max(0, date.timeIntervalSince(self.currentDateApproximate()))
+        self.regionLockScheduledCheckTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            await self?.regionLockHandle(.periodicDue)
+        }
+    }
+
+    private func cancelRegionLockScheduledCheck() {
+        self.regionLockScheduledCheckTask?.cancel()
+        self.regionLockScheduledCheckTask = nil
+    }
+
+    private func currentDateApproximate() -> Date {
+        Date()
+    }
+
+    // MARK: 世界快照装配
+
+    func regionLockWorld(now: Date) -> RegionLockWorld {
+        let configID = self.manualSelectionConfigID
+        let policy = configID.flatMap { self.regionLockPolicyStore.policy(configID: $0) }
+        var evidence = RegionLockWorld.Evidence()
+        var originalOptions: [String] = []
+        var optionCandidateCounts: [String: Int] = [:]
+        let runningNote = self.confirmedRunningLaunchForCurrentSource?.launch.regionLockMapping
+        let catalog = self.regionLockCurrentCatalog()
+
+        if let configID, let policy, policy.enabled, !policy.group.isEmpty {
+            let records = self.regionAdmissionStore.records(configID: configID, group: policy.group)
+            evidence.hasEvidence = !records.isEmpty
+            let validQualified: Set<String> = switch self.regionAdmissionStore.admissionView(
+                configID: configID,
+                group: policy.group,
+                expectedCountry: policy.country,
+                policyFingerprint: policy.judgmentFingerprint,
+                now: now)
+            {
+            case let .loaded(view):
+                view.qualifiedIdentities
+            case .noRecords, .damaged:
+                []
+            }
+            for record in records where record.policyFingerprint == policy.judgmentFingerprint {
+                if validQualified.contains(record.identity) {
+                    evidence.qualified += 1
+                    if let country = record.country {
+                        evidence.measuredCountries.insert(country.uppercased())
+                    }
+                }
+                switch record.status {
+                case .qualified:
+                    evidence.previouslyQualifiedIdentities.insert(record.identity)
+                case .unqualified:
+                    evidence.deviated += 1
+                    if let country = record.country {
+                        evidence.measuredCountries.insert(country.uppercased())
+                    }
+                case .unknown:
+                    evidence.unknown += 1
+                case .notApplicable:
+                    break
+                }
+            }
+            if let runningNote {
+                originalOptions = runningNote.originalOptions
+            } else if let catalog, policy.enabled, let info = catalog.groups[policy.group] {
+                originalOptions = info.members.map(\.displayName)
+            }
+            if let catalog {
+                for option in originalOptions {
+                    optionCandidateCounts[option] = RegionLockProbeTargetCollector.candidateCount(
+                        option: option, catalog: catalog)
+                }
+            }
+        }
+
+        return RegionLockWorld(
+            configID: configID,
+            policy: policy,
+            evidence: evidence,
+            isRemoteTarget: self.isRemoteTarget,
+            isRemoteOnly: self.isRemoteOnly,
+            isCoreRunning: self.processManager.isRunning,
+            runningNote: runningNote,
+            originalOptions: originalOptions,
+            optionCandidateCounts: optionCandidateCounts,
+            now: now,
+            submitSequence: self.configSubmitSequence)
+    }
+
+    // MARK: 候选目录与环境摘要采集
+
+    /// 候选目录上下文（地区锁定收尾之前的原始组图，否则首次拒绝后再也发现不了新节点）。
+    func regionLockCatalogContext() -> RegionLockCatalogContext? {
+        guard !self.isRemoteTarget, let configPath = self.configService.selectedConfig?.path,
+              let launch = try? self.prepareCoreLaunchConfigUpToRegionLock(configPath: configPath),
+              let content = try? String(contentsOfFile: launch.path, encoding: .utf8)
+        else { return nil }
+        let workingDirectory = launch.workingDirectory
+            ?? MihomoProcessManager.resolveWorkingDirectoryURL(configPath: configPath)
+        return RegionLockCatalogContext(yaml: content, workingDirectory: workingDirectory)
+    }
+
+    private func regionLockCurrentCatalog() -> RegionCandidateCatalog? {
+        guard let configID = self.manualSelectionConfigID,
+              let context = self.regionLockCatalogContext()
+        else { return nil }
+        let providers = RegionProviderContentLoader.load(
+            yaml: context.yaml, workingDirectory: context.workingDirectory)
+        return RegionCandidateResolver.resolve(configID: configID, yaml: context.yaml, providers: providers)
+    }
+
+    /// 主核有效运行配置（当前 CoreLaunchConfig.path 指向的产物内容）→ 环境摘要；
+    /// 采不成（列表值形态的 DNS 无法表达、企业代理节点缺失等）即 nil＝等价性不可证。
+    func regionLockProbeEnvironmentSummary() -> RegionProbeEnvironmentSummary? {
+        guard let content = self.regionLockRunningProductContent() else { return nil }
+        let corpInjected = self.confirmedRunningLaunchForCurrentSource?.launch.isCorpInjected ?? false
+        return RegionLockEnvironmentSampler.sample(
+            yaml: content,
+            corpProxyNodeName: CorpProxyInjector.proxyName,
+            corpProxyExpected: corpInjected)
+    }
+
+    /// 当前运行产物内容（有确认运行记录用记录内容；否则退回选中配置原文）。
+    func regionLockRunningProductContent() -> String? {
+        if let confirmed = self.confirmedRunningLaunchForCurrentSource {
+            if let content = confirmed.content { return content }
+            return try? String(contentsOfFile: confirmed.launch.path, encoding: .utf8)
+        }
+        guard let path = self.configService.selectedConfig?.path else { return nil }
+        return try? String(contentsOfFile: path, encoding: .utf8)
+    }
+
+    // MARK: 生产效果装配
+
+    func regionLockLiveEffects() -> RegionLockEffects {
+        RegionLockEffects(
+            synthesize: { [weak self] in
+                guard let self, let configPath = self.configService.selectedConfig?.path else {
+                    throw RegionLockApplicationError.productUnreadable("")
+                }
+                return try self.prepareCoreLaunchConfig(configPath: configPath)
+            },
+            runningProductContent: { [weak self] in
+                self?.regionLockRunningProductContent()
+            },
+            submit: { [weak self] launch in
+                guard let self else { return .failed(reason: "model unavailable") }
+                do {
+                    let client = try self.regionLockLocalControllerClient()
+                    let outcome = try await self.submitCoreLaunchConfig(launch, client: client)
+                    switch outcome {
+                    case .applied:
+                        return .submitted
+                    case let .unverified(reason):
+                        // 结果不明：读回能证实即按成功，否则按失败交由状态机处置。
+                        return .failed(reason: reason)
+                    }
+                } catch is CancellationError {
+                    return .superseded
+                } catch {
+                    if Self.isControllerUnreachable(error) {
+                        return .unreachable(reason: error.localizedDescription)
+                    }
+                    return .failed(reason: error.localizedDescription)
+                }
+            },
+            readback: { [weak self] expectations in
+                guard let self, !expectations.isEmpty else { return .consistent }
+                do {
+                    let client = try self.regionLockLocalControllerClient()
+                    for expectation in expectations {
+                        let detail: ProxyGroup = try await client.request(.proxyDetail(name: expectation.group))
+                        guard detail.all == expectation.expectedAll else {
+                            return .inconsistent(detail: "\(expectation.group) members")
+                        }
+                        if let expectedNow = expectation.expectedNow, detail.now != expectedNow {
+                            return .inconsistent(detail: "\(expectation.group) selection")
+                        }
+                    }
+                    return .consistent
+                } catch is CancellationError {
+                    return .unreachable(reason: "cancelled")
+                } catch {
+                    if Self.isControllerUnreachable(error) {
+                        return .unreachable(reason: error.localizedDescription)
+                    }
+                    return .inconsistent(detail: error.localizedDescription)
+                }
+            },
+            probe: { [weak self] request in
+                guard let self else {
+                    return RegionExitProbeRunResult(outcomes: [], didComplete: false, interruption: .cancelled)
+                }
+                // 进度回投：runner 的 onProgress 是 @Sendable，经 AsyncStream 转回主线程。
+                let (stream, continuation) = AsyncStream<(Int, Int)>.makeStream()
+                let progressTask = Task { @MainActor [weak self] in
+                    for await (completed, total) in stream {
+                        self?.regionLockNoteProbeProgress(completed: completed, total: total)
+                    }
+                }
+                defer {
+                    continuation.finish()
+                    progressTask.cancel()
+                }
+                return await self.regionExitProbing.run(request) { completed, total in
+                    continuation.yield((completed, total))
+                }
+            },
+            prepareCleanupScopes: { [weak self] groups in
+                await self?.prepareForcedCleanupScopes(groups: groups) ?? []
+            },
+            performCleanup: { [weak self] scopes in
+                await self?.performForcedFailoverCleanup(scopes)
+            },
+            now: { Date() })
+    }
+
+    /// 控制器失联判定（连接类网络错误；超时按结果不明由读回兜底，此处不细分）。
+    static func isControllerUnreachable(_ error: Error) -> Bool {
+        guard let urlError = error as? URLError else { return false }
+        switch urlError.code {
+        case .cannotConnectToHost, .cannotFindHost, .networkConnectionLost, .notConnectedToInternet,
+             .dnsLookupFailed, .timedOut:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// 本机上下文控制器客户端：预览远程期间 apiClient 已指向远端，提交／读回一律
+    /// 用只属于本机的控制器（件M 先例 localControllerBeforePreview）。
+    func regionLockLocalControllerClient() throws -> MihomoAPIService {
+        if self.isRemoteTarget {
+            if self.processManager.isRunning, let local = self.localControllerBeforePreview {
+                return MihomoAPIService(controller: local.address, secret: local.secret)
+            }
+            throw RegionLockControllerUnavailableError()
+        }
+        return try self.clientOrThrow()
+    }
+
+    private func regionLockLocalControllerClientOrNil() -> MihomoAPIService? {
+        try? self.regionLockLocalControllerClient()
+    }
+}
+
+/// 候选目录上下文（原始组图＋工作目录）。
+struct RegionLockCatalogContext {
+    let yaml: String
+    let workingDirectory: URL?
+}
+
+/// 控制器不可用（预览远程且本机内核未运行等）。
+struct RegionLockControllerUnavailableError: Error, LocalizedError {
+    var errorDescription: String? {
+        "Local controller unavailable for region-lock verification."
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "patterns": [
+    "^(?:[^\\p{L}\\p{N}]|国外|海外|国际)*AI[-·\\s]*(?:服务|加速|流量|专用|节点|代理|出口|分组|组)?$",
+    "^(?:[^\\p{L}\\p{N}]|国外|海外|国际)*(?:OpenAI|ChatGPT|Claude|Gemini|Copilot|Grok|Perplexity|DeepSeek|NewBing)(?:专用|加速|服务|流量)?$",
+    "^(?:[^\\p{L}\\p{N}]|国外|海外|国际)*(?:OpenAI|ChatGPT|Claude|Gemini)\\s*[-+·]\\s*.*$",
+    "^(?:[^\\p{L}\\p{N}]|国外|海外|国际)*(?:OpenAI|ChatGPT|Claude|Gemini)(?:\\s+[^\\p{L}\\p{N}].*)?$"
+  ]
+}
