@@ -760,6 +760,7 @@
 "log.region_lock.change_rejected" = "改锁被拒绝：新选项「%@」不在锁定分组的原始目录内。";
 "log.region_lock.change_rejected_empty_pool" = "改锁被拒绝：地区「%@」当前无节点（空池不可新选）。";
 "log.region_lock.change_failed_restored" = "改锁提交失败，已恢复旧锁：%@";
+"log.region_lock.change_failed_policy_gone" = "改锁提交失败：原锁定策略已不存在，保护未恢复，请重新启用地区锁定（%@）";
 "log.region_lock.drift_detected" = "发现异国出口：期望 %@，实测 %@，已撤销对应准入并清理相关连接。";
 "log.region_lock.drift_confirmed" = "已确认偏离恢复，按当前准入重建受限路径。";
 "log.region_lock.drift_connections_closed" = "偏离节点连接清理：关闭 %d 条连接。";

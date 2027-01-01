@@ -760,6 +760,7 @@
 "log.region_lock.change_rejected" = "Lock change rejected: option \"%@\" is not in the locked group's original catalog.";
 "log.region_lock.change_rejected_empty_pool" = "Lock change rejected: region \"%@\" currently has no nodes (empty pools cannot be newly selected).";
 "log.region_lock.change_failed_restored" = "Lock change submission failed; the previous lock was restored: %@";
+"log.region_lock.change_failed_policy_gone" = "Region-lock change failed: the previous lock policy no longer exists, protection was not restored; enable region lock again (%@)";
 "log.region_lock.drift_detected" = "Foreign exit detected: expected %@, measured %@. Admission revoked and related connections closed.";
 "log.region_lock.drift_confirmed" = "Drift recovery confirmed; the restricted path will be rebuilt from current admissions.";
 "log.region_lock.drift_connections_closed" = "Drifted-node connection cleanup: closed %d connections.";

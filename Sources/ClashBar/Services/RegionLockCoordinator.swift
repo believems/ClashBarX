@@ -635,7 +635,8 @@ enum RegionLockCoordinator {
             // v1.5 件L L2.3c1 评审 I2/M3：被同代后续提交取代——待重测与改锁恢复暂存
             // 一并作废（陈旧标记不得在后续轮引发未经用户请求的全量探测；恢复旧锁
             // 不得回滚取代它的新操作）。重核由取代方承接（外部重载／订阅更新触发的
-            // externalInputChanged 会按最新输入发起核验）。
+            // externalInputChanged 会按最新输入发起核验；仅手动模式〔探测频率为 0〕
+            // 则由取代方撤销准入并提示重测，不发探测）。
             control.pendingSettingsRecheck = false
             control.pendingRestorePolicy = nil
             control.unlockRestoreClearsNotifyOnly = false
@@ -1180,7 +1181,7 @@ extension RegionLockCoordinator {
                 runtime.phase = .pendingVerification
                 return [RegionLockNotice(
                     level: "warning",
-                    key: "log.region_lock.change_failed_restored",
+                    key: "log.region_lock.change_failed_policy_gone",
                     arguments: [Self.reasonText(outcome.result)]).intent]
             }
             var restored = current

@@ -200,11 +200,24 @@ extension AppViewModel {
             proposedCountry: country)
     }
 
-    /// 确认改锁：国家码非空才推进（无建议必须手选）；确认后调编排改锁入口。
-    func confirmRegionLockChange(country: String) {
-        guard let request = self.regionLockChangeRequest else { return }
+    /// 改锁确认可推进判定（确认弹窗 disabled 与确认入口同口径）：国家码非空；
+    /// v1.5 件L L2.3c1 第三轮复验：同选项且草稿国家与现值相同＝幂等无变化，
+    /// 不可确认（换选项同国家仍是有效改锁）。
+    static func regionLockChangeConfirmable(request: RegionLockChangeRequest, country: String) -> Bool {
         let normalized = country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard !normalized.isEmpty else { return }
+        guard !normalized.isEmpty else { return false }
+        if request.newOption == request.oldOption {
+            return normalized != request.oldCountry
+        }
+        return true
+    }
+
+    /// 确认改锁：国家码非空且非同选项同国家的幂等无变化才推进；确认后调编排改锁入口。
+    func confirmRegionLockChange(country: String) {
+        guard let request = self.regionLockChangeRequest, Self.regionLockChangeConfirmable(
+            request: request,
+            country: country) else { return }
+        let normalized = country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         self.regionLockChangeRequest = nil
         Task { await self.changeRegionLock(option: request.newOption, country: normalized) }
     }

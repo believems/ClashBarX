@@ -947,6 +947,41 @@ final class RegionLockSettingsUITests: XCTestCase {
         XCTAssertEqual(model.regionLockState.phase, .pendingVerification)
         XCTAssertEqual(model.regionLockState.lockedOption, "美国AI")
         XCTAssertEqual(recorder.submittedLaunches.count, submitsAtGate, "不回写旧快照、不再提交")
+        // 此分支未回写任何策略：提示须用「保护未恢复」专用文案，不得复用「已恢复旧锁」。
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.message.contains("log.region_lock.change_failed_policy_gone") })
+        XCTAssertFalse(
+            model.errorLogs.contains { $0.message.contains("log.region_lock.change_failed_restored") })
+    }
+
+    func testChangeConfirmBlockedWhenSameOptionSameCountry() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        let submitsBefore = recorder.submittedLaunches.count
+
+        // 同选项：草稿改回原国家（A=B 幂等）不可确认。
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "JP")
+        let request = try XCTUnwrap(model.regionLockChangeRequest)
+        XCTAssertFalse(AppViewModel.regionLockChangeConfirmable(request: request, country: "US"))
+        XCTAssertFalse(AppViewModel.regionLockChangeConfirmable(request: request, country: " us "))
+        XCTAssertTrue(AppViewModel.regionLockChangeConfirmable(request: request, country: "JP"))
+        model.confirmRegionLockChange(country: "US")
+        XCTAssertNotNil(model.regionLockChangeRequest, "同选项同国家不推进")
+        XCTAssertEqual(recorder.submittedLaunches.count, submitsBefore, "幂等请求不得走重合成提交")
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "US")
+        model.cancelRegionLockChange()
+
+        // 换选项同国家：仍是有效改锁，可确认并完成。
+        model.requestRegionLockChange(option: "日本AI")
+        let switchRequest = try XCTUnwrap(model.regionLockChangeRequest)
+        XCTAssertTrue(AppViewModel.regionLockChangeConfirmable(request: switchRequest, country: "US"))
+        model.confirmRegionLockChange(country: "US")
+        await self.waitUntil("换选项同国家应完成改锁") {
+            model.regionLockPolicyStore.policy(configID: configID)?.option == "日本AI"
+        }
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "US")
     }
 
     func testNotifyOnlyRestoreSkippedWhenRevisionChanged() async throws {
@@ -1169,6 +1204,7 @@ final class RegionLockSettingsUITests: XCTestCase {
             "ui.settings.region_lock_remote_unavailable",
             "ui.settings.region_lock_change_undeterminable",
             "log.region_lock.enable_rejected_empty_pool",
+            "log.region_lock.change_failed_policy_gone",
             "ui.proxy.region_lock_country_change_confirm",
         ]
         for key in keys {

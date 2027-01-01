@@ -3,7 +3,7 @@ import SwiftUI
 // swiftlint:disable:next type_name
 private typealias T = MenuBarLayoutTokens
 
-// v1.5 件L L2.3c1（CORE_UPGRADE_SPEC 件L L3/L5）：网络页「AI 出口」区——启用确认、
+// v1.5 件L L2.3c1（CORE_UPGRADE_SPEC 件L L3/L5）：设置页「AI 出口」区——启用确认、
 // 策略设置行、持续状态区（不用短暂横幅）、能力边界折叠说明；远程预览／纯远程整区禁用
 // 且不显示上一台机器的检测结果。行组件复用 SystemTabView 既有形态。
 
@@ -691,6 +691,12 @@ struct RegionLockChangeConfirmView: TranslatingView {
         return self.tr("ui.proxy.region_lock_switch_confirm", self.oldTargetText, self.request.newOption)
     }
 
+    /// v1.5 件L L2.3c1 第三轮复验：同选项且草稿国家与现值相同＝幂等无变化不可确认
+    /// （换选项同国家不受影响）；空国家码同判（与确认入口同口径）。
+    private var canConfirm: Bool {
+        AppViewModel.regionLockChangeConfirmable(request: self.request, country: self.country)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: T.space4) {
             Text(self.confirmMessageText)
@@ -720,13 +726,14 @@ struct RegionLockChangeConfirmView: TranslatingView {
                 Spacer(minLength: 0)
 
                 Button {
+                    guard self.canConfirm else { return }
                     self.appViewModel.confirmRegionLockChange(country: self.country)
                 } label: {
                     Label(self.tr("ui.proxy.region_lock_change"), systemImage: "lock.rotation")
                 }
                 .appBorderedButtonStyle()
                 .controlSize(.small)
-                .disabled(self.country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(!self.canConfirm)
             }
             .padding(.top, T.space2)
         }
