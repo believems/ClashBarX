@@ -516,6 +516,8 @@
 "log.system_proxy.toggled" = "系统代理%@";
 "log.system_proxy.enabled" = "已开启";
 "log.system_proxy.helper_installing" = "系统代理助手未安装或需更新，正在请求管理员授权安装…";
+"log.system_proxy.helper_install_rolled_back" = "系统代理 Helper 安装失败，已回滚到旧版本（%@）";
+"log.system_proxy.helper_install_rollback_failed" = "系统代理 Helper 安装失败且回滚未完成，旧版 Helper 备份保留在 %@（%@），请重试安装";
 "log.system_proxy.disabled" = "已关闭";
 "log.system_proxy.toggle_failed" = "切换系统代理失败: %@";
 "log.system_proxy.port_synced" = "系统代理端口已同步为 %d";
