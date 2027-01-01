@@ -361,6 +361,8 @@ extension AppViewModel {
 
         self.updateManualSelectionFirstCheckPrompt(current: current, configID: configID)
         self.manualSelectionBaseline = current
+        // v1.5 件F：同一快照转投故障切换判定（令牌独立去重；第一次采样只建基线）。
+        self.consumeFailoverSnapshot(current: current, fetchToken: fetchToken)
     }
 
     /// 恢复期（守护恢复进行中、本地会话恢复、内核操作/升级/引导进行中）：不识别外部改选。
@@ -378,12 +380,13 @@ extension AppViewModel {
         return self.proxyGroupsFetchTokenSequence
     }
 
-    /// 会话代次切换（切机、内核停止/重启都会清空组快照）：旧代在途登记不作数，基线重建。
+    /// 会话代次切换（切机、内核停止/重启/重载都会清空组快照）：旧代在途登记不作数，基线重建。
     func noteProxySelectionSessionChanged() {
         self.proxySelectionSessionGeneration += 1
         self.manualSelectionStore.dropStaleInFlight(sessionGeneration: self.proxySelectionSessionGeneration)
         self.manualSelectionBaseline = nil
         self.manualSelectionFirstCheckPrompt = nil
+        self.noteFailoverSessionChanged()
     }
 
     /// 选中配置的 default-selected 只读缓存（文件签名变化时重读）。
@@ -409,7 +412,12 @@ extension AppViewModel {
     }
 
     static func groupBaseline(from group: ProxyGroup) -> ManualSelectionGroupBaseline {
-        ManualSelectionGroupBaseline(now: group.now, members: group.all, type: group.type, fixed: group.fixed)
+        ManualSelectionGroupBaseline(
+            now: group.now,
+            members: group.all,
+            type: group.type,
+            fixed: group.fixed,
+            delayHistory: group.delayHistory)
     }
 
     static func groupBaselines(from response: ProxyGroupsResponse) -> [String: ManualSelectionGroupBaseline] {

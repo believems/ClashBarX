@@ -5,7 +5,7 @@ import XCTest
 /// v1.5 件L L1：快照消费接线（外部改选识别、固定自动组、首检提示、徽标）。
 @MainActor
 final class ManualSelectionWiringTests: XCTestCase {
-    private var home: URL!
+    private nonisolated(unsafe) var home: URL!
 
     override func tearDown() {
         if let home {
@@ -222,12 +222,12 @@ final class ManualSelectionWiringTests: XCTestCase {
         XCTAssertNil(model.manualSelectionFirstCheckPrompt, "已有组记录（含 auto）不提示")
 
         // 非 AI 名称的 select 组不提示。
-        _ = model.manualSelectionStore.removeRecord(configID: configID, group: "国外AI")
+        model.manualSelectionStore.removeRecord(configID: configID, group: "国外AI")
         self.consume(model, [self.group("GOOGLE", type: "Selector", now: "美国", all: ["美国", "日本"])])
         XCTAssertNil(model.manualSelectionFirstCheckPrompt, "非候选名称不提示")
 
         // 待核对组（按过「改选」）不再重复弹提示。
-        _ = model.manualSelectionStore.clearInferredRecord(configID: configID, group: "国外AI")
+        model.manualSelectionStore.clearInferredRecord(configID: configID, group: "国外AI")
         model.manualSelectionDismissedFirstChecks.insert("国外AI")
         self.consume(model, [self.group("国外AI", type: "Selector", now: "美国AI", all: ["美国AI", "日本AI"])])
         XCTAssertNil(model.manualSelectionFirstCheckPrompt, "会话内已按改选的组不再提示")

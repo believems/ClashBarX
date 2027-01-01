@@ -5,6 +5,8 @@ extension AppViewModel {
     func startPolling() {
         self.teardownStreams()
         self.ensurePeriodicTasksForCurrentVisibility()
+        // v1.5 件F：故障切换监视随轮询启停，不依赖面板可见性（面板关闭时由它补取组快照）。
+        self.startFailoverMonitorIfNeeded()
         self.updateDataAcquisitionPolicy()
     }
 
@@ -21,6 +23,7 @@ extension AppViewModel {
         mediumFrequencyTask = nil
         lowFrequencyTask = nil
         currentConnectionsStreamIntervalMilliseconds = nil
+        self.stopFailoverMonitor()
     }
 
     private func startPeriodicTask(

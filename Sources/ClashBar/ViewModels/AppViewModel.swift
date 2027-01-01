@@ -333,6 +333,20 @@ final class AppViewModel: ObservableObject {
     /// 守护上一次失败探测关联到的链上分组（nil＝链路未知）。
     var proxyGuardLastChainEvidence: [String]?
 
+    /// —— v1.5 件F：故障切换自动断连（AppViewModel+FailoverCleanup）——
+    /// 快照监视任务（与 L1 共用组快照；面板关闭快照停更时由本任务补取）。
+    var failoverMonitorTask: Task<Void, Never>?
+    /// 换选判定基线（与 L1 基线同源但独立推进；第一次采样只建基线不算切换）。
+    var failoverBaseline: [String: ManualSelectionGroupBaseline]?
+    var failoverLastConsumedFetchToken = 0
+    var failoverLastSnapshotAt: Date?
+    /// 最近一次守护隧道探测的关联键（清理时排除自家探测连接）。
+    var failoverLastProbeEvidenceKeys: TunnelConnectionCorrelationKeys?
+    /// 待清理候选与待评估的 load-balance 组（判定与执行解耦，串行消费）。
+    var failoverPendingCandidates: [FailoverCleanupCandidate] = []
+    var failoverPendingLoadBalanceGroups: [String] = []
+    var failoverCleanupTask: Task<Void, Never>?
+
     /// —— 内核内存守护（MEMORY_GUARD_SPEC r3，IL3QHI）：阈值五档 0=关/500/1024/2048/5120 MB ——
     @AppStorage("clashbar.memoryguard.thresholdmb") var memoryGuardThresholdMB: Int = 0
     var memoryGuardEngine: MemoryGuardEngine?

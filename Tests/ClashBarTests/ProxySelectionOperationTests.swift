@@ -5,12 +5,9 @@ import XCTest
 /// v1.5 件L L1：统一选择写入口（可抛错、可读回）与账本记账规则（模型级）。
 @MainActor
 final class ProxySelectionOperationTests: XCTestCase {
-    private var home: URL!
+    private nonisolated(unsafe) var home: URL!
 
     override func tearDown() {
-        if let home {
-            try? FileManager.default.removeItem(at: home)
-        }
         SelectionRouterURLProtocol.reset()
         super.tearDown()
     }

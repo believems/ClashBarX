@@ -5,7 +5,7 @@ import XCTest
 /// v1.5 件L L1：守护两道闸（手选组不动＋只认本次失败探测的实际路径）、阈值校验与重置。
 @MainActor
 final class ProxyGuardManualProtectionTests: XCTestCase {
-    private var home: URL!
+    private nonisolated(unsafe) var home: URL!
 
     override func tearDown() {
         if let home {
@@ -25,7 +25,8 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
     private func makeModel(
         groups: [(name: String, type: String, now: String?, all: [String])],
         delays: [String: [String: Int]],
-        prober: ScriptedTunnelProber) throws -> (model: AppViewModel, configID: String)
+        prober: ScriptedTunnelProber,
+        connections: [(id: String, chains: [String])] = []) throws -> (model: AppViewModel, configID: String)
     {
         let (model, home, _) = try SelectionTestSupport.makeModel(tunnelProber: prober)
         self.home = home
@@ -36,7 +37,6 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
             let method = request.httpMethod ?? "GET"
             let path = request.url?.path ?? ""
             let decodedName = path.removingPercentEncoding ?? path
-            print("DIAG4 >> \(method) \(decodedName)")
             if method == "PUT", decodedName.hasPrefix("/proxies/") {
                 let name = String(decodedName.dropFirst("/proxies/".count))
                 if let target = SelectionTestSupport.switchTargetFromBody(request) {
@@ -70,7 +70,20 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
                 return .success((200, Data("{}".utf8)))
             }
             if method == "GET", path == "/connections" {
-                return .success((200, SelectionTestSupport.connectionsJSON([])))
+                return .success((200, SelectionTestSupport.connectionsJSON(
+                    connections.map { route in
+                        (
+                            id: route.id,
+                            chains: route.chains,
+                            sourcePort: nil,
+                            host: nil,
+                            destinationPort: nil,
+                            inboundName: nil,
+                            type: nil)
+                    })))
+            }
+            if method == "DELETE", path.hasPrefix("/connections/") {
+                return .success((204, Data()))
             }
             if method == "GET", path.hasPrefix("/providers/") {
                 return .success((200, Data(#"{"providers": {}}"#.data(using: .utf8)!)))
@@ -373,6 +386,36 @@ final class ProxyGuardManualProtectionTests: XCTestCase {
         ])
         XCTAssertEqual(model.effectiveProxyGuardFailureThreshold, 3, "越界回落默认")
         XCTAssertEqual(model.effectiveProxyGuardDialErrorThreshold, 8, "越界回落默认")
+    }
+
+    /// v1.5 件F：守护改选确认后按 clashbar.proxy.switch.close_connections 补关旧路径连接
+    /// （改选前用户切换的既有行为，复用同一清理实现）。
+    func testGuardSwitchClosesOldPathConnectionsWhenEnabled() async throws {
+        let defaults = UserDefaults.standard
+        let domain = UserDefaults.argumentDomain
+        let previous = defaults.volatileDomain(forName: domain)
+        var arguments = previous
+        arguments["clashbar.proxy.switch.close_connections"] = true
+        defaults.setVolatileDomain(arguments, forName: domain)
+        self.addTeardownBlock {
+            UserDefaults.standard.setVolatileDomain(previous, forName: UserDefaults.argumentDomain)
+        }
+
+        let groups: [(name: String, type: String, now: String?, all: [String])] = [
+            ("Ordinary", "Selector", "甲", ["甲", "乙"]),
+        ]
+        let prober = ScriptedTunnelProber(outcomes: [.businessFailed, .businessSucceeded])
+        let (model, _) = try self.makeModel(
+            groups: groups,
+            delays: ["Ordinary": ["甲": 0, "乙": 90]],
+            prober: prober,
+            connections: [("conn-old", ["甲", "Ordinary"])])
+
+        await model.proxyGuardRecover(initialEvidence: ["Ordinary"])
+        XCTAssertEqual(SelectionRouterURLProtocol.recorded(method: "PUT", path: "/proxies/Ordinary").count, 1)
+        XCTAssertFalse(
+            SelectionRouterURLProtocol.recorded(method: "DELETE", path: "/connections/conn-old").isEmpty,
+            "改选确认后应补关旧路径连接")
     }
 
     /// 变更阈值时重置旧计数与已排定复测。

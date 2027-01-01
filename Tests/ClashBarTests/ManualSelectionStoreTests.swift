@@ -5,7 +5,7 @@ import XCTest
 /// v1.5 件L L1：手选账本（持久化、配置隔离、来源规则、在途登记）与 default-selected 读取。
 @MainActor
 final class ManualSelectionStoreTests: XCTestCase {
-    private var home: URL!
+    private nonisolated(unsafe) var home: URL!
 
     override func setUp() {
         super.setUp()

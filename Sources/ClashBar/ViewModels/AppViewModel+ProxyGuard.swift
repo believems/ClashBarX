@@ -164,6 +164,7 @@ struct GuardTunnelProbeOutcome: Sendable {
 final class GuardTunnelEvidenceBox: @unchecked Sendable {
     private let lock = NSLock()
     private var groups: [String]?
+    private var probeKeys: TunnelConnectionCorrelationKeys?
 
     func setChainGroups(_ groups: [String]) {
         self.lock.lock()
@@ -175,6 +176,19 @@ final class GuardTunnelEvidenceBox: @unchecked Sendable {
         self.lock.lock()
         defer { self.lock.unlock() }
         return self.groups
+    }
+
+    /// v1.5 件F：最近一次探测的关联键（清理时排除自家探测连接）。
+    func setProbeKeys(_ keys: TunnelConnectionCorrelationKeys) {
+        self.lock.lock()
+        self.probeKeys = keys
+        self.lock.unlock()
+    }
+
+    func failoverProbeKeys() -> TunnelConnectionCorrelationKeys? {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.probeKeys
     }
 }
 
@@ -343,6 +357,7 @@ extension AppViewModel {
             do {
                 let snapshot: ConnectionRoutesSnapshot = try await client.request(.connections(interval: nil))
                 let keys = TunnelConnectionCorrelationKeys(evidence: evidence)
+                box.setProbeKeys(keys)
                 guard let route = TunnelConnectionCorrelator.match(routes: snapshot.connections, keys: keys) else {
                     return
                 }
@@ -356,6 +371,7 @@ extension AppViewModel {
 
         let chainGroups = box.chainGroups()
         self.proxyGuardLastChainEvidence = chainGroups
+        self.noteFailoverProbeEvidence(box.failoverProbeKeys())
         return GuardTunnelProbeOutcome(businessSucceeded: outcome == .businessSucceeded, chainGroups: chainGroups)
     }
 
@@ -501,6 +517,7 @@ extension AppViewModel {
     /// 恢复切换（两道闸）。返回本次唯一一次改选；无切换返回 nil。
     /// 手选项不可用时汇总「已保持」清单并同一故障去重通知。
     private func recoverBySwitchingWithinGroups(evidence: [String]?) async -> (group: String, target: String)? {
+        let controllerAtStart = self.controller
         // 每轮先取新鲜快照（链路未知轮同样取：订阅自愈的等待依赖组快照）。
         await self.refreshProxyGroups()
 
@@ -583,6 +600,15 @@ extension AppViewModel {
                 self.appendLog(
                     level: "info",
                     message: self.tr("app.proxyguard.switched", group.name, best.name))
+                // 改选确认后按开关补关旧路径连接（改选前用户切换的既有行为，含 2 秒补扫）；
+                // 先刷新组状态，按核心实际选择核对（统一写入口已推进基线，不会误判外部改选）。
+                await self.refreshProxyGroups()
+                await self.closeConnectionsAfterConfirmedSwitch(
+                    group: group.name,
+                    target: best.name,
+                    previous: current,
+                    divergedActual: nil,
+                    controller: controllerAtStart)
                 self.noteProxyGuardManualKeptIfNeeded(keptManual)
                 // 一次改选后重新探测，不拿旧链连续改多个组。
                 return (group.name, best.name)

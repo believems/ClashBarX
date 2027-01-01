@@ -630,6 +630,13 @@
 "app.manual_selection.in_flight" = "该分组已有切换在进行中。";
 "app.manual_selection.remote_target" = "远程目标的手选不入本机账本。";
 "app.manual_selection.stale_controller" = "切换期间目标已变化，结果不明。";
+// v1.5 件F：故障切换自动断连
+"app.failover.cleanup" = "故障切换自动断连：分组「%1$@」由「%2$@」切到「%3$@」，清理旧路径连接。";
+"app.failover.cleanup_lb" = "故障切换自动断连：分组「%1$@」的活连接仍挂在失效成员上（%2$@），清理这些连接。";
+"app.failover.closed" = "自动断连完成：分组「%@」已清理 %d 条连接。";
+"app.failover.residue" = "自动断连未全部完成：分组「%1$@」仍有 %2$d 条旧路径连接残留。";
+"app.failover.routes_unavailable" = "自动断连获取连接表失败：%@";
+"app.failover.forced_closed" = "强制清理完成：分组「%1$@」被撤销路径「%2$@」上的 %3$d 条连接已断开。";
 "log.manual_selection.state_unreadable" = "手选账本状态读写失败：%@";
 
 "app.memoryguard.restarted" = "内核内存超过 %d MB 阈值，内存守护已自动重启内核。";

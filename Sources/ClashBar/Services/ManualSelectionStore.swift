@@ -46,12 +46,23 @@ struct ManualSelectionInFlight: Equatable, Sendable {
     let startedAt: Date
 }
 
-/// 外部改选识别（D10）的纯判定器输入：组名 → 采样基线（now 与成员）。
+/// /proxies 快照的采样基线（now、成员、类型、固定值与本代健康样本）。
+/// L1 外部改选识别用 now/成员/类型/fixed；件F 判定用成员/类型/delayHistory
+/// （response 内原始样本，不用 UI 合并后的历史零值）。
 struct ManualSelectionGroupBaseline: Equatable, Sendable {
     let now: String?
     let members: [String]
     let type: String?
     let fixed: String?
+    let delayHistory: [Int]
+
+    init(now: String?, members: [String], type: String?, fixed: String?, delayHistory: [Int] = []) {
+        self.now = now
+        self.members = members
+        self.type = type
+        self.fixed = fixed
+        self.delayHistory = delayHistory
+    }
 }
 
 /// 识别出的一次外部变化。

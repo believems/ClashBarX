@@ -182,6 +182,22 @@ extension AppViewModel {
 
         // 核心操作的读回是核验用直连请求；界面组状态仍经正常刷新链更新。
         await self.refreshProxyGroups()
+        await self.closeConnectionsAfterConfirmedSwitch(
+            group: group,
+            target: target,
+            previous: previous,
+            divergedActual: divergedActual,
+            controller: controllerAtStart)
+    }
+
+    /// v1.5 件L L1：改选确认后按开关补关旧路径连接（含 2 秒补扫）；守护改选复用同一行为。
+    func closeConnectionsAfterConfirmedSwitch(
+        group: String,
+        target: String,
+        previous: String?,
+        divergedActual: String?,
+        controller: String) async
+    {
         guard self.closeConnectionsOnProxySwitch else { return }
 
         // Close against what the core actually selected: url-test and fallback groups can keep their
@@ -190,7 +206,7 @@ extension AppViewModel {
         let selection = self.proxyGroups.first { $0.name == group }?.now ?? divergedActual ?? target
         guard selection == target || selection != previous else { return }
 
-        await self.closeConnections(through: group, notOn: selection, controller: controllerAtStart)
+        await self.closeConnections(through: group, notOn: selection, controller: controller)
 
         // mihomo lists a connection only once its dial succeeds, so connections that were still
         // dialing the old node at switch time show up later. Sweep once more after they settle.
@@ -198,7 +214,7 @@ extension AppViewModel {
         guard self.closeConnectionsOnProxySwitch,
               self.proxyGroups.first(where: { $0.name == group })?.now == selection
         else { return }
-        await self.closeConnections(through: group, notOn: selection, controller: controllerAtStart)
+        await self.closeConnections(through: group, notOn: selection, controller: controller)
     }
 
     private func proxySelectionErrorText(_ error: ProxySelectionError) -> String {
@@ -249,7 +265,8 @@ extension AppViewModel {
 
     /// Closes `ids` with at most `maxConcurrentConnectionCloses` requests in flight, so a large batch
     /// does not queue behind URLSession's per-host limit and time out. Returns the failure count.
-    private static func closeConnections(_ ids: [String], using client: MihomoAPIService) async -> Int {
+    /// v1.5 件F：故障切换自动断连复用同一逐 ID 关闭实现（AppViewModel+FailoverCleanup）。
+    static func closeConnections(_ ids: [String], using client: MihomoAPIService) async -> Int {
         await withTaskGroup(of: Bool.self) { taskGroup in
             var pending = ids.makeIterator()
             func enqueueNext() {

@@ -190,7 +190,7 @@ final class TunnelCorrelationTests: XCTestCase {
 
         private func readConnectRequest(connection: NWConnection) {
             connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { data, _, isComplete, error in
-                if let error {
+                if error != nil {
                     connection.cancel()
                     return
                 }
@@ -226,7 +226,7 @@ final class TunnelCorrelationTests: XCTestCase {
 
         private func readHeadRequest(connection: NWConnection) {
             connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { data, _, isComplete, error in
-                if let error {
+                if error != nil {
                     connection.cancel()
                     return
                 }
