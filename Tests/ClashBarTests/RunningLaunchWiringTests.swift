@@ -90,7 +90,11 @@ final class RunningLaunchWiringTests: XCTestCase {
 
     /// 重启链（launchSelectedCore → launchCore）：停核单次段先清旧记录；就绪握手
     /// 超时走失败收尾时登记保持清空（测试环境 teardown 重建的客户端不经注入桩，
-    /// 握手必然超时——登记的正向路径由 startCore 用例覆盖，同一登记调用形态）。
+    /// 握手必然超时——M4：无法在桩内让该握手成功；登记的正向与核验失败分支由
+    /// startCore 用例与件G 自启链用例
+    /// （CoreCrashRecoveryTests.testCrashRecoveryRegistersRunningLaunchAfterReadiness /
+    /// testCrashRecoveryDoesNotRegisterWhenProcessRulesVerificationFails，
+    /// 同构登记调用）覆盖。
     func testLaunchSelectedCoreClearsStaleRecordAndStaysClearedWhenReadinessTimesOut() async throws {
         let (model, configPath) = try self.makeModel()
         // 种一个旧源的记录：重启收尾（teardownManagedCoreOnce）应先清掉它。

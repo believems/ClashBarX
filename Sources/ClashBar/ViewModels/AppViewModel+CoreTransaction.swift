@@ -8,14 +8,40 @@ import ProxyHelperShared
 // 状态机与阶段判定在 Services（CoreUpgradeService／CoreTransactionRecord）可单测。
 
 /// 件B 事务内部选择恢复的权限凭证：构造面收在本文件（fileprivate init），
-/// 事务编排作用域内生成并持有；performProxySelection 核对凭证令牌与当前在途
-/// 事务一致才放行升级互斥下的恢复改选。普通调用方不传凭证（默认拒绝），
-/// 凭证不匹配同样拒绝——不是可被滥用的开关，事务结束即失效。
+/// 事务编排作用域内生成并持有；performProxySelection 核对凭证与当前在途事务
+/// 一致且 origin 为恢复操作才放行升级互斥下的改选。普通调用方不传凭证
+/// （默认拒绝），凭证不匹配或来源不是恢复同样拒绝——不是可被滥用的开关，
+/// 事务结束即失效。
 struct CoreTransactionAuthority: Equatable, Sendable {
     let token: UUID
 
     fileprivate init() {
         self.token = UUID()
+    }
+}
+
+/// 评审 I2：凭证令牌容器（RunningLaunchStore 同构——扩展不能加存储属性，
+/// 由 AppViewModel 本体持有引用）。写面收在本文件（begin／expire），模块内
+/// 其他文件只能读 current——模块内代码无法自行写入令牌后自我授权。
+@MainActor
+final class CoreTransactionAuthorityStore {
+    private(set) var current: CoreTransactionAuthority?
+
+    /// 事务作用域开始：生成新凭证（仅事务编排调用；返回值由事务持有）。
+    func begin() -> CoreTransactionAuthority {
+        let authority = CoreTransactionAuthority()
+        self.current = authority
+        return authority
+    }
+
+    /// 事务收尾：令牌失效。
+    func expire() {
+        self.current = nil
+    }
+
+    /// 仅测试装配（评审 I2）：替换当前凭证——生产代码不得调用。
+    func replaceForTesting(_ authority: CoreTransactionAuthority?) {
+        self.current = authority
     }
 }
 
@@ -234,15 +260,6 @@ extension AppViewModel {
         await task.value
     }
 
-    // MARK: - Transaction orchestration（B3）
-
-    /// 事务内部选择恢复凭证的生成面：构造收在本文件（fileprivate init），
-    /// 仅事务编排与测试装配调用；生成的凭证须与本模型当前在途事务令牌一致
-    /// 才在 performProxySelection 放行。
-    func makeCoreTransactionAuthority() -> CoreTransactionAuthority {
-        CoreTransactionAuthority()
-    }
-
     private enum LocalCoreTransactionMode: Equatable {
         case firstInstall
         case stoppedCoreUpdate
@@ -283,11 +300,10 @@ extension AppViewModel {
         // B3 步 1：在首个 await 前占用件C 的本地事务（写锁）。
         self.coreTransactionWriteLockHeld = true
         // 事务内部选择恢复的权限凭证：事务作用域内生成，收尾失效（见 defer）。
-        let authority = CoreTransactionAuthority()
-        self.coreTransactionAuthorityToken = authority.token
+        let authority = self.coreTransactionAuthorityStore.begin()
         defer {
             self.coreTransactionWriteLockHeld = false
-            self.coreTransactionAuthorityToken = nil
+            self.coreTransactionAuthorityStore.expire()
             self.coreTransactionTask = nil
             // 件G（评审 I3）：事务收尾失效待对账缓存（件G 抑制轮询下次重新读盘一次）。
             self.pendingCoreTransactionRecordCached = nil
@@ -947,6 +963,14 @@ extension AppViewModel {
                 controller: launchController)
             try? runtimeStore.confirm(confirmedState)
         }
+
+        // 评审 I5：事务新核链就绪与指纹确认后登记运行产物（T01——停核段已清登记，
+        // 不补则换芯后长期为 nil，进程保存失败的回退会退化成推原订阅）。本链无
+        // /rules 核验段（候选经试跑 -t 校验，startCore 形态——就绪即登记）。
+        self.recordRunningLaunch(
+            launch: launch,
+            sourcePath: self.configService.selectedConfig?.path,
+            content: launch.isGenerated ? (try? String(contentsOfFile: launch.path, encoding: .utf8)) : nil)
     }
 
     /// B3 步 7：提交——写新通道与运行指纹、恢复后台任务、清理旧核（暂存侧）。
@@ -1123,6 +1147,13 @@ extension AppViewModel {
             self.markRuleOverrideApplied(launch)
             let readiness = await self.waitForCoreReadiness()
             guard readiness == .ready else { return false }
+            // 评审 I5：旧核恢复链就绪后登记运行产物——恢复用「重合成的产物」即
+            // 实际提交给内核的配置（A 项口径：登记内容与真正提交给内核的配置一致），
+            // 回退期间不按「无确认记录」保守运行。
+            self.recordRunningLaunch(
+                launch: launch,
+                sourcePath: configPath,
+                content: launch.isGenerated ? (try? String(contentsOfFile: launch.path, encoding: .utf8)) : nil)
             await self.completeCoreBootstrap(
                 configPath: configPath,
                 settingsOverlay: settingsOverlay,

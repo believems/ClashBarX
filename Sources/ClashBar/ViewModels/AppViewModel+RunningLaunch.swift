@@ -51,7 +51,10 @@ extension AppViewModel {
             content: content)
     }
 
-    /// 停核或启动失败收尾时作废运行记录。
+    /// 停核或启动失败收尾时作废运行记录。注意 stopCore（用户主动停核）不清
+    /// 本记录、也不清 CoreRuntimeStateStore——与「清运行态缓存必清登记」的
+    /// 成对口径一致（stopCore 本就不清运行态缓存；停核后无运行产物语义消费方，
+    /// 下次启动覆盖）。评审 M5 口径说明。
     func clearRunningLaunch() {
         self.runningLaunchRecord.confirmed = nil
     }

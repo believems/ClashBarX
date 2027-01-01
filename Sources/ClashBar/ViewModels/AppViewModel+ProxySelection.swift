@@ -45,8 +45,9 @@ extension AppViewModel {
 
     /// 可抛错、可读回的选择核心操作。成功路径登记在途 → PUT → 同代读回 → 清在途 → 记账；
     /// 失败、取消、超时（未经读回证实）均收束在途并保留原意图。
-    /// transactionAuthority 仅事务内部恢复链使用（凭证令牌与当前在途事务一致才
-    /// 放行升级互斥；普通调用方不传凭证，一律按忙拒绝）。
+    /// transactionAuthority 仅事务内部恢复链使用（评审 I2：凭证与当前在途事务
+    /// 一致且 origin 为恢复操作才放行升级互斥；普通调用方不传凭证，一律按忙拒绝；
+    /// 非恢复 origin 即便凭证匹配也拒绝——旁路只服务恢复语义）。
     @discardableResult
     func performProxySelection(
         group: String,
@@ -55,7 +56,9 @@ extension AppViewModel {
         transactionAuthority: CoreTransactionAuthority? = nil) async throws -> ProxySelectionResult
     {
         if self.isCoreUpgradeInFlight {
-            guard let transactionAuthority, transactionAuthority.token == self.coreTransactionAuthorityToken else {
+            guard origin == .recovery, let transactionAuthority,
+                  transactionAuthority == self.coreTransactionAuthorityStore.current
+            else {
                 throw ProxySelectionError.busy
             }
         }

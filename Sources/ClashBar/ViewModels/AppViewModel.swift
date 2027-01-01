@@ -332,6 +332,8 @@ final class AppViewModel: ObservableObject {
     @Published var manualSelectionFirstCheckPrompt: ManualSelectionFirstCheckPrompt?
     /// v1.5 评审 S1：手选账本写入降级（磁盘未落盘、内存保护仍生效）的持续提示。
     @Published var manualSelectionPersistenceDegraded = false
+    /// 评审 I4：手选账本损坏（旧手选未加载）的持续提示——与写入降级分列。
+    @Published var manualSelectionLedgerCorrupted = false
     /// 评审 M11：非模态弹窗呈现探针（按类别标识回调；生产为 nil，无行为变化，
     /// 测试直接注入记录呈现次数）。
     var nonModalAlertPresentedHandler: (@MainActor (String) -> Void)?
@@ -399,9 +401,9 @@ final class AppViewModel: ObservableObject {
     @Published var managedCoreAvailability: ManagedCoreAvailability = .checking
     /// 本地写事务互斥标志（B3 步 1：首个 await 前占用；查询提示本身不占写锁）。
     var coreTransactionWriteLockHeld = false
-    /// 件B 事务内部选择恢复的凭证令牌（事务作用域内非 nil；凭证构造面收在
-    /// AppViewModel+CoreTransaction，见 CoreTransactionAuthority）。
-    var coreTransactionAuthorityToken: UUID?
+    /// 件B 事务内部选择恢复的凭证令牌容器（写面收在 AppViewModel+CoreTransaction
+    /// 的 CoreTransactionAuthorityStore——begin／expire，本文件不直接写令牌）。
+    let coreTransactionAuthorityStore = CoreTransactionAuthorityStore()
     /// 当前事务任务（退出协调取消可取消段并等待收尾／等待安全点）。
     var coreTransactionTask: Task<Void, Never>?
     /// 退出协调只回复一次的标记（applicationShouldTerminate 重入保护）。
@@ -808,6 +810,10 @@ final class AppViewModel: ObservableObject {
         self.manualSelectionPersistenceDegraded = self.manualSelectionStore.isPersistenceDegraded
         self.manualSelectionStore.onPersistenceHealthChanged = { [weak self] degraded in
             self?.manualSelectionPersistenceDegraded = degraded
+        }
+        self.manualSelectionLedgerCorrupted = self.manualSelectionStore.isLedgerCorrupted
+        self.manualSelectionStore.onLedgerCorruptedChanged = { [weak self] corrupted in
+            self?.manualSelectionLedgerCorrupted = corrupted
         }
         self.uiLanguage = loadPersistedUILanguage()
         self.appearanceMode = loadPersistedAppearanceMode()

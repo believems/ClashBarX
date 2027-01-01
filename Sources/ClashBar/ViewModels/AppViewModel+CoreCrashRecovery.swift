@@ -409,13 +409,23 @@ extension AppViewModel {
                 pending.configFingerprint = (try? CoreRuntimeState.fingerprint(ofContentsAt: launch.path)) ?? ""
                 try? runtimeStore.confirm(pending)
             }
+            // 评审 I3/I5：核验成功才登记（口径同统一提交点与 launchCore——核验失败
+            // 指纹作废时，未生效产物不得被当作「已确认产物」在后续回退中优先重推）。
+            var processRulesConfirmed = true
             if launch.isProcessOverridden, let yaml = try? String(contentsOfFile: launch.path, encoding: .utf8) {
                 do {
                     try await self.confirmProcessRules(yaml)
                 } catch {
                     self.appendLog(level: "error", message: self.tr("process.unverified"))
                     try? runtimeStore.invalidateConfigFingerprint(for: startStatus)
+                    processRulesConfirmed = false
                 }
+            }
+            if processRulesConfirmed {
+                self.recordRunningLaunch(
+                    launch: launch,
+                    sourcePath: configPath,
+                    content: launch.isGenerated ? (try? String(contentsOfFile: launch.path, encoding: .utf8)) : nil)
             }
 
             await self.completeCoreBootstrap(

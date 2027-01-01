@@ -72,7 +72,7 @@ private final class NonModalAlertPresenter: NSObject {
 @MainActor
 extension AppViewModel {
     /// 失败/引导类弹窗：非模态独立窗口呈现，async 调用链立即返回，主线程不被 modal loop 阻塞。
-    /// probeKind 为弹窗类别标识（呈现探针回调用，见 AppDependencies.noteNonModalAlertPresented）。
+    /// probeKind 为弹窗类别标识（呈现探针回调用，见 AppViewModel.nonModalAlertPresentedHandler）。
     private func presentAlertOffCriticalPath(
         style: NSAlert.Style,
         message: String,

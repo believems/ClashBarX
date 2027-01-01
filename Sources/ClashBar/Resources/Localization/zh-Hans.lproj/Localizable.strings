@@ -452,6 +452,10 @@
 "log.config.recovery_failed" = "配置恢复失败：%@";
 "log.config.reload_unverified" = "配置重载结果不明（已按未确认处理）：%@";
 "log.config.reload_deferred" = "内核升级进行中，配置重载待升级结束后自动重算";
+"log.config.reload_deferred_dropped" = "暂缓的重载未执行：%@";
+"log.config.reload_deferred_reason.still_busy" = "内核升级仍在进行";
+"log.config.reload_deferred_reason.remote" = "当前目标是远程机器";
+"log.config.reload_deferred_reason.core_not_running" = "内核未在运行";
 "log.config.restore_source_fallback" = "无已确认的运行产物记录，恢复时按源文件提交（保守回退）";
 "log.config.working_directory_mismatch" = "配置提交的工作目录与启动时不一致（%@ ≠ %@），已按过期请求丢弃";
 "log.config.rejected_copy" = "被拒绝的编辑已归档到：%@";
@@ -705,6 +709,7 @@
 "app.failover.forced_closed" = "强制清理完成：分组「%1$@」被撤销路径「%2$@」上的 %3$d 条连接已断开。";
 // v1.5 评审修复
 "ui.proxy.manual_persistence_degraded" = "手选账本暂时无法写入磁盘：当前会话的手选保护仍在生效，重启后可能丢失最近的手选。";
+"ui.proxy.manual_ledger_corrupted" = "手选账本无法读取，已保存的手选未加载；本次会话按无手选记录运行，重新保存手选后自动恢复。";
 "app.proxyguard.client_unavailable" = "API 客户端暂不可用（切换或重建中），本轮探测跳过。";
 "app.proxyguard.cli_snapshot_unavailable" = "命令行触发：暂未取得代理组快照，本轮恢复按链路未知处理。";
 "app.proxyguard.correlation_failed" = "本次探测未能与连接表唯一关联，链路证据缺失，按链路未知处理。";

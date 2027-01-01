@@ -618,6 +618,13 @@ extension AppViewModel {
     }
 
     private func reloadRuleOverridesAfterWake() async {
+        // 评审 M2：升级在途判定前置——切换窗口（内核已停／内核操作中）等其他
+        // 前置 guard 挡掉时也并入待办（0.2 自动事件按配置身份合并），
+        // 由升级收尾重算（合成链按当时覆写内容重新生成）。
+        if self.isCoreUpgradeInFlight {
+            self.deferConfigReloadDuringUpgradeTransaction()
+            return
+        }
         // M-6：提交身份核对客户端实例（apiClient 重建即过期），改经当前客户端
         // 提交而不是自建实例；唤醒场景内核在跑、客户端应可用。
         guard self.ruleOverrideStore.lastContent?.counts.isEmpty == false
@@ -626,12 +633,6 @@ extension AppViewModel {
             let client = try? self.clientOrThrow(),
             !self.isRemoteTarget, self.processManager.isRunning, !self.isCoreActionProcessing
         else { return }
-        // 件C 统一互斥（0.2 自动事件按配置身份合并）：唤醒恢复并入待办，
-        // 由升级收尾重算（合成链按当时覆写内容重新生成）。
-        if self.isCoreUpgradeInFlight {
-            self.deferConfigReloadDuringUpgradeTransaction()
-            return
-        }
 
         let coreStatus = self.processManager.status
         var settingsPatch: [String: JSONValue]?

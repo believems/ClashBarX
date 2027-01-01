@@ -433,7 +433,20 @@ extension AppViewModel {
     func flushPendingConfigReloadIfNeeded() async -> ConfigReloadOutcome? {
         guard self.pendingConfigReloadAfterUpgrade else { return nil }
         self.pendingConfigReloadAfterUpgrade = false
-        guard !self.isRemoteTarget, self.isRuntimeRunning, !self.isCoreUpgradeInFlight else { return nil }
+        // 评审 M1：待办失效（不再重算）时说明原因，不静默丢弃。
+        let invalidReason: String? = if self.isCoreUpgradeInFlight {
+            tr("log.config.reload_deferred_reason.still_busy")
+        } else if self.isRemoteTarget {
+            tr("log.config.reload_deferred_reason.remote")
+        } else if !self.isRuntimeRunning {
+            tr("log.config.reload_deferred_reason.core_not_running")
+        } else {
+            nil
+        }
+        if let invalidReason {
+            appendLog(level: "info", message: tr("log.config.reload_deferred_dropped", invalidReason))
+            return nil
+        }
         return await self.reloadConfig()
     }
 

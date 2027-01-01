@@ -299,6 +299,18 @@ final class ManualSelectionWiringTests: XCTestCase {
         XCTAssertFalse(model.manualSelectionPersistenceDegraded)
     }
 
+    /// 评审 I4：损坏态回调接线——store 的损坏态翻转反映到模型（代理页横幅数据源）。
+    func testLedgerCorruptedFlagReflectsStoreChanges() throws {
+        let (model, _) = try self.makeModel()
+        XCTAssertFalse(model.manualSelectionLedgerCorrupted, "无账本文件时健康")
+
+        model.manualSelectionStore.onLedgerCorruptedChanged?(true)
+        XCTAssertTrue(model.manualSelectionLedgerCorrupted, "损坏态翻转反映到模型")
+
+        model.manualSelectionStore.onLedgerCorruptedChanged?(false)
+        XCTAssertFalse(model.manualSelectionLedgerCorrupted)
+    }
+
     func testKeepAndReleaseManualSelection() throws {
         let (model, _) = try self.makeModel()
         let configID = try XCTUnwrap(model.manualSelectionConfigID)

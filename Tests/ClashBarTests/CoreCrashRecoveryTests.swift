@@ -239,6 +239,55 @@ final class CoreCrashRecoveryTests: XCTestCase {
         XCTAssertEqual(self.core.startCalls, 1, "单一恢复任务（R7）")
     }
 
+    /// 评审 I5：件G 自启链就绪后登记运行产物（源路径＝选中配置；无进程账本时
+    /// 无 /rules 核验，就绪即登记——startCore 形态）。
+    func testCrashRecoveryRegistersRunningLaunchAfterReadiness() async throws {
+        try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: self.home) }
+        let model = self.makeModel()
+        try self.installSelectedConfig(model: model)
+        let configPath = try XCTUnwrap(model.configService.selectedConfig?.path)
+        self.makeRunningSession(model: model, pid: 99, generation: 1)
+
+        self.crashManagedCore(model: model, pid: 99, generation: 1)
+
+        let restarted = await self.waitUntil {
+            model.statusText == "Running" && model.runningLaunch != nil
+        }
+        XCTAssertTrue(restarted, "自启完成并登记运行产物")
+        XCTAssertEqual(model.runningLaunch?.sourcePath, configPath, "登记的源路径＝选中配置")
+        XCTAssertEqual(model.runningLaunch?.launch.path, configPath, "无账本时原配置按路径提交")
+        XCTAssertNil(model.runningLaunch?.content)
+    }
+
+    /// 评审 I3/I5：自启链 /rules 核验失败不登记（口径同统一提交点——未生效产物
+    /// 不得被当作「已确认产物」；/rules 桩不可达即核验失败路径）。
+    func testCrashRecoveryDoesNotRegisterWhenProcessRulesVerificationFails() async throws {
+        try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: self.home) }
+        let model = self.makeModel()
+        try self.installSelectedConfig(model: model)
+        // 启用中的进程账本：自启产物 isProcessOverridden → 走 /rules 核验。
+        var book = ProcessBook()
+        book.enabled = true
+        book.records = [ProcessEntry(key: ProcessKey(.name, "Safari"), target: .direct)]
+        try JSONEncoder().encode(book).write(
+            to: self.directories.stateDirectoryURL.appendingPathComponent("process-overrides.json"),
+            options: .atomic)
+        self.makeRunningSession(model: model, pid: 99, generation: 1)
+
+        self.crashManagedCore(model: model, pid: 99, generation: 1)
+
+        let finished = await self.waitUntil {
+            model.statusText == "Running" && model.managedCoreSession != nil
+        }
+        XCTAssertTrue(finished, "核验失败不阻断自启完成（指纹作废＋日志提示）")
+        XCTAssertNil(model.runningLaunch, "核验失败不得登记运行产物")
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.message == model.tr("process.unverified") },
+            "核验失败有日志提示")
+    }
+
     /// 启动抛错由恢复任务消费：按退避序列重试三次后停止并给出最终一次提示。
     func testLaunchThrowIsConsumedAndRetriesThenStops() async throws {
         try self.makeEnvironment()

@@ -239,6 +239,55 @@ final class CoreTransactionOrchestrationTests: XCTestCase {
 
     // MARK: - Channel split（件C）
 
+    /// 评审 I1：升级在途时进程提供者刷新的重载并入待办（入口与 run 闭包两处
+    /// 拦截同口径），不静默跳过。
+    func testProviderRefreshDefersReloadDuringUpgradeTransaction() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = try self.makeModel()
+        try self.installSelectedConfig(model: model)
+        model.coreUpgradeState = .running
+
+        await model.refreshProcessProviders()
+
+        XCTAssertTrue(model.pendingConfigReloadAfterUpgrade, "升级在途时提供者刷新的重载并入待办")
+        XCTAssertFalse(model.processMessage == model.tr("process.failed"), "未走失败分支")
+    }
+
+    /// 评审 M4：远程升级收尾同样执行 flush——远程目标下待办被清（不重算本地
+    /// 重载、不发本地 PUT），本地分支的正向重算由
+    /// testUpgradeTransactionFinishFlushesPendingConfigReload 覆盖。
+    func testRemoteUpgradeFinishClearsPendingReloadWithoutLocalSubmit() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = try self.makeModel()
+        try self.installSelectedConfig(model: model)
+        model.statusText = "Running"
+        let machine = RemoteMachine(name: "remote", host: "10.0.0.2", port: 9090)
+        model.remoteMachineStore.addMachine(machine)
+        model.remoteMachineStore.activeTargetID = machine.id
+        XCTAssertTrue(model.isRemoteTarget)
+
+        // 升级在途时重载被拦记待办。
+        model.coreUpgradeState = .running
+        let outcome = await model.reloadConfig()
+        XCTAssertEqual(outcome, .busy)
+        XCTAssertTrue(model.pendingConfigReloadAfterUpgrade)
+
+        // 远程升级失败收尾（无 apiClient → 请求抛错 → failed 终态）后 flush：
+        // 远程目标不重算本地重载，待办清除。
+        model.coreUpgradeState = .idle
+        await model.upgradeCore()
+
+        guard case .failed = model.coreUpgradeState else {
+            return XCTFail("远程升级失败应置 failed：\(model.coreUpgradeState)")
+        }
+        XCTAssertFalse(model.pendingConfigReloadAfterUpgrade, "远程收尾后待办清除（不重算本地重载）")
+        XCTAssertFalse(
+            self.stub.requestedPaths.contains("/configs"),
+            "远程目标不得发生本地提交：\(self.stub.requestedPaths)")
+    }
+
     /// 升级事务收尾（含失败收尾）重算被拦下的重载待办（T01：写锁释放后 flush）。
     func testUpgradeTransactionFinishFlushesPendingConfigReload() async throws {
         let home = try self.makeEnvironment()

@@ -87,7 +87,8 @@ extension AppViewModel {
             }
 
             // T01：就绪即登记运行产物——内容与真正提交给内核的启动配置一致
-            // （生成物按内容、原配置按路径，口径同统一提交点）。
+            // （生成物按内容、原配置按路径，口径同统一提交点）。本路径无 /rules
+            // 核验（既有形态，评审 I3 差异说明）；launchCore 路径核验成功才登记。
             self.recordRunningLaunch(
                 launch: launch,
                 sourcePath: configPath,
@@ -357,20 +358,28 @@ extension AppViewModel {
             pending.configFingerprint = (try? CoreRuntimeState.fingerprint(ofContentsAt: launch.path)) ?? ""
             try? runtimeStore.confirm(pending)
         }
+        // 评审 I3：核验成功才登记（口径同统一提交点——核验失败指纹作废时，
+        // 未生效的产物不得被当作「已确认产物」在后续回退中优先重推）。
+        var processRulesConfirmed = true
         if launch.isProcessOverridden, let yaml = try? String(contentsOfFile: launch.path, encoding: .utf8) {
             do {
                 try await self.confirmProcessRules(yaml)
             } catch {
                 self.appendLog(level: "error", message: self.tr("process.unverified"))
                 try? runtimeStore.invalidateConfigFingerprint(for: startStatus)
+                processRulesConfirmed = false
             }
         }
 
-        // T01：/rules 核验通过即登记运行产物（内容口径同统一提交点；源路径取源配置）。
-        self.recordRunningLaunch(
-            launch: launch,
-            sourcePath: file.path,
-            content: launch.isGenerated ? (try? String(contentsOfFile: launch.path, encoding: .utf8)) : nil)
+        // T01：核验通过即登记运行产物（内容口径同统一提交点；源路径取源配置）。
+        // startCore 冷启动路径无 /rules 核验（既有形态——进程账本未参与时两者等价，
+        // 就绪即登记）。
+        if processRulesConfirmed {
+            self.recordRunningLaunch(
+                launch: launch,
+                sourcePath: file.path,
+                content: launch.isGenerated ? (try? String(contentsOfFile: launch.path, encoding: .utf8)) : nil)
+        }
 
         await self.completeCoreBootstrap(
             configPath: file.path,
@@ -413,7 +422,8 @@ extension AppViewModel {
         }
         CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager).clear()
         // T01：清运行态缓存必清登记（成对；件G 恢复失败收尾同样清——恢复成功后由
-        // 启动链重新登记，不把崩溃前的旧产物继续当作「已确认运行产物」）。
+        // 自启链在就绪与核验通过后重新登记，不把崩溃前的旧产物继续当作
+        // 「已确认运行产物」）。
         self.clearRunningLaunch()
         self.statusText = "Failed"
         self.apiStatus = .failed

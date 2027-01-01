@@ -450,6 +450,10 @@
 "log.config.recovery_failed" = "Config recovery failed: %@";
 "log.config.reload_unverified" = "Config reload outcome unknown (treated as unconfirmed): %@";
 "log.config.reload_deferred" = "Core upgrade in progress; the pending config reload will rerun after it finishes";
+"log.config.reload_deferred_dropped" = "Deferred reload was not executed: %@.";
+"log.config.reload_deferred_reason.still_busy" = "core upgrade still in progress";
+"log.config.reload_deferred_reason.remote" = "current target is a remote machine";
+"log.config.reload_deferred_reason.core_not_running" = "core is not running";
 "log.config.restore_source_fallback" = "No confirmed running product recorded; recovery submits the source file (conservative fallback)";
 "log.config.working_directory_mismatch" = "Config submit working directory differs from launch (%@ != %@); dropped as stale";
 "log.config.rejected_copy" = "Rejected edit archived to: %@";
@@ -705,6 +709,7 @@
 "app.failover.forced_closed" = "Forced cleanup finished: closed %3$d connection(s) on revoked path \"%2$@\" of group \"%1$@\".";
 // v1.5 评审修复
 "ui.proxy.manual_persistence_degraded" = "The manual-selection ledger cannot be written to disk right now: protection still works in this session, but recent selections may be lost after a restart.";
+"ui.proxy.manual_ledger_corrupted" = "The manual-selection ledger cannot be read; saved selections were not loaded. This session runs without them until you save selections again.";
 "app.proxyguard.client_unavailable" = "API client unavailable (switching or rebuilding); skipping this probe.";
 "app.proxyguard.cli_snapshot_unavailable" = "CLI trigger: proxy group snapshot unavailable, recovery proceeds as unknown chain.";
 "app.proxyguard.correlation_failed" = "This probe could not be uniquely matched in the connection table; no chain evidence, proceeding as unknown chain.";

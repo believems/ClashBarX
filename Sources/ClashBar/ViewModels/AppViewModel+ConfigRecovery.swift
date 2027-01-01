@@ -164,7 +164,13 @@ extension AppViewModel {
                 }
             }
             if needsRestart, !Task.isCancelled, !self.showsDashboard {
-                await self.launchSelectedCore(trigger: .restart)
+                // 评审 M2（复核修正）：升级在途时不并发启动旧核（事务在基线复核处
+                // 感知旧核退出并中止、内核由事务自管）；记待办由收尾按运行态重算。
+                if self.isCoreUpgradeInFlight {
+                    self.deferConfigReloadDuringUpgradeTransaction()
+                } else {
+                    await self.launchSelectedCore(trigger: .restart)
+                }
             }
             throw ConfigReloadFailure(reason: self.coreErrorMessage(error))
         }
