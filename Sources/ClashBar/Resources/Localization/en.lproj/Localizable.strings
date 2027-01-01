@@ -477,7 +477,7 @@
 "log.core_upgrade.selection_restored" = "Selection restored after upgrade: %@ -> %@";
 "log.core_upgrade.selection_restore_failed" = "Failed to restore selection after upgrade: %@ -> %@";
 "log.core_upgrade.snapshot_compare_failed" = "Selection snapshot comparison failed after upgrade; restore skipped";
-"log.core_upgrade.busy" = "A core upgrade is in progress; "%@" is unavailable, retry later";
+"log.core_upgrade.busy" = "A core upgrade is in progress; \"%@\" is unavailable, retry later";
 "log.core_upgrade.installed" = "Core %@ installed (install and start are reported separately)";
 "log.core_upgrade.need_config" = "No config selected yet: import or pick a config before starting the core";
 "log.core_upgrade.updated_stopped" = "Core updated to %@ (stays stopped)";
