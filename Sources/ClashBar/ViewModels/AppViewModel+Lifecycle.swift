@@ -433,6 +433,9 @@ extension AppViewModel {
         }
         self.clearProxyPresentation()
         self.resetTrafficPresentation()
+        // 件M M2：启动失败且无在途恢复（内核停止态）时按开关处置本库持有的
+        // 系统代理凭据（重试期间由恢复任务在途判定挡住，不出横幅）。
+        await self.reconcileSystemProxyAfterCoreStall()
     }
 
     private func reportCoreRestartFailure(message: String) {
@@ -509,7 +512,11 @@ extension AppViewModel {
         } else {
             nil
         }
-        let shouldClearSystemProxy: Bool = if let cleanupTarget {
+        let shouldClearSystemProxy: Bool = if self.systemProxyOwnershipCorrupted {
+            // 件M M6：凭据损坏＝归属无法确认——不自动清理系统代理（含 Helper
+            // 兜底清理），由面板横幅提示并提供手动关闭入口。
+            false
+        } else if let cleanupTarget {
             self.hasSystemProxyOpenIntent
                 && self.systemProxyCleanupMatch(target: cleanupTarget) != .none
         } else {
@@ -605,10 +612,13 @@ extension AppViewModel {
         }
     }
 
-    func handleConfigValidationFailure(configPath: String, details: String) {
+    func handleConfigValidationFailure(configPath: String, details: String) async {
         let fileName = URL(fileURLWithPath: configPath).lastPathComponent
         appendLog(level: "error", message: tr("log.config.validate_failed", fileName, details))
         self.presentConfigValidationFailedAlert(fileName: fileName, details: details)
+        // 件M M2：配置校验失败拒绝启动的收尾（运行中的切换校验失败由内核
+        // 运行态判定挡住，不出停摆横幅）。
+        await self.reconcileSystemProxyAfterCoreStall()
     }
 
     func restartCoreIfNeededForConfigSwitch(previousPath: String?, nextPath: String?) async {
@@ -676,6 +686,9 @@ extension AppViewModel {
         startupErrorMessage = nil
         await self.restoreCoreFeaturesAfterStartupIfNeeded()
         enforceNetworkManagedCorePolicyIfNeeded()
+        // 件M M2/M3：内核就绪——停摆横幅消失（保留档的代理已自然恢复、释放档
+        // 的恢复意愿已在上一行恢复链消费）。
+        self.clearSystemProxyStallNoticeOnCoreReady()
 
         if options.autoTestGroupLatencies {
             Task { [weak self] in

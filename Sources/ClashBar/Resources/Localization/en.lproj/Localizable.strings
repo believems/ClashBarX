@@ -207,6 +207,24 @@
 
 "ui.settings.auto_enable_system_proxy" = "Auto Enable System Proxy on Launch";
 "ui.settings.auto_enable_system_proxy.help" = "When enabled, system proxy turns on automatically after the core is ready at app launch; if the core is not ready or fails to start, enable it manually";
+"ui.settings.system_proxy_keep_when_core_stops" = "Keep system proxy when the core stops";
+"ui.settings.system_proxy_keep_when_core_stops.help" = "On: when the core stops and is no longer restarted automatically, the system proxy keeps pointing to this Mac. Traffic is blocked and never bypasses the proxy; the panel offers Restart Core or Turn Off Proxy. Off: the system proxy is turned off automatically. Networking resumes immediately, but traffic from then on bypasses the proxy and AI services see your real IP.";
+"ui.settings.system_proxy_keep_dangling_on_launch" = "Keep leftover system proxy at launch";
+"ui.settings.system_proxy_keep_dangling_on_launch.help" = "After an unexpected quit, the proxy set by this app may still be in place. On: it is left untouched at launch and resumes once the core starts; until then traffic is blocked, never direct. Off: the proxy is turned off at launch and turned back on once the core is ready; traffic in between goes direct.";
+"ui.proxy.system_proxy_dangling_notice" = "The core has stopped. The system proxy still points to this Mac; traffic is blocked and never goes direct.";
+"ui.proxy.system_proxy_closed_notice" = "The core has stopped. The system proxy is turned off; traffic now goes direct.";
+"ui.proxy.system_proxy_launch_closed_notice" = "Leftover system proxy turned off; it will be turned back on once the core is ready.";
+"ui.proxy.system_proxy_release_failed_notice" = "System proxy state unverified; it may still point to %@.";
+"ui.proxy.system_proxy_ownership_unknown_notice" = "System proxy ownership cannot be verified; nothing was cleared automatically. You can turn it off manually.";
+"ui.proxy.system_proxy_stall_restart_core" = "Restart Core";
+"ui.proxy.system_proxy_stall_turn_off" = "Turn Off Proxy (Goes Direct)";
+"ui.proxy.system_proxy_stall_retry" = "Retry";
+"ui.proxy.system_proxy_stall_open_settings" = "Open Network Settings";
+"ui.proxy.system_proxy_stall_reinstall_helper" = "Reinstall Helper";
+"ui.proxy.system_proxy_stall_notifier.title" = "Core stopped";
+"ui.proxy.system_proxy_stall_notifier.body" = "The system proxy still points to this Mac; networking is blocked. Click for actions.";
+"ui.menubar.proxy_stall_warning" = "BLOCKED";
+"log.system_proxy.stall_release_not_owned" = "System proxy is no longer managed by this app; nothing to release";
 "ui.settings.auto_start_core" = "Auto Start Core";
 "ui.settings.close_connections_on_proxy_switch" = "Close Connections on Proxy Switch";
 "ui.settings.close_connections_on_proxy_switch.help" = "After switching nodes, drop connections still routed via the old node";
@@ -537,6 +555,8 @@
 "log.system_proxy.auto_enable_skipped" = "Core is not ready; system proxy was not auto-enabled on this launch, enable it manually";
 "log.system_proxy.startup_repaired" = "Startup check fixed system proxy to %@:%d";
 "log.system_proxy.startup_repair_failed" = "Startup system proxy check failed: %@";
+"log.system_proxy.ownership_persist_failed" = "Failed to persist the system proxy ownership credential; in-session protection remains active";
+"log.system_proxy.mode_sync_failed" = "System proxy toggled; core mode sync failed";
 "log.system_proxy.helper_failed" = "System proxy helper unhealthy: %@";
 "log.tun.toggled" = "TUN mode %@";
 "log.tun.stack_changed" = "TUN stack switched to %@";

@@ -240,6 +240,8 @@ struct MenuBarDisplay: Equatable {
     let speedLines: MenuBarSpeedLines?
     let isRunning: Bool
     let isTunEnabled: Bool
+    /// 件M I1：内核停摆且系统代理悬挂期间菜单栏状态项显示持续警示。
+    var showsProxyStallWarning: Bool = false
 }
 
 struct StatusItemBanner: Equatable, Identifiable {
@@ -248,6 +250,22 @@ struct StatusItemBanner: Equatable, Identifiable {
     let title: String
     let primaryDetail: String
     let secondaryDetail: String?
+}
+
+/// v1.5 件M M2/M3/M5/M6：内核停摆或启动对账后的系统代理持续横幅档位。
+/// 保留档（dangling）与释放档互斥；releaseFailed 保留凭据并提示可能仍指向本机；
+/// ownershipUnknown＝凭据损坏、归属无法确认，不自动清理。
+enum SystemProxyStallNotice: Equatable {
+    /// 内核已停止，系统代理仍指向本机，流量不会直连外泄（D23/D24 开启档）。
+    case dangling
+    /// 内核已停止，系统代理已关闭，当前流量直连（D23 关闭档或用户确认关闭）。
+    case released
+    /// 已关闭上次遗留的系统代理，内核就绪后重新开启（D24 关闭档）。
+    case releasedOnLaunch
+    /// 无法确认系统代理状态，可能仍指向 host:port（M5 释放失败）。
+    case releaseFailed(host: String, port: Int)
+    /// 凭据损坏，归属无法确认（M6），提供手动关闭入口。
+    case ownershipUnknown
 }
 
 struct CoreFeatureRecoveryState {

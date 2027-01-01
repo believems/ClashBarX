@@ -288,13 +288,45 @@ final class AppViewModel: ObservableObject {
     }
 
     @Published var systemProxyActualDisplay: String?
-    var systemProxyExpectedTarget: SystemProxyTarget?
     var systemProxyMayResumeAfterOwnedClear = false
     let systemProxyMonitor = SystemProxyMonitor()
     var systemProxyMonitorTask: Task<Void, Never>?
     var systemProxyDebounceTask: Task<Void, Never>?
     let systemProxyTargetKey = "clashbar.system_proxy.expected_target.v1"
     let systemProxyResumeOnLaunchKey = "clashbar.system_proxy.resume_after_owned_clear"
+
+    /// —— v1.5 件M（CORE_UPGRADE_SPEC r13）：系统代理所有权凭据与内核停摆处置 ——
+    /// 凭据（登记目标的扩展记录：目标＋取得时间＋配置稳定 ID＋未确认标志）。
+    var systemProxyOwnershipRecord: SystemProxyOwnershipRecord?
+    /// 凭据持久化损坏（记录存在但无法解码）：按「归属无法确认」处理（M6），
+    /// 不自动清理系统代理。
+    var systemProxyOwnershipCorrupted = false
+    /// 内核停摆／启动对账后的持续横幅（M2/M3/M5/M6；nil＝无横幅）。I1：置位与
+    /// 清除同步刷新菜单栏警示；同一停摆事件只发一次系统通知，事件结束（nil）
+    /// 复位已发标记。
+    @Published var systemProxyStallNotice: SystemProxyStallNotice? {
+        didSet {
+            self.refreshMenuBarDisplaySnapshotIfNeeded()
+            guard self.systemProxyStallNotice != nil else {
+                self.systemProxyStallNoticePosted = false
+                return
+            }
+            guard !self.systemProxyStallNoticePosted else { return }
+            self.systemProxyStallNoticePosted = true
+            Task { await self.postSystemProxyStallNotice() }
+        }
+    }
+
+    /// 停摆事件的系统通知「已发」标记（事件粒度去重；横幅清除时复位）。
+    var systemProxyStallNoticePosted = false
+    /// M1 测试注入点：凭据持久化写入替身（nil＝生产路径写 defaults；返回
+    /// false 模拟写入失败，保留内存保护并告警）。
+    var systemProxyOwnershipPersistHook: (@MainActor (SystemProxyOwnershipRecord?) -> Bool)?
+    let systemProxyOwnershipKey = "clashbar.system_proxy.ownership.v1"
+    /// M7（D23）：内核停止后保持系统代理（默认开——直连外泄不可撤回而悬挂一键可解）。
+    @AppStorage("clashbar.systemproxy.keep_when_core_stops") var keepSystemProxyWhenCoreStops: Bool = true
+    /// M7（D24）：启动时保留上次遗留的系统代理（默认开）。
+    @AppStorage("clashbar.systemproxy.keep_dangling_on_launch") var keepDanglingSystemProxyOnLaunch: Bool = true
 
     // —— 端口保持（flowke T4）——
     @Published var manualProxyPorts: ProxyPortValues?
@@ -499,6 +531,12 @@ final class AppViewModel: ObservableObject {
     }
 
     var menuBarSpeedLines: MenuBarSpeedLines {
+        // 件M I1 复审 5：停摆期速度恒为零、无信息量——速度文字位（speedOnly 与
+        // iconAndSpeed 共用）换为简短警示文案，恢复后速度文字自动回来；远程
+        // 目标不换（本机警示不出）。
+        if self.systemProxyStallNotice != nil, !self.isRemoteTarget {
+            return MenuBarSpeedLines(up: self.tr("ui.menubar.proxy_stall_warning"), down: "")
+        }
         guard self.isRuntimeRunning else { return .zero }
 
         let up = self.compactMenuBarRate(max(0, self.traffic.up))
@@ -513,7 +551,8 @@ final class AppViewModel: ObservableObject {
             symbolName: mode == .speedOnly ? nil : self.menuBarSymbolName,
             speedLines: mode == .iconOnly ? nil : self.menuBarSpeedLines,
             isRunning: self.isRuntimeRunning,
-            isTunEnabled: self.isTunEnabled)
+            isTunEnabled: self.isTunEnabled,
+            showsProxyStallWarning: self.systemProxyStallNotice != nil && !self.isRemoteTarget)
     }
 
     func compactMenuBarRate(_ bytesPerSecond: Int64) -> String {

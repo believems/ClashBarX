@@ -18,6 +18,16 @@ struct SystemProxyTarget: Codable, Equatable, Sendable {
     let ports: SystemProxyPorts
 }
 
+/// v1.5 件M M1：系统代理所有权凭据——既有登记目标记录的扩展形态（host＋端口
+/// 之外增加取得时间与配置稳定 ID，unconfirmed＝写入结果未经确认但读回仍是本库
+/// 目标）。不含例外列表以外的任何用户数据。
+struct SystemProxyOwnershipRecord: Codable, Equatable, Sendable {
+    var target: SystemProxyTarget
+    var acquiredAt: Date
+    var configStableID: String
+    var unconfirmed: Bool
+}
+
 /// A read-only snapshot; observing proxy changes never launches the privileged helper.
 struct SystemProxySnapshot: Equatable, Sendable {
     struct Configuration: Equatable, Sendable {

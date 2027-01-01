@@ -276,7 +276,7 @@ extension AppViewModel {
             // mihomo -t 对合并产物的报错（悬空引用 / 非法字段），归因到合并管道。
             self.markSubscriptionMergeFailed(failureDetails)
         }
-        self.handleConfigValidationFailure(configPath: launch.path, details: failureDetails)
+        await self.handleConfigValidationFailure(configPath: launch.path, details: failureDetails)
         return false
     }
 
