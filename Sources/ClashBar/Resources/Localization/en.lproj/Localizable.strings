@@ -1062,3 +1062,4 @@
 "ui.settings.region_lock_remote_unavailable" = "Local region-lock settings are unavailable while previewing a remote machine; results from another machine are not shown.";
 "ui.settings.region_lock_change_undeterminable" = "Cannot determine node candidates for region \"%@\" (config catalog unavailable); lock change is not possible right now.";
 "log.region_lock.enable_rejected_empty_pool" = "Enable rejected: region \"%@\" has no nodes or cannot be determined (empty pools cannot be selected).";
+"ui.proxy.region_lock_country_change_confirm" = "Change the expected country of locked region `%1$@` from `%2$@` to `%3$@`.";

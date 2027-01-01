@@ -1062,3 +1062,4 @@
 "ui.settings.region_lock_remote_unavailable" = "远程预览／纯远程时不提供本地锁定设置，也不显示上一台机器的检测结果。";
 "ui.settings.region_lock_change_undeterminable" = "无法判定地区「%@」的节点候选（配置目录不可解析），暂不能改锁。";
 "log.region_lock.enable_rejected_empty_pool" = "启用被拒绝：地区「%@」当前无节点或不可判定（空池不可选）。";
+"ui.proxy.region_lock_country_change_confirm" = "将锁定地区 `%1$@` 的期望国家由 `%2$@` 改为 `%3$@`。";

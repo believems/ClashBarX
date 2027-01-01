@@ -901,6 +901,93 @@ final class RegionLockSettingsUITests: XCTestCase {
         model.requestRegionLockChange(option: "美国AI")
         XCTAssertNil(model.regionLockChangeRequest)
         XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.option, "美国AI")
+
+        // 端到端：确认后编排层同样豁免——国家变更落盘、提交产物含新国家、
+        // 无合格成员由准入账本保持阻断（不静默拒绝）。
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "JP")
+        model.confirmRegionLockChange(country: "JP")
+        await self.waitUntil("同选项改国家应落定（空池保持阻断）") {
+            model.regionLockPolicyStore.policy(configID: configID)?.country == "JP"
+                && model.regionLockState.phase == .blocked
+        }
+        let policy = try XCTUnwrap(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertEqual(policy.option, "美国AI")
+        XCTAssertEqual(policy.country, "JP")
+        let product = try XCTUnwrap(recorder.submittedLaunches.last?.regionLockMapping)
+        XCTAssertEqual(product.lockedCountry, "JP")
+        XCTAssertEqual(product.lockedOption, "美国AI")
+        XCTAssertTrue(product.rejected, "无合格成员保持阻断")
+    }
+
+    func testLockChangeFailureRestoreSkipsWriteWhenPolicyGone() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        // 改锁提交挂起期间策略被外部删除：失败恢复不得整份回写旧快照复活策略。
+        let (gate, continuation) = AsyncStream.makeStream(of: Void.self)
+        recorder.submitHandler = { launch in
+            if launch.regionLockMapping?.lockedOption == "日本AI" {
+                var iterator = gate.makeAsyncIterator()
+                _ = await iterator.next()
+                return .failed(reason: "test submit failure")
+            }
+            return .submitted
+        }
+        let changeTask = Task { await model.changeRegionLock(option: "日本AI", country: "JP") }
+        await self.waitUntil("改锁产物应已送提交") {
+            recorder.submittedLaunches.contains { $0.regionLockMapping?.lockedOption == "日本AI" }
+        }
+        let submitsAtGate = recorder.submittedLaunches.count
+        model.regionLockPolicyStore.removePolicy(configID: configID)
+        continuation.yield(())
+        await changeTask.value
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID), "不得复活已删除的策略")
+        XCTAssertEqual(model.regionLockState.phase, .pendingVerification)
+        XCTAssertEqual(model.regionLockState.lockedOption, "美国AI")
+        XCTAssertEqual(recorder.submittedLaunches.count, submitsAtGate, "不回写旧快照、不再提交")
+    }
+
+    func testNotifyOnlyRestoreSkippedWhenRevisionChanged() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        self.seedNotifyOnly(model, configID: configID, country: "US")
+
+        // 启用挂起期间用户主动清除仅提醒（修订号变化）：失败后不得复活旧记录。
+        let (gate, continuation) = AsyncStream.makeStream(of: Void.self)
+        recorder.submitHandler = { _ in
+            var iterator = gate.makeAsyncIterator()
+            _ = await iterator.next()
+            return .failed(reason: "test submit failure")
+        }
+        model.requestRegionLockEnable()
+        model.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "US")
+        await self.waitUntil("启用产物应已送提交") { recorder.submittedLaunches.count == 1 }
+        model.clearRegionLockNotifyOnly()
+        continuation.yield(())
+        await self.waitUntil("启用失败应撤销") { model.regionLockState.phase == .applyFailed }
+        try? await Task.sleep(nanoseconds: 150_000_000)
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertNil(model.regionLockPolicyStore.notifyOnlyRecord(configID: configID), "修订号已变，不恢复旧记录")
+    }
+
+    func testSettingsNoticeClearedOnExternalInputAndSwitchBack() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+
+        model.regionLockSettingsNotice = "stale notice"
+        model.regionLockNoteExternalInputChanged()
+        XCTAssertNil(model.regionLockSettingsNotice, "外部输入变化即清除拦截提示")
+
+        model.regionLockSettingsNotice = "stale notice"
+        model.regionLockNoteRemoteTargetChanged(isRemote: true)
+        XCTAssertNotNil(model.regionLockSettingsNotice, "预览远程方向不清除")
+        model.regionLockNoteRemoteTargetChanged(isRemote: false)
+        XCTAssertNil(model.regionLockSettingsNotice, "切回本地即清除拦截提示")
+        try? await Task.sleep(nanoseconds: 100_000_000)
     }
 
     func testEnableRejectedForEmptyPoolOrUnknownOption() async throws {
@@ -1082,6 +1169,7 @@ final class RegionLockSettingsUITests: XCTestCase {
             "ui.settings.region_lock_remote_unavailable",
             "ui.settings.region_lock_change_undeterminable",
             "log.region_lock.enable_rejected_empty_pool",
+            "ui.proxy.region_lock_country_change_confirm",
         ]
         for key in keys {
             XCTAssertFalse(zh[key]?.isEmpty ?? true, "zh-Hans 缺 key：\(key)")

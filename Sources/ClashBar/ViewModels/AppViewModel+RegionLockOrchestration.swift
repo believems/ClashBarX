@@ -293,6 +293,8 @@ extension AppViewModel {
 
     /// 订阅／provider 更新、外部重载完成。
     func regionLockNoteExternalInputChanged() {
+        // v1.5 件L L2.3c1 评审 Minor-4：输入已变化，目录不可判定等拦截提示随之失效。
+        self.regionLockSettingsNotice = nil
         Task { [weak self] in
             await self?.regionLockHandle(
                 .externalInputChanged, effects: self?.regionLockEffectsOverride)
@@ -308,6 +310,10 @@ extension AppViewModel {
 
     /// 远程目标切换（预览远程／切回本地；isRemote 取切换后的当前值）。
     func regionLockNoteRemoteTargetChanged(isRemote: Bool) {
+        // v1.5 件L L2.3c1 评审 Minor-4：切回本地后目录按本机配置重判，旧拦截提示清除。
+        if !isRemote {
+            self.regionLockSettingsNotice = nil
+        }
         Task { [weak self] in
             await self?.regionLockHandle(
                 .remoteTargetChanged(isRemote: isRemote),

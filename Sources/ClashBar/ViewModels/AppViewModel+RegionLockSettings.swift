@@ -137,11 +137,14 @@ extension AppViewModel {
 
     /// 启用并收敛仅提醒记录（主开关与专用重开按钮共用）：成功清除；失败且记录已丢
     /// （编排「首次启用不成功明确撤销」会连带清记录）则恢复尝试前的仅提醒形态。
+    /// 评审 Minor-3：恢复前比对策略修订号——窗口内记录被清除／改写（修订号变化）
+    /// 时不恢复，避免复活用户已放弃的旧记录。
     private func enableRegionLockWithNotifyOnlyConvergence(
         group: String, option: String, country: String) async
     {
         let configID = self.manualSelectionConfigID
         let existing = configID.flatMap { self.regionLockPolicyStore.notifyOnlyRecord(configID: $0) }
+        let capturedRevision = self.regionLockPolicyRevision
         await self.enableRegionLock(group: group, option: option, country: country)
         guard let configID else { return }
         if self.regionLockPolicy?.enabled == true {
@@ -149,6 +152,7 @@ extension AppViewModel {
                 self.clearRegionLockNotifyOnly()
             }
         } else if let existing,
+                  self.regionLockPolicyRevision == capturedRevision,
                   self.regionLockPolicyStore.notifyOnlyRecord(configID: configID) == nil
         {
             self.regionLockPolicyStore.setNotifyOnlyRecord(configID: configID, existing)

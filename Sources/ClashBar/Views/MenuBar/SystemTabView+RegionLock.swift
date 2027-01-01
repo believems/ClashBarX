@@ -678,9 +678,22 @@ struct RegionLockChangeConfirmView: TranslatingView {
             : "\(self.request.oldOption) (\(self.request.oldCountry))"
     }
 
+    /// 同选项仅改期望国家时用专用文案（避免「X → X」的切换口径歧义）。
+    private var confirmMessageText: String {
+        if self.request.newOption == self.request.oldOption {
+            let draft = self.country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            return self.tr(
+                "ui.proxy.region_lock_country_change_confirm",
+                self.request.oldOption,
+                self.request.oldCountry,
+                draft.isEmpty ? self.tr("ui.common.unknown") : draft)
+        }
+        return self.tr("ui.proxy.region_lock_switch_confirm", self.oldTargetText, self.request.newOption)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: T.space4) {
-            Text(self.tr("ui.proxy.region_lock_switch_confirm", self.oldTargetText, self.request.newOption))
+            Text(self.confirmMessageText)
                 .font(.app(size: T.FontSize.body, weight: .semibold))
                 .foregroundStyle(nativePrimaryLabel)
                 .fixedSize(horizontal: false, vertical: true)

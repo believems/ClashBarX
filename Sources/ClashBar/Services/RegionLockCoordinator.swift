@@ -431,11 +431,12 @@ enum RegionLockCoordinator {
         guard !world.isRemoteTarget, !world.isRemoteOnly else {
             return [RegionLockNotice(level: "warning", key: "log.region_lock.enable_refused_remote").intent]
         }
-        // 空池地区不可新选（已锁地区变空仍可改锁／解锁——本条只约束新选目标）；
+        // 空池地区不可新选（只约束改选其他地区）；同选项仅改期望国家豁免空池检查
+        // （:330 已锁地区变空仍可改锁——无合格成员时由准入账本保持阻断，不静默拒绝）。
         // 新选项须在原始目录内（D16：不能从收窄后的 all 取）。
         let rejection: RegionLockNotice? = if !world.originalOptions.contains(option) {
             RegionLockNotice(level: "warning", key: "log.region_lock.change_rejected", arguments: [option])
-        } else if (world.optionCandidateCounts[option] ?? 0) == 0 {
+        } else if option != policy.option, (world.optionCandidateCounts[option] ?? 0) == 0 {
             RegionLockNotice(level: "warning", key: "log.region_lock.change_rejected_empty_pool", arguments: [option])
         } else {
             nil
@@ -633,7 +634,8 @@ enum RegionLockCoordinator {
         guard outcome.result != .superseded else {
             // v1.5 件L L2.3c1 评审 I2/M3：被同代后续提交取代——待重测与改锁恢复暂存
             // 一并作废（陈旧标记不得在后续轮引发未经用户请求的全量探测；恢复旧锁
-            // 不得回滚取代它的新操作）。
+            // 不得回滚取代它的新操作）。重核由取代方承接（外部重载／订阅更新触发的
+            // externalInputChanged 会按最新输入发起核验）。
             control.pendingSettingsRecheck = false
             control.pendingRestorePolicy = nil
             control.unlockRestoreClearsNotifyOnly = false
@@ -869,59 +871,6 @@ enum RegionLockCoordinator {
             level: "warning",
             key: "log.region_lock.policy_write_failed",
             arguments: [world.policy?.group ?? ""]).intent]
-    }
-
-    private static func handleLockChangeApplySettled(
-        outcome: RegionLockApplyOutcome,
-        control: inout RegionLockControlState,
-        runtime: inout RegionLockRuntimeState,
-        world: RegionLockWorld) -> [RegionLockIntent]
-    {
-        switch outcome.result {
-        case .applied:
-            runtime.hints = self.hints(from: outcome.note)
-            self.derivePhaseAfterApply(runtime: &runtime, world: world, note: outcome.note)
-            // 再核验新路径（探测→落账→重合成→提交→读回）。
-            var intents = self.beginProbe(control: &control, runtime: &runtime, world: world, reason: .lockChange)
-            if let policy = world.policy, policy.enabled, policy.probeIntervalHours > 0 {
-                intents
-                    .append(.scheduleCheck(at: world.now.addingTimeInterval(Double(policy.probeIntervalHours) * 3600)))
-            }
-            return intents
-        case .submitFailed, .readbackInconsistent, .productUnavailable:
-            // 技术提交失败：恢复仍有效的旧锁（恢复旧目标并重合成提交）。
-            guard let old = control.pendingRestorePolicy else {
-                runtime.phase = .protectionUnconfirmed
-                return self.protectionUnconfirmedIntents(outcome.result)
-            }
-            control.pendingRestorePolicy = nil
-            // v1.5 件L L2.3c1 评审 M3：只回滚改锁目标（option/country），不回滚整份
-            // 旧快照——改锁窗口内落盘的其他设置变化（探测周期／账号地区等）保留。
-            var restored = world.policy ?? old
-            restored.option = old.option
-            restored.country = old.country
-            runtime.lockedOption = old.option
-            runtime.expectedCountry = restored.country
-            runtime.phase = .pendingVerification
-            return [
-                .writePolicy(restored),
-                .applyRestricted(reason: .lockChangeRestore),
-                RegionLockNotice(
-                    level: "warning",
-                    key: "log.region_lock.change_failed_restored",
-                    arguments: [Self.reasonText(outcome.result)]).intent,
-            ]
-        case .controllerUnreachable:
-            // 失联（无法验证任何产物）：按 :283「意愿与生效结果分离——先把待处理意愿
-            // 写入可恢复记录」的口径，保留新的待处理意愿（策略已写盘，重试入口与下次
-            // 冷启动都按新意愿恢复），运行态如实为保护未确认。〔裁决点定档：改锁失败
-            // 的「保留原意愿」取保留新的待处理意愿；技术提交失败（有明确失败证据）则
-            // 走上面的恢复旧锁路径。〕
-            runtime.phase = .protectionUnconfirmed
-            return self.protectionUnconfirmedIntents(outcome.result)
-        case .superseded:
-            return []
-        }
     }
 
     // MARK: 探测回填
@@ -1192,9 +1141,75 @@ enum RegionLockCoordinator {
     }
 }
 
-// MARK: - 设置变化与解除回填（v1.5 件L L2.3c1；放扩展以控制枚举体长度）
+// MARK: - 设置变化与改锁／解除回填（v1.5 件L L2.3c1；放扩展以控制枚举体长度）
 
 extension RegionLockCoordinator {
+    /// 改锁产物应用回填：成功再核验新路径；技术失败恢复旧目标（只回滚 option/country，
+    /// 策略已被外部删除时不回写旧快照）；失联保留新意愿、保护未确认。
+    fileprivate static func handleLockChangeApplySettled(
+        outcome: RegionLockApplyOutcome,
+        control: inout RegionLockControlState,
+        runtime: inout RegionLockRuntimeState,
+        world: RegionLockWorld) -> [RegionLockIntent]
+    {
+        switch outcome.result {
+        case .applied:
+            runtime.hints = self.hints(from: outcome.note)
+            self.derivePhaseAfterApply(runtime: &runtime, world: world, note: outcome.note)
+            // 再核验新路径（探测→落账→重合成→提交→读回）。
+            var intents = self.beginProbe(control: &control, runtime: &runtime, world: world, reason: .lockChange)
+            if let policy = world.policy, policy.enabled, policy.probeIntervalHours > 0 {
+                intents
+                    .append(.scheduleCheck(at: world.now.addingTimeInterval(Double(policy.probeIntervalHours) * 3600)))
+            }
+            return intents
+        case .submitFailed, .readbackInconsistent, .productUnavailable:
+            // 技术提交失败：恢复仍有效的旧锁（恢复旧目标并重合成提交）。
+            guard let old = control.pendingRestorePolicy else {
+                runtime.phase = .protectionUnconfirmed
+                return self.protectionUnconfirmedIntents(outcome.result)
+            }
+            control.pendingRestorePolicy = nil
+            // v1.5 件L L2.3c1 评审 M3：只回滚改锁目标（option/country），不回滚整份
+            // 旧快照——改锁窗口内落盘的其他设置变化（探测周期／账号地区等）保留。
+            // 评审 Minor-2：策略已不存在（外部删除／篡改）时不得整份回写旧快照复活
+            // 策略——跳过 writePolicy 与应用，只回 runtime 相位并如实提示。
+            guard let current = world.policy else {
+                runtime.lockedOption = old.option
+                runtime.expectedCountry = old.country
+                runtime.phase = .pendingVerification
+                return [RegionLockNotice(
+                    level: "warning",
+                    key: "log.region_lock.change_failed_restored",
+                    arguments: [Self.reasonText(outcome.result)]).intent]
+            }
+            var restored = current
+            restored.option = old.option
+            restored.country = old.country
+            runtime.lockedOption = old.option
+            runtime.expectedCountry = restored.country
+            runtime.phase = .pendingVerification
+            return [
+                .writePolicy(restored),
+                .applyRestricted(reason: .lockChangeRestore),
+                RegionLockNotice(
+                    level: "warning",
+                    key: "log.region_lock.change_failed_restored",
+                    arguments: [Self.reasonText(outcome.result)]).intent,
+            ]
+        case .controllerUnreachable:
+            // 失联（无法验证任何产物）：按 :283「意愿与生效结果分离——先把待处理意愿
+            // 写入可恢复记录」的口径，保留新的待处理意愿（策略已写盘，重试入口与下次
+            // 冷启动都按新意愿恢复），运行态如实为保护未确认。〔裁决点定档：改锁失败
+            // 的「保留原意愿」取保留新的待处理意愿；技术提交失败（有明确失败证据）则
+            // 走上面的恢复旧锁路径。〕
+            runtime.phase = .protectionUnconfirmed
+            return self.protectionUnconfirmedIntents(outcome.result)
+        case .superseded:
+            return []
+        }
+    }
+
     /// 解除产物应用回填：成功回 idle；失败保留原状态（恢复策略意愿，转仅提醒的
     /// 解除一并撤下已写入的仅提醒记录）。
     fileprivate static func handleUnlockApplySettled(
