@@ -60,6 +60,9 @@
 "ui.action.enable_tun" = "Enable TUN Mode";
 "ui.action.disable_tun" = "Disable TUN Mode";
 "ui.action.upgrade_core" = "Upgrade Core";
+"ui.action.pause_refresh" = "Pause Refresh";
+"ui.action.resume_refresh" = "Resume Refresh";
+"ui.action.upgrade_dashboard_ui" = "Upgrade Dashboard";
 
 "ui.mode.rule" = "Rule";
 "ui.mode.global" = "Global";
@@ -426,6 +429,8 @@
 
 "log.geo_update.updated" = "Geo database updated successfully";
 "log.geo_update.failed" = "Geo database update failed: %@";
+"log.dashboard_ui_upgrade.updated" = "Core dashboard UI upgraded successfully";
+"log.dashboard_ui_upgrade.failed" = "Core dashboard UI upgrade failed: %@";
 "log.config.validate_failed" = "Config validation failed (%@): %@";
 "log.system_proxy.toggled" = "System proxy %@";
 "log.system_proxy.enabled" = "enabled";
@@ -595,6 +600,8 @@
 "app.proxyguard.notifier.failed.body" = "Still unreachable after %d retry rounds; manual action needed.";
 
 "app.memoryguard.restarted" = "Kernel memory exceeded the %d MB threshold; memory guard restarted the kernel.";
+"app.memoryguard.gc_triggered" = "Kernel memory exceeded the threshold; core garbage collection was triggered first (debug log level).";
+"app.memoryguard.gc_unavailable" = "The core GC endpoint is unavailable; memory guard restarted the kernel via the original flow.";
 "app.memoryguard.tripped" = "Kernel memory kept exceeding the threshold after %d automatic restarts (threshold %d MB); memory guard is now disabled — please check the kernel manually.";
 "app.memoryguard.notifier.restarted.title" = "Memory guard restarted the kernel";
 "app.memoryguard.notifier.restarted.body" = "Kernel memory exceeded the threshold and the kernel was restarted; proxy is interrupted briefly.";

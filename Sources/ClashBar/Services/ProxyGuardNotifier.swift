@@ -46,7 +46,10 @@ enum ProxyGuardNotifier {
     }
 
     private static var hasNotificationCenter: Bool {
-        guard let bundleIdentifier = Bundle.main.bundleIdentifier else { return false }
+        // swift-test 宿主是 Xcode 的 xctest runner，其 bundleIdentifier 不带 .xctest 后缀，
+        // 仅按后缀判定会误放行并在取通知中心时崩溃（v1.5 件H 测试暴露）。
+        guard NSClassFromString("XCTestCase") == nil,
+              let bundleIdentifier = Bundle.main.bundleIdentifier else { return false }
         return !bundleIdentifier.hasSuffix(".xctest")
     }
 }

@@ -188,6 +188,7 @@ final class AppViewModel: ObservableObject {
     @Published var coreActionState: CoreActionState = .idle
     @Published var coreUpgradeState: CoreUpgradeState = .idle
     @Published var geoUpdateState: GeoUpdateState = .idle
+    @Published var dashboardUIUpgradeState: DashboardUIUpgradeState = .idle
     var providerRefreshStatus: ProviderRefreshStatus {
         get { self.proxyStore.providerRefreshStatus }
         set { self.proxyStore.providerRefreshStatus = newValue }
@@ -308,6 +309,8 @@ final class AppViewModel: ObservableObject {
     /// —— 内核内存守护（MEMORY_GUARD_SPEC r3，IL3QHI）：阈值五档 0=关/500/1024/2048/5120 MB ——
     @AppStorage("clashbar.memoryguard.thresholdmb") var memoryGuardThresholdMB: Int = 0
     var memoryGuardEngine: MemoryGuardEngine?
+    /// v1.5 件H：本轮超限事件中是否已先触发过 /debug/gc（内存回稳时复位，见 AppViewModel+MemoryGuard）。
+    var memoryGuardGCCAttempted = false
 
     // —— 内网前置代理（Issue #2）：组装逻辑见 AppViewModel+CorpProxy.swift ——
     @AppStorage("clashbar.corpproxy.enabled") var corpProxyEnabled: Bool = false
@@ -537,6 +540,7 @@ final class AppViewModel: ObservableObject {
     var deferredEditableSettingsOverlayTask: Task<Void, Never>?
     var coreUpgradeFeedbackClearTask: Task<Void, Never>?
     var geoUpdateFeedbackClearTask: Task<Void, Never>?
+    var dashboardUIUpgradeFeedbackClearTask: Task<Void, Never>?
     var configDirectoryMonitor: ConfigDirectoryMonitor?
     var trafficDecodeTask: Task<Void, Never>?
     var mihomoLogFlushTask: Task<Void, Never>?

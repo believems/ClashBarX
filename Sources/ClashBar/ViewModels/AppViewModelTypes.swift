@@ -66,6 +66,14 @@ enum GeoUpdateState: Equatable {
     case failed(message: String)
 }
 
+/// v1.5 件K：内核内置面板界面（POST /upgrade/ui）的升级状态。
+enum DashboardUIUpgradeState: Equatable {
+    case idle
+    case running
+    case succeeded
+    case failed(message: String)
+}
+
 enum ConfigLogLevel: String, CaseIterable, Identifiable {
     case silent
     case error
