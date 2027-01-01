@@ -1,10 +1,14 @@
 name: Upstream Watch
 
-# 每晚 21:00（北京时间，UTC 13:00）检查上游 Sitoi/ClashBar 是否有更新。
-# 只检测不动作：有更新时开 Issue 提醒，合并与发版由协调席走现行流程
-# （逐条评审合入 + 双平台验证 + BOSS 发版令）。取代旧的「自动合并 +
-# 快进 main/alpha + dispatch 单平台 release-dmg」链路——那条链路会
-# 绕过评审与 Windows 测试门槛，且只出 macOS 资产（BOSS 2026-12-05 拍板）。
+# 每晚 21:00（北京时间，UTC 13:00）巡检上游 Sitoi/ClashBar 与五家同类仓库：
+#   - Sitoi/ClashBar：相对本仓库 integration 的领先提交数（原有语义）；
+#   - mh567/ClashBar、flowke/ClashBar、Gongsc/ClashBar、lovitus/clashbar-rev、
+#     iridite/Airvane：各自默认分支 HEAD 与上次记录的巡检基线 sha 比较。
+# 基线存储：专用 Issue（upstream-watch-baseline 标签）中带 upstream-watch-baseline-v1
+# 标记的评论（JSON），每次巡检后写回；人工查看与手工修正＝直接编辑该评论。
+# 只检测不动作：任何一家有更新时开提醒 Issue（同一仓库已有未处理同类提醒时只追加
+# 评论不新开），合并与发版由协调席走现行流程（逐条评审合入 + 双平台验证 + BOSS 发版
+# 令）；不做任何自动合并 / 推送 / 触发发版（BOSS 2026-12-05 拍板，2027-01-01 扩展检测面）。
 on:
   schedule:
     - cron: '0 13 * * *'
@@ -18,6 +22,9 @@ permissions:
   contents: read
   issues: write
 
+env:
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
   watch:
     runs-on: ubuntu-latest
@@ -28,42 +35,343 @@ jobs:
           ref: integration
           fetch-depth: 0
 
-      - name: Fetch upstream
+      - name: Sitoi/ClashBar 巡检（相对 integration 领先提交数）
         run: |
+          status_file="$RUNNER_TEMP/upstream-watch-status.txt"
+          touch "$status_file"
+          status() {
+            printf '%s|%s|%s\n' "$1" "$2" "$3" >> "$status_file"
+            echo "巡检｜$1｜$2｜$3"
+          }
+
           git remote add upstream https://github.com/Sitoi/ClashBar.git
-          git fetch upstream main
-
-      - name: Check for upstream updates
-        id: check
-        run: |
-          count=$(git rev-list --count HEAD..upstream/main)
-          echo "count=$count" >> "$GITHUB_OUTPUT"
-          if [ "$count" -gt 0 ]; then
-            echo "Upstream has $count new commit(s)."
-          else
-            echo "Upstream is up to date; nothing to do."
-          fi
-
-      - name: Open reminder issue
-        if: steps.check.outputs.count != '0'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # 已有未关闭的提醒 Issue 时不重复开。
-          if gh issue list --repo "${GITHUB_REPOSITORY}" --state open --label "upstream-sync" | grep -q .; then
-            echo "An open upstream-sync reminder already exists; skip."
+          if ! git fetch upstream main; then
+            status "Sitoi/ClashBar" "FAIL" "fetch upstream main 失败"
             exit 0
           fi
-          gh issue create \
-            --repo "${GITHUB_REPOSITORY}" \
-            --title "上游 Sitoi/ClashBar 有更新：待人工合并" \
-            --body "每日 21:00 的上游巡检发现 Sitoi/ClashBar main 领先本仓库 integration ${{ steps.check.outputs.count }} 个提交。
 
-          请协调席处理：
-          \`\`\`sh
-          git fetch upstream main
-          git log --oneline integration..upstream/main
-          # 逐条对照评审（功能取舍 / 同名修复我库是否已有）后 --no-ff 合入 integration，
-          # 双平台验证（本机 swift test + windows-ci）后再按发版流程走 release-both。
-          \`\`\`" \
-            --label "upstream-sync"
+          count=$(git rev-list --count HEAD..upstream/main)
+          if [ "$count" -eq 0 ]; then
+            status "Sitoi/ClashBar" "OK" "无新提交"
+            exit 0
+          fi
+          echo "Upstream has $count new commit(s)."
+
+          # 标签不存在时先创建（修复历史隐患：标签缺失曾导致开 Issue 失败）
+          gh label create "upstream-sync" --color D93F0B \
+            --description "上游 Sitoi/ClashBar 更新提醒" --repo "$GITHUB_REPOSITORY" || true
+
+          # 已有未关闭的同标签提醒 Issue 时不重复开
+          if ! open_count=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --label "upstream-sync" --json number --jq 'length'); then
+            status "Sitoi/ClashBar" "FAIL" "查询未处理提醒 Issue 失败（领先 $count 个提交未报告）"
+            exit 0
+          fi
+          if [ "$open_count" -gt 0 ]; then
+            echo "An open upstream-sync reminder already exists; skip."
+            status "Sitoi/ClashBar" "OK" "领先 $count 个提交，已有未处理提醒 Issue，跳过"
+            exit 0
+          fi
+
+          body=$(printf '%s\n' \
+            "每日 21:00 的上游巡检发现 Sitoi/ClashBar main 领先本仓库 integration $count 个提交。" \
+            "" \
+            "请协调席处理：" \
+            '```sh' \
+            "git fetch upstream main" \
+            "git log --oneline integration..upstream/main" \
+            "# 逐条对照评审（功能取舍 / 同名修复我库是否已有）后 --no-ff 合入 integration，" \
+            "# 双平台验证（本机 swift test + windows-ci）后再按发版流程走 release-both。" \
+            '```')
+          if gh issue create \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "上游 Sitoi/ClashBar 有更新：待人工合并" \
+            --body "$body" \
+            --label "upstream-sync"; then
+            status "Sitoi/ClashBar" "OK" "领先 $count 个提交，已开提醒 Issue"
+          else
+            status "Sitoi/ClashBar" "FAIL" "开提醒 Issue 失败（领先 $count 个提交未报告）"
+          fi
+
+      - name: 准备巡检基线存储（专用 Issue）
+        run: |
+          status_file="$RUNNER_TEMP/upstream-watch-status.txt"
+          baseline_file="$RUNNER_TEMP/upstream-watch-baselines.json"
+          baseline_orig="$RUNNER_TEMP/upstream-watch-baselines.orig"
+          marker="upstream-watch-baseline-v1"
+          touch "$status_file"
+          status() {
+            printf '%s|%s|%s\n' "$1" "$2" "$3" >> "$status_file"
+            echo "巡检｜$1｜$2｜$3"
+          }
+          fail_bootstrap() {
+            touch "$RUNNER_TEMP/upstream-watch-bootstrap-failed"
+            status "巡检基线存储" "FAIL" "$1"
+            exit 0
+          }
+
+          gh label create "upstream-watch-baseline" --color 5319E7 \
+            --description "Upstream Watch 巡检基线存储（勿关闭本 Issue）" \
+            --repo "$GITHUB_REPOSITORY" || true
+
+          info=$(gh issue list --repo "$GITHUB_REPOSITORY" --state all \
+            --label "upstream-watch-baseline" --json number,state \
+            --jq 'if length > 0 then .[0] | "\(.number) \(.state)" else "none" end') \
+            || fail_bootstrap "查询巡检基线 Issue 失败"
+          if [ "$info" = "none" ]; then
+            if ! url=$(gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "上游巡检基线记录（Upstream Watch，勿关闭）" \
+              --body "本 Issue 由 Upstream Watch 工作流自动创建与维护：五家同类仓库的巡检基线 JSON
+          存放在下方带 upstream-watch-baseline-v1 标记的评论里，每次巡检后自动更新。
+
+          人工查看与手工修正：直接编辑该评论中的 JSON（例如把某仓库的 sha 改回旧值，
+          下次巡检就会重新报告其后的提交）。请勿关闭本 Issue。" \
+              --label "upstream-watch-baseline"); then
+              fail_bootstrap "创建巡检基线 Issue 失败"
+            fi
+            tracker_number=${url##*/}
+          else
+            tracker_number=${info%% *}
+            tracker_state=${info#* }
+            if [ "$tracker_state" = "closed" ]; then
+              gh issue reopen "$tracker_number" --repo "$GITHUB_REPOSITORY" || true
+            fi
+          fi
+
+          comment_id=$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/issues/$tracker_number/comments" \
+            --jq '.[] | select(.body | contains("upstream-watch-baseline-v1")) | .id') \
+            || fail_bootstrap "读取巡检基线 Issue 评论失败"
+          comment_id=${comment_id%%$'\n'*}
+          if [ -z "$comment_id" ]; then
+            printf '{"marker":"%s","repos":{}}\n' "$marker" > "$baseline_file"
+            if ! comment_id=$(gh api -X POST \
+              "repos/$GITHUB_REPOSITORY/issues/$tracker_number/comments" \
+              -f body="$(cat "$baseline_file")" --jq '.id'); then
+              fail_bootstrap "创建基线评论失败"
+            fi
+          else
+            if ! gh api "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" \
+              --jq '.body' > "$baseline_file"; then
+              fail_bootstrap "读取基线评论失败"
+            fi
+            if ! jq -e '.marker == "upstream-watch-baseline-v1" and (.repos | type == "object")' \
+              "$baseline_file" > /dev/null; then
+              fail_bootstrap "基线评论 JSON 无效，请人工修正后重跑"
+            fi
+          fi
+          cp "$baseline_file" "$baseline_orig"
+          {
+            echo "BASELINE_TRACKER_ISSUE=$tracker_number"
+            echo "BASELINE_COMMENT_ID=$comment_id"
+          } >> "$GITHUB_ENV"
+          echo "巡检基线存储就绪：https://github.com/$GITHUB_REPOSITORY/issues/$tracker_number（评论 $comment_id）"
+
+      - name: 巡检五家同类仓库（基线 sha 比较）
+        run: |
+          status_file="$RUNNER_TEMP/upstream-watch-status.txt"
+          baseline_file="$RUNNER_TEMP/upstream-watch-baselines.json"
+          touch "$status_file"
+          status() {
+            printf '%s|%s|%s\n' "$1" "$2" "$3" >> "$status_file"
+            echo "巡检｜$1｜$2｜$3"
+          }
+
+          # 基线存储不可用时五家全部记为失败（不逐家检测），汇总步骤据此让 job 失败
+          if [ -f "$RUNNER_TEMP/upstream-watch-bootstrap-failed" ]; then
+            for full in mh567/ClashBar flowke/ClashBar Gongsc/ClashBar \
+              lovitus/clashbar-rev iridite/Airvane; do
+              status "$full" "FAIL" "巡检基线存储不可用，本次未检测"
+            done
+            exit 0
+          fi
+
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+          set_baseline() {
+            # set_baseline <key> <repo> <branch> <sha>
+            tmp="$baseline_file.tmp"
+            if jq --arg k "$1" --arg repo "$2" --arg branch "$3" --arg sha "$4" --arg ts "$now" \
+              '.repos[$k] = {repo: $repo, branch: $branch, sha: $sha, updated_at: $ts}' \
+              "$baseline_file" > "$tmp"; then
+              mv "$tmp" "$baseline_file"
+            else
+              rm -f "$tmp"
+              echo "::warning::基线写入失败（$2），本次改动未记录"
+            fi
+          }
+
+          watch_one() {
+            # watch_one <key> <owner/repo>
+            key="$1"
+            full="$2"
+            info=$(gh api "repos/$full" --jq '.full_name + " " + .default_branch') || {
+              status "$full" "FAIL" "查询仓库信息失败"
+              return 0
+            }
+            full_name=${info%% *}
+            branch=${info#* }
+
+            head_sha=$(gh api "repos/$full_name/commits/$branch" --jq '.sha') || {
+              status "$full_name" "FAIL" "获取 $branch 分支 HEAD 失败"
+              return 0
+            }
+
+            old_sha=$(jq -r --arg k "$key" '.repos[$k].sha // empty' "$baseline_file")
+            old_branch=$(jq -r --arg k "$key" '.repos[$k].branch // empty' "$baseline_file")
+
+            if [ -z "$old_sha" ] || [ "$old_branch" != "$branch" ]; then
+              # 首次记录（或默认分支变更）：只初始化/重置基线，不开 Issue
+              if [ -n "$old_sha" ]; then
+                status "$full_name" "OK" "默认分支由 $old_branch 变为 $branch，基线重置为当前 HEAD，不开 Issue"
+              else
+                status "$full_name" "OK" "首次记录：基线初始化为 $branch@${head_sha:0:8}，不开 Issue"
+              fi
+              set_baseline "$key" "$full_name" "$branch" "$head_sha"
+              return 0
+            fi
+
+            if [ "$old_sha" = "$head_sha" ]; then
+              status "$full_name" "OK" "无新提交"
+              return 0
+            fi
+
+            compare_json=$(gh api "repos/$full_name/compare/$old_sha...$head_sha") || {
+              if gh api "repos/$full_name/commits/$old_sha" --jq '.sha' > /dev/null 2>&1; then
+                status "$full_name" "FAIL" "compare 接口调用失败（旧基线 ${old_sha:0:8} 仍在上游可达）"
+              else
+                status "$full_name" "OK" "基线 ${old_sha:0:8} 在上游已不可达（历史改写/强推），基线重置为当前 HEAD，不开 Issue"
+                set_baseline "$key" "$full_name" "$branch" "$head_sha"
+              fi
+              return 0
+            }
+
+            ahead=$(jq -r '.ahead_by' <<<"$compare_json")
+            listed=$(jq -r '.commits | length' <<<"$compare_json")
+            if [ "$ahead" -eq 0 ]; then
+              status "$full_name" "OK" "HEAD 变更但无新增提交（上游回退或改写），基线推进"
+              set_baseline "$key" "$full_name" "$branch" "$head_sha"
+              return 0
+            fi
+
+            label="upstream-watch-$key"
+            gh label create "$label" --color D93F0B \
+              --description "上游巡检提醒：$full_name" --repo "$GITHUB_REPOSITORY" || true
+
+            commit_lines=$(jq -r \
+              '.commits[] | "- \(.sha[0:8]) \(.commit.message | split("\n")[0]) — \(.commit.author.name)（\(.commit.author.date)）"' \
+              <<<"$compare_json")
+            extra=""
+            if [ "$listed" -lt "$ahead" ]; then
+              extra="（compare 接口仅返回前 $listed 条，共 $ahead 条，完整列表见对比链接）"
+            fi
+            compare_url="https://github.com/$full_name/compare/$old_sha...$head_sha"
+
+            open_issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+              --label "$label" --json number --jq '.[0].number // empty') || {
+              status "$full_name" "FAIL" "查询未处理提醒 Issue 失败（新增 $ahead 个提交未报告，基线未推进）"
+              return 0
+            }
+
+            if [ -z "$open_issue" ]; then
+              body=$(printf '%s\n' \
+                "每日上游巡检发现 $full_name $branch 自基线 ${old_sha:0:8} 起有新增提交$extra：" \
+                "" \
+                "$commit_lines" \
+                "" \
+                "共新增 $ahead 个提交；对比链接：$compare_url" \
+                "" \
+                "巡检基线已推进到 ${head_sha:0:8}。本巡检只检测不动作，是否引入由协调席逐条人工评审（同族功能取舍 / 同名修复我库是否已有）。")
+              if gh issue create --repo "$GITHUB_REPOSITORY" \
+                --title "[上游巡检] $full_name 有更新：新增 $ahead 个提交" \
+                --body "$body" \
+                --label "$label"; then
+                status "$full_name" "OK" "新增 $ahead 个提交，已开提醒 Issue"
+              else
+                status "$full_name" "FAIL" "开提醒 Issue 失败（新增 $ahead 个提交未报告，基线未推进，下次重试）"
+                return 0
+              fi
+            else
+              comment_body=$(printf '%s\n' \
+                "巡检更新：$full_name $branch 自基线 ${old_sha:0:8} 起新增 $ahead 个提交$extra：" \
+                "" \
+                "$commit_lines" \
+                "" \
+                "对比链接：$compare_url" \
+                "巡检基线已推进到 ${head_sha:0:8}。")
+              if gh issue comment "$open_issue" --repo "$GITHUB_REPOSITORY" \
+                --body "$comment_body"; then
+                status "$full_name" "OK" "新增 $ahead 个提交，已有未处理提醒 #$open_issue，已追加评论"
+              else
+                status "$full_name" "FAIL" "追加提醒评论失败（#$open_issue，基线未推进，下次重试）"
+                return 0
+              fi
+            fi
+            set_baseline "$key" "$full_name" "$branch" "$head_sha"
+          }
+
+          for entry in \
+            "mh567|mh567/ClashBar" \
+            "flowke|flowke/ClashBar" \
+            "gongsc|Gongsc/ClashBar" \
+            "clashbar-rev|lovitus/clashbar-rev" \
+            "airvane|iridite/Airvane"; do
+            watch_one "${entry%%|*}" "${entry#*|}"
+          done
+
+      - name: 写回巡检基线
+        run: |
+          status_file="$RUNNER_TEMP/upstream-watch-status.txt"
+          baseline_file="$RUNNER_TEMP/upstream-watch-baselines.json"
+          baseline_orig="$RUNNER_TEMP/upstream-watch-baselines.orig"
+          status() {
+            printf '%s|%s|%s\n' "$1" "$2" "$3" >> "$status_file"
+            echo "巡检｜$1｜$2｜$3"
+          }
+
+          if [ ! -f "$baseline_file" ] || [ ! -f "$baseline_orig" ]; then
+            echo "基线文件缺失（存储未就绪），跳过写回"
+            exit 0
+          fi
+          if cmp -s "$baseline_file" "$baseline_orig"; then
+            echo "基线无变化，未写回"
+            exit 0
+          fi
+          body=$(jq --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.updated_at = $ts' \
+            "$baseline_file") || {
+            status "巡检基线存储" "FAIL" "基线 JSON 序列化失败，写回失败"
+            exit 0
+          }
+          if gh api -X PATCH \
+            "repos/$GITHUB_REPOSITORY/issues/comments/$BASELINE_COMMENT_ID" \
+            -f body="$body" --jq '.id'; then
+            echo "巡检基线已写回：https://github.com/$GITHUB_REPOSITORY/issues/$BASELINE_TRACKER_ISSUE#issuecomment-$BASELINE_COMMENT_ID"
+          else
+            status "巡检基线存储" "FAIL" "基线写回失败（本次报告过的提交下次会重复提醒）"
+          fi
+
+      - name: 汇总巡检结果
+        run: |
+          status_file="$RUNNER_TEMP/upstream-watch-status.txt"
+          if [ ! -s "$status_file" ]; then
+            echo "::error::没有记录到任何巡检结果（异常）"
+            exit 1
+          fi
+
+          echo "===== 上游巡检汇总（每家一行）====="
+          failed_names=""
+          while IFS='|' read -r name result detail; do
+            if [ -z "$name" ]; then
+              continue
+            fi
+            echo "上游巡检结果｜$name｜$result｜$detail"
+            if [ "$result" = "FAIL" ]; then
+              failed_names="$failed_names $name"
+            fi
+          done < "$status_file"
+
+          if [ -n "$failed_names" ]; then
+            echo "::error::巡检失败对象：$failed_names —— 详见上方 FAIL 行"
+            exit 1
+          fi
+          echo "全部巡检对象处理完成，无失败。"
