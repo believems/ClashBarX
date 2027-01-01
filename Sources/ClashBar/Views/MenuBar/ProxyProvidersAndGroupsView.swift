@@ -370,7 +370,8 @@ extension ProxyTabView {
 
     /// 组行节点弹层内容（v1.5 件L L2.3b 从 proxyGroupInlineRow 抽出，函数体长度约束）。
     /// v1.5 件L L2.3b：节点行标题显示原名（经映射反查）；选中比对与测速仍按内核名；
-    /// 改选入口收原组名／原目标名（switchProxy 经映射解析后与内核通信）。
+    /// 改选入口组名直传内核名、目标传原目标名（switchProxy 经映射解析与成员消歧后
+    /// 与内核通信，账本键为原组名）。
     private func proxyGroupNodesPopoverContent(
         group: ProxyGroup, dismiss: @escaping () -> Void) -> some View
     {
@@ -417,9 +418,12 @@ extension ProxyTabView {
                     },
                     action: {
                         dismiss()
+                        // v1.5 件L L2.3b：组名直传内核名（精确到行所在实例，同名原组的
+                        // 受限分支与共享副本不混淆），目标传原目标名（switchProxy 按
+                        // 组成员消歧后与内核通信，账本键为原组名）。
                         Task {
                             await appViewModel.switchProxy(
-                                group: appViewModel.regionLockDisplayName(group.name),
+                                group: group.name,
                                 target: appViewModel.regionLockDisplayName(node))
                         }
                     })

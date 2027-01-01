@@ -252,7 +252,7 @@ extension AppViewModel {
             return .selectionNotRestored
         }
         guard let record = self.manualRecord(forGroup: group.name), record.origin == .user else { return nil }
-        let kernelTarget = self.regionLockKernelName(record.target)
+        let kernelTarget = self.regionLockKernelName(record.target, members: group.all)
         if !group.all.contains(kernelTarget) {
             return .targetMissing
         }
@@ -268,15 +268,16 @@ extension AppViewModel {
     // MARK: - 首次迁移核对提示
 
     /// 提示条「保留」：确认当前选择记 user；「改选」：本会话隐藏提示条，
-    /// 该组在产生组记录前仍暂停自动改选。
+    /// 该组在产生组记录前仍暂停自动改选。v1.5 件L L2.3b：落账以原组名／原目标名
+    /// 为键（经映射反查；提示条自身仍以内核组名为键，与快照组名一致）。
     func confirmManualSelectionFirstCheck(keep: Bool) {
         guard let prompt = self.manualSelectionFirstCheckPrompt else { return }
         if keep {
             if let configID = self.manualSelectionConfigID {
                 self.manualSelectionStore.record(
                     configID: configID,
-                    group: prompt.group,
-                    target: prompt.currentSelection,
+                    group: self.regionLockDisplayName(prompt.group),
+                    target: self.regionLockDisplayName(prompt.currentSelection),
                     origin: .user,
                     inferred: false)
             }
@@ -324,13 +325,16 @@ extension AppViewModel {
 
         var candidate: (group: String, selection: String)?
         for (name, baseline) in current.sorted(by: { $0.key < $1.key }) {
+            // v1.5 件L L2.3b：账本以原组名为键——按内核组名反查原组名后查记录
+            // （原组名键的既有记录不再误触发首检提示）。
             guard Self.isAICandidateGroup(name: name, type: baseline.type),
-                  records[name] == nil,
+                  records[self.regionLockDisplayName(name)] == nil,
                   !inFlight.contains(name),
                   !self.manualSelectionDismissedFirstChecks.contains(name)
             else { continue }
             if let now = baseline.now?.trimmedNonEmpty {
-                candidate = (name, now)
+                // 提示条键与快照组名一致（内核名）；文案显示原组名（设计稿 :335）。
+                candidate = (name, self.regionLockDisplayName(now))
                 break
             }
         }
@@ -376,12 +380,13 @@ extension AppViewModel {
 
         if let configID {
             // 自动组显式固定：固定值是手选证据（不覆盖已有显式 user）。
+            // v1.5 件L L2.3b：账本以原组名为键——组与固定值经映射反查后落账。
             let pins = ManualSelectionChangeDetector.fixedAutoGroupPins(current)
             for (group, fixed) in pins.sorted(by: { $0.key < $1.key }) {
                 self.manualSelectionStore.record(
                     configID: configID,
-                    group: group,
-                    target: fixed,
+                    group: self.regionLockDisplayName(group),
+                    target: self.regionLockDisplayName(fixed),
                     origin: .user,
                     inferred: true)
             }
@@ -394,24 +399,31 @@ extension AppViewModel {
                 current: current,
                 inFlightGroups: inFlight,
                 recoveryPeriod: self.isManualSelectionRecoveryPeriod,
-                defaultSelected: self.currentManualSelectionDefaults())
+                defaultSelected: self.regionLockAdaptedDefaultSelectedForDetector(
+                    self.currentManualSelectionDefaults(), current: current))
 
+            // v1.5 件L L2.3b：外部改选识别落账与「回默认清除」同样以原组名为键，
+            // 日志与推断记录的目标显示原组名（设计稿 :335）。
             for change in ManualSelectionChangeDetector.externalChanges(input) {
+                let ledgerGroup = self.regionLockDisplayName(change.group)
                 if change.returnsToDefault {
-                    self.manualSelectionStore.clearInferredRecord(configID: configID, group: change.group)
+                    self.manualSelectionStore.clearInferredRecord(configID: configID, group: ledgerGroup)
                     self.appendLog(
                         level: "info",
-                        message: self.tr("app.manual_selection.external_reset", change.group))
+                        message: self.tr("app.manual_selection.external_reset", ledgerGroup))
                 } else {
                     self.manualSelectionStore.record(
                         configID: configID,
-                        group: change.group,
-                        target: change.newSelection,
+                        group: ledgerGroup,
+                        target: self.regionLockDisplayName(change.newSelection),
                         origin: .user,
                         inferred: true)
                     self.appendLog(
                         level: "info",
-                        message: self.tr("app.manual_selection.external_detected", change.group, change.newSelection))
+                        message: self.tr(
+                            "app.manual_selection.external_detected",
+                            ledgerGroup,
+                            self.regionLockDisplayName(change.newSelection)))
                 }
             }
         }

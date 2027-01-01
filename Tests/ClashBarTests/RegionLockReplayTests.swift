@@ -200,7 +200,11 @@ final class RegionLockReplayTests: XCTestCase {
     /// 受限产物映射说明夹具：锁定组「国外AI」不换名；锁定选项「美国AI」→ AI 受限分支；
     /// 兄弟「日本AI」→ 共享副本；「香港」经提供者可解析（不换名）；D20 通用组「代理连接」
     /// 与「下载」收窄换名；「GOOGLE」未收窄；「排除组」被排除不收窄。
-    private func makeNote(fingerprint: String = "abc123") -> RegionRestrictionNote {
+    /// nameMapping 缺省为空（走兜底推导；合成器全量导出的覆盖见
+    /// testSubBranchNameMapping…与 builder 侧断言）。
+    private func makeNote(
+        fingerprint: String = "abc123", nameMapping: [String: String] = [:]) -> RegionRestrictionNote
+    {
         RegionRestrictionNote(
             lockedGroup: "国外AI",
             lockedOption: "美国AI",
@@ -266,7 +270,8 @@ final class RegionLockReplayTests: XCTestCase {
             sniffer: .init(performed: false, skippedReason: nil, removedReferences: [], unresolvableRemaining: []),
             readback: [],
             inlineProviderName: "clashbar-region-lock-\(fingerprint)",
-            storeSelectedDisabled: true)
+            storeSelectedDisabled: true,
+            nameMapping: nameMapping)
     }
 
     /// 按取数令牌消费一份快照（now 取有状态选择盒的当前值，与读回一致；
@@ -354,8 +359,172 @@ final class RegionLockReplayTests: XCTestCase {
             sniffer: .init(performed: false, skippedReason: nil, removedReferences: [], unresolvableRemaining: []),
             readback: [],
             inlineProviderName: "clashbar-region-lock-abc123",
-            storeSelectedDisabled: true)
+            storeSelectedDisabled: true,
+            nameMapping: [:])
         XCTAssertNil(RegionLockNameMapping.from(emptyNote), "无可映射条目时视为未启用")
+    }
+
+    /// 完整 nameMapping 字段优先：受限树内部换名子组只有该字段覆盖；
+    /// 字段为空时兜底推导（replacements／generalGroups）不含内部子组。
+    func testNameMappingPreferredOverDerivedFallback() throws {
+        let subBranchMapping: [String: String] = [
+            "美国AI [L2:abc123]": "美国AI",
+            "美国池 [L2:abc123]": "美国池",
+        ]
+        let withField = try XCTUnwrap(
+            RegionLockNameMapping.from(self.makeNote(nameMapping: subBranchMapping)))
+        XCTAssertEqual(withField.originalName("美国池 [L2:abc123]"), "美国池", "完整字段覆盖受限树内部子组")
+        XCTAssertEqual(withField.kernelName("美国池"), "美国池 [L2:abc123]")
+
+        let fallback = try XCTUnwrap(RegionLockNameMapping.from(self.makeNote()))
+        XCTAssertEqual(
+            fallback.originalName("美国池 [L2:abc123]"),
+            "美国池 [L2:abc123]",
+            "兜底推导不含受限树内部子组（按内核名）")
+    }
+
+    /// 同名原组映射到受限分支与共享副本两个受限名（双映射）：反查完整（两者都显示
+    /// 原组名）；正向按目标组当前成员消歧，多值候选齐全。
+    func testDualMappedOriginalDisambiguatesByMembers() throws {
+        let dualMapping: [String: String] = [
+            "美国AI [L2:abc123]": "美国AI",
+            "美国AI [L2c:abc123]": "美国AI",
+        ]
+        let mapping = try XCTUnwrap(RegionLockNameMapping.from(self.makeNote(nameMapping: dualMapping)))
+        XCTAssertEqual(mapping.originalName("美国AI [L2:abc123]"), "美国AI", "受限分支反查")
+        XCTAssertEqual(mapping.originalName("美国AI [L2c:abc123]"), "美国AI", "共享副本反查（双映射完整）")
+        XCTAssertEqual(
+            mapping.kernelName("美国AI", members: ["美国AI [L2c:abc123]", "DIRECT"]),
+            "美国AI [L2c:abc123]",
+            "按组成员消歧取共享副本")
+        XCTAssertEqual(
+            mapping.kernelName("美国AI", members: ["美国AI [L2:abc123]"]),
+            "美国AI [L2:abc123]",
+            "按组成员消歧取受限分支")
+        XCTAssertEqual(
+            Set(mapping.kernelNames("美国AI")),
+            ["美国AI [L2:abc123]", "美国AI [L2c:abc123]"],
+            "多值候选齐全（记录重键等消费）")
+    }
+
+    // MARK: - 完整映射消费：受限树内部子组（裁决点 2）
+
+    /// 多级受限树的子分支：界面显示原组名（组行与当前节点共用反查）；改选入口组名
+    /// 直传内核名（精确到行所在实例）、目标传原目标名——PUT 落内核受限名、账本键
+    /// 与目标键均为原组名。
+    func testSubBranchDisplaysOriginalNameAndLedgerKey() async throws {
+        let groups: [KernelGroupFixture] = [
+            ("国外AI", "Selector", "美国AI [L2:abc123]", ["美国AI [L2:abc123]"]),
+            ("美国AI [L2:abc123]", "Selector", "美国池 [L2:abc123]", ["美国池 [L2:abc123]", "US-A"]),
+            ("美国池 [L2:abc123]", "Selector", "US-A", ["US-A", "US-B"]),
+        ]
+        let note = self.makeNote(nameMapping: [
+            "美国AI [L2:abc123]": "美国AI",
+            "美国池 [L2:abc123]": "美国池",
+        ])
+        let environment = try self.makeEnvironment(groups: groups, note: note)
+        // 先消费一轮快照（无 user 记录 → 回放轮为空 → 正常建基线），避免改选后的
+        // 刷新触发回放轮干扰 PUT 计数。
+        environment.model.noteProxySelectionSessionChanged()
+        self.consume(environment)
+        environment.model.proxyGroups = groups.map {
+            ProxyGroup(name: $0.name, type: $0.type, now: $0.now, all: $0.all)
+        }
+
+        // 界面显示原组名（组行名称与当前节点共用 regionLockDisplayName）。
+        XCTAssertEqual(environment.model.regionLockDisplayName("美国池 [L2:abc123]"), "美国池")
+        XCTAssertEqual(environment.model.regionLockDisplayName("美国AI [L2:abc123]"), "美国AI")
+
+        // 目标为映射名（子分支）：按组成员消歧后 PUT 内核受限名，账本目标键为原组名。
+        await environment.model.switchProxy(group: "美国AI [L2:abc123]", target: "美国池")
+        // 目标为未映射节点名：按原名 PUT。
+        await environment.model.switchProxy(group: "美国池 [L2:abc123]", target: "US-B")
+
+        let switches = self.putSwitches()
+        XCTAssertEqual(switches.count, 2)
+        XCTAssertEqual(switches[0].group, "美国AI [L2:abc123]", "组名直传内核名")
+        XCTAssertEqual(switches[0].target, "美国池 [L2:abc123]", "目标经映射解析为受限子分支名")
+        XCTAssertEqual(switches[1].group, "美国池 [L2:abc123]")
+        XCTAssertEqual(switches[1].target, "US-B", "未映射目标按原名")
+
+        let records = environment.model.manualSelectionStore.records(configID: environment.configID)
+        XCTAssertEqual(records["美国AI"]?.target, "美国池", "账本键与目标键均为原组名")
+        XCTAssertEqual(records["美国池"]?.target, "US-B")
+        XCTAssertNil(records["美国池 [L2:abc123]"], "不落内核组名键")
+    }
+
+    // MARK: - 快照消费键统一：外部改选识别／固定 pin／首检提示（裁决点 1）
+
+    /// 锁定期外部面板改选受限组：推断 user 落账键为原组名；回默认项清除原组名键的
+    /// 推断记录；无内核组名键条目。
+    func testExternalChangeDuringLockRecordsUnderOriginalGroupKey() throws {
+        let groups: [KernelGroupFixture] = [
+            ("代理连接 [L2:abc123]", "Selector", "甲", ["甲", "乙"]),
+        ]
+        let environment = try self.makeEnvironment(groups: groups, note: self.makeNote())
+
+        environment.model.noteProxySelectionSessionChanged()
+        self.consume(environment)
+        // 外部改选（甲 → 乙，乙非默认项＝原成员首项 甲）：推断 user 落原组名键。
+        environment.state.setNow("乙", for: "代理连接 [L2:abc123]")
+        self.consume(environment)
+        let records = environment.model.manualSelectionStore.records(configID: environment.configID)
+        XCTAssertEqual(records["代理连接"]?.target, "乙", "外部改选识别落账键为原组名")
+        XCTAssertEqual(records["代理连接"]?.inferred, true)
+        XCTAssertNil(records["代理连接 [L2:abc123]"], "不落内核组名键")
+
+        // 回默认项：清除原组名键的推断记录。
+        environment.state.setNow("甲", for: "代理连接 [L2:abc123]")
+        self.consume(environment)
+        XCTAssertNil(
+            environment.model.manualSelectionStore.records(configID: environment.configID)["代理连接"],
+            "回默认项清除原组名键的推断记录")
+    }
+
+    /// 锁定期自动组固定（pin）：推断 user 落账键为原组名、固定值经映射反查为目标键。
+    func testAutoGroupPinDuringLockRecordsUnderOriginalGroupKey() throws {
+        let groups: [KernelGroupFixture] = [
+            ("美国池 [L2:abc123]", "url-test", "US-A", ["US-A", "US-B"]),
+        ]
+        let note = self.makeNote(nameMapping: ["美国池 [L2:abc123]": "美国池"])
+        let environment = try self.makeEnvironment(groups: groups, note: note)
+
+        environment.model.noteProxySelectionSessionChanged()
+        self.consume(environment, fixedByGroup: ["美国池 [L2:abc123]": "US-B"])
+
+        let records = environment.model.manualSelectionStore.records(configID: environment.configID)
+        XCTAssertEqual(records["美国池"]?.target, "US-B", "pin 落账键为原组名")
+        XCTAssertEqual(records["美国池"]?.origin, .user)
+        XCTAssertEqual(records["美国池"]?.inferred, true)
+        XCTAssertNil(records["美国池 [L2:abc123]"], "不落内核组名键")
+    }
+
+    /// 锁定期首检提示：候选判定按原组名键查账本（既有记录不再误触发）；「保留」
+    /// 落账键为原组名。
+    func testFirstCheckPromptDuringLockUsesOriginalLedgerKey() throws {
+        let groups: [KernelGroupFixture] = [
+            ("美国AI [L2:abc123]", "Selector", "甲", ["甲", "乙"]),
+        ]
+        let environment = try self.makeEnvironment(groups: groups, note: self.makeNote())
+
+        environment.model.noteProxySelectionSessionChanged()
+        self.consume(environment)
+        XCTAssertEqual(
+            environment.model.manualSelectionFirstCheckPrompt?.group,
+            "美国AI [L2:abc123]",
+            "提示条键与快照组名一致（内核名）")
+
+        environment.model.confirmManualSelectionFirstCheck(keep: true)
+        let records = environment.model.manualSelectionStore.records(configID: environment.configID)
+        XCTAssertEqual(records["美国AI"]?.target, "甲", "「保留」落账键为原组名")
+        XCTAssertNil(records["美国AI [L2:abc123]"])
+
+        // 原组名键的既有记录存在 → 不再触发首检提示。
+        environment.model.noteProxySelectionSessionChanged()
+        self.consume(environment)
+        XCTAssertNil(
+            environment.model.manualSelectionFirstCheckPrompt,
+            "原组名键的既有记录不再误触发首检提示")
     }
 
     // MARK: - 回放触发与 .recovery 不记账

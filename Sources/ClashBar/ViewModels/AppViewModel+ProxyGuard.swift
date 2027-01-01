@@ -711,15 +711,18 @@ extension AppViewModel {
     }
 
     /// v1.5 件L L2.3b：地区锁定期间账本以原组名为键、守护按内核组名枚举与下钻——
-    /// 把记录重键成内核组名（原组名经映射正向解析；原组名键条目覆盖内核名直存的
-    /// 遗留条目），手选闸、链上判定与复核直接按内核名查。无映射时原样返回。
+    /// 把记录重键成内核组名（原组名经映射正向解析为全部候选：同名原组映射到受限
+    /// 分支与共享副本时两者都带该记录），手选闸、链上判定与复核直接按内核名查。
+    /// 无映射时原样返回。
     private func guardRecordsKeyedForKernelGroups(
         _ records: [String: ManualSelectionRecord]) -> [String: ManualSelectionRecord]
     {
         guard self.regionLockNameMapping != nil else { return records }
         var keyed = records
-        for (group, record) in records where self.regionLockKernelName(group) != group {
-            keyed[self.regionLockKernelName(group)] = record
+        for (group, record) in records {
+            for kernelKey in self.regionLockKernelNames(group) where kernelKey != group {
+                keyed[kernelKey] = record
+            }
         }
         return keyed
     }

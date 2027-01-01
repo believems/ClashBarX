@@ -22,50 +22,85 @@ import Foundation
 // 默认选择，待下一轮回放重试（合成链读账本发生在会话推进之前，窗口内新写的记录必然
 // 晚于本次输入，跳过是保守正确的）。
 //
-// 映射表（r16）：受限产物合成时随 RegionRestrictionNote 带出「原组名 → 受限组名」，
-// 面板展示、通知文案、代理守护的改选范围与手选账本都以原组名为键，经映射表解析后
-// 再与内核通信；无法解析的条目按原名处理（未收窄、已解除锁定）或跳过并记日志。
+// 映射表（r16）：受限产物合成时随 RegionRestrictionNote 带出完整「受限组名 → 原组名」
+// 映射（nameMapping 字段，L2.3b 增：applyRenames 后全量导出，覆盖受限分支、共享副本、
+// D20 收窄分支与受限树内部换名子组），面板展示、通知文案、代理守护的改选范围与手选
+// 账本（含外部改选识别与固定 pin 的落账）都以原组名为键，经映射表解析后再与内核通信；
+// 无法解析的条目按原名处理（未收窄、已解除锁定）或跳过并记日志。
 // 运行中的产物经 RunningLaunchStore.runningLaunch 取得；当前运行产物没有映射（nil）
 // 即视为未启用地区锁定，本文件所有逻辑原样退化为既有行为。
 
-/// 原组名 ↔ 受限组名（内核名）双向解析表。
-/// 提取规则（覆盖 AI 受限分支与 D20 通用收窄分支）：
-/// - replacements 中带受限组名的条目：kind＝restricted（锁定选项的 AI 受限分支）与
-///   sharedCopy（锁定组兄弟成员的按代换名副本）——originalGroup → branchName；
-/// - generalGroups 中 narrowed 且带 narrowedBranchName 的条目（D20 原组整组换名）；
-/// - 锁定组自身不换名（成员换名）；removed／resolvableViaProvider 与未收窄的组按原名。
+/// 受限组名（内核名）↔ 原组名双向解析表。
+/// 存储方向为「受限组名 → 原组名」（单射）：同名原组被受限分支与共享副本同时使用时
+/// （如锁定选项同时被通用组引用），正向「原组名 → 受限组名」是一对多、单值字典必丢
+/// 一侧，反向则完整；正向解析经反转成多值候选、再按目标组当前成员消歧。
+/// 提取规则：优先消费 note.nameMapping（合成器全量导出，含受限树内部换名子组）；
+/// nameMapping 为空时兜底从 replacements（restricted＝锁定选项的 AI 受限分支、
+/// sharedCopy＝锁定组兄弟成员的按代换名副本）与 generalGroups（narrowed＝D20 原组整组
+/// 换名）推导——兜底不含受限树内部子组（正式链路始终由合成器全量导出）。
+/// 锁定组自身不换名（成员换名）；removed／resolvableViaProvider 与未收窄的组按原名。
 struct RegionLockNameMapping: Equatable, Sendable {
-    /// 原组名 → 内核受限组名。
-    let forward: [String: String]
-    /// 内核受限组名 → 原组名（反查，供界面与通知显示）。
-    let reverse: [String: String]
+    /// 受限组名（内核名） → 原组名（完整反查，供界面显示与账本键）。
+    let kernelToOriginal: [String: String]
+    /// 原组名 → 全部受限组名（反转多值，供正向解析消歧；候选按稳定字典序）。
+    let originalToKernels: [String: [String]]
 
     /// 从受限产物映射说明提取；note 为 nil 或无可映射条目时返回 nil
     /// （当前运行产物没有映射＝未启用地区锁定）。
     static func from(_ note: RegionRestrictionNote?) -> RegionLockNameMapping? {
         guard let note else { return nil }
-        var forward: [String: String] = [:]
-        for replacement in note.replacements where replacement.branchName != nil {
-            forward[replacement.originalGroup] = replacement.branchName
+        var kernelToOriginal: [String: String] = [:]
+        // 优先：合成器全量导出的完整映射（受限组名 → 原组名）。
+        for (kernel, original) in note.nameMapping {
+            kernelToOriginal[kernel] = original
+        }
+        // 兜底：旧形态（nameMapping 为空）从 replacements／generalGroups 反向推导。
+        for replacement in note.replacements {
+            if let branchName = replacement.branchName {
+                kernelToOriginal[branchName] = replacement.originalGroup
+            }
         }
         for status in note.generalGroups where status.narrowed {
             if let branchName = status.narrowedBranchName {
-                forward[status.group] = branchName
+                kernelToOriginal[branchName] = status.group
             }
         }
-        guard !forward.isEmpty else { return nil }
-        let reverse = Dictionary(uniqueKeysWithValues: forward.map { ($0.value, $0.key) })
-        return RegionLockNameMapping(forward: forward, reverse: reverse)
+        guard !kernelToOriginal.isEmpty else { return nil }
+        var originalToKernels: [String: [String]] = [:]
+        for (kernel, original) in kernelToOriginal {
+            originalToKernels[original, default: []].append(kernel)
+        }
+        for key in originalToKernels.keys {
+            originalToKernels[key]?.sort()
+        }
+        return RegionLockNameMapping(kernelToOriginal: kernelToOriginal, originalToKernels: originalToKernels)
     }
 
-    /// 原组名 → 内核受限组名（组名与目标名通用；未映射按原名——该组未被收窄或已解除锁定）。
-    func kernelName(_ original: String) -> String {
-        self.forward[original] ?? original
+    /// 原组名 → 内核受限组名。members 提供时按目标组当前成员消歧（同名原组映射到
+    /// 受限分支与共享副本两个受限名时，取属于该组当前成员的那个；原始名本身在成员内
+    /// 时按原名——锁定期以内核名落账的遗留条目）。无消歧命中回退首个候选（稳定序）。
+    /// 未映射按原名（该组未被收窄或已解除锁定）。
+    func kernelName(_ original: String, members: [String]? = nil) -> String {
+        let candidates = self.originalToKernels[original] ?? [original]
+        if let members {
+            if let hit = candidates.first(where: { members.contains($0) }) {
+                return hit
+            }
+            if members.contains(original) {
+                return original
+            }
+        }
+        return candidates.first ?? original
     }
 
-    /// 内核受限组名 → 原组名（界面与通知显示；未映射按内核名显示）。
+    /// 原组名 → 全部内核候选（同名双映射时都在列；供记录重键等多值消费）。
+    func kernelNames(_ original: String) -> [String] {
+        self.originalToKernels[original] ?? [original]
+    }
+
+    /// 内核受限组名 → 原组名（界面与通知显示、账本键；未映射按内核名显示）。
     func originalName(_ kernel: String) -> String {
-        self.reverse[kernel] ?? kernel
+        self.kernelToOriginal[kernel] ?? kernel
     }
 }
 
@@ -80,9 +115,14 @@ extension AppViewModel {
         return RegionLockNameMapping.from(self.runningLaunch?.launch.regionLockMapping)
     }
 
-    /// 原组名 → 内核名（组与目标通用；未映射按原名）。
-    func regionLockKernelName(_ original: String) -> String {
-        self.regionLockNameMapping?.kernelName(original) ?? original
+    /// 原组名 → 内核名（组与目标通用；members 提供时按目标组当前成员消歧；未映射按原名）。
+    func regionLockKernelName(_ original: String, members: [String]? = nil) -> String {
+        self.regionLockNameMapping?.kernelName(original, members: members) ?? original
+    }
+
+    /// 原组名 → 全部内核候选（多值消费：记录重键等）。
+    func regionLockKernelNames(_ original: String) -> [String] {
+        self.regionLockNameMapping?.kernelNames(original) ?? [original]
     }
 
     /// 内核名 → 原组名（界面与通知显示；未映射按内核名）。
@@ -96,6 +136,21 @@ extension AppViewModel {
         guard let configID = self.manualSelectionConfigID else { return nil }
         let records = self.manualSelectionStore.records(configID: configID)
         return records[self.regionLockDisplayName(group)] ?? records[group]
+    }
+
+    /// YAML default-selected 以原组名／原成员名为键——供 D10 外部改选识别按内核组名
+    /// 消费前经映射解析（键正向、值按组当前成员消歧）；无映射时原样返回。
+    func regionLockAdaptedDefaultSelectedForDetector(
+        _ defaults: [String: String], current: [String: ManualSelectionGroupBaseline]) -> [String: String]
+    {
+        guard self.regionLockNameMapping != nil else { return defaults }
+        var adapted: [String: String] = [:]
+        for (group, declared) in defaults {
+            let kernelGroup = self.regionLockKernelName(group)
+            adapted[kernelGroup] = self.regionLockKernelName(
+                declared, members: current[kernelGroup]?.members)
+        }
+        return adapted
     }
 
     // MARK: - 回放状态机（代次判据、回放轮／确认轮）
@@ -181,22 +236,29 @@ extension AppViewModel {
                     message: self.tr("log.region_lock.replay_stale_record", group))
                 continue
             }
-            let kernelGroup = self.regionLockKernelName(group)
-            guard let baseline = current[kernelGroup] else {
+            // 同名原组可能映射到多个受限名（受限分支＋共享副本）：逐候选取
+            // 「目标仍在该组当前成员内」的那个；都不满足则按组缺失／目标缺失跳过。
+            let kernelCandidates = self.regionLockKernelNames(group).filter { current[$0] != nil }
+            guard !kernelCandidates.isEmpty else {
                 self.appendLog(
                     level: "info",
                     message: self.tr("log.region_lock.replay_group_missing", group))
                 continue
             }
-            let kernelTarget = self.regionLockKernelName(record.target)
-            guard baseline.members.contains(kernelTarget) else {
+            guard let entry = kernelCandidates.compactMap({ kernelGroup -> RegionLockReplayEntry? in
+                let members = current[kernelGroup]?.members ?? []
+                let kernelTarget = self.regionLockKernelName(record.target, members: members)
+                guard members.contains(kernelTarget) else { return nil }
+                return RegionLockReplayEntry(
+                    originalGroup: group, kernelGroup: kernelGroup, kernelTarget: kernelTarget)
+            }).first
+            else {
                 self.appendLog(
                     level: "info",
                     message: self.tr("log.region_lock.replay_target_missing", group))
                 continue
             }
-            plan.append(RegionLockReplayEntry(
-                originalGroup: group, kernelGroup: kernelGroup, kernelTarget: kernelTarget))
+            plan.append(entry)
         }
         guard !plan.isEmpty else { return false }
 

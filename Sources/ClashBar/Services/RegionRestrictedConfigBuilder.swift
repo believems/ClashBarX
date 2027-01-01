@@ -78,6 +78,12 @@ struct RegionRestrictionNote: Codable, Equatable, Sendable {
     let inlineProviderName: String
     /// C1：受限产物已关闭内核选择缓存（profile.store-selected=false）。
     let storeSelectedDisabled: Bool
+    /// v1.5 件L L2.3b：完整名称映射（受限组名 → 原组名），applyRenames 后从 renameMap
+    /// （共享副本＋D20 引用改写）与受限分支换名记录（含受限树内部换名子组）全量导出。
+    /// 键为受限组名（单射）：同名原组被受限分支与共享副本同时使用时两个受限名都在列，
+    /// 界面与账本按原组名反查、正向解析经反转＋组成员消歧。方向与「原组名→受限组名」
+    /// 的差异是刻意的：正向一对多无法用单值映射完整表达。
+    let nameMapping: [String: String]
 }
 
 /// 合成结果：受限运行产物与映射说明。
@@ -191,6 +197,16 @@ enum RegionRestrictedConfigBuilder {
         draft.mergeComposerReport(composer)
         draft.appendBranches(composer: composer)
         draft.applyRenames(originalRoot: inputs.originalRoot)
+        // v1.5 件L L2.3b：applyRenames 后全量导出完整名称映射（受限组名 → 原组名）——
+        // renameMap（共享副本＋D20 引用改写，键为原组名，反转导出）合并受限分支换名
+        // 记录（分支名键：含受限树内部子组与 D20 递归重复合成的去重分支）。
+        var nameMapping: [String: String] = [:]
+        for (original, kernel) in draft.renameMap {
+            nameMapping[kernel] = original
+        }
+        for (branch, original) in composer.branchClaims {
+            nameMapping[branch] = original
+        }
         draft.addInlineProvider(composer: composer)
         draft.disableStoreSelected()
         let snifferRewrite = Self.rewriteSniffer(
@@ -226,7 +242,8 @@ enum RegionRestrictedConfigBuilder {
             sniffer: snifferRewrite,
             readback: draft.readback,
             inlineProviderName: composer.inlineProviderName,
-            storeSelectedDisabled: true)
+            storeSelectedDisabled: true,
+            nameMapping: nameMapping)
         return RegionRestrictedConfigResult(yaml: output, note: note)
     }
 
@@ -1226,6 +1243,10 @@ private final class RestrictionComposer {
     private(set) var admittedIdentities: Set<String> = []
     private(set) var readback: [RegionRestrictionNote.ReadbackExpectation] = []
     private(set) var conflicts: [RegionRestrictionNote.ManualConflict] = []
+    /// v1.5 件L L2.3b：受限分支换名记录（最终分支名 → 原组名，含受限树内部换名子组、
+    /// 节点选项分支与 D20 收窄分支）。以分支名为键（唯一）：同名原组被锁定选项与
+    /// D20 递归同时受限引用时每个分支名都在列，不互相覆盖。
+    private(set) var branchClaims: [String: String] = [:]
     let inlineProviderName: String
 
     init(
@@ -1512,6 +1533,8 @@ private final class RestrictionComposer {
             suffix += 1
         }
         self.usedNames.insert(candidate)
+        // v1.5 件L L2.3b：换名记录（含去重后缀后的最终名，键为分支名防同名原组覆盖）。
+        self.branchClaims[candidate] = original
         return candidate
     }
 

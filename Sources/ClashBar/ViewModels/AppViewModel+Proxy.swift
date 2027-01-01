@@ -235,10 +235,18 @@ extension AppViewModel {
 
     func switchProxy(group: String, target: String) async {
         let controllerAtStart = self.controller
-        // v1.5 件L L2.3b：地区锁定期间界面与账本以原组名／原目标名为键，与内核通信经
-        // 映射表解析为受限名（未映射按原名——该组未被收窄或已解除锁定）。
-        let kernelGroup = self.regionLockKernelName(group)
-        let kernelTarget = self.regionLockKernelName(target)
+        // v1.5 件L L2.3b：与内核通信用受限名——视图直传内核组名时精确命中；原组名入参
+        // 经映射正向解析（同名双映射按存在于当前组图的候选优先）。目标按组当前成员
+        // 消歧（受限分支与共享副本同名时取属于该组的那一个）；未映射按原名。
+        let kernelGroup: String = if self.proxyGroups.contains(where: { $0.name == group }) {
+            group
+        } else {
+            self.regionLockKernelNames(group)
+                .first { candidate in self.proxyGroups.contains(where: { $0.name == candidate }) }
+                ?? self.regionLockKernelName(group)
+        }
+        let kernelTarget = self.regionLockKernelName(
+            target, members: self.proxyGroups.first { $0.name == kernelGroup }?.all)
         let previous = self.proxyGroups.first { $0.name == kernelGroup }?.now
         let actionName = tr("log.action_name.switch_proxy", group, target)
         var divergedActual: String?
