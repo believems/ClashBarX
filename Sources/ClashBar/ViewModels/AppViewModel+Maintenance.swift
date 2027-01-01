@@ -2,8 +2,15 @@ import Foundation
 
 @MainActor
 extension AppViewModel {
+    /// v1.5 件B：本地目标走本地事务（下载校验 → 原子交换 → 验收 → 失败回滚）；
+    /// 远程目标（含纯远程）保留原 POST /upgrade 调用、响应解析、设置恢复与错误提示。
     func upgradeCore() async {
         guard !self.isCoreUpgradeInFlight else { return }
+
+        if !self.isRemoteTarget, !self.showsDashboard {
+            await self.upgradeLocalCore(trigger: .userInitiated)
+            return
+        }
 
         self.coreUpgradeFeedbackClearTask?.cancel()
         self.coreUpgradeFeedbackClearTask = nil
@@ -125,11 +132,18 @@ extension AppViewModel {
         }
     }
 
+    /// v1.5 件C：覆盖本地写事务全部中间态（含远程 running）；查询提示（checking）与
+    /// 终态不占写锁；恢复失败态也不算在途（提示保留，不被定时器抹去）。
     var isCoreUpgradeInFlight: Bool {
-        if case .running = self.coreUpgradeState {
+        if self.coreTransactionWriteLockHeld {
             return true
         }
-        return false
+        switch self.coreUpgradeState {
+        case .running, .downloading, .verifying, .installing, .restoring, .rollingBack:
+            return true
+        case .idle, .checking, .succeeded, .alreadyLatest, .cancelled, .failed, .rolledBack, .recoveryFailed:
+            return false
+        }
     }
 
     var isGeoUpdateInFlight: Bool {
@@ -148,7 +162,7 @@ extension AppViewModel {
         self.coreUpgradeState = state
 
         switch state {
-        case .idle, .running:
+        case .idle, .running, .checking, .downloading, .verifying, .installing, .restoring, .rollingBack:
             return
         case .succeeded:
             self.appendLog(level: "info", message: tr("log.core_upgrade.updated"))
@@ -165,6 +179,13 @@ extension AppViewModel {
             } else {
                 self.appendLog(level: "info", message: tr("log.core_upgrade.latest"))
             }
+        case let .cancelled(message):
+            if let message, !message.isEmpty {
+                self.appendLog(level: "info", message: tr("log.core_upgrade.cancelled_with_reason", message))
+            }
+        case .rolledBack, .recoveryFailed:
+            // 本地事务路径已各自记日志与横幅；此处不再重复。
+            return
         case let .failed(message):
             self.appendLog(level: "error", message: tr("log.core_upgrade.failed", message))
         }
@@ -187,7 +208,8 @@ extension AppViewModel {
         self.scheduleGeoUpdateFeedbackAutoClear()
     }
 
-    private func scheduleCoreUpgradeFeedbackAutoClear() {
+    /// 终态反馈定时清除（4 秒）。恢复失败态保留提示与恢复位置，不自动抹去（件C）。
+    func scheduleCoreUpgradeFeedbackAutoClear() {
         self.coreUpgradeFeedbackClearTask?.cancel()
         self.coreUpgradeFeedbackClearTask = Task { [weak self] in
             do {
@@ -197,6 +219,7 @@ extension AppViewModel {
             }
 
             guard let self, !self.isCoreUpgradeInFlight else { return }
+            if case .recoveryFailed = self.coreUpgradeState { return }
             self.coreUpgradeState = .idle
         }
     }

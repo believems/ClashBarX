@@ -157,6 +157,8 @@ extension AppViewModel {
         return needles.contains { lower.contains($0) }
     }
 
+    /// v1.5 件C：首次缺核引导提供一键安装（下载官方内核并独占落位），保留「打开目录」
+    /// 手工放入入口；两种路径并存（R4：下载失败不改源、不覆盖）。
     func presentInitialNoCoreSetupGuideIfNeeded() {
         guard self.shouldPresentInitialNoCoreSetupGuide(), !didPresentInitialNoCoreSetupGuide else { return }
 
@@ -167,10 +169,21 @@ extension AppViewModel {
             style: .informational,
             message: tr("app.core.setup_required.title"),
             informative: tr("app.core.setup_required.message", workingDirectoryManager.coreDirectoryURL.path),
-            buttons: [tr("ui.action.open_core_directory"), tr("ui.action.ok")],
+            buttons: [
+                tr("ui.action.download_and_install_core"),
+                tr("ui.action.open_core_directory"),
+                tr("ui.action.ok"),
+            ],
             onDismiss: { response in
-                if response == .alertFirstButtonReturn {
+                switch response {
+                case .alertFirstButtonReturn:
+                    Task { @MainActor in
+                        await self.installMissingCoreFromOfficialRelease()
+                    }
+                case .alertSecondButtonReturn:
                     self.showCoreDirectoryInFinder()
+                default:
+                    break
                 }
             })
     }
@@ -179,6 +192,21 @@ extension AppViewModel {
         guard !self.isRemoteOnly, self.shouldDeferAutoStartForMissingManagedCore(),
               !defaults.bool(forKey: initialNoCoreSetupGuideShownKey) else { return false }
         return true
+    }
+
+    /// 件B B3 步 4／N5：授权前说明弹窗——系统授权弹窗不渲染自定义文案，授权前由应用
+    /// 说明本次授权的原因、对象与取消后果。交互样式提取自 confirmHelperPreInstall
+    /// （Helper 专用告知），供 Helper 安装与内核事务授权共用；取消＝放弃本次操作，不算失败。
+    func presentPrivilegeAuthorizationNotice(
+        message: String,
+        informative: String,
+        confirmTitle: String) -> Bool
+    {
+        self.runModalAlert(
+            style: .informational,
+            message: message,
+            informative: informative,
+            buttons: [tr("ui.action.cancel"), confirmTitle]) == .alertSecondButtonReturn
     }
 
     /// v1.4.0 件D A1/A7（上游 4e8d41bb 移植）。

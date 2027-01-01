@@ -49,7 +49,12 @@ extension AppViewModel {
 
     static let mipsStackMinimumCoreVersion = "1.19.31"
 
+    /// v1.5 件C：`alpha-*` 版本不按语义版本比较（0.3 实测 Alpha 同样支持 mips），
+    /// 视为支持；实际配置校验与运行读回优先。
     var isMipsStackSupported: Bool {
+        if self.version.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("alpha-") {
+            return true
+        }
         guard let current = AppSemanticVersion(self.version),
               let minimum = AppSemanticVersion(Self.mipsStackMinimumCoreVersion)
         else {

@@ -102,6 +102,9 @@ extension AppViewModel {
         self.scheduleRefreshForActivatedTab(activeMenuTab)
         Task { [weak self] in
             await self?.refreshLatestAppRelease()
+            // v1.5 件C：面板打开刷新内核可用性识别，并做通道节流检查（失败静默）。
+            await self?.refreshManagedCoreAvailability()
+            await self?.checkCoreReleaseUpdateInBackground()
         }
     }
 

@@ -341,6 +341,29 @@ final class AppViewModel: ObservableObject {
         !self.isRemoteTarget && !self.isRuntimeRunning && !self.isMihomoCoreAvailable
     }
 
+    /// —— v1.5 件B/C：本地内核写事务、发布通道与可用性识别 ——
+    /// 件C：托管内核可用性（区分检查中／确实缺失／文件异常／已安装未运行／运行中）。
+    @Published var managedCoreAvailability: ManagedCoreAvailability = .checking
+    /// 本地写事务互斥标志（B3 步 1：首个 await 前占用；查询提示本身不占写锁）。
+    var coreTransactionWriteLockHeld = false
+    /// 当前事务任务（退出协调取消可取消段并等待收尾／等待安全点）。
+    var coreTransactionTask: Task<Void, Never>?
+    /// 退出协调只回复一次的标记（applicationShouldTerminate 重入保护）。
+    var hasScheduledTerminationReply = false
+    /// 通道节流状态（按通道＋架构；合并在途查询；代次丢弃旧响应）。
+    var coreReleaseCheckThrottleState = CoreReleaseCheckThrottle()
+    /// 后台节流检查任务（打开面板触发，失败静默）。
+    var coreReleaseCheckTask: Task<Void, Never>?
+    /// 件A 下载服务（复用，不另写下载器）。
+    var coreInstallationService = CoreInstallationService()
+    /// 用户请求通道与生效通道分开：失败、取消、回滚不写新通道（只改请求值）。
+    @AppStorage("clashbar.core.release.channel.requested") var requestedCoreChannelRaw: String =
+        CoreReleaseChannel.stable.rawValue
+    @AppStorage("clashbar.core.release.channel.effective") var effectiveCoreChannelRaw: String =
+        CoreReleaseChannel.stable.rawValue
+    /// 停核状态下核对版本用（事务提交后写入；B1 行 2 不依赖 /version）。
+    @AppStorage("clashbar.core.last.verified.version") var lastVerifiedCoreVersion: String = ""
+
     var canEnableSystemProxy: Bool {
         let coreRunning = self.isRemoteTarget || self.processManager.isRunning
         return coreRunning && self.apiStatus == .healthy

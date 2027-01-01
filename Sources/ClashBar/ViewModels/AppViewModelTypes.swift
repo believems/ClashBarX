@@ -51,12 +51,38 @@ enum CoreActionState {
     case reloading
 }
 
+/// v1.5 件C：内核升级全状态。远程接口升级沿用 running／succeeded／alreadyLatest／failed；
+/// 本地写事务按「空闲 → 查询 → 下载（版本与进度，可取消）→ 校验／必要授权 → 安装或切换 →
+/// 恢复 → 已安装／成功」推进，另有已取消、回滚中、已回滚、恢复失败。查询提示本身不占
+/// 写锁（isCoreUpgradeInFlight 只覆盖写事务中间态）；恢复失败保留提示，不进自动清除。
 enum CoreUpgradeState: Equatable {
     case idle
     case running
+    case checking
+    /// progress 为 nil 表示总长不明（不定进度，不显示伪百分比）。
+    case downloading(version: String, progress: Double?)
+    case verifying(version: String?)
+    case installing
+    case restoring
     case succeeded
     case alreadyLatest(version: String?)
+    case cancelled(message: String?)
     case failed(message: String)
+    case rollingBack
+    case rolledBack(message: String?)
+    case recoveryFailed(message: String)
+}
+
+/// v1.5 件C：本机托管内核可用性——不能只依赖默认 false 的 isMihomoCoreAvailable 与
+/// 只判文件存在的 hasInstalledManagedMihomoCore()；区分检查中、确实缺失、文件异常、
+/// 已安装未运行、运行中（异常文件给诊断，不当缺失覆盖）。
+enum ManagedCoreAvailability: Equatable {
+    case checking
+    case missing
+    /// 文件异常：reasonKey 为本地化 key 后缀（诊断文案）。
+    case irregular(reasonKey: String)
+    case installedNotRunning
+    case running
 }
 
 enum GeoUpdateState: Equatable {

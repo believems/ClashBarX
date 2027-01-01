@@ -60,6 +60,7 @@
 "ui.action.enable_tun" = "Enable TUN Mode";
 "ui.action.disable_tun" = "Disable TUN Mode";
 "ui.action.upgrade_core" = "Upgrade Core";
+"ui.action.download_and_install_core" = "Download and Install";
 "ui.action.pause_refresh" = "Pause Refresh";
 "ui.action.resume_refresh" = "Resume Refresh";
 "ui.action.upgrade_dashboard_ui" = "Upgrade Dashboard";
@@ -219,6 +220,12 @@
 "ui.settings.tcp_concurrent.help" = "Dial all resolved addresses of a node concurrently and keep the fastest";
 "ui.settings.log_level" = "Log Level";
 "ui.settings.log_level.help" = "Core log verbosity; output appears in the Logs tab";
+
+"ui.settings.core_release_channel" = "Core Release Channel";
+"ui.settings.core_release_channel.stable" = "Stable";
+"ui.settings.core_release_channel.alpha" = "Alpha (daily rolling)";
+"ui.settings.core_release_channel.help" = "Switching downloads the matching official core and swaps it atomically; failed upgrades roll back. Remote self-upgrade never touches the local core";
+"ui.settings.core_release_channel.help.switching" = "Switching (currently effective: %@)";
 "ui.settings.port.port" = "HTTP Port";
 "ui.settings.port.port.help" = "Standard HTTP proxy port for manually configured clients";
 "ui.settings.port.socks" = "SOCKS Port";
@@ -258,13 +265,33 @@
 "ui.footer.core_upgrade.success" = "Updated";
 "ui.footer.core_upgrade.latest" = "Up to Date";
 "ui.footer.core_upgrade.failed" = "Update Failed";
+"ui.footer.core_upgrade.downloading" = "Downloading...";
+"ui.footer.core_upgrade.downloading_percent" = "Downloading %d%%";
+"ui.footer.core_upgrade.cancel" = "Cancel download";
+"ui.footer.core_upgrade.cancelled" = "Cancelled";
+"ui.footer.core_upgrade.rolling_back" = "Rolling back...";
+"ui.footer.core_upgrade.rolled_back" = "Rolled Back";
+"ui.footer.core_upgrade.recovery_failed" = "Recovery Failed";
 "ui.footer.core_upgrade.help" = "Check for and upgrade the mihomo core";
 "ui.footer.core_upgrade.help.disabled" = "The core must be running to upgrade";
+"ui.footer.core_upgrade.help.remote" = "Self-upgrade the remote core (remote only, no local rollback)";
+"ui.footer.core_upgrade.help.install" = "No local core: download and install mihomo from the official GitHub Releases";
 "ui.footer.core_upgrade.help.running" = "Checking for and upgrading the mihomo core";
+"ui.footer.core_upgrade.help.downloading" = "Downloading core %@...";
+"ui.footer.core_upgrade.help.verifying" = "Verifying the candidate core and config";
+"ui.footer.core_upgrade.help.installing" = "Installing or switching the core";
+"ui.footer.core_upgrade.help.restoring" = "Restoring the core and settings";
+"ui.footer.core_upgrade.help.rolling_back" = "Upgrade failed, rolling back to the previous core";
+"ui.footer.core_upgrade.help.rolled_back" = "Rolled back: %@";
+"ui.footer.core_upgrade.help.recovery_failed" = "Recovery failed: %@ (scene kept; check the logs)";
+"ui.footer.core_upgrade.help.cancel" = "Cancel this download and keep the current core";
 "ui.footer.core_upgrade.help.success" = "The core upgrade request finished";
 "ui.footer.core_upgrade.help.latest" = "The core is already on the latest version";
 "ui.footer.core_upgrade.help.latest_version" = "The core is already on the latest version %@";
 "ui.footer.core_upgrade.help.failed" = "Core upgrade failed: %@";
+"ui.footer.core_upgrade.help.irregular.symbolic_link" = "The core path is a symbolic link; upgrade refused. Check the file manually";
+"ui.footer.core_upgrade.help.irregular.not_regular_file" = "The core path is not a regular file; upgrade refused. Check the file manually";
+"ui.footer.core_upgrade.help.irregular.not_executable" = "The core file is not executable; upgrade refused. Check its permissions";
 
 "ui.common.na" = "-";
 "ui.common.unknown" = "--";
@@ -374,6 +401,12 @@
 "app.core.error.binary_not_found" = "No mihomo core was found. Copy an executable named \"mihomo\" to %@, then start ClashBarX Core again.";
 "app.core.setup_required.title" = "Install Mihomo Core";
 "app.core.setup_required.message" = "This build does not bundle mihomo. Before first use, copy an executable named \"mihomo\" into:\n%@\n\nClashBarX will load the core from that folder.";
+"app.core.error.version_mismatch" = "The new core is ready but its version does not match (actual: %@); treated as a failed upgrade";
+"app.core_upgrade.error.irregular_file" = "The core file identity is irregular (symbolic link, non-regular file, or not executable); upgrade refused";
+"app.core_upgrade.tun_privilege.title" = "Authorize the downloaded core";
+"app.core_upgrade.tun_privilege.notice" = "Core %1$@ is about to be installed and TUN restored; administrator permission is required to grant privileges to the new core file (%2$@).\nCancelling abandons this upgrade: staged files are cleaned up and the current core, channel, and settings stay unchanged.";
+"app.core_upgrade.tun_privilege.confirm" = "Authorize and Continue";
+"app.core_upgrade.recovery_failed.banner" = "Core upgrade recovery failed";
 
 "log.process.terminated" = "mihomo terminated with code %d";
 "log.working_dir_init_failed" = "Failed to initialize working directory: %@";
@@ -416,6 +449,16 @@
 "log.core_upgrade.latest" = "Core is already on the latest version";
 "log.core_upgrade.latest_version" = "Core is already on the latest version (%@)";
 "log.core_upgrade.failed" = "Core upgrade failed: %@";
+"log.core_upgrade.update_available" = "New core version available: %@";
+"log.core_upgrade.installed" = "Core %@ installed (install and start are reported separately)";
+"log.core_upgrade.need_config" = "No config selected yet: import or pick a config before starting the core";
+"log.core_upgrade.updated_stopped" = "Core updated to %@ (stays stopped)";
+"log.core_upgrade.cancelled" = "Core upgrade cancelled; current core and settings unchanged";
+"log.core_upgrade.cancelled_with_reason" = "Core upgrade cancelled: %@";
+"log.core_upgrade.rolled_back" = "Core upgrade failed and rolled back: %@";
+"log.core_upgrade.recovery_failed" = "Core upgrade recovery failed: %@ (scene kept)";
+"log.core_upgrade.reconciled_rollback" = "Startup reconciliation found an uncommitted swap and restored the previous core: %@";
+"log.core_upgrade.old_core_restore_failed" = "Restoring the previous core failed: %@";
 "ui.core.status.starting_handshake" = "Starting…";
 "log.core.orphan.detected" = "Residual core process detected (pid %@); it will be cleaned before starting";
 "log.core.orphan.terminated" = "Residual core process terminated (pid %@)";

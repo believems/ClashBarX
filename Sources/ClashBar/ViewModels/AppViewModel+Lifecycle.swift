@@ -4,7 +4,7 @@ import ProxyHelperShared
 
 @MainActor
 extension AppViewModel {
-    private struct CoreBootstrapOptions {
+    struct CoreBootstrapOptions {
         let overlaySyncingKey: String
         let providerTrigger: ProviderRefreshTrigger
         let refreshProxyGroupsAfterBootstrap: Bool
@@ -269,37 +269,11 @@ extension AppViewModel {
             transitionKind: .restart,
             disableRuntimeTunBeforeStop: false)
         let settingsOverlay = self.overlayApplyingPendingCoreFeatureRecovery(overlay)
-        // 先拆自家控制器连接（Providers 刷新/轮询/WS 流/API 客户端）再杀内核：客户端主动关，
-        // 减少重启窗口的断流错误日志与半关残留 socket。残留本身无害——root 内核可绑回
-        // 自家残留（bind 探测会误报是 v1.4.0 预检缺陷，已改 connect 探测，见 checkControllerPort）。
-        // 300ms 宽限等 loopback FIN/Close 握手在内核存活期间完成。
-        self.cancelProviderRefresh(reason: "restart requested")
-        self.cancelPolling()
-        self.apiClient = nil
-        try await Task.sleep(for: .milliseconds(300))
-        await self.processManager.stop()
-        CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager).clear()
+        // 停核单次段（拆自家连接 → FIN 宽限 → 停核 → 清运行态），见 teardownManagedCoreOnce。
+        await self.teardownManagedCoreOnce(reason: "restart requested")
         try await self.cleanOrphanedCoreBeforeLaunch()
-        let startStatus: CoreLifecycleStatus
-        do {
-            startStatus = try await self.processManager.start(
-                configPath: launch.path,
-                workingDirectory: launch.workingDirectory,
-                controller: launchController)
-        } catch LocalControllerError.unavailablePort {
-            // 仅清理身份已核验的自家孤儿；外来监听者保留并等待释放。
-            self.processManager.stopImmediately()
-            try await self.cleanOrphanedCoreBeforeLaunch()
-            appendLog(level: "info", message: tr("log.core.port_release_waiting"))
-            guard try await self.processManager.waitForControllerPortAvailability(launchController, timeout: 2) else {
-                throw LocalControllerError.unavailablePort
-            }
-            try Task.checkCancellation()
-            startStatus = try await self.processManager.start(
-                configPath: launch.path,
-                workingDirectory: launch.workingDirectory,
-                controller: launchController)
-        }
+        let startStatus = try await self.startCoreProcessWithPortRetry(
+            launch: launch, controller: launchController)
         self.markRuleOverrideApplied(launch)
         // 件H D1：两段式事务第一段——启动即登记运行态，指纹留空待就绪确认。
         let runtimeStore = CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager)
@@ -322,13 +296,20 @@ extension AppViewModel {
 
         statusText = tr("ui.core.status.starting_handshake")
         let readiness = await self.waitForCoreReadiness()
-        guard readiness == .ready else {
-            if readiness == .timedOut {
+        if readiness != .ready {
+            switch readiness {
+            case .timedOut:
                 throw MihomoConfigValidationError.timedOut(
                     seconds: Int(CoreReadinessHandshake.defaultTimeout),
                     details: tr("log.core.handshake.timeout", Int(CoreReadinessHandshake.defaultTimeout)))
+            case let .versionMismatch(actual):
+                throw MihomoConfigValidationError.launchFailed(
+                    tr("app.core.error.version_mismatch", actual))
+            case .interrupted:
+                throw CancellationError()
+            case .ready:
+                break
             }
-            throw CancellationError()
         }
         // 件H D1：第二段——就绪即确认指纹；账本参与时 /rules 读回 fail-closed。
         if var pending = pendingState {
@@ -416,6 +397,9 @@ extension AppViewModel {
     }
 
     func quitApp() async {
+        // 件B B4：退出协调——在途本地写事务先取消（可取消段）或等到安全点（切换后），
+        // 不得先调用会取消事务依赖的 prepareForTermination()。
+        await self.coordinatedShutdownForApplicationTermination()
         self.prepareForTermination()
         self.isPanelPresented = false
         for window in NSApplication.shared.windows {
@@ -554,7 +538,10 @@ extension AppViewModel {
         await self.startCore(trigger: .auto)
     }
 
-    private func completeCoreBootstrap(
+    /// 引导完成单次段（件B B3「恢复并核对」的原入口段）：状态置运行、恢复客户端与
+    /// 轮询、overlay 同步、TUN 校验与恢复、提供者刷新与系统代理 postflight。
+    /// 事务（新核验收与旧核恢复）直接复用本段，不走会吞错的公共入口。
+    func completeCoreBootstrap(
         configPath: String,
         settingsOverlay: EditableSettingsSnapshot,
         options: CoreBootstrapOptions) async
@@ -594,10 +581,51 @@ extension AppViewModel {
         }
     }
 
-    private enum CoreReadinessOutcome {
+    enum CoreReadinessOutcome: Equatable {
         case ready
         case timedOut
         case interrupted
+        /// 握手可解码 /version 但版本与预期不符（件B 事务：不能拿「不低于候选」代替相等）。
+        case versionMismatch(actual: String)
+    }
+
+    /// 停核单次段（件B B3，launchCore 公共停核段与事务共用）：先拆自家控制器连接
+    /// （Providers 刷新／轮询／WS 流／API 客户端）并等 300ms FIN 宽限，再停核、清运行态。
+    /// 客户端主动关可减少重启窗口的断流错误日志与半关残留 socket；残留本身无害——
+    /// root 内核可绑回自家残留（bind 探测误报是 v1.4.0 预检缺陷，已改 connect 探测）。
+    /// 事务不再走会重复停核的公共入口，直接调用本段一次。
+    func teardownManagedCoreOnce(reason: String) async {
+        self.cancelProviderRefresh(reason: reason)
+        self.cancelPolling()
+        self.apiClient = nil
+        try? await Task.sleep(for: .milliseconds(300))
+        await self.processManager.stop()
+        CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager).clear()
+    }
+
+    /// 启动已验证产物单次段（件B B3）：processManager.start ＋ 端口占用等待与二次
+    /// 启动。仅清理身份已核验的自家孤儿；外来监听者保留并等待释放。
+    func startCoreProcessWithPortRetry(launch: CoreLaunchConfig, controller: String) async throws
+        -> CoreLifecycleStatus
+    {
+        do {
+            return try await self.processManager.start(
+                configPath: launch.path,
+                workingDirectory: launch.workingDirectory,
+                controller: controller)
+        } catch LocalControllerError.unavailablePort {
+            self.processManager.stopImmediately()
+            try await self.cleanOrphanedCoreBeforeLaunch()
+            appendLog(level: "info", message: tr("log.core.port_release_waiting"))
+            guard try await self.processManager.waitForControllerPortAvailability(controller, timeout: 2) else {
+                throw LocalControllerError.unavailablePort
+            }
+            try Task.checkCancellation()
+            return try await self.processManager.start(
+                configPath: launch.path,
+                workingDirectory: launch.workingDirectory,
+                controller: controller)
+        }
     }
 
     private func cleanOrphanedCoreBeforeLaunch() async throws {
@@ -636,13 +664,21 @@ extension AppViewModel {
         pids.map(String.init).joined(separator: ", ")
     }
 
-    private func waitForCoreReadiness() async -> CoreReadinessOutcome {
+    /// 就绪握手单次段（件B B3 原入口与事务共用）：能解码 /version 即就绪；
+    /// expectedVersion 非空时（事务）精确比对——稳定版三段仅允许前导 `v` 差异，
+    /// Alpha 比完整标识，不符返回 .versionMismatch，不能拿「不低于候选」代替相等。
+    func waitForCoreReadiness(expectedVersion: String? = nil) async -> CoreReadinessOutcome {
         self.ensureAPIClient()
         guard let client = self.apiClient else { return .timedOut }
         appendLog(level: "info", message: tr("log.core.handshake.waiting"))
         let startedAt = Date()
         while true {
             let versionInfo: VersionInfo? = try? await client.request(.version)
+            if let versionInfo, let expectedVersion, !Self.matchesExpectedCoreVersion(
+                running: versionInfo.version, expected: expectedVersion)
+            {
+                return .versionMismatch(actual: versionInfo.version)
+            }
             switch CoreReadinessHandshake.nextStep(
                 probeSucceeded: versionInfo != nil,
                 elapsed: Date().timeIntervalSince(startedAt),
@@ -658,6 +694,18 @@ extension AppViewModel {
                 try? await Task.sleep(for: .seconds(after))
             }
         }
+    }
+
+    /// 稳定版三段仅允许前导 `v` 差异；Alpha 比完整标识（`alpha-<hash>`）。
+    static func matchesExpectedCoreVersion(running: String, expected: String) -> Bool {
+        let trimmed = running.trimmingCharacters(in: .whitespacesAndNewlines)
+        if expected.hasPrefix("alpha-") {
+            return trimmed == expected
+        }
+        guard let expectedVersion = AppSemanticVersion(expected),
+              let runningVersion = AppSemanticVersion(trimmed)
+        else { return false }
+        return expectedVersion == runningVersion
     }
 
     private func overlayApplyingPendingCoreFeatureRecovery(_ overlay: EditableSettingsSnapshot)

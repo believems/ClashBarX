@@ -30,7 +30,8 @@ extension AppViewModel {
     }
 
     /// 安装/迁移/升级 Helper 前的应用层告知（系统授权弹窗不渲染自定义文案）。
-    /// 取消＝放弃本次开关切换，不算失败。
+    /// 取消＝放弃本次开关切换，不算失败。交互样式走通用「授权前说明」弹窗
+    /// （presentPrivilegeAuthorizationNotice，件B 内核事务授权共用）。
     private func confirmHelperPreInstall() -> Bool {
         let informative: String = if let installed = ProxyHelperInstaller.installedHelperVersion(),
                                      installed != ProxyHelperConstants.helperVersion
@@ -43,16 +44,15 @@ extension AppViewModel {
         } else {
             tr("app.system_proxy.alert.helper_not_registered")
         }
-        let choice = runModalAlert(
-            style: .informational,
+        return self.presentPrivilegeAuthorizationNotice(
             message: tr("app.system_proxy.preinstall.title"),
             informative: informative,
-            buttons: [tr("ui.action.cancel"), tr("app.system_proxy.preinstall.confirm")])
-        return choice == .alertSecondButtonReturn
+            confirmTitle: tr("app.system_proxy.preinstall.confirm"))
     }
 
     func toggleSystemProxy(_ enabled: Bool) async {
-        guard !self.showsDashboard, !self.isCoreActionProcessing else { return }
+        // v1.5 件C 统一互斥：本地内核写事务在途时本地系统代理写入返回忙（用户重试）。
+        guard !self.showsDashboard, !self.isCoreActionProcessing, !self.isCoreUpgradeInFlight else { return }
         isProxySyncing = true
         self.systemProxyEnableIntentInFlight = enabled
         self.clearSystemProxyOpenFailureHint()
