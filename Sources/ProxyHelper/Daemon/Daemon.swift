@@ -511,7 +511,8 @@ private final class ProxyHelperService: NSObject, ProxyHelperProtocol {
     private let configurator = SystemProxyConfigurator()
 
     func ping(completion: @escaping (Bool, String?) -> Void) {
-        completion(true, nil)
+        // 件N 提交确认：回包携带 helperVersion，应用侧比对一致才算确认（见 HelperPing）。
+        completion(true, String(ProxyHelperConstants.helperVersion))
     }
 
     func setSystemProxy(
@@ -646,8 +647,9 @@ private final class ProxyHelperService: NSObject, ProxyHelperProtocol {
     }
 
     private static func waitUntilNotAlive(pid: Int32, expectedPath: String, timeout: TimeInterval) {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline, Self.isTargetAlive(pid: pid, expectedPath: expectedPath) {
+        // 单调时钟：系统时间跳变（校时/手动改时）不应改变等待语义。
+        let deadline = ContinuousClock.now + .seconds(timeout)
+        while ContinuousClock.now < deadline, Self.isTargetAlive(pid: pid, expectedPath: expectedPath) {
             usleep(50000)
         }
     }

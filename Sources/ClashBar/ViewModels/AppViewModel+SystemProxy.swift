@@ -13,7 +13,7 @@ struct SystemProxyWriteStamp {
 struct SystemProxyWriteStaleError: Error {}
 
 /// 系统代理清理判定（按服务粒度）：全量匹配／部分匹配（其余服务被 PAC／VPN／
-/// 他方代理改动）／无匹配。Helper 清理按服务选择性还原，部分匹配仍可安全清理。
+/// 他方代理改动）／无匹配。Helper 有备份时按服务选择性还原，部分匹配仍可安全清理。
 enum SystemProxyCleanupMatch {
     case full
     case partial
@@ -188,11 +188,13 @@ extension AppViewModel {
 
     /// 清理判定（按服务粒度）：.full＝全部配置都是本库目标；.partial＝部分服务
     /// 仍是本库条目（其余被 PAC／VPN／他方代理改动）；.none＝无任何匹配。
-    /// Helper 的清理按服务选择性还原、只动与目标一致的服务，故判定用「任一
-    /// 匹配」而非全量——个别服务被外部改动不至于误判整体不匹配而漏清自家残留。
+    /// Helper 有备份时按服务比对、只还原与登记目标一致的服务（其余不动），无
+    /// 备份时清除全部已启用服务的代理；无登记的清理由应用侧开启意愿
+    /// （hasSystemProxyOpenIntent）把关发起。判定用「任一匹配」而非全量——个别
+    /// 服务被外部改动不至于误判整体不匹配而漏清自家残留。
     func systemProxyCleanupMatch(target: SystemProxyTarget) -> SystemProxyCleanupMatch {
         guard let snapshot = try? self.systemProxyService.readSnapshot(),
-              !snapshot.configurations.isEmpty
+              snapshot.matchesAny(target)
         else { return .none }
         return Self.systemProxyMatchLevel(snapshot: snapshot, target: target)
     }
@@ -204,7 +206,6 @@ extension AppViewModel {
         target: SystemProxyTarget) -> SystemProxyCleanupMatch
     {
         let matched = snapshot.configurations.filter { $0.matches(target) }.count
-        if matched == 0 { return .none }
         return matched == snapshot.configurations.count ? .full : .partial
     }
 

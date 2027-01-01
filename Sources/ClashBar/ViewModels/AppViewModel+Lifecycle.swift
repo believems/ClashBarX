@@ -499,10 +499,12 @@ extension AppViewModel {
         // v1.4.0 件I C6/D4（BOSS 2026-12-26 拍对齐上游）：退出清理结果落 key——
         // 清理成功才在下次启动恢复代理；失败不恢复，残留由启动检测接管。
         // 分级判定清理目标：登记目标优先（按服务粒度，任一服务仍是本库条目即可
-        // 清——Helper 只还原与目标一致的服务，他方代理不动）；登记缺失（旧版本
-        // 升级上来尚未登记）但内存所有权仍在时按所有权条目兜底比对；纯无登记的
-        // 历史残留沿用 Helper 选择性清理兜底（备份按服务还原）。不匹配（他方
-        // 代理）不动，也不写「下次启动恢复」为真。
+        // 清——Helper 有备份时只还原与登记目标一致的服务，他方代理不动，无备份
+        // 时清除全部已启用服务的代理）；登记缺失（旧版本升级上来尚未登记）但内
+        // 存所有权仍在时按所有权条目兜底比对；纯无登记的历史残留靠开启意愿
+        // （hasSystemProxyOpenIntent）把关，沿用 Helper 清理兜底（有备份按服务还
+        // 原备份登记的配置，无备份清空全部已启用服务的代理）。不匹配（他方代理）
+        // 不动，也不写「下次启动恢复」为真。
         let cleanupTarget: SystemProxyTarget? = if let expected = self.systemProxyExpectedTarget {
             expected
         } else if let owned = self.managedSystemProxy {
@@ -918,10 +920,14 @@ extension AppViewModel {
         defer { self.isProxySyncing = false }
 
         // 仅清除仍是本库目标的系统代理（按服务粒度）：任一服务与登记目标一致即
-        // 清——Helper 只还原与目标一致的服务，其余（PAC／VPN／他方代理）不动；
-        // 无任何匹配（他方代理）时跳过。
+        // 清，无任何匹配（他方代理）或无登记目标时跳过——Helper 有备份时按服务
+        // 比对、只还原与登记目标一致的服务（PAC／VPN／他方代理不动），无备份时
+        // 清除全部已启用服务的代理；无登记的清理由退出路径靠开启意愿
+        // （hasSystemProxyOpenIntent）把关发起。
         guard let expectedTarget = self.systemProxyExpectedTarget else {
-            self.appendLog(level: "info", message: self.tr("log.system_proxy.stop_clear_skipped"))
+            self.appendLog(
+                level: "info",
+                message: self.tr("log.system_proxy.stop_clear_skipped_unregistered"))
             return
         }
         let cleanupMatch = self.systemProxyCleanupMatch(target: expectedTarget)
@@ -930,7 +936,8 @@ extension AppViewModel {
             return
         }
         if case .partial = cleanupMatch {
-            // 部分服务仍是本库条目、其余被外部改动：选择性清理只动本库的服务。
+            // 部分服务仍是本库条目、其余被外部改动：Helper 有备份时只还原本库
+            // 条目的服务、其余不动。
             self.appendLog(level: "info", message: self.tr("log.system_proxy.stop_clear_partial"))
         }
 

@@ -95,9 +95,9 @@ struct SystemProxySnapshot: Equatable, Sendable {
         !self.configurations.isEmpty && self.configurations.allSatisfy { $0.matchesManualEntries(target) }
     }
 
-    /// 任一配置与目标完全一致（清理判定的任一匹配口径：Helper 的清理按服务
-    /// 选择性还原，只动与目标一致的服务——个别服务被 PAC／VPN／他方改动时，
-    /// 全量口径会误判整体不匹配而漏清自家残留）。
+    /// 任一配置与目标完全一致（清理判定的任一匹配口径：Helper 有备份时按服务
+    /// 选择性还原，只动与登记目标一致的服务——个别服务被 PAC／VPN／他方改动
+    /// 时，全量口径会误判整体不匹配而漏清自家残留）。
     func matchesAny(_ target: SystemProxyTarget) -> Bool {
         !self.configurations.isEmpty && self.configurations.contains { $0.matches(target) }
     }
@@ -280,6 +280,41 @@ private final class ContinuationBox<Value: Sendable>: @unchecked Sendable {
     }
 }
 
+/// 件N：一次 Helper 安装事务的终态。授权前的环境校验与用户取消仍走 throw，
+/// 这三态只描述脚本事务本身，供上层分别提示。
+enum HelperInstallOutcome: Equatable, Sendable {
+    case confirmed
+    case rolledBack(reason: String)
+    case rollbackFailed(reason: String, backupDirectory: String)
+}
+
+/// 件N：安装脚本写出的状态文件（首行＝状态词，次行＝回滚失败时的备份目录）。
+enum HelperInstallScriptStatus: Equatable, Sendable {
+    case confirmed
+    case aborted
+    case rolledBack
+    case rollbackFailed(backupDirectory: String)
+
+    init?(contentsOf path: String) {
+        guard let raw = try? String(contentsOfFile: path, encoding: .utf8) else { return nil }
+        let lines = raw.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let word = lines.first else { return nil }
+        let detail = lines.count > 1 ? String(lines[1]) : ""
+        switch word {
+        case HelperInstallScriptOutcome.confirmed.rawValue:
+            self = .confirmed
+        case HelperInstallScriptOutcome.aborted.rawValue:
+            self = .aborted
+        case HelperInstallScriptOutcome.rolledBack.rawValue:
+            self = .rolledBack
+        case HelperInstallScriptOutcome.rollbackFailed.rawValue:
+            self = .rollbackFailed(backupDirectory: detail)
+        default:
+            return nil
+        }
+    }
+}
+
 protocol SystemProxyServicing: Sendable {
     func readSnapshot() throws -> SystemProxySnapshot
     func apply(enabled: Bool, host: String, ports: SystemProxyPorts) async throws
@@ -287,7 +322,7 @@ protocol SystemProxyServicing: Sendable {
     func readActiveDisplay() async throws -> String?
     func readExceptionsList() async throws -> [String]
     func setExceptionsList(_ exceptions: [String]) async throws
-    func installOrUpdateHelper() async throws
+    func installOrUpdateHelper() async throws -> HelperInstallOutcome
     func readHelperHealthSnapshot() async -> SystemProxyHelperHealthSnapshot
     func isConfigured(host: String, ports: SystemProxyPorts) async throws -> Bool
     func clearBlocking(timeout: TimeInterval) -> Bool
@@ -347,15 +382,80 @@ struct SystemProxyService: SystemProxyServicing {
         }
     }
 
-    func installOrUpdateHelper() async throws {
+    /// 件N：事务化安装（与孤儿清理共用 ConfirmedHelperInstaller，提交确认两路同权）。
+    /// 三态结果供上层分别提示；环境校验与授权取消仍按错误抛出。
+    func installOrUpdateHelper() async throws -> HelperInstallOutcome {
         try self.validateHelperEnvironment()
-        try await ProxyHelperInstaller.installBundledHelper()
+        let installer = ConfirmedHelperInstaller(
+            probe: { await self.isNewHelperResponsive() },
+            authorizationPrompt: nil)
+        let outcome = try await installer.install()
+        guard case .confirmed = outcome else { return outcome }
         guard ProxyHelperInstaller.installedHelperIsCurrent() else {
             throw SystemProxyServiceError.helperInstallFailed("Helper version was not recorded.")
         }
-        guard try await self.triggerHelperDemandLaunchAndWait() else {
-            throw SystemProxyServiceError.helperStartTimedOut
+        return .confirmed
+    }
+
+    /// 件N：对新 Helper 的应答核对——沿用既有 XPC ping＋按需拉起等待路径。
+    private func isNewHelperResponsive() async -> Bool {
+        do {
+            return try await self.triggerHelperDemandLaunchAndWait()
+        } catch {
+            return false
         }
+    }
+
+    /// 件N：生成提交确认握手材料——应用私有临时目录（仅本人可写）＋每次安装独立的随机数。
+    static func makeHelperInstallConfirmation() throws -> HelperInstallConfirmation {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ClashBarHelperConfirm-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
+        return HelperInstallConfirmation(
+            markerPath: directory.appendingPathComponent("pending-marker").path,
+            receiptPath: directory.appendingPathComponent("receipt").path,
+            statusPath: directory.appendingPathComponent("status").path,
+            nonce: UUID().uuidString)
+    }
+
+    /// 件N：脚本失败后按状态文件区分「已回滚／回滚失败」；未写状态或预检中止
+    /// （旧件原封不动）按普通错误上抛。
+    static func outcomeForFailedInstall(error: Error, statusPath: String) -> HelperInstallOutcome? {
+        guard let status = HelperInstallScriptStatus(contentsOf: statusPath) else { return nil }
+        switch status {
+        case .confirmed, .aborted:
+            return nil
+        case .rolledBack:
+            return .rolledBack(reason: Self.installFailureMessage(for: error))
+        case let .rollbackFailed(backupDirectory):
+            return .rollbackFailed(
+                reason: Self.installFailureMessage(for: error),
+                backupDirectory: backupDirectory)
+        }
+    }
+
+    /// 评审 I5：脚本报成功但核对未通过（不应答／核对超时）——按状态文件判终局；
+    /// 状态不可读或与「脚本成功」矛盾（confirmed／aborted／未知词）则抛错。
+    static func outcomeForUnverifiedInstall(statusPath: String) throws -> HelperInstallOutcome {
+        if let outcome = outcomeForFailedInstall(
+            error: SystemProxyServiceError.helperInstallFailed(unverifiedHelperMessage),
+            statusPath: statusPath)
+        {
+            return outcome
+        }
+        throw SystemProxyServiceError.helperInstallFailed(Self.unverifiedHelperMessage)
+    }
+
+    static let unverifiedHelperMessage = "New helper did not acknowledge within the verification window."
+
+    static func installFailureMessage(for error: Error) -> String {
+        if case let SystemProxyServiceError.helperInstallFailed(message) = error {
+            return message
+        }
+        return error.localizedDescription
     }
 
     func readHelperHealthSnapshot() async -> SystemProxyHelperHealthSnapshot {
@@ -464,7 +564,21 @@ struct SystemProxyService: SystemProxyServicing {
         guard !ProxyHelperInstaller.installedHelperIsCurrent() else { return }
         // v1.4.0 件G G3：恢复路径与显式开关同权自愈——重装一次后再验；失败才按判定拆分上报。
         if installIfNeeded {
-            try await self.installOrUpdateHelper()
+            switch try await self.installOrUpdateHelper() {
+            case .confirmed:
+                break
+            case let .rolledBack(reason):
+                throw SystemProxyServiceError.helperInstallFailed(
+                    "Install failed and the previous helper was restored: \(reason)")
+            case let .rollbackFailed(reason, backupDirectory) where backupDirectory.isEmpty:
+                // 无备份（首装）时不存在备份目录，不报路径。
+                throw SystemProxyServiceError.helperInstallFailed(
+                    "Install failed and rollback did not complete "
+                        + "(no backup was taken; new files may remain): \(reason)")
+            case let .rollbackFailed(reason, backupDirectory):
+                throw SystemProxyServiceError.helperInstallFailed(
+                    "Install failed and rollback did not complete (backup at \(backupDirectory)): \(reason)")
+            }
             guard ProxyHelperInstaller.installedHelperIsCurrent() else {
                 throw SystemProxyServiceError.helperInstallFailed("Helper version was not recorded.")
             }
@@ -571,7 +685,10 @@ struct SystemProxyService: SystemProxyServicing {
     private func invokeHelperPing() async throws {
         try await self.invokeHelperOnce { helper, completion in
             helper.ping { success, message in
-                completion(Self.mapHelperResult(success: success, message: message, value: ()))
+                // 件N 提交确认（评审补条 3）：回包经 HelperPing 比对 helperVersion，
+                // 存活但版本不符同样按失败处理（与孤儿清理探针同一口径）。
+                let acknowledged = HelperPing.acknowledgesCurrentVersion(success: success, message: message)
+                completion(Self.mapHelperResult(success: acknowledged, message: message, value: ()))
             }
         }
     }

@@ -532,6 +532,9 @@
 "log.system_proxy.toggled" = "System proxy %@";
 "log.system_proxy.enabled" = "enabled";
 "log.system_proxy.helper_installing" = "System proxy helper missing or outdated; requesting administrator authorization to install…";
+"log.system_proxy.helper_install_rolled_back" = "System proxy helper install failed and was rolled back to the previous version (%@)";
+"log.system_proxy.helper_install_rollback_failed" = "System proxy helper install failed and rollback did not complete; the previous helper backup is retained at %@ (%@). Retry the install";
+"log.system_proxy.helper_install_rollback_failed_no_backup" = "System proxy helper install failed and rollback did not complete (no previous helper backup was taken; new files may remain: %@). Retry the install";
 "log.system_proxy.disabled" = "disabled";
 "log.system_proxy.toggle_failed" = "System proxy toggle failed: %@";
 "log.system_proxy.port_synced" = "System proxy port synced to %d";
@@ -540,6 +543,7 @@
 "log.system_proxy.port_sync_conflict" = "System proxy is set by another app; port sync left it untouched";
 "log.system_proxy.port_sync_abandoned" = "Port sync abandoned: the target changed mid-flight";
 "log.system_proxy.stop_clear_skipped" = "System proxy is not managed by this app; stopping the core left it untouched";
+"log.system_proxy.stop_clear_skipped_unregistered" = "No proxy set by this app is registered; stopping the core left it untouched";
 "log.system_proxy.stop_clear_partial" = "Some network services still point to this app's proxy; stopping the core cleared only those";
 "log.system_proxy.restore_skipped_conflict" = "System proxy is set by another app; restore left it untouched";
 "log.system_proxy.port_sync_skipped_remote" = "Remote target active; local port sync skipped";

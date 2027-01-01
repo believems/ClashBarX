@@ -10,11 +10,23 @@ public enum ProxyHelperConstants {
     public static let installedHelperPath = "/Library/PrivilegedHelperTools/\(machServiceName)"
     public static let installedPlistPath = "/Library/LaunchDaemons/\(daemonPlistName)"
     public static let installedVersionPath = "\(installedHelperPath).version"
-    public static let helperVersion = 7
+    /// v1.5：7→8，随「Helper 等待超时改单调时钟」升级（时间跳变不再改变 kill／等待语义）。
+    public static let helperVersion = 8
     public static let allowedClientBundleIdentifiers = ["com.clashbar", "ClashBar"]
     public static let allowedClientRequirement = allowedClientBundleIdentifiers
         .map { "identifier \"\($0)\"" }
         .joined(separator: " or ")
+}
+
+/// 件N 提交确认（评审补条 3）：ping 的回包 message 携带 `helperVersion`，
+/// 成功且回包版本与当前一致才算「新 Helper 应答」——防止存活但非本次安装件的应答
+/// 被当成确认。协议签名（Bool, String?）不变，仅扩展 message 语义。
+public enum HelperPing {
+    public static func acknowledgesCurrentVersion(success: Bool, message: String?) -> Bool {
+        guard success else { return false }
+        return message?.trimmingCharacters(in: .whitespacesAndNewlines)
+            == String(ProxyHelperConstants.helperVersion)
+    }
 }
 
 @objc(ProxyHelperProtocol)

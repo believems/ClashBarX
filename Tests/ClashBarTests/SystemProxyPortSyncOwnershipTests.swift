@@ -60,7 +60,7 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
 
         func setExceptionsList(_ exceptions: [String]) async throws {}
 
-        func installOrUpdateHelper() async throws {}
+        func installOrUpdateHelper() async throws -> HelperInstallOutcome { .confirmed }
 
         func readHelperHealthSnapshot() async -> SystemProxyHelperHealthSnapshot {
             SystemProxyHelperHealthSnapshot(
@@ -413,7 +413,8 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
 
     func testStopCorePartialMatchClearsWithDedicatedLog() async throws {
         // 部分服务仍是本库条目（其余被 PAC／VPN／他方代理改动）：停核仍执行
-        // 选择性清理（Helper 只动与目标一致的服务），并单列一条部分匹配日志。
+        // 选择性清理（Helper 有备份时只动与登记目标一致的服务），并单列一条
+        // 部分匹配日志。
         let service = RecordingSystemProxyService(
             configured: true,
             enabled: true,
@@ -471,7 +472,8 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
 
     func testShutdownHelperFallbackForUnregisteredResidue() throws {
         // 纯无登记的历史残留（无登记目标也无内存所有权）但有开启意愿：
-        // 沿用 Helper 选择性清理兜底（备份按服务还原，只动与目标一致的服务）。
+        // 沿用 Helper 清理兜底（有备份按服务还原备份登记的配置，无备份清除
+        // 全部已启用服务的代理）。
         let service = RecordingSystemProxyService(
             configured: true,
             enabled: true,
