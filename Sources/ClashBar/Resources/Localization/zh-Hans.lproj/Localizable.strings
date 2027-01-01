@@ -1146,6 +1146,7 @@
 "ui.proxy.region_lock_account_mismatch" = "账号所属地区 %@ 与实测出口 %@ 不一致，请核对（仅本地比较）。";
 "ui.proxy.region_lock_sniffer_hint" = "已改写运行配置中 AI 规则集的嗅探跳过引用，建议检查浏览器安全 DNS 设置。";
 "ui.proxy.region_lock_change_region" = "改锁地区";
+"ui.proxy.region_lock_link_graph" = "链路图";
 "ui.proxy.region_lock_locked_help" = "地区锁定中：改选其他地区需确认改锁。";
 "app.regionlock.general_passthrough" = "通用组「%@」暂无合格的同国节点，已保持原路径，出口可能不同国。";
 "app.regionlock.general_narrowed" = "通用组「%@」已收窄到锁定国家的合格节点。";

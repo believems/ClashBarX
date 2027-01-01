@@ -1146,6 +1146,7 @@
 "ui.proxy.region_lock_account_mismatch" = "Account region %@ differs from measured exit %@. Review recommended (local comparison only).";
 "ui.proxy.region_lock_sniffer_hint" = "Sniffer skip references for AI rule sets were rewritten in the running config. Check your browser's secure DNS settings.";
 "ui.proxy.region_lock_change_region" = "Change locked region";
+"ui.proxy.region_lock_link_graph" = "Link Graph";
 "ui.proxy.region_lock_locked_help" = "Region locked: switching regions asks you to confirm a lock change.";
 "app.regionlock.general_passthrough" = "No eligible node in the locked region for \"%@\". Original route kept; region may differ.";
 "app.regionlock.general_narrowed" = "General group \"%@\" narrowed to eligible nodes in the locked country.";
