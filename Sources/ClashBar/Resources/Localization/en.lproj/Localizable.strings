@@ -396,6 +396,11 @@
 "app.core.alert.restart_failed.title" = "Core Restart Failed";
 "app.core_capability.banner.title" = "Core Capability Adaptation";
 "app.core.alert.process_terminated.title" = "Core Terminated Unexpectedly";
+"app.core.alert.crash_recovery_stopped.title" = "Core Auto-Restart Stopped";
+"app.core.alert.crash_recovery_stopped.consecutive" = "The core crashed and %d consecutive auto-restart attempts failed, so retries are stopped. You can restart the core manually; if it keeps failing, check the core binary and configuration.";
+"app.core.alert.crash_recovery_stopped.budget" = "%2$d auto-restarts happened within %1$d s, hitting the limit, so retries are stopped. You can restart the core manually; if it keeps failing, check the core binary and configuration.";
+"app.core.alert.crash_recovery_unsafe.title" = "Core Left Stopped";
+"app.core.alert.crash_recovery_unsafe.message" = "The previous state could not be restored safely, so the core is left stopped: %@";
 "app.core.error.controller_invalid" = "The external controller address is invalid. Check external-controller in the configuration.";
 "app.core.error.controller_occupied" = "Another process is listening on the controller port. Stop it or change external-controller, then retry.";
 "app.core.error.controller_probe_failed" = "Could not determine whether the controller port is free: %@. Check the network or port settings, then retry.";
@@ -472,6 +477,10 @@
 "log.core_upgrade.reconciled_rollback" = "Startup reconciliation found an uncommitted swap and restored the previous core: %@";
 "log.core_upgrade.old_core_restore_failed" = "Restoring the previous core failed: %@";
 "ui.core.status.starting_handshake" = "Starting…";
+"ui.core.status.crash_retrying" = "Crashed; auto-restarting in %1$d s (attempt %2$d)";
+"log.core.crash_recovery_scheduled" = "The core exited unexpectedly; auto-restart %2$d will begin in %1$d s";
+"log.core.crash_recovery_stopped_consecutive" = "%d consecutive auto-restart attempts failed after an unexpected exit; retries stopped.";
+"log.core.crash_recovery_stopped_budget" = "%2$d auto-restarts within %1$d s; retries stopped.";
 "log.core.orphan.detected" = "Residual core process detected (pid %@); it will be cleaned before starting";
 "log.core.orphan.terminated" = "Residual core process terminated (pid %@)";
 "log.core.orphan.auth_requested" = "Administrator authorization is required to clean the residual core process; requesting it now";

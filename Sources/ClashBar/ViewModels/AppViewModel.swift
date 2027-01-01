@@ -309,8 +309,6 @@ final class AppViewModel: ObservableObject {
     /// —— 内核内存守护（MEMORY_GUARD_SPEC r3，IL3QHI）：阈值五档 0=关/500/1024/2048/5120 MB ——
     @AppStorage("clashbar.memoryguard.thresholdmb") var memoryGuardThresholdMB: Int = 0
     var memoryGuardEngine: MemoryGuardEngine?
-    /// v1.5 件H：本轮超限事件中是否已先触发过 /debug/gc（内存回稳时复位，见 AppViewModel+MemoryGuard）。
-    var memoryGuardGCCAttempted = false
 
     // —— 内网前置代理（Issue #2）：组装逻辑见 AppViewModel+CorpProxy.swift ——
     @AppStorage("clashbar.corpproxy.enabled") var corpProxyEnabled: Bool = false
@@ -701,6 +699,17 @@ final class AppViewModel: ObservableObject {
     let initialNoCoreSetupGuideShownKey = "clashbar.core.install.guide.shown.v1"
     let bundlesMihomoCore: Bool
     var didPresentInitialNoCoreSetupGuide = false
+
+    /// —— v1.5 件G（CORE_UPGRADE_SPEC r11）：内核异常退出退避自启 ——
+    /// 属性集中于本区块（见 AppViewModel+CoreCrashRecovery）。
+    /// 当前登记的受管内核会话（启动成功后登记 pid＋代次；退出回调核对身份与代次）。
+    var managedCoreSession: ManagedCoreSessionRecord?
+    /// 退避与熔断判定（纯逻辑，时钟注入；手动启动／重启／主动切换配置才重置）。
+    var coreCrashRestartPolicy = CoreCrashRestartPolicy()
+    /// 单一恢复任务（抑制只推迟；手动停止／退出后绝不自动恢复）。
+    var coreCrashRecoveryTask: Task<Void, Never>?
+    /// 恢复任务节奏（测试可注入极小间隔）。
+    var coreCrashRecoveryTiming = CoreCrashRecoveryTiming()
 
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager

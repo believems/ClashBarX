@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import ProxyHelperShared
 
 enum CoreLifecycleStatus: Equatable {
     case stopped
@@ -8,10 +9,24 @@ enum CoreLifecycleStatus: Equatable {
     case failed(reason: String)
 }
 
+/// 件G（CORE_UPGRADE_SPEC r11）：受管内核异常退出的上报——退出进程身份（pid＋
+/// 启动时间）与本次启动的代次。MainActor 侧据此核对「退出的就是当前登记的那个
+/// 进程、且属于当前代次」，旧进程的延迟回调不得清洗或改写新会话的状态。
+struct ManagedCoreTerminationReport: Sendable, Equatable {
+    let exitCode: Int32
+    let pid: Int32
+    /// 进程启动时间（微秒，自启动时快照取得；取不到为 nil）。
+    let startTime: UInt64?
+    /// 本次启动的代次（每次成功启动递增）。
+    let launchGeneration: UInt64
+}
+
 protocol MihomoControlling: AnyObject, Sendable {
     var status: CoreLifecycleStatus { get }
     var isRunning: Bool { get }
     var detectedBinaryPath: String? { get }
+    /// 件G：最近一次成功启动的代次（供 AppViewModel 登记会话身份与核对旧回调）。
+    var currentLaunchGeneration: UInt64 { get }
     /// workingDirectory 为 nil 时从 configPath 推导；规则覆写生成的运行时配置不在原目录，需要显式传原配置的工作目录。
     func validateConfigAsync(configPath: String, workingDirectory: URL?) async throws
     @discardableResult
@@ -38,6 +53,9 @@ protocol MihomoControlling: AnyObject, Sendable {
 }
 
 extension MihomoControlling {
+    /// 件G：缺省代次为 0（不参与身份核对的替身与旧实现）。
+    var currentLaunchGeneration: UInt64 { 0 }
+
     func validateConfig(configPath: String, workingDirectory: URL? = nil) async throws {
         try await self.validateConfigAsync(configPath: configPath, workingDirectory: workingDirectory)
     }
@@ -235,6 +253,9 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
     private var stderrHandle: FileHandle?
     private var intentionalStop = false
     private var activeController: String?
+    /// 件G：当前代次与最近一次成功启动进程的启动时间（身份信息），均由 lock 保护。
+    private var launchGeneration: UInt64 = 0
+    private var activeStartTime: UInt64?
     private let lock = NSLock()
     private let fileManager: FileManager
     private let workingDirectoryManager: WorkingDirectoryManager
@@ -244,7 +265,12 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
     private let controllerPortProbe: @Sendable (String) -> ControllerPortProbeResult
 
     var onLog: ((String) -> Void)?
-    var onTermination: ((Int32) -> Void)?
+    var onTermination: ((ManagedCoreTerminationReport) -> Void)?
+
+    /// 件G：最近一次成功启动的代次（启动时在 lock 内递增）。
+    var currentLaunchGeneration: UInt64 {
+        self.lock.withLock { self.launchGeneration }
+    }
 
     var detectedBinaryPath: String? {
         try? self.resolveMihomoBinary()
@@ -456,10 +482,14 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
 
         do {
             try proc.run()
+            // 件G：启动成功即取得进程身份快照并递增代次（供退出上报核对）。
+            let identity = CoreProcessIdentity.snapshot(pid: proc.processIdentifier)
             self.lock.withLock {
                 self.process = proc
+                self.launchGeneration += 1
                 self.status = .running(pid: proc.processIdentifier)
                 self.activeController = controller
+                self.activeStartTime = identity?.startTime
             }
             let startMessage =
                 "[mihomo started] pid=\(proc.processIdentifier) " +
@@ -593,26 +623,36 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
     }
 
     private func handleProcessTermination(_ terminatedProcess: Process, code: Int32) {
-        let outcome = self.lock.withLock { () -> (handled: Bool, intentional: Bool) in
+        let outcome = self.lock.withLock { () -> (
+            handled: Bool,
+            intentional: Bool,
+            report: ManagedCoreTerminationReport?) in
             guard let current = process, current === terminatedProcess else {
-                return (false, false)
+                return (false, false, nil)
             }
 
             let intentional = self.intentionalStop
             self.intentionalStop = false
             self.process = nil
             self.status = .stopped
+            // 件G：只有当前进程的退出才生成上报；身份与代次取自启动时登记的值。
+            let report = ManagedCoreTerminationReport(
+                exitCode: code,
+                pid: terminatedProcess.processIdentifier,
+                startTime: self.activeStartTime,
+                launchGeneration: self.launchGeneration)
+            self.activeStartTime = nil
             self.releasePipeHandlesLocked()
-            return (true, intentional)
+            return (true, intentional, report)
         }
 
-        guard outcome.handled else { return }
+        guard outcome.handled, let report = outcome.report else { return }
 
         if outcome.intentional {
             self.onLog?("[mihomo stopped] exit=\(code)")
         } else {
-            self.onLog?("[mihomo terminated] exit=\(code)")
-            self.onTermination?(code)
+            self.onLog?("[mihomo terminated] pid=\(report.pid) exit=\(code)")
+            self.onTermination?(report)
         }
     }
 
@@ -914,10 +954,15 @@ enum CoreReadinessHandshake {
         case interrupted
     }
 
-    static func nextStep(probeSucceeded: Bool, elapsed: TimeInterval, cancelled: Bool) -> Step {
+    static func nextStep(
+        probeSucceeded: Bool,
+        elapsed: TimeInterval,
+        cancelled: Bool,
+        timeout: TimeInterval = CoreReadinessHandshake.defaultTimeout) -> Step
+    {
         if cancelled { return .interrupted }
         if probeSucceeded { return .ready }
-        if elapsed >= self.defaultTimeout { return .timedOut }
+        if elapsed >= timeout { return .timedOut }
         return .retry(after: self.defaultInterval)
     }
 }
