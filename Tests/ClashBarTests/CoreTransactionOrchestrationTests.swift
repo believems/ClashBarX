@@ -14,40 +14,35 @@ final class CoreTransactionOrchestrationTests: XCTestCase {
     private var directories: WorkingDirectoryManager!
     private var stub: TransactionStubProtocol!
     /// @AppStorage 落在 UserDefaults.standard：测试不得写入用户默认偏好——
-    /// 用例前记原值、teardown 恢复（不存在的 key 移除）。
+    /// 环境装配时记原值（每用例的 makeEnvironment 都会先清），
+    /// teardown 恢复（不存在的 key 移除）。
     private let observedDefaultKeys = [
         "clashbar.core.release.channel.requested",
         "clashbar.core.release.channel.effective",
         "clashbar.core.last.verified.version",
+        "clashbar.config.selected",
     ]
-    private var savedDefaults: [String: Any?] = [:]
-
-    override func setUpWithError() throws {
-        try super.setUpWithError()
-        for key in self.observedDefaultKeys {
-            self.savedDefaults[key] = UserDefaults.standard.object(forKey: key)
-            UserDefaults.standard.removeObject(forKey: key)
-        }
-        TransactionStubProtocol.resetStaticState()
-    }
-
-    override func tearDownWithError() throws {
-        for (key, value) in self.savedDefaults {
-            if let value {
-                UserDefaults.standard.set(value, forKey: key)
-            } else {
-                UserDefaults.standard.removeObject(forKey: key)
-            }
-        }
-        if let home {
-            try? FileManager.default.removeItem(at: home)
-        }
-        try super.tearDownWithError()
-    }
 
     @discardableResult
     private func makeEnvironment() throws -> URL {
+        TransactionStubProtocol.resetStaticState()
         _ = NSApplication.shared
+        let defaults = UserDefaults.standard
+        let savedDefaults: [String: Any?] = self.observedDefaultKeys.reduce(into: [:]) { partial, key in
+            partial[key] = defaults.object(forKey: key)
+        }
+        for key in self.observedDefaultKeys {
+            defaults.removeObject(forKey: key)
+        }
+        self.addTeardownBlock {
+            for (key, value) in savedDefaults {
+                if let value {
+                    UserDefaults.standard.set(value, forKey: key)
+                } else {
+                    UserDefaults.standard.removeObject(forKey: key)
+                }
+            }
+        }
         let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         self.home = home
@@ -214,10 +209,10 @@ final class CoreTransactionOrchestrationTests: XCTestCase {
         XCTAssertTrue(FileManager.default.isExecutableFile(atPath: managed.path), "独占落位后可执行")
         XCTAssertEqual(try Data(contentsOf: managed).count, Self.exeGzPayloadSize)
         XCTAssertTrue(
-            model.errorLogs.contains { $0.message.contains("log.core_upgrade.installed") },
+            model.errorLogs.contains { $0.message.contains(model.tr("log.core_upgrade.installed", "v1.19.36")) },
             "安装成功与启动成功分开显示")
         XCTAssertTrue(
-            model.errorLogs.contains { $0.message.contains("log.core_upgrade.need_config") },
+            model.errorLogs.contains { $0.message == model.tr("log.core_upgrade.need_config") },
             "无配置时提示导入")
         XCTAssertEqual(model.managedCoreAvailability, .installedNotRunning)
         XCTAssertEqual(model.effectiveCoreChannel, .stable)
@@ -244,9 +239,86 @@ final class CoreTransactionOrchestrationTests: XCTestCase {
 
     // MARK: - Channel split（件C）
 
+    /// 评审 I1：升级在途时进程提供者刷新的重载并入待办（入口与 run 闭包两处
+    /// 拦截同口径），不静默跳过。
+    func testProviderRefreshDefersReloadDuringUpgradeTransaction() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = try self.makeModel()
+        try self.installSelectedConfig(model: model)
+        model.coreUpgradeState = .running
+
+        await model.refreshProcessProviders()
+
+        XCTAssertTrue(model.pendingConfigReloadAfterUpgrade, "升级在途时提供者刷新的重载并入待办")
+        XCTAssertFalse(model.processMessage == model.tr("process.failed"), "未走失败分支")
+    }
+
+    /// 评审 M4：远程升级收尾同样执行 flush——远程目标下待办被清（不重算本地
+    /// 重载、不发本地 PUT），本地分支的正向重算由
+    /// testUpgradeTransactionFinishFlushesPendingConfigReload 覆盖。
+    func testRemoteUpgradeFinishClearsPendingReloadWithoutLocalSubmit() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = try self.makeModel()
+        try self.installSelectedConfig(model: model)
+        model.statusText = "Running"
+        let machine = RemoteMachine(name: "remote", host: "10.0.0.2", port: 9090)
+        model.remoteMachineStore.addMachine(machine)
+        model.remoteMachineStore.activeTargetID = machine.id
+        XCTAssertTrue(model.isRemoteTarget)
+
+        // 升级在途时重载被拦记待办。
+        model.coreUpgradeState = .running
+        let outcome = await model.reloadConfig()
+        XCTAssertEqual(outcome, .busy)
+        XCTAssertTrue(model.pendingConfigReloadAfterUpgrade)
+
+        // 远程升级失败收尾（无 apiClient → 请求抛错 → failed 终态）后 flush：
+        // 远程目标不重算本地重载，待办清除。
+        model.coreUpgradeState = .idle
+        await model.upgradeCore()
+
+        guard case .failed = model.coreUpgradeState else {
+            return XCTFail("远程升级失败应置 failed：\(model.coreUpgradeState)")
+        }
+        XCTAssertFalse(model.pendingConfigReloadAfterUpgrade, "远程收尾后待办清除（不重算本地重载）")
+        XCTAssertFalse(
+            self.stub.requestedPaths.contains("/configs"),
+            "远程目标不得发生本地提交：\(self.stub.requestedPaths)")
+    }
+
+    /// 升级事务收尾（含失败收尾）重算被拦下的重载待办（T01：写锁释放后 flush）。
+    func testUpgradeTransactionFinishFlushesPendingConfigReload() async throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        self.stub.route("127.0.0.1/configs", json: ["mode": "rule", "mixed-port": 7890])
+        self.stub.route("api.github.com/repos/MetaCubeX/mihomo/releases/latest", status: 403, data: Data())
+        let model = try self.makeModel()
+        try self.installSelectedConfig(model: model)
+        model.statusText = "Running"
+        model.apiClient = MihomoAPIService(controller: model.controller, secret: nil, session: self.stub.makeSession())
+
+        // 升级在途时重载被拦记待办（只记一次）。
+        model.coreUpgradeState = .running
+        let outcome = await model.reloadConfig()
+        XCTAssertEqual(outcome, .busy)
+        XCTAssertTrue(model.pendingConfigReloadAfterUpgrade)
+
+        // 事务失败收尾（403）后写锁释放：待办被重算（PUT /configs 发出、待办清空）。
+        model.coreUpgradeState = .idle
+        await model.upgradeCore()
+
+        XCTAssertFalse(model.pendingConfigReloadAfterUpgrade, "收尾后待办清空")
+        XCTAssertTrue(
+            self.stub.requestedPaths.contains("/configs"),
+            "被拦下的重载在事务收尾后重算：\(self.stub.requestedPaths)")
+    }
+
     /// 失败不写新通道：请求值回退到生效值，生效通道保持。
     func testFailedTransactionDoesNotWriteNewChannel() async throws {
         let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
         let model = try self.makeModel()
         self.stub.route("api.github.com/repos/MetaCubeX/mihomo/releases/latest", status: 403, data: Data())
         model.effectiveCoreChannelRaw = CoreReleaseChannel.stable.rawValue
@@ -402,7 +474,9 @@ final class CoreTransactionOrchestrationTests: XCTestCase {
         await model.switchMode(to: .global)
 
         XCTAssertTrue(
-            model.errorLogs.contains { $0.message.contains("log.core_upgrade.busy") },
+            model.errorLogs.contains {
+                $0.message == model.tr("log.core_upgrade.busy", model.tr("app.primary.start"))
+            },
             "被拦的操作给出「内核升级进行中」提示")
 
         XCTAssertFalse(model.isPrimaryCoreActionEnabled, "电源按钮在事务期间不可用")

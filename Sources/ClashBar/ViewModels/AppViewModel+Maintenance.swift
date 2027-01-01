@@ -44,6 +44,8 @@ extension AppViewModel {
                 secondaryDetail: nil)
             self.applyCoreUpgradeState(self.coreUpgradeState(from: error))
         }
+        // T01/件C：升级收尾（.running 中间态已结束＝写锁释放）后重算被拦下的重载待办。
+        await self.flushPendingConfigReloadIfNeeded()
     }
 
     func upgradeGeo() async {

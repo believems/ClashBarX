@@ -86,6 +86,16 @@ extension AppViewModel {
                 return
             }
 
+            // T01：就绪即登记运行产物——内容与真正提交给内核的启动配置一致
+            // （生成物按内容、原配置按路径，口径同统一提交点）。本路径无 /rules
+            // 核验（既有形态，评审 I3 差异说明）；launchCore 路径核验成功才登记。
+            self.recordRunningLaunch(
+                launch: launch,
+                sourcePath: configPath,
+                content: launch.isGenerated
+                    ? (try? String(contentsOfFile: launch.path, encoding: .utf8))
+                    : nil)
+
             await self.completeCoreBootstrap(
                 configPath: configPath,
                 settingsOverlay: settingsOverlay,
@@ -131,8 +141,9 @@ extension AppViewModel {
     }
 
     func stopCore(trigger: StopTrigger = .manual) async {
-        // v1.5 件C 统一互斥（I1）：紧急停用不被升级事务静默拒绝——提示后允许停核，
-        // 事务在基线复核处按「旧核意外退出」中止（不吞退出事件）。
+        // v1.5 件C 统一互斥（I1）：升级写事务在途时停核提示后被拒——事务自行收尾，
+        // 基线复核（verifyBaselineBeforeSwitch）会在旧核意外退出时中止本次升级，
+        // 不吞退出事件；非升级互斥（面板打开／内核操作中）保持静默返回。
         guard !self.showsDashboard, !isCoreActionProcessing, !self.isCoreUpgradeInFlight else {
             if self.isCoreUpgradeInFlight {
                 self.noteCoreUpgradeInFlightRejection(tr("app.primary.stop"))
@@ -161,6 +172,10 @@ extension AppViewModel {
         // 件G：停核即撤销运行意愿（用户主动停止绝不能被自动恢复；网络断流停核
         // 由网络恢复流程自行接管）。
         self.clearManagedCoreSession()
+        // 停核后停止代理守护周期任务（内核已停，继续探测只会空转失败计数）；
+        // startPolling 侧幂等恢复（重启完成即重新拉起，开关状态不变）。
+        self.proxyGuardTask?.cancel()
+        self.proxyGuardTask = nil
         clearProxyPresentation()
         resetTrafficPresentation()
     }
@@ -343,13 +358,27 @@ extension AppViewModel {
             pending.configFingerprint = (try? CoreRuntimeState.fingerprint(ofContentsAt: launch.path)) ?? ""
             try? runtimeStore.confirm(pending)
         }
+        // 评审 I3：核验成功才登记（口径同统一提交点——核验失败指纹作废时，
+        // 未生效的产物不得被当作「已确认产物」在后续回退中优先重推）。
+        var processRulesConfirmed = true
         if launch.isProcessOverridden, let yaml = try? String(contentsOfFile: launch.path, encoding: .utf8) {
             do {
                 try await self.confirmProcessRules(yaml)
             } catch {
                 self.appendLog(level: "error", message: self.tr("process.unverified"))
                 try? runtimeStore.invalidateConfigFingerprint(for: startStatus)
+                processRulesConfirmed = false
             }
+        }
+
+        // T01：核验通过即登记运行产物（内容口径同统一提交点；源路径取源配置）。
+        // startCore 冷启动路径无 /rules 核验（既有形态——进程账本未参与时两者等价，
+        // 就绪即登记）。
+        if processRulesConfirmed {
+            self.recordRunningLaunch(
+                launch: launch,
+                sourcePath: file.path,
+                content: launch.isGenerated ? (try? String(contentsOfFile: launch.path, encoding: .utf8)) : nil)
         }
 
         await self.completeCoreBootstrap(
@@ -392,6 +421,10 @@ extension AppViewModel {
             await self.processManager.stop()
         }
         CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager).clear()
+        // T01：清运行态缓存必清登记（成对；件G 恢复失败收尾同样清——恢复成功后由
+        // 自启链在就绪与核验通过后重新登记，不把崩溃前的旧产物继续当作
+        // 「已确认运行产物」）。
+        self.clearRunningLaunch()
         self.statusText = "Failed"
         self.apiStatus = .failed
         self.isTunEnabled = false
@@ -646,6 +679,8 @@ extension AppViewModel {
         try? await Task.sleep(for: .milliseconds(300))
         await self.processManager.stop()
         CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager).clear()
+        // T01：清运行态缓存必清登记（成对；重启／事务成功后由启动链重新登记）。
+        self.clearRunningLaunch()
         // 件G：停核单次段撤销登记（重启／事务随后重新登记新会话，旧恢复任务不再恢复）。
         self.clearManagedCoreSession()
     }

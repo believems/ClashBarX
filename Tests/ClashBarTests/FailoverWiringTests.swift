@@ -368,7 +368,11 @@ final class FailoverWiringTests: XCTestCase {
         enabled.updateFailoverMonitorState()
         XCTAssertNil(enabled.failoverMonitorTask)
 
-        // 开关开启但内核未运行：不启动。
+        // 开关开启但内核未运行：不启动（第三段此前未注入开关，断言命中的
+        // 是「开关关闭」前提而非「内核未运行」——修正为显式开启开关）。
+        var argumentsEnabled = arguments
+        argumentsEnabled["clashbar.proxy.switch.close_connections"] = true
+        defaults.setVolatileDomain(argumentsEnabled, forName: domain)
         let (idle, idleHome, _) = try SelectionTestSupport.makeModel(core: FailoverIdleTestCore())
         self.home = idleHome
         idle.updateFailoverMonitorState()

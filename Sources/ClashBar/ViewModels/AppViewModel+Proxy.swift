@@ -56,8 +56,12 @@ extension AppViewModel {
     }
 
     func toggleSystemProxy(_ enabled: Bool) async {
-        // v1.5 件C 统一互斥：本地内核写事务在途时本地系统代理写入返回忙（用户重试）。
-        guard !self.showsDashboard, !self.isCoreActionProcessing, !self.isCoreUpgradeInFlight else { return }
+        // v1.5 件C 统一互斥：本地内核写事务在途时本地系统代理写入提示后被拒（用户重试）。
+        guard !self.showsDashboard, !self.isCoreActionProcessing else { return }
+        guard !self.isCoreUpgradeInFlight else {
+            self.noteCoreUpgradeInFlightRejection(tr("ui.quick.system_proxy"))
+            return
+        }
         isProxySyncing = true
         self.systemProxyEnableIntentInFlight = enabled
         self.clearSystemProxyOpenFailureHint()

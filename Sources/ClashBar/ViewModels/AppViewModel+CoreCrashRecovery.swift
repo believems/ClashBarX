@@ -141,9 +141,11 @@ extension AppViewModel {
             guard registeredSession.matches(report) else { return }
         }
         // 崩溃发生时已在远程目标：沿用既有仪表盘行为（不清理本地状态、不安排本地
-        // 自启）。登记刻意保留——切机前已调度的恢复任务依赖它在切回本地后重新判定；
-        // 无任务时它只是指向已退出进程的登记值，后续本地启动会覆盖、停核路径会清除，
-        // 旧进程的延迟回调因身份核对不会改写新会话状态（评审裁量 3）。
+        // 自启——本分支不调度恢复任务）。会话登记刻意保留的真实依赖场景是：本地
+        // 崩溃时已调度恢复任务 → 切到远程（任务被抑制，只推迟不取消）→ 切回本地
+        // 后由该任务凭登记重新判定并恢复；无任务时它只是指向已退出进程的登记值，
+        // 后续本地启动会覆盖、停核路径会清除，旧进程的延迟回调因身份核对不会改写
+        // 新会话状态（评审裁量 3）。
         guard !self.showsDashboard else { return }
 
         let message = self.tr("log.process.terminated", report.exitCode)
@@ -407,13 +409,23 @@ extension AppViewModel {
                 pending.configFingerprint = (try? CoreRuntimeState.fingerprint(ofContentsAt: launch.path)) ?? ""
                 try? runtimeStore.confirm(pending)
             }
+            // 评审 I3/I5：核验成功才登记（口径同统一提交点与 launchCore——核验失败
+            // 指纹作废时，未生效产物不得被当作「已确认产物」在后续回退中优先重推）。
+            var processRulesConfirmed = true
             if launch.isProcessOverridden, let yaml = try? String(contentsOfFile: launch.path, encoding: .utf8) {
                 do {
                     try await self.confirmProcessRules(yaml)
                 } catch {
                     self.appendLog(level: "error", message: self.tr("process.unverified"))
                     try? runtimeStore.invalidateConfigFingerprint(for: startStatus)
+                    processRulesConfirmed = false
                 }
+            }
+            if processRulesConfirmed {
+                self.recordRunningLaunch(
+                    launch: launch,
+                    sourcePath: configPath,
+                    content: launch.isGenerated ? (try? String(contentsOfFile: launch.path, encoding: .utf8)) : nil)
             }
 
             await self.completeCoreBootstrap(

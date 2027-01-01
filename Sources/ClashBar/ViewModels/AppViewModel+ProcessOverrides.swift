@@ -298,6 +298,10 @@ extension AppViewModel {
                         try pending.commit()
                         self.processBook = pending.book
                         self.processSession?.draft = pending.book
+                        // 运行指纹两段式确认与统一提交点同口径（提交点跳过处在此闭合）。
+                        self.confirmRuntimeFingerprintForSubmittedLaunch(
+                            draftLaunch.launch,
+                            content: draftLaunch.content)
                         // I-2：事务真正提交成功后才记录运行产物——提交结果不明但核验
                         // 与提交都成功时同样算确认（核验已证明新产物生效）。
                         self.recordRunningLaunch(

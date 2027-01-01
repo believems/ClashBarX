@@ -53,7 +53,14 @@ extension AppViewModel {
         fetch: () async throws -> (ProviderSummary, ProxyGroupsResponse),
         validate: (@MainActor (String) async throws -> Void)? = nil) async
     {
-        guard !self.isRemoteTarget, !self.isProcessMutationBusy,
+        guard !self.isRemoteTarget else { return }
+        // 评审 I1：升级互斥这一原因并入待办（设计稿 0.2 表——该入口的重载共用
+        // 提交点，由升级收尾重算）；其他 busy 成分保持现状静默跳过。
+        if self.isCoreUpgradeInFlight {
+            self.deferConfigReloadDuringUpgradeTransaction()
+            return
+        }
+        guard !self.isProcessMutationBusy,
               let yaml = self.currentConfigYAML(), yaml.contains("proxy-providers"),
               let path = self.configService.selectedConfig?.path
         else { return }
@@ -111,16 +118,27 @@ extension AppViewModel {
             }
             if !changed { self.processReload.reset() }
             guard changed, book.enabled, book.records.contains(where: \.enabled) else { return }
-            let result = await self.processReload.run(catalog) {
+            // 评审 I1（闭包提取为嵌套函数控制复杂度）：升级互斥这一原因单独
+            // 并入待办（设计稿 0.2 表——该重载共用提交点，由升级收尾重算）；
+            // 其他 busy 成分保持现状静默跳过。
+            func performReload() async -> ConfigApplicationOutcome {
                 guard self.processProviderRequest == request, self.processBook == book,
-                      !self.isProcessMutationBusy, self.currentConfigYAML() == yaml
+                      self.currentConfigYAML() == yaml
                 else { return .skipped }
+                if self.isCoreUpgradeInFlight {
+                    self.deferConfigReloadDuringUpgradeTransaction()
+                    return .skipped
+                }
+                guard !self.isProcessMutationBusy else { return .skipped }
                 do {
                     try await self.putSelectedConfig(configPath: path)
                     return .applied
                 } catch {
                     return .failed
                 }
+            }
+            let result = await self.processReload.run(catalog) {
+                await performReload()
             }
             if result == .failed { self.processMessage = self.tr("process.failed") }
         } catch {

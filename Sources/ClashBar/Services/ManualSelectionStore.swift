@@ -167,7 +167,8 @@ enum ProxyGroupYAMLDefaults {
 /// 手选账本：`~/.config/clashbarx/state/manual-selections.json`。
 /// 键＝本地配置稳定 ID（配置文件规范化绝对路径：不同目录的同名配置天然隔离，
 /// 配置内容更新不改变 ID、不抹掉手选）。磁盘写入失败保留内存保护，同一持续性
-/// 故障只告警一次，持久化恢复后复位（新故障再报）；降级状态可查询。
+/// 故障只告警一次，持久化恢复后复位（新故障再报）；写入降级与账本损坏两个
+/// 状态分别可查（评审 I4）。
 @MainActor
 final class ManualSelectionStore {
     private struct StateFile: Codable {
@@ -182,6 +183,10 @@ final class ManualSelectionStore {
     private var didEmitDiagnostic = false
     /// 最近一次磁盘写入是否失败（失败时内存保护仍生效，重启会丢最近手选）。
     private(set) var isPersistenceDegraded = false
+    /// 评审 I4：账本文件损坏（加载失败，旧手选全部未加载）——与写入降级分开
+    /// 可查、分开提示（写入降级横幅称「当前会话保护仍在」，对损坏场景是错误
+    /// 陈述）。首次成功写入后按恢复口径复位。
+    private(set) var isLedgerCorrupted = false
 
     /// 状态文件损坏、写入失败等持续性故障的日志出口（AppViewModel 装配时接到 appendLog；
     /// 同一持续性故障只报一次，持久化恢复成功后复位、新故障再报）。
@@ -189,6 +194,9 @@ final class ManualSelectionStore {
 
     /// 写入健康状态翻转时通知（供界面显示持续提示，不依赖通知授权）。
     var onPersistenceHealthChanged: (@MainActor (Bool) -> Void)?
+
+    /// 账本损坏状态翻转时通知（评审 I4：损坏与写入降级分列两条提示）。
+    var onLedgerCorruptedChanged: (@MainActor (Bool) -> Void)?
 
     init(stateDirectory: URL, fileManager: FileManager = .default) {
         self.fileURL = stateDirectory.appendingPathComponent("manual-selections.json", isDirectory: false)
@@ -199,6 +207,7 @@ final class ManualSelectionStore {
         case let .failed(reason):
             self.cachedRecords = [:]
             self.pendingLoadDiagnostic = reason
+            self.isLedgerCorrupted = true
         }
     }
 
@@ -371,9 +380,13 @@ final class ManualSelectionStore {
                 at: self.fileURL.deletingLastPathComponent(),
                 withIntermediateDirectories: true)
             try data.write(to: self.fileURL, options: .atomic)
-            // 持久化恢复：复位诊断标志与降级状态，下一次新故障会再次告警。
+            // 持久化恢复：复位诊断标志与降级／损坏状态，下一次新故障会再次告警。
             if self.isPersistenceDegraded {
                 self.setPersistenceDegraded(false)
+            }
+            if self.isLedgerCorrupted {
+                self.isLedgerCorrupted = false
+                self.onLedgerCorruptedChanged?(false)
             }
             self.didEmitDiagnostic = false
         } catch {
