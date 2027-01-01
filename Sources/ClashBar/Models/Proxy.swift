@@ -17,6 +17,8 @@ struct ProxyGroup: Decodable, Equatable {
     let timeout: Int?
     let icon: String?
     let hidden: Bool?
+    /// v1.5 件L L1：自动组（fallback/url-test 等）经 PUT 固定后的值；固定值是手选证据。
+    let fixed: String?
     let delayHistory: [Int]
 
     init(
@@ -28,6 +30,7 @@ struct ProxyGroup: Decodable, Equatable {
         timeout: Int? = nil,
         icon: String? = nil,
         hidden: Bool? = nil,
+        fixed: String? = nil,
         delayHistory: [Int] = [])
     {
         self.name = name
@@ -38,6 +41,7 @@ struct ProxyGroup: Decodable, Equatable {
         self.timeout = timeout.positiveOrNil
         self.icon = icon.trimmedNonEmpty
         self.hidden = hidden
+        self.fixed = fixed.trimmedNonEmpty
         self.delayHistory = delayHistory
     }
 
@@ -50,6 +54,7 @@ struct ProxyGroup: Decodable, Equatable {
         case timeout
         case icon
         case hidden
+        case fixed
         case history
     }
 
@@ -63,6 +68,7 @@ struct ProxyGroup: Decodable, Equatable {
         self.timeout = container.decodeFlexibleInt(forKey: .timeout).positiveOrNil
         self.icon = try container.decodeIfPresent(String.self, forKey: .icon).trimmedNonEmpty
         self.hidden = try container.decodeIfPresent(Bool.self, forKey: .hidden)
+        self.fixed = try container.decodeIfPresent(String.self, forKey: .fixed).trimmedNonEmpty
         self.delayHistory = container.decodeDelayHistory(forKey: .history)
     }
 }

@@ -59,6 +59,8 @@ enum Endpoint {
     case groupDelay(name: String, url: String, timeout: Int)
 
     case proxies
+    /// v1.5 件L L1：单组详情（守护改选下发前重查组当前值）。
+    case proxyDetail(name: String)
     case proxyDelay(name: String, url: String, timeout: Int)
     case switchProxy(name: String, target: String)
 
@@ -87,8 +89,8 @@ enum Endpoint {
 
     var method: HTTPMethod {
         switch self {
-        case .version, .traffic, .memory, .logs, .getConfigs, .groupDelay, .proxies, .proxyDelay, .proxyProviders,
-             .proxyProvider, .proxyProviderHealthcheck, .proxyProviderProxyHealthcheck, .rules,
+        case .version, .traffic, .memory, .logs, .getConfigs, .groupDelay, .proxies, .proxyDetail, .proxyDelay,
+             .proxyProviders, .proxyProvider, .proxyProviderHealthcheck, .proxyProviderProxyHealthcheck, .rules,
              .ruleProviders, .connections:
             .get
         case .putConfigs, .switchProxy, .updateProxyProvider, .updateRuleProvider, .triggerCoreGC:
@@ -111,6 +113,7 @@ enum Endpoint {
         case .getConfigs, .putConfigs, .patchConfigs: "/configs"
         case let .groupDelay(name, _, _): "/group/\(name.urlPathSegmentEscaped)/delay"
         case .proxies: "/proxies"
+        case let .proxyDetail(name): "/proxies/\(name.urlPathSegmentEscaped)"
         case let .proxyDelay(name, _, _): "/proxies/\(name.urlPathSegmentEscaped)/delay"
         case let .switchProxy(name, _): "/proxies/\(name.urlPathSegmentEscaped)"
         case .proxyProviders:
@@ -193,7 +196,8 @@ enum Endpoint {
             10
         case .putConfigs, .updateProxyProvider, .updateRuleProvider:
             30
-        case .proxies, .proxyProviders, .proxyProvider, .ruleProviders, .rules, .getConfigs, .patchConfigs:
+        case .proxies, .proxyDetail, .proxyProviders, .proxyProvider, .ruleProviders, .rules, .getConfigs,
+             .patchConfigs:
             5
         default:
             2

@@ -55,6 +55,9 @@ struct ConnectionRoutesSnapshot: Decodable {
         /// Leaf first: the dialed node, then each enclosing group up to the matched one.
         let chains: [String]
         let type: String?
+        /// v1.5 件L/F：完整连接元数据（源地址/端口、目标主机/端口、网络与入站名），
+        /// 供隧道关联与精确清理使用；沿用 `ConnectionMetadata` 的多键兼容解码。
+        let metadata: ConnectionMetadata?
 
         private enum CodingKeys: String, CodingKey {
             case id
@@ -62,16 +65,12 @@ struct ConnectionRoutesSnapshot: Decodable {
             case metadata
         }
 
-        private enum MetadataKeys: String, CodingKey {
-            case type
-        }
-
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             self.id = try container.decode(String.self, forKey: .id)
             self.chains = try container.decodeIfPresent([String].self, forKey: .chains) ?? []
-            let metadata = try? container.nestedContainer(keyedBy: MetadataKeys.self, forKey: .metadata)
-            self.type = try? metadata?.decodeIfPresent(String.self, forKey: .type)
+            self.metadata = try? container.decodeIfPresent(ConnectionMetadata.self, forKey: .metadata)
+            self.type = self.metadata?.type
         }
 
         /// True when the connection passes through `group` and that group handed it to a member
@@ -84,6 +83,13 @@ struct ConnectionRoutesSnapshot: Decodable {
             else { return false }
             return self.chains[index - 1] != selection
         }
+
+        init(id: String, chains: [String], type: String? = nil, metadata: ConnectionMetadata? = nil) {
+            self.id = id
+            self.chains = chains
+            self.metadata = metadata
+            self.type = type ?? metadata?.type
+        }
     }
 
     let connections: [Route]
@@ -95,6 +101,10 @@ struct ConnectionRoutesSnapshot: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.connections = try container.decodeIfPresent([Route].self, forKey: .connections) ?? []
+    }
+
+    init(connections: [Route]) {
+        self.connections = connections
     }
 }
 
@@ -177,6 +187,12 @@ struct ConnectionMetadata: Codable, Equatable, Sendable {
     let sniffHost: String?
     let process: String?
     let processPath: String?
+    /// v1.5 件L/F：连接类型（HTTPS/Inner 等，mihomo metadata 的 `type` 键）。
+    let type: String?
+    /// v1.5 件L/F：目标端口，隧道关联键之一。
+    let destinationPort: Int?
+    /// v1.5 件L/F：入站监听器名（如 DEFAULT-MIXED），隧道关联键之一。
+    let inboundName: String?
 
     private enum CodingKeys: String, CodingKey {
         case network
@@ -187,6 +203,9 @@ struct ConnectionMetadata: Codable, Equatable, Sendable {
         case sniffHost
         case process
         case processPath
+        case type
+        case destinationPort
+        case inboundName
     }
 
     init(
@@ -197,7 +216,10 @@ struct ConnectionMetadata: Codable, Equatable, Sendable {
         sniffHost: String? = nil,
         process: String? = nil,
         processPath: String? = nil,
-        sourcePort: Int? = nil)
+        sourcePort: Int? = nil,
+        type: String? = nil,
+        destinationPort: Int? = nil,
+        inboundName: String? = nil)
     {
         self.network = network
         self.sourceIP = sourceIP
@@ -207,6 +229,9 @@ struct ConnectionMetadata: Codable, Equatable, Sendable {
         self.process = process
         self.processPath = processPath
         self.sourcePort = sourcePort
+        self.type = type
+        self.destinationPort = destinationPort
+        self.inboundName = inboundName
     }
 
     init(from decoder: Decoder) throws {
@@ -228,6 +253,13 @@ struct ConnectionMetadata: Codable, Equatable, Sendable {
         self.processPath = try container.decodeIfPresent(String.self, forKey: .processPath).trimmedNonEmpty
         self.sourcePort = ConnectionAnyCodingKey.decodeString(in: dynamic, keys: ["sourcePort", "source_port"])
             .flatMap(Int.init)
+        self.type = try container.decodeIfPresent(String.self, forKey: .type).trimmedNonEmpty
+        self.destinationPort = ConnectionAnyCodingKey.decodeString(
+            in: dynamic,
+            keys: ["destinationPort", "destination_port", "targetPort"])
+            .flatMap(Int.init)
+        self.inboundName = try container.decodeIfPresent(String.self, forKey: .inboundName).trimmedNonEmpty
+            ?? ConnectionAnyCodingKey.decodeString(in: dynamic, keys: ["inbound_name", "inboundTag"])
     }
 }
 

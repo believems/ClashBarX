@@ -77,7 +77,9 @@ extension AppViewModel {
         guard actual.global != route.global else { return }
         if route.updatingSource, !actual.members.contains(route.global) { return }
         ProcessTransaction.observe?(.reselect)
-        try await self.clientOrThrow().requestNoResponse(.switchProxy(name: "GLOBAL", target: route.global))
+        // v1.5 件L L1：GLOBAL 恢复改经统一选择写入口（来源＝恢复操作：不新建 user、
+        // 不把既有 user 改成 auto），在途登记使外部改选识别不误判本次写入。
+        _ = try await self.performProxySelection(group: "GLOBAL", target: route.global, origin: .recovery)
         let currentMode = try await self.fetchRuntimeConfigSnapshot().mode
         let checked = try await self.processRoute(currentMode.map(ConfigPatchValue.string))
         guard checked.mode == route.mode, checked.global == route.global, checked.members == actual.members
