@@ -341,10 +341,38 @@ final class AppViewModel: ObservableObject {
         !self.isRemoteTarget && !self.isRuntimeRunning && !self.isMihomoCoreAvailable
     }
 
+    /// —— v1.5 件B/C：本地内核写事务、发布通道与可用性识别 ——
+    /// 件C：托管内核可用性（区分检查中／确实缺失／文件异常／已安装未运行／运行中）。
+    @Published var managedCoreAvailability: ManagedCoreAvailability = .checking
+    /// 本地写事务互斥标志（B3 步 1：首个 await 前占用；查询提示本身不占写锁）。
+    var coreTransactionWriteLockHeld = false
+    /// 当前事务任务（退出协调取消可取消段并等待收尾／等待安全点）。
+    var coreTransactionTask: Task<Void, Never>?
+    /// 退出协调只回复一次的标记（applicationShouldTerminate 重入保护）。
+    var hasScheduledTerminationReply = false
+    /// 通道节流状态（按通道＋架构；合并在途查询；代次丢弃旧响应）。
+    var coreReleaseCheckThrottleState = CoreReleaseCheckThrottle()
+    /// 内核目录 vnode 监视源（目录变化后刷新识别结果，件C）。
+    var coreDirectoryWatchSource: DispatchSourceFileSystemObject?
+    /// 目录变化后的识别刷新去抖任务。
+    var managedCoreAvailabilityRefreshTask: Task<Void, Never>?
+    /// 启动对账单飞标志（两个调用点并发进入时后到者直接返回）。
+    var coreTransactionReconcileInFlight = false
+    /// 件A 下载服务（复用，不另写下载器）。
+    var coreInstallationService = CoreInstallationService()
+    /// 用户请求通道与生效通道分开：失败、取消、回滚不写新通道（只改请求值）。
+    @AppStorage("clashbar.core.release.channel.requested") var requestedCoreChannelRaw: String =
+        CoreReleaseChannel.stable.rawValue
+    @AppStorage("clashbar.core.release.channel.effective") var effectiveCoreChannelRaw: String =
+        CoreReleaseChannel.stable.rawValue
+    /// 停核状态下核对版本用（事务提交后写入；B1 行 2 不依赖 /version）。
+    @AppStorage("clashbar.core.last.verified.version") var lastVerifiedCoreVersion: String = ""
+
     var canEnableSystemProxy: Bool {
         let coreRunning = self.isRemoteTarget || self.processManager.isRunning
         return coreRunning && self.apiStatus == .healthy
             && !self.isCoreActionProcessing && !self.isCoreBootstrapInFlight
+            && !self.isCoreUpgradeInFlight
     }
 
     var isSystemProxyToggleEnabled: Bool {
@@ -360,8 +388,7 @@ final class AppViewModel: ObservableObject {
         self.cancelDeferredEditableSettingsOverlaySync()
     }
 
-    /// 内核目录监控本体（flowke T10）未整合；保留 API 钩子供测试与后续整合。
-    func startCoreDirectoryMonitoring() {}
+    // 内核目录监控本体（flowke T10）未整合；保留 API 钩子供测试与后续整合。
 
     var runtimeVisualStatus: RuntimeVisualStatus {
         let normalized = self.statusText.lowercased()
@@ -457,11 +484,13 @@ final class AppViewModel: ObservableObject {
 
     var isModeSwitchEnabled: Bool {
         (self.isRemoteTarget || self.processManager.isRunning) && self.apiStatus == .healthy
+            && !self.isCoreUpgradeInFlight
     }
 
     var isTunToggleEnabled: Bool {
         (self.isRemoteTarget || self.isRuntimeRunning) && !self.isCoreActionProcessing && !self.isTunSyncing
             && (!self.showsDashboard || self.remoteConfig != nil)
+            && !self.isCoreUpgradeInFlight
     }
 
     var autoStartCoreEnabled: Bool {
@@ -488,7 +517,7 @@ final class AppViewModel: ObservableObject {
     }
 
     var isPrimaryCoreActionEnabled: Bool {
-        !self.isCoreActionProcessing
+        !self.isCoreActionProcessing && !self.isCoreUpgradeInFlight
     }
 
     let processManager: any MihomoControlling

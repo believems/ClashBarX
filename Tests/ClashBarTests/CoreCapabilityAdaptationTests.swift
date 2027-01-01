@@ -40,12 +40,20 @@ final class CoreCapabilityAdaptationTests: XCTestCase {
         let record = try XCTUnwrap(store.record(forBinaryAt: binary))
         XCTAssertFalse(record.supportsSmartGroups)
         XCTAssertEqual(record.version, "v1.19.36")
-        XCTAssertFalse(
+        // C2：已存在且结论一致视为沿用成功（同一内核二次试跑不误判为写入失败）。
+        XCTAssertTrue(
             store.recordSmartGroupsUnsupported(binaryURL: binary, version: "v1.19.36"),
-            "已有记录时沿用、不重复写")
+            "已有记录且结论一致时沿用视为生效")
+        // C2：已存在但结论相反＝未能保证重启一致，返回 false（不覆盖旧记录）。
         XCTAssertFalse(
             store.recordSmartGroupsSupported(binaryURL: binary, version: "alpha-1"),
-            "已有记录（含相反结论）同样沿用不覆盖")
+            "已有记录且结论相反时按未生效处理")
+        XCTAssertEqual(
+            store.recordSmartGroupsSupportState(supportsSmartGroups: false, binaryURL: binary, version: nil),
+            .reused)
+        XCTAssertEqual(
+            store.recordSmartGroupsSupportState(supportsSmartGroups: true, binaryURL: binary, version: nil),
+            .inconsistent)
 
         let thirdParty = self.home.appendingPathComponent("third-party-core")
         try Data("third-party-build".utf8).write(to: thirdParty)

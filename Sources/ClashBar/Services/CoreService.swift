@@ -24,6 +24,8 @@ protocol MihomoControlling: AnyObject, Sendable {
         -> CoreLifecycleStatus
 
     func validateConfig(configPath: String, workingDirectory: URL?) async throws
+    /// 件B 试跑：指定候选内核二进制做 mihomo -t；binaryPath 为 nil 时与上一个方法等价。
+    func validateConfigAsync(configPath: String, workingDirectory: URL?, binaryPath: String?) async throws
     @discardableResult
     func start(configPath: String, workingDirectory: URL?, controller: String) async throws -> CoreLifecycleStatus
     func stopImmediately()
@@ -37,6 +39,17 @@ protocol MihomoControlling: AnyObject, Sendable {
 
 extension MihomoControlling {
     func validateConfig(configPath: String, workingDirectory: URL? = nil) async throws {
+        try await self.validateConfigAsync(configPath: configPath, workingDirectory: workingDirectory)
+    }
+
+    /// 缺省实现按托管内核校验（替身与不参与试跑的实现保持旧行为）。
+    func validateConfigAsync(configPath: String, workingDirectory: URL?, binaryPath: String?) async throws {
+        guard binaryPath == nil else {
+            throw NSError(
+                domain: "ClashBar.Core",
+                code: 404,
+                userInfo: [NSLocalizedDescriptionKey: "Candidate core validation is not supported by this controller"])
+        }
         try await self.validateConfigAsync(configPath: configPath, workingDirectory: workingDirectory)
     }
 
@@ -277,8 +290,12 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
         stop()
     }
 
-    func validateConfig(configPath: String, workingDirectory: URL? = nil) throws {
-        let binary = try resolveMihomoBinary()
+    /// 件B 试跑：binaryPath 指定候选内核二进制（校验文件安全属性后使用）；nil 时解析托管内核。
+    func validateConfig(configPath: String, workingDirectory: URL? = nil, binaryPath: String? = nil) throws {
+        let binary = try binaryPath.map { candidate -> String in
+            try self.validateBinarySecurity(at: candidate)
+            return candidate
+        } ?? self.resolveMihomoBinary()
 
         let workingDirectoryURL = workingDirectory ?? Self.resolveWorkingDirectoryURL(configPath: configPath)
 
@@ -338,6 +355,12 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
     func validateConfigAsync(configPath: String, workingDirectory: URL?) async throws {
         try await self.runBlockingOperation(on: self.validationQueue) {
             try self.validateConfig(configPath: configPath, workingDirectory: workingDirectory)
+        }
+    }
+
+    func validateConfigAsync(configPath: String, workingDirectory: URL?, binaryPath: String?) async throws {
+        try await self.runBlockingOperation(on: self.validationQueue) {
+            try self.validateConfig(configPath: configPath, workingDirectory: workingDirectory, binaryPath: binaryPath)
         }
     }
 

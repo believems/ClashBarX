@@ -55,6 +55,22 @@ final class ClashBarAppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// v1.5 件B B4：用户／系统退出共用退出协调。无在途本地写事务立即退出；有则
+    /// `.terminateLater` 等待安全点（可取消段取消并收尾，切换后等提交或回滚），
+    /// 不阻塞主线程，恰好回复一次。M5：Task 持 delegate 强引用，避免提前释放后
+    /// 永不回复导致退出卡住。applicationWillTerminate 已太迟，不做协调。
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard self.appViewModel.hasActiveCoreTransaction else { return .terminateNow }
+        guard !self.appViewModel.hasScheduledTerminationReply else { return .terminateLater }
+        self.appViewModel.hasScheduledTerminationReply = true
+        let viewModel = self.appViewModel
+        Task { @MainActor in
+            await viewModel.coordinatedShutdownForApplicationTermination()
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
         false
     }

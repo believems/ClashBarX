@@ -7,14 +7,28 @@ import Yams
 // 自动降级。本文件承载纯逻辑层——能力状态存储、smart 归因判据与 smart→url-test 的
 // 两条写路径；合成链接入与启动链自愈在 AppViewModel+RuleOverride / +Lifecycle。
 
-/// v1.5 件B2：`smart` 归因判据（与件B 第 4 步试跑共用）。mihomo -t 完整输出含子串
-/// `unsupported type: smart` 即判可归因——不按固定组号，内核报错形如
+/// v1.5 件B2：`smart` 归因判据（与件B 第 4 步试跑共用）。只有明确的类型错误
+/// `unsupported type: smart` 才归因——`smart-*` 等前缀类型名（smart-assist／smarturl）
+/// 不是 smart 类型本身，不得误命中（件B2 事务要求）。不按固定组号，内核报错形如
 /// `proxy group[3]: unsupported type: smart`。
 enum CoreCapabilityAttribution {
     static let smartUnsupportedMarker = "unsupported type: smart"
 
     static func isSmartUnsupportedFailure(_ output: String) -> Bool {
-        output.contains(self.smartUnsupportedMarker)
+        var searchRange = output.startIndex..<output.endIndex
+        while let found = output.range(of: Self.smartUnsupportedMarker, range: searchRange) {
+            let after = found.upperBound
+            // marker 之后紧跟标识字符（字母／数字／连字符）＝前缀类型名，不是 smart 本身。
+            if after < output.endIndex {
+                let next = output[after]
+                if next.isLetter || next.isNumber || next == "-" {
+                    searchRange = after..<output.endIndex
+                    continue
+                }
+            }
+            return true
+        }
+        return false
     }
 }
 
@@ -82,38 +96,62 @@ final class CoreCapabilityStore {
         return self.loadRecords()[key]
     }
 
-    /// 记录「不支持 smart」；尚无记录时补写并返回 true，已有记录沿用不重复写返回 false。
+    /// 记录结果（件B 事务要求显式处理）：区分「新写入／已存在且结论一致（沿用成功）／
+    /// 已存在但结论相反（同一内容出现两个结论，未能保证重启一致）／读写失败」。
+    enum RecordResult: Equatable, Sendable {
+        case written
+        case reused
+        case inconsistent
+        case ioFailure
+        case unavailable
+
+        /// 新写入或已有一致记录沿用＝生效；其余（结论相反／读写失败／不可用）＝未生效。
+        var isEffective: Bool {
+            self == .written || self == .reused
+        }
+    }
+
+    /// 记录「不支持 smart」；新写入或已有一致记录沿用均视为生效返回 true，
+    /// 结论相反或读写失败返回 false（事务据此中止）。
     @discardableResult
     func recordSmartGroupsUnsupported(binaryURL: URL, version: String?) -> Bool {
-        self.record(supportsSmartGroups: false, binaryURL: binaryURL, version: version)
+        self.recordSmartGroupsSupportState(supportsSmartGroups: false, binaryURL: binaryURL, version: version)
+            .isEffective
     }
 
     /// 记录「支持 smart」（件B 通道切换试跑通过且配置含 smart 组时写入）。
     @discardableResult
     func recordSmartGroupsSupported(binaryURL: URL, version: String?) -> Bool {
-        self.record(supportsSmartGroups: true, binaryURL: binaryURL, version: version)
+        self.recordSmartGroupsSupportState(supportsSmartGroups: true, binaryURL: binaryURL, version: version)
+            .isEffective
     }
 
-    // MARK: - Records I/O
-
-    private func record(supportsSmartGroups: Bool, binaryURL: URL, version: String?) -> Bool {
+    /// 详细结果入口（件B 事务用：区分「沿用」「不一致」「I/O 失败」并分别处置）。
+    func recordSmartGroupsSupportState(
+        supportsSmartGroups: Bool, binaryURL: URL, version: String?) -> RecordResult
+    {
         guard let fingerprint = Self.fingerprint(of: binaryURL),
               let key = self.cachedSHA256(for: fingerprint, at: binaryURL)
-        else { return false }
+        else { return .unavailable }
         var records = self.loadRecords()
-        guard records[key] == nil else { return false }
+        if let existing = records[key] {
+            // 同一二进制内容出现相反结论：键不可信或状态被外部改写，未能保证重启一致。
+            return existing.supportsSmartGroups == supportsSmartGroups ? .reused : .inconsistent
+        }
         records[key] = CoreCapabilityRecord(
             supportsSmartGroups: supportsSmartGroups,
             version: version,
             recordedAt: Date())
         do {
             try self.save(records)
-            return true
+            return .written
         } catch {
             self.diagnoseOnce("\(error)")
-            return false
+            return .ioFailure
         }
     }
+
+    // MARK: - Records I/O
 
     /// 状态文件缺失按无记录（正常态，不记日志）；无法解析按无记录并记一次日志，不阻断。
     private func loadRecords() -> [String: CoreCapabilityRecord] {
@@ -194,11 +232,20 @@ enum SmartGroupAdaptationOutcome: Equatable, Sendable {
 /// smart→url-test 降级器。合成产物有两种形态，两条写路径都要覆盖（沿用进程覆写的
 /// 双路径做法）：无锚点时走 Yams 树改写重排产物；含 anchor/merge key 的（lsr 产物
 /// 常态）走字符串级改写，只动 smart 组条目，其余段落（含锚点定义与引用）原样保留。
-/// 降级保留 name／proxies／use／url／interval／lazy／disable-udp／filter／hidden／icon；
-/// `<<` 合并键保真保留（显式 type: url-test 覆盖其合并值）；其余未识别字段丢弃。
+/// 降级保留 name／proxies／use／url／interval／lazy／disable-udp／filter／hidden／icon，
+/// 以及改变成员或空池语义的通用字段（exclude-filter／include-all*／empty-fallback，
+/// 「不得扩大路由」：url-test 同样支持这些字段，保留即保真）；`<<` 合并键保真保留
+/// （显式 type: url-test 覆盖其合并值）；其余未识别字段丢弃。降级前后按成员语义键
+/// 核对（verify），不能保真即判 unable 拒绝变更。
 enum SmartGroupAdapter {
     static let retainedFieldKeys: Set<String> = [
         "name", "proxies", "use", "url", "interval", "lazy", "disable-udp", "filter", "hidden", "icon",
+        "exclude-filter", "include-all", "include-all-proxies", "include-all-providers", "empty-fallback",
+    ]
+    /// 成员与空池语义键：降级前后逐组核对，防止改写扩大或收窄候选池。
+    static let membershipSemanticsKeys: [String] = [
+        "proxies", "use", "filter", "exclude-filter",
+        "include-all", "include-all-proxies", "include-all-providers", "empty-fallback",
     ]
     private static let smartTypeName = "smart"
     static let fallbackTypeName = "url-test"
@@ -244,12 +291,13 @@ enum SmartGroupAdapter {
 
         do {
             if Self.isSafeForTreeRewrite(root) {
-                return try Self.adaptTree(root: root, items: items, smartIndices: smartIndices)
+                return try Self.adaptTree(root: root, items: items, smartIndices: smartIndices, originalGroups: groups)
             }
             guard Self.hasNoDuplicateKeys(root) else {
                 throw AdaptationError.unsupportedForm("duplicate mapping keys")
             }
-            return try Self.adaptLines(yaml: yaml, items: items, smartIndices: smartIndices)
+            return try Self.adaptLines(
+                yaml: yaml, items: items, smartIndices: smartIndices, originalGroups: groups)
         } catch {
             return .unable(reason: "\(error)")
         }
@@ -263,10 +311,38 @@ enum SmartGroupAdapter {
         return loaded["proxy-groups"] as? [[String: Any]]
     }
 
-    /// 降级产物核验：可解析、组数不变、不再含 smart 组。
-    private static func verify(_ yaml: String, expectedGroupCount: Int) -> Bool {
-        guard let groups = semanticGroups(in: yaml), groups.count == expectedGroupCount else { return false }
-        return groups.allSatisfy { ($0["type"] as? String)?.lowercased() != Self.smartTypeName }
+    /// 降级产物核验：可解析、组数不变、不再含 smart 组、被降级组的成员与空池语义
+    /// 与原配置逐组一致（「不得扩大路由」）。
+    private static func verify(
+        _ yaml: String,
+        expectedGroupCount: Int,
+        originalGroups: [[String: Any]],
+        smartIndices: [Int]) -> Bool
+    {
+        guard let groups = semanticGroups(in: yaml), groups.count == expectedGroupCount,
+              groups.allSatisfy({ ($0["type"] as? String)?.lowercased() != Self.smartTypeName })
+        else {
+            return false
+        }
+        for index in smartIndices where index < groups.count && index < originalGroups.count {
+            guard Self.membershipSignature(ofGroup: groups[index])
+                == Self.membershipSignature(ofGroup: originalGroups[index]) else { return false }
+        }
+        return true
+    }
+
+    /// 成员语义签名：按固定键序拼接单键值描述（数组按元素顺序）。
+    private static func membershipSignature(ofGroup group: [String: Any]) -> String {
+        self.membershipSemanticsKeys.sorted().compactMap { key in
+            group[key].map { "\(key)=\(Self.describeValue($0))" }
+        }.joined(separator: ";")
+    }
+
+    private static func describeValue(_ value: Any) -> String {
+        if let array = value as? [Any] {
+            return "[" + array.map(self.describeValue).joined(separator: ", ") + "]"
+        }
+        return String(describing: value)
     }
 
     private static func groupName(of item: Node, index: Int) -> String {
@@ -278,7 +354,8 @@ enum SmartGroupAdapter {
     private static func adaptTree(
         root: Node,
         items: [Node],
-        smartIndices: [Int]) throws -> SmartGroupAdaptationOutcome
+        smartIndices: [Int],
+        originalGroups: [[String: Any]]) throws -> SmartGroupAdaptationOutcome
     {
         var nextItems = items
         var degradedNames: [String] = []
@@ -304,7 +381,9 @@ enum SmartGroupAdapter {
         var nextRoot = root
         nextRoot["proxy-groups"] = Node(nextItems)
         let output = try Yams.serialize(node: nextRoot, width: -1, allowUnicode: true)
-        guard Self.verify(output, expectedGroupCount: items.count) else {
+        guard Self.verify(
+            output, expectedGroupCount: items.count, originalGroups: originalGroups, smartIndices: smartIndices)
+        else {
             throw AdaptationError.unsupportedForm("tree rewrite failed verification")
         }
         return .adapted(SmartGroupAdaptation(
@@ -318,7 +397,8 @@ enum SmartGroupAdapter {
     private static func adaptLines(
         yaml: String,
         items: [Node],
-        smartIndices: [Int]) throws -> SmartGroupAdaptationOutcome
+        smartIndices: [Int],
+        originalGroups: [[String: Any]]) throws -> SmartGroupAdaptationOutcome
     {
         let lines = yaml.components(separatedBy: "\n")
 
@@ -367,7 +447,9 @@ enum SmartGroupAdapter {
         }
 
         let output = rewritten.joined(separator: "\n")
-        guard Self.verify(output, expectedGroupCount: items.count) else {
+        guard Self.verify(
+            output, expectedGroupCount: items.count, originalGroups: originalGroups, smartIndices: smartIndices)
+        else {
             throw AdaptationError.unsupportedForm("string rewrite failed verification")
         }
         return .adapted(SmartGroupAdaptation(

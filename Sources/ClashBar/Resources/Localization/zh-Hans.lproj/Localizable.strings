@@ -62,6 +62,7 @@
 "ui.action.enable_tun" = "开启 TUN 模式";
 "ui.action.disable_tun" = "关闭 TUN 模式";
 "ui.action.upgrade_core" = "升级 Core";
+"ui.action.download_and_install_core" = "下载并安装";
 "ui.action.pause_refresh" = "暂停刷新";
 "ui.action.resume_refresh" = "继续刷新";
 "ui.action.upgrade_dashboard_ui" = "升级面板";
@@ -221,6 +222,12 @@
 "ui.settings.tcp_concurrent.help" = "节点解析出多个地址时并发拨号，采用最快建立的连接";
 "ui.settings.log_level" = "日志级别";
 "ui.settings.log_level.help" = "内核日志的详细程度，输出显示在日志页";
+
+"ui.settings.core_release_channel" = "内核通道";
+"ui.settings.core_release_channel.stable" = "稳定版";
+"ui.settings.core_release_channel.alpha" = "Alpha（每日滚动）";
+"ui.settings.core_release_channel.help" = "切换后从官方 Releases 下载对应通道内核并原子替换；升级失败自动回滚，远端自升级不含本机回滚";
+"ui.settings.core_release_channel.help.switching" = "切换中（当前生效：%@）";
 "ui.settings.port.port" = "HTTP 端口";
 "ui.settings.port.port.help" = "标准 HTTP 代理端口，供手动配置代理的客户端使用";
 "ui.settings.port.socks" = "SOCKS 端口";
@@ -260,13 +267,33 @@
 "ui.footer.core_upgrade.success" = "已更新";
 "ui.footer.core_upgrade.latest" = "已是最新";
 "ui.footer.core_upgrade.failed" = "更新失败";
+"ui.footer.core_upgrade.downloading" = "下载中...";
+"ui.footer.core_upgrade.downloading_percent" = "下载中 %d%%";
+"ui.footer.core_upgrade.cancel" = "取消下载";
+"ui.footer.core_upgrade.cancelled" = "已取消";
+"ui.footer.core_upgrade.rolling_back" = "回滚中...";
+"ui.footer.core_upgrade.rolled_back" = "已回滚";
+"ui.footer.core_upgrade.recovery_failed" = "恢复失败";
 "ui.footer.core_upgrade.help" = "检查并更新 mihomo 内核";
 "ui.footer.core_upgrade.help.disabled" = "内核运行中才可更新";
+"ui.footer.core_upgrade.help.remote" = "在远程内核上执行自升级（远端自升级，不含本机回滚）";
+"ui.footer.core_upgrade.help.install" = "本机缺少内核：从官方 GitHub Releases 下载并安装 mihomo";
 "ui.footer.core_upgrade.help.running" = "正在检查并更新 mihomo 内核";
+"ui.footer.core_upgrade.help.downloading" = "正在下载内核 %@...";
+"ui.footer.core_upgrade.help.verifying" = "正在校验候选内核与配置";
+"ui.footer.core_upgrade.help.installing" = "正在安装或切换内核";
+"ui.footer.core_upgrade.help.restoring" = "正在恢复内核与设置";
+"ui.footer.core_upgrade.help.rolling_back" = "升级失败，正在回滚到旧内核";
+"ui.footer.core_upgrade.help.rolled_back" = "已回滚：%@";
+"ui.footer.core_upgrade.help.recovery_failed" = "恢复失败：%@（现场已保留，请查看日志）";
+"ui.footer.core_upgrade.help.cancel" = "取消本次下载，保留当前内核";
 "ui.footer.core_upgrade.help.success" = "内核更新请求已完成";
 "ui.footer.core_upgrade.help.latest" = "当前已是最新版本";
 "ui.footer.core_upgrade.help.latest_version" = "当前已是最新版本 %@";
 "ui.footer.core_upgrade.help.failed" = "内核更新失败：%@";
+"ui.footer.core_upgrade.help.irregular.symbolic_link" = "内核路径是符号链接，已拒绝升级；请检查文件后手工处理";
+"ui.footer.core_upgrade.help.irregular.not_regular_file" = "内核路径不是常规文件，已拒绝升级；请检查文件后手工处理";
+"ui.footer.core_upgrade.help.irregular.not_executable" = "内核文件不可执行，已拒绝升级；请检查权限";
 
 "ui.common.na" = "-";
 "ui.common.unknown" = "--";
@@ -286,6 +313,7 @@
 "app.primary.processing" = "处理中...";
 "app.primary.restart" = "重启内核";
 "app.primary.start" = "启动内核";
+"app.primary.stop" = "停止内核";
 
 "app.settings.error.port_range" = "%@ 端口必须在 0~65535";
 "app.settings.saved.ports" = "代理端口已保存";
@@ -376,6 +404,15 @@
 "app.core.error.binary_not_found" = "当前版本未内置 mihomo。请先将名为“mihomo”的可执行文件复制到以下目录，再重新启动 ClashBarX Core：\n%@";
 "app.core.setup_required.title" = "安装 Mihomo 内核";
 "app.core.setup_required.message" = "当前版本不内置 mihomo。首次使用前，请将名为“mihomo”的可执行文件复制到以下目录：\n%@\n\nClashBarX 之后会从该目录读取内核。";
+"app.core.error.version_mismatch" = "新内核已就绪但版本不符（实际：%@），已按升级失败处理";
+"app.core_upgrade.error.irregular_file" = "内核文件身份异常（符号链接／非常规文件／不可执行），已拒绝升级";
+"app.core_upgrade.tun_privilege.title" = "为下载的新内核授权";
+"app.core_upgrade.tun_privilege.notice" = "即将安装内核 %1$@ 并恢复 TUN 模式，需要管理员权限为新内核文件（%2$@）授予特权。\n取消则放弃本次升级：已下载的暂存文件会被清理，当前内核、通道与设置保持不变。";
+"app.core_upgrade.tun_privilege.confirm" = "授权并继续";
+"app.core_upgrade.recovery_failed.banner" = "内核升级恢复失败";
+"app.core_upgrade.busy.title" = "内核升级进行中";
+"app.core_upgrade.update_available.banner" = "内核有新版本";
+"app.settings.busy.action" = "修改内核设置";
 
 "log.process.terminated" = "mihomo 已退出，退出码 %d";
 "log.working_dir_init_failed" = "初始化工作目录失败: %@";
@@ -422,6 +459,20 @@
 "log.core_upgrade.latest" = "内核已是最新版本";
 "log.core_upgrade.latest_version" = "内核已是最新版本（%@）";
 "log.core_upgrade.failed" = "内核更新失败: %@";
+"log.core_upgrade.update_available" = "检测到内核新版本：%@";
+"log.core_upgrade.selection_restored" = "升级后恢复策略组选择：%@ → %@";
+"log.core_upgrade.selection_restore_failed" = "升级后恢复策略组选择失败：%@ → %@";
+"log.core_upgrade.snapshot_compare_failed" = "升级后选择快照比对失败，已跳过恢复";
+"log.core_upgrade.busy" = "内核升级进行中，「%@」暂不可用，请稍后重试";
+"log.core_upgrade.installed" = "内核 %@ 已安装（安装成功与启动成功分开显示）";
+"log.core_upgrade.need_config" = "尚未选择配置文件：请先导入或选择配置，再启动内核";
+"log.core_upgrade.updated_stopped" = "内核已更新为 %@（保持停核状态）";
+"log.core_upgrade.cancelled" = "内核升级已取消，当前内核与设置不变";
+"log.core_upgrade.cancelled_with_reason" = "内核升级已取消：%@";
+"log.core_upgrade.rolled_back" = "内核升级失败已回滚：%@";
+"log.core_upgrade.recovery_failed" = "内核升级恢复失败：%@（现场已保留）";
+"log.core_upgrade.reconciled_rollback" = "启动对账发现未提交的交换，已恢复旧内核：%@";
+"log.core_upgrade.old_core_restore_failed" = "旧内核恢复失败：%@";
 "ui.core.status.starting_handshake" = "启动中…";
 "log.core.orphan.detected" = "检测到残留内核进程（pid %@），启动前将先清理";
 "log.core.orphan.terminated" = "残留内核进程已清理（pid %@）";
@@ -436,6 +487,7 @@
 
 "log.core_capability.smart_degraded" = "当前内核不支持 smart 策略组，已按 url-test 运行（%d 组）";
 "log.core_capability.smart_fields_dropped" = "smart 组降级已丢弃未识别字段：%@";
+"log.core_capability.record_inconsistent" = "内核能力记录与本次结论冲突（%@），已按升级失败处理";
 "log.core_capability.adaptation_skipped" = "无法安全降级 smart 策略组，沿用原配置：%@";
 "log.core_capability.product_write_failed" = "smart 降级产物写入失败：%@";
 "log.core_capability.state_unreadable" = "内核能力状态文件无法解析，按无记录处理：%@";
@@ -511,6 +563,7 @@
 "log.remote.switched_to_remote" = "已切换到远程机器: %@ (%@)";
 
 "log.action_name.reload_config" = "重载配置";
+"log.action_name.select_config" = "切换配置";
 "log.action_name.switch_mode" = "切换模式 -> %@";
 "log.action_name.switch_proxy" = "切换代理 %@ -> %@";
 "log.action_name.update_rule_provider" = "更新规则提供者 %@";

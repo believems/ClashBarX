@@ -108,6 +108,10 @@ extension AppViewModel {
             self.evaluateSystemProxyLaunchRestore(
                 autoEnableOnLaunch: self.autoEnableSystemProxyOnLaunch,
                 quitStateWasEnabled: quitStateWasEnabled)
+            // v1.5 件B B4：目录补位（resolveMihomoBinaryPathInBackground 会复制/解压包内
+            // 内核）之前先按两侧文件与活进程对账未提交的事务。
+            await self.reconcilePendingCoreUpgradeTransactionIfNeeded()
+            await self.refreshManagedCoreAvailability()
             await self.resolveMihomoBinaryPathInBackground()
             await self.refreshFromAPI(includeSlowCalls: true)
             await self.applyPendingAppLaunchSettingsOverlayIfNeeded()
@@ -123,8 +127,13 @@ extension AppViewModel {
 
         self.startConfigDirectoryMonitoringIfNeeded()
         self.startRuleOverrideMonitoringIfNeeded()
+        // v1.5 件C：内核目录变化（手工放入／替换）后刷新识别结果。
+        self.startCoreDirectoryMonitoring()
         if self.autoStartCore, !self.shouldDeferAutoStartForMissingManagedCore() {
             self.autoStartTask = Task { [weak self] in
+                // v1.5 件B B4：自动启动之前先对账（未提交优先恢复旧状态；无法判定时
+                // 对账会置 didAttemptAutoStart 阻断自动动作）。
+                await self?.reconcilePendingCoreUpgradeTransactionIfNeeded()
                 await self?.attemptAutoStartIfNeeded()
             }
         }

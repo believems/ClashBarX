@@ -223,7 +223,7 @@ final class CoreInstallationServiceTests: XCTestCase {
         XCTAssertEqual(binary.lastPathComponent, "mihomo")
         XCTAssertEqual(try Data(contentsOf: binary).count, Self.exeGzPayloadSize)
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("mihomo.gz").path))
-        XCTAssertEqual(progress.values.last, 1)
+        XCTAssertEqual(progress.values.last?.fraction, 1)
     }
 
     func testStageRejectsDigestMismatchAndCleansDirectory() async {
@@ -341,13 +341,13 @@ final class CoreInstallationServiceTests: XCTestCase {
 
 private final class ProgressRecorder: @unchecked Sendable {
     private let lock = NSLock()
-    private var stored: [Double] = []
+    private var stored: [CoreDownloadProgress] = []
 
-    var values: [Double] {
+    var values: [CoreDownloadProgress] {
         self.lock.withLock { self.stored }
     }
 
-    func record(_ value: Double) {
+    func record(_ value: CoreDownloadProgress) {
         self.lock.withLock { self.stored.append(value) }
     }
 }

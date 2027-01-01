@@ -65,7 +65,13 @@ extension AppViewModel {
         return self[keyPath: keyPath]
     }
 
+    /// v1.5 件C 统一互斥（I1）：升级事务在途时设置 PATCH（含端口写入）提示后拒绝——
+    /// 防止事务在切换后按开始时的设置快照重新应用、静默推翻用户编辑。
     func applyEditableCoreSetting(_ setting: EditableCoreSetting, to value: Bool) async {
+        guard !self.isCoreUpgradeInFlight else {
+            self.noteCoreUpgradeInFlightRejection(tr("app.settings.busy.action"))
+            return
+        }
         guard let keyPath = self.boolStateKeyPath(for: setting) else {
             assertionFailure("Setting \(setting.configKey) does not accept Bool updates")
             return
@@ -74,6 +80,10 @@ extension AppViewModel {
     }
 
     func applyEditableCoreSetting(_ setting: EditableCoreSetting, to value: String) async {
+        guard !self.isCoreUpgradeInFlight else {
+            self.noteCoreUpgradeInFlightRejection(tr("app.settings.busy.action"))
+            return
+        }
         guard self.stringStateKeyPath(for: setting) != nil else {
             assertionFailure("Setting \(setting.configKey) does not accept String updates")
             return
@@ -104,7 +114,13 @@ extension AppViewModel {
     }
 
     func applyProxyPorts(autoSaved: Bool = false) async {
-        guard !self.needsRemoteMachine, self.coreActionState != .stopping else { return }
+        // v1.5 件C 统一互斥（I1）：升级事务在途时端口写入提示后拒绝（自动保存静默跳过）。
+        guard !self.needsRemoteMachine, self.coreActionState != .stopping, !self.isCoreUpgradeInFlight else {
+            if self.isCoreUpgradeInFlight, !autoSaved {
+                self.noteCoreUpgradeInFlightRejection(tr("app.settings.busy.action"))
+            }
+            return
+        }
         if autoSaved, !ProxyPortsDraft.isAutoSavable(self.proxyPortFields) {
             return
         }

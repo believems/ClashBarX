@@ -32,6 +32,11 @@ extension AppViewModel {
     }
 
     func selectConfig() async {
+        // v1.5 件C 统一互斥（I1）：升级事务在途时提示后拒绝切换配置。
+        guard !self.isCoreUpgradeInFlight else {
+            self.noteCoreUpgradeInFlightRejection(tr("log.action_name.select_config"))
+            return
+        }
         guard !self.showsDashboard else { return }
         let previousSelectedURL = configService.selectedConfig
         let previousSelectedPath = configService.selectedConfig?.path
@@ -68,6 +73,11 @@ extension AppViewModel {
     }
 
     func selectConfigFile(named fileName: String) async {
+        // v1.5 件C 统一互斥（I1）：升级事务在途时提示后拒绝切换配置。
+        guard !self.isCoreUpgradeInFlight else {
+            self.noteCoreUpgradeInFlightRejection(tr("log.action_name.select_config"))
+            return
+        }
         guard !self.showsDashboard else { return }
         let previousSelectedURL = configService.selectedConfig
         let previousSelectedPath = configService.selectedConfig?.path

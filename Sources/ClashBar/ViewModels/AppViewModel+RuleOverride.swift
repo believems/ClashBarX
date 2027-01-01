@@ -32,6 +32,17 @@ struct CoreLaunchConfig {
     }
 }
 
+/// 件B2 能力上下文：合成链末环按哪个二进制的记录降级（B3 步 3「分清不适配试跑／
+/// 按候选结果试跑／按实际运行指纹重载／按旧核恢复」）。
+enum CoreCapabilityContext: Equatable, Sendable {
+    /// 查托管文件（现有调用行为：冷启动、重启、重载、恢复）。
+    case managed
+    /// 按指定候选二进制的记录（候选试跑第二遍）。
+    case candidate(URL)
+    /// 不降级（候选试跑第一遍：先验原始配置，明确命中 smart 才按候选指纹降级重试）。
+    case bypass
+}
+
 @MainActor
 extension AppViewModel {
     var ruleOverrideService: RuleOverrideService {
@@ -44,7 +55,13 @@ extension AppViewModel {
     /// 规则覆写与前置代理注入在其上叠加。覆写开启且有内容时生成运行时配置，否则原样返回。
     /// 生成失败会抛出，调用方按启动失败处理——不悄悄退回原配置，免得用户以为规则已经生效。
     /// 末段统一过内网前置代理注入（Issue #2）：启用时在覆写产物之上再生成注入版。
-    func prepareCoreLaunchConfig(configPath: String, skipProcessOverrides: Bool = false) throws -> CoreLaunchConfig {
+    /// capabilityContext 指定链尾能力降级查哪个二进制（件B 候选试跑传 .bypass／.candidate；
+    /// 缺省 .managed 查托管文件，现有调用行为不变）。
+    func prepareCoreLaunchConfig(
+        configPath: String,
+        skipProcessOverrides: Bool = false,
+        capabilityContext: CoreCapabilityContext = .managed) throws -> CoreLaunchConfig
+    {
         let original = CoreLaunchConfig(path: configPath, workingDirectory: nil, overrideContent: nil)
         guard !self.isRemoteTarget else { return original }
         var launch = try self.applySubscriptionMergeToLaunch(original)
@@ -74,20 +91,31 @@ extension AppViewModel {
         // 件H（D2 已拍最高序位）：账本 PROCESS-* 条目由 ProcessSource.merge 前插，
         // 压过手写 prepend 与订阅原规则；合成失败如实上抛，不悄悄退回原配置。
         launch = try self.applyProcessOverridesToLaunch(launch, skip: skipProcessOverrides)
-        // 件B2：链尾末环（企业代理注入之后）按能力状态降级 smart 策略组。
-        return self.applyCoreCapabilityAdaptationToLaunch(self.applyCorpProxyToLaunch(launch))
+        let corpInjected = self.applyCorpProxyToLaunch(launch)
+        switch capabilityContext {
+        case .managed:
+            return self.applyCoreCapabilityAdaptationToLaunch(corpInjected)
+        case let .candidate(binaryURL):
+            return self.applyCoreCapabilityAdaptationToLaunch(corpInjected, binaryURL: binaryURL)
+        case .bypass:
+            return corpInjected
+        }
     }
 
-    /// 件B2 内核能力适配：当前内核记录为「不支持 smart」且配置含 smart 组时，把该组
-    /// 降级为 url-test（保留 name／proxies／use／url／interval／lazy／disable-udp／
-    /// filter／hidden／icon，其余未识别字段丢弃并记告警）。用户源配置一字不改，只改
-    /// 运行时产物；无记录或无法安全改写时沿用原产物，由合成产物校验把关。
-    func applyCoreCapabilityAdaptationToLaunch(_ launch: CoreLaunchConfig) -> CoreLaunchConfig {
-        guard let record = self.coreCapabilityStore.record(
-            forBinaryAt: self.workingDirectoryManager.managedMihomoBinaryURL), !record.supportsSmartGroups,
-            let raw = try? String(
-                contentsOfFile: launch.path,
-                encoding: .utf8) else { return launch }
+    /// 件B2 内核能力适配：目标内核记录为「不支持 smart」且配置含 smart 组时，把该组
+    /// 降级为 url-test（保留字段与成员空池语义见 SmartGroupAdapter，其余未识别字段
+    /// 丢弃并记告警）。用户源配置一字不改，只改运行时产物；无记录或无法安全改写时
+    /// 沿用原产物，由合成产物校验把关。binaryURL 指定取能力记录的二进制（件B 候选
+    /// 试跑传候选路径；缺省固定查托管文件，现有调用行为不变）。
+    func applyCoreCapabilityAdaptationToLaunch(
+        _ launch: CoreLaunchConfig, binaryURL: URL? = nil) -> CoreLaunchConfig
+    {
+        let capabilityBinary = binaryURL ?? self.workingDirectoryManager.managedMihomoBinaryURL
+        guard let record = self.coreCapabilityStore.record(forBinaryAt: capabilityBinary),
+              !record.supportsSmartGroups,
+              let raw = try? String(
+                  contentsOfFile: launch.path,
+                  encoding: .utf8) else { return launch }
 
         switch SmartGroupAdapter.adapt(raw) {
         case .notNeeded:
@@ -153,6 +181,13 @@ extension AppViewModel {
         self.coreCapabilityStore.recordSmartGroupsUnsupported(
             binaryURL: self.workingDirectoryManager.managedMihomoBinaryURL,
             version: nil)
+    }
+
+    /// 件B 事务：把指定二进制（候选内核）记录为「不支持 smart」。写入失败显式返回
+    /// false——事务不得假定已写成功（未能保证重启一致时不提交）。
+    @discardableResult
+    func noteSmartGroupsUnsupported(binaryURL: URL, version: String?) -> Bool {
+        self.coreCapabilityStore.recordSmartGroupsUnsupported(binaryURL: binaryURL, version: version)
     }
 
     /// 件B2 原始配置校验点：失败可归因 smart（无论是否已有记录）时记录「不支持」并
