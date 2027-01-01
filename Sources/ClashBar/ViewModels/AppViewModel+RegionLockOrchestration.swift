@@ -348,11 +348,17 @@ extension AppViewModel {
                 control: &self.regionLockControl,
                 runtime: &self.regionLockState,
                 world: world)
-            for intent in intents {
+            for (index, intent) in intents.enumerated() {
                 let followUps = await self.executeRegionLockIntent(intent, effects: effects)
                 if followUps.contains(.policyWriteFailed) {
                     // M4（重要1）：意愿落盘失败——立即中止本轮后续意图（不合成、不提交、
                     // 不探测）；已排队的用户事件不丢弃（随后照常消化），仅追加失败回填。
+                    // 协同修正（次要5）：中止前把剩余意图中的撤下通知意图执行掉——状态机
+                    // 统一出口追加的撤下（改锁、恢复旧锁等离开「保护未确认」的路径）不随
+                    // 中断丢弃，其余意图照旧丢弃。
+                    for remaining in intents[(index + 1)...] where remaining == .retractProtectionNotice {
+                        _ = await self.executeRegionLockIntent(remaining, effects: effects)
+                    }
                     queue.append(.policyWriteFailed)
                     break
                 }
@@ -524,12 +530,22 @@ extension AppViewModel {
         } else {
             []
         }
-        return await self.regionLockSubmitAndVerify(
+        let events = await self.regionLockSubmitAndVerify(
             launch: launch,
             note: nil,
             reason: .unlock,
             effects: effects,
             readbackExpectations: expectations)
+        // 协同修正（重要2）：解除读回通过 → 置「解除后待回放」一次性标记——锁期
+        // store-selected=false 关闭了内核选择缓存，解除重载后锁期内的手选不按原名
+        // 回放一轮会静默丢失（设计稿 :331「保留原手选」）；快照消费阶段回放后清除。
+        if let event = events.first,
+           case let .applySettled(_, outcome) = event,
+           outcome.result == .applied
+        {
+            self.regionLockPostUnlockReplayPending = true
+        }
+        return events
     }
 
     /// 收窄方向技术失败后的最小拒绝产物（I1，:343「先对受保护路径提交并验证拒绝
@@ -656,12 +672,18 @@ extension AppViewModel {
     /// 组仍存在且 now 仍是快照的 revokedSelection（选择没被撤销）时跳过；组消失
     /// （明确 404，真撤销含换名）或选择已换才交给件F 执行；传输错误跳过该 scope
     /// （宁可漏关不误关，瞬时失败不动活连接）并记日志。
+    /// 协同修正（次要4）：本代回放计划内的组延后到回放确认轮之后判撤销——回放恢复
+    /// 前重查 now 可能把用户刚建立的新选择连接误关；延后范围由确认轮收尾统一执行。
     private func regionLockCleanupIfRevoked(
         _ scopes: [FailoverForcedCleanupScope], effects: RegionLockEffects) async
     {
         guard !scopes.isEmpty else { return }
         var revoked: [FailoverForcedCleanupScope] = []
         for scope in scopes {
+            if self.isKernelGroupInCurrentRegionLockReplayPlan(scope.group) {
+                self.regionLockDeferredCleanupScopes.append(scope)
+                continue
+            }
             switch await effects.groupSelection(scope.group) {
             case .missing:
                 // 组已消失（真撤销，含换名）。
@@ -681,6 +703,21 @@ extension AppViewModel {
         }
         guard !revoked.isEmpty else { return }
         await effects.performCleanup(revoked)
+    }
+
+    /// 协同修正（次要4）：回放确认轮收尾执行延后的清连判定（按确认后的最终 now 判
+    /// 撤销）；会话代次已变（确认后中途重载）则丢弃——旧范围的撤销判定对新内核不作
+    /// 数（宁可漏关不误关）。任务句柄留存供测试收束。
+    func regionLockRunDeferredCleanupAfterReplayConfirmation() {
+        let scopes = self.regionLockDeferredCleanupScopes
+        guard !scopes.isEmpty else { return }
+        self.regionLockDeferredCleanupScopes = []
+        let generation = self.proxySelectionSessionGeneration
+        let effects = self.regionLockEffectsOverride ?? self.regionLockLiveEffects()
+        self.regionLockDeferredCleanupTask = Task { [weak self, effects] in
+            guard let self, self.proxySelectionSessionGeneration == generation else { return }
+            await self.regionLockCleanupIfRevoked(scopes, effects: effects)
+        }
     }
 
     /// 件F 清理范围：锁定组＋受限分支（当前与上一次的 replacements／D20 收窄分支）。
@@ -968,7 +1005,12 @@ extension AppViewModel {
                         guard detail.all == expectation.expectedAll else {
                             return .inconsistent(detail: "\(expectation.group) members")
                         }
-                        if let expectedNow = expectation.expectedNow, detail.now != expectedNow {
+                        // 协同修正（次要3）：本代回放计划内的组只核对成员——合成→提交窗口
+                        // 内账本改选＋首份快照抢先时，回放 PUT 会改 now，now 的核对交给
+                        // 回放确认轮（避免误入保护未确认）。
+                        if let expectedNow = expectation.expectedNow, detail.now != expectedNow,
+                           !self.isKernelGroupInCurrentRegionLockReplayPlan(expectation.group)
+                        {
                             return .inconsistent(detail: "\(expectation.group) selection")
                         }
                     }

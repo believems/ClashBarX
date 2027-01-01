@@ -1241,6 +1241,9 @@ final class RegionRestrictedConfigBuilderTests: XCTestCase {
         // P3：手选为子组时规则目标同样改写到收窄分支名（不再指向已换名的原组）。
         let rules = try (XCTUnwrap(Yams.load(yaml: result.yaml) as? [String: Any]))["rules"] as? [String] ?? []
         XCTAssertTrue(rules.contains { $0 == "MATCH,\(branchName)" }, "手选子组域收窄：规则目标改写到收窄分支")
+        // v1.5 件L 协同修正（次要6）：映射导出附带「被压平子组 → 宿主分支」条目，
+        // 供回放识别「已由宿主分支承载」、不记误导性跳过日志。
+        XCTAssertEqual(result.note.flattenedSubGroups["美国AI"], branchName, "被压平子组记录宿主分支")
     }
 
     func testGeneralGroupManualLeafTargetTwoStates() throws {

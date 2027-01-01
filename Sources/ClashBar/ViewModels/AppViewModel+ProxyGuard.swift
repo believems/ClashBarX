@@ -573,6 +573,14 @@ extension AppViewModel {
             return nil
         }
 
+        // v1.5 件L 协同修正（重要1）：「保护未确认」期间禁止守护改选（:343）——该相位下
+        // 受限产物是否生效无法证明，任何改选都可能落在未受保护的路径上，整体不改选；
+        // applyFailed 无活跃保护、不封禁（恢复路径交由既有闸承担）。
+        if self.regionLockState.phase == .protectionUnconfirmed {
+            self.appendLog(level: "info", message: self.tr("log.region_lock.guard_deferred_unconfirmed"))
+            return nil
+        }
+
         // 第二道闸的前提：取不到本次失败探测的实际路径时，本轮不改选任何组。
         guard let evidence, !evidence.isEmpty else {
             self.noteProxyGuardChainUnknown()
