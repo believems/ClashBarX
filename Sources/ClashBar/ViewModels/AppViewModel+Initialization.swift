@@ -33,6 +33,22 @@ extension AppViewModel {
     func bootstrapDirectoriesAndLogs() {
         do {
             try self.workingDirectoryManager.bootstrapDirectories()
+            // 收紧已降级为不抛：失败与跳过的可见性由读回结果补记，不阻断启动。
+            let restriction = self.workingDirectoryManager.restrictionOutcome()
+            if !restriction.unrestrictedPaths.isEmpty {
+                appendLog(
+                    level: "error",
+                    message: tr(
+                        "log.working_directory.permissions_not_restricted",
+                        restriction.unrestrictedPaths.joined(separator: ", ")))
+            }
+            if !restriction.skippedSymlinkPaths.isEmpty {
+                appendLog(
+                    level: "warning",
+                    message: tr(
+                        "log.working_directory.restriction_skipped_symlink",
+                        restriction.skippedSymlinkPaths.joined(separator: ", ")))
+            }
             ensureLogFileExists()
             seedBundledConfigIfNeeded()
         } catch {

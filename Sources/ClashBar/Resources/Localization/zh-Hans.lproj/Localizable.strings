@@ -447,6 +447,8 @@
 
 "log.process.terminated" = "mihomo 已退出，退出码 %d";
 "log.working_dir_init_failed" = "初始化工作目录失败: %@";
+"log.working_directory.permissions_not_restricted" = "工作目录未能收紧为仅当前用户可访问: %@";
+"log.working_directory.restriction_skipped_symlink" = "工作目录为符号链接，已跳过权限收紧以免改动链接目标: %@";
 "log.start.no_config" = "未选择配置文件";
 "log.start.failed" = "启动内核失败: %@";
 "log.restart.failed" = "重启内核失败: %@";
