@@ -238,7 +238,8 @@ struct WorkingDirectoryManager {
     }
 
     /// 单目录收紧：目录本身是符号链接时 setAttributes 会穿透改到链接目标（可能是用户自有
-    /// 目录），跳过不动；其余情况收紧失败也不抛，由读回检查如实上报。
+    /// 目录），跳过不动；其余情况收紧失败也不抛，由读回检查如实上报。根目录为链接时其下
+    /// 的应用命名子目录不是链接，仍照常收紧（它们是凭据落点）。
     private func restrictDirectoryToOwnerOnly(_ url: URL, fileManager: FileManager) {
         if !self.isSymbolicLink(url) {
             try? fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
