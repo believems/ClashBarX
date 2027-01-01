@@ -85,9 +85,9 @@ struct SystemProxySnapshot: Equatable, Sendable {
         !self.configurations.isEmpty && self.configurations.allSatisfy { $0.matchesManualEntries(target) }
     }
 
-    /// 任一配置与目标完全一致（清理判定的任一匹配口径：Helper 的清理按服务
-    /// 选择性还原，只动与目标一致的服务——个别服务被 PAC／VPN／他方改动时，
-    /// 全量口径会误判整体不匹配而漏清自家残留）。
+    /// 任一配置与目标完全一致（清理判定的任一匹配口径：Helper 有备份时按服务
+    /// 选择性还原，只动与登记目标一致的服务——个别服务被 PAC／VPN／他方改动
+    /// 时，全量口径会误判整体不匹配而漏清自家残留）。
     func matchesAny(_ target: SystemProxyTarget) -> Bool {
         !self.configurations.isEmpty && self.configurations.contains { $0.matches(target) }
     }
