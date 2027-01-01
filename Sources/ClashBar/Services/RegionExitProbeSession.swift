@@ -81,10 +81,13 @@ final class RegionProbeControllerClient: RegionProbeControlling, @unchecked Send
     init(port: Int, secret: String) {
         self.port = port
         self.secret = secret
-        self.session = URLSession(
-            configuration: URLSessionFactory.makeEphemeralConfiguration(options: .init(
-                timeoutIntervalForRequest: 4,
-                timeoutIntervalForResource: 8)))
+        let configuration = URLSessionFactory.makeEphemeralConfiguration(options: .init(
+            timeoutIntervalForRequest: 4,
+            timeoutIntervalForResource: 8))
+        // 控制器是本机回环的基础设施流量：显式禁用系统代理，避免系统代理例外表
+        // 不含本机地址时把 Bearer secret 经代理外发（对齐 NetworkMonitorService）。
+        configuration.connectionProxyDictionary = [:]
+        self.session = URLSession(configuration: configuration)
     }
 
     func version() async throws -> String {
