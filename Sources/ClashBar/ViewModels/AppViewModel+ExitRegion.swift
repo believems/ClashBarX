@@ -11,19 +11,19 @@ extension AppViewModel {
             isRemoteTarget: self.isRemoteTarget)
         {
         case .unavailableRemoteTarget:
-            // 检测的是本机出口；视图层已禁用按钮，此处为双保险。早退同样清理任务句柄。
-            self.exitRegionCheckTask = nil
+            // 检测的是本机出口；视图层已禁用按钮，此处为双保险。早退同样收尾复位。
+            self.finishExitRegionCheck()
             return
         case .unavailableNoLocalPort:
             self.exitRegionReport = ExitRegionCheckReport.allUnknown()
             self.exitRegionNotice = self.tr("ui.exit_region.no_port")
-            self.exitRegionCheckTask = nil
+            self.finishExitRegionCheck()
             return
         case .run:
             // 只有「无端口」子分支清句柄（双保险路径）；检测进行中的再入由
             // startExitRegionCheckTask 的同步置位拦截，这里绝不能清运行中的活句柄。
             guard let port = self.mixedProxyPort else {
-                self.exitRegionCheckTask = nil
+                self.finishExitRegionCheck()
                 return
             }
             self.exitRegionNotice = nil
@@ -36,8 +36,7 @@ extension AppViewModel {
             // 收尾保证路径：无论正常结束、失败还是取消，都停订阅、复位状态与任务句柄。
             defer {
                 tailer?.stop()
-                self.isExitRegionChecking = false
-                self.exitRegionCheckTask = nil
+                self.finishExitRegionCheck()
             }
 
             var report = await ExitRegionCheckService.run(
@@ -98,9 +97,17 @@ extension AppViewModel {
         self.exitRegionCheckTask?.cancel()
     }
 
+    /// 检测收尾（早退分支与 defer 共用）：复位「检测中」标记与任务句柄。
+    /// 入口同步置位的标记必须在所有退出路径复位，否则按钮永久卡在「停止」、
+    /// 入口再入被同步置位永久拦截。
+    private func finishExitRegionCheck() {
+        self.isExitRegionChecking = false
+        self.exitRegionCheckTask = nil
+    }
+
     /// 入口同步置位（点击→置位之间无 await）：双击检测时第二次点击在置位后到达，
     /// 既不会再起一个任务，也不会清掉运行中检测的活句柄；置位与任务体解耦，
-    /// 收尾由 runExitRegionCheck 的 defer 统一复位。
+    /// 收尾由 runExitRegionCheck 的各退出路径统一复位。
     private func startExitRegionCheckTask() {
         guard !self.isExitRegionChecking else { return }
         self.isExitRegionChecking = true

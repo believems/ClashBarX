@@ -176,7 +176,7 @@ struct NWConnectionTunnelProber: TunnelProbing {
         let outcome = await state.awaitOutcome()
 
         // 隧道存续期内的观察（/connections 取数）允许收尾后再关闭连接。
-        await state.awaitObservationCompletion(timeout: 2)
+        await state.awaitObservationCompletion()
         return outcome
     }
 
@@ -476,15 +476,12 @@ final class TunnelProbeState: @unchecked Sendable {
         }
     }
 
-    /// 等待观察完成。取消与超时分流（重要2 修正）：
-    /// - 未取消：与原行为完全一致——等待方挂到观察自行完成（`markObservationDone`
-    ///   唤醒全部等待方）；`timeout` 只是历史下限标记，不终结等待（件 F 的
-    ///   /connections 观察带重试，合法耗时可达 ~4.25s，观察任务自带 API 超时兜底）。
-    /// - 外层任务取消：onCancel 直接放行等待方（观察任务随后自行收尾），
-    ///   不再悬挂到观察完成。
-    /// 放行动作只挂在外层 handler 上、等待方本身不响应 group 内部取消，
-    /// 超时路径的隐式取消在结构上无法放行等待方，无需依赖两个 handler 的执行顺序。
-    func awaitObservationCompletion(timeout: TimeInterval) async {
+    /// 等待直到观察完成；外层任务取消时提前放行（观察任务随后自行收尾）。
+    /// 等待方由 `markObservationDone` 唤醒；件 F 的 /connections 观察带重试，
+    /// 合法耗时可达 ~4.25s，观察任务自带 API 超时兜底，此处不设时限。
+    /// 放行动作只挂在外层取消 handler 上、等待方不响应 group 内部取消，
+    /// 语义分流由构造保证，无需依赖两个取消 handler 的执行顺序。
+    func awaitObservationCompletion() async {
         guard self.hasPendingObservation() else { return }
 
         await withTaskCancellationHandler {

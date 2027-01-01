@@ -135,7 +135,7 @@ struct NWConnectionExitCheckSiteProber: ExitCheckSiteProbing {
         var outcome = await session.awaitOutcome()
         // 已取消就不再等观察收尾（等待方自身的取消处理器也已就位，双保险）。
         if !Task.isCancelled {
-            await state.awaitObservationCompletion(timeout: 2)
+            await state.awaitObservationCompletion()
         }
 
         if outcome.sourcePort == nil {

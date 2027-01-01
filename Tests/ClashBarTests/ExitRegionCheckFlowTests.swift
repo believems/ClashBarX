@@ -286,7 +286,9 @@ final class ExitRegionCheckFlowTests: XCTestCase {
         XCTAssertEqual(model.exitRegionReport?.customSiteResults, previousReport.customSiteResults)
     }
 
-    /// P4：早退分支（无本地端口）同样清理检测任务句柄。
+    /// P4：早退分支（无本地端口）同样复位任务句柄与「检测中」标记。
+    /// 走真实入口（requestExitRegionCheck）：入口同步置位后，早退分支必须收尾
+    /// 复位，否则按钮永久卡「停止」、入口再入被置位永久拦截（回归即检测功能卡死）。
     func testEarlyExitClearsCheckTaskHandle() async throws {
         try self.makeEnvironment()
         let store = ExitCheckSiteStore(defaults: self.suiteDefaults())
@@ -294,14 +296,33 @@ final class ExitRegionCheckFlowTests: XCTestCase {
         let model = self.makeModel(store: store)
         model.mixedPort = 0
         model.settingsMixedPort = ""
-        model.exitRegionCheckTask = Task {}
 
-        await model.runExitRegionCheck()
+        model.requestExitRegionCheck()
+        await self.waitFor { !model.isExitRegionChecking }
 
         XCTAssertNil(model.exitRegionCheckTask, "早退分支应清理任务句柄")
+        XCTAssertFalse(model.isExitRegionChecking, "早退分支必须复位「检测中」标记")
         XCTAssertEqual(model.exitRegionReport?.chatgpt, .unknown, "无端口分支整项归未知")
         XCTAssertTrue(model.exitRegionReport?.requestRecords.isEmpty ?? false, "无端口分支不发请求")
         XCTAssertEqual(model.exitRegionNotice, model.tr("ui.exit_region.no_port"))
+    }
+
+    /// 早退分支（远程目标）：同样复位任务句柄与「检测中」标记。
+    func testEarlyExitOnRemoteTargetResetsCheckingState() async throws {
+        try self.makeEnvironment()
+        let store = ExitCheckSiteStore(defaults: self.suiteDefaults())
+        store.acknowledgePrivacy()
+        let model = self.makeModel(store: store)
+        let machine = RemoteMachine(name: "remote-test", host: "203.0.113.9")
+        model.remoteMachineStore.addMachine(machine)
+        model.remoteMachineStore.activeTargetID = machine.id
+        XCTAssertTrue(model.isRemoteTarget)
+
+        model.requestExitRegionCheck()
+        await self.waitFor { !model.isExitRegionChecking }
+
+        XCTAssertNil(model.exitRegionCheckTask, "远程目标早退分支应清理任务句柄")
+        XCTAssertFalse(model.isExitRegionChecking, "远程目标早退分支必须复位「检测中」标记")
     }
 
     /// P7：检测开始清「建议重新检测」提示、中途停止时恢复。

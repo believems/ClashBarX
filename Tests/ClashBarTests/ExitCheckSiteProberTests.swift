@@ -117,7 +117,7 @@ final class ExitCheckSiteProberTests: XCTestCase {
     }
 
     /// P1（件F 共用态）：观察等待方在取消时被直接放行——`duringTunnel` 挂起不响应取消
-    /// 也不再把 `awaitObservationCompletion` 悬挂到观察完成或超时。
+    /// 也不再把 `awaitObservationCompletion` 悬挂到观察完成。
     func testObservationWaiterResumesOnCancellation() async throws {
         let gate = ObservationGate()
         defer { gate.open() }
@@ -129,7 +129,7 @@ final class ExitCheckSiteProberTests: XCTestCase {
         state.markEstablished(localEndpoint: .hostPort(host: "127.0.0.1", port: 51000))
         try await Task.sleep(nanoseconds: 150_000_000)
 
-        let waiter = Task { await state.awaitObservationCompletion(timeout: 2) }
+        let waiter = Task { await state.awaitObservationCompletion() }
         try await Task.sleep(nanoseconds: 150_000_000)
         waiter.cancel()
         let started = Date()
@@ -138,9 +138,9 @@ final class ExitCheckSiteProberTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(started), 0.5, "取消应立即放行观察等待")
     }
 
-    /// 重要2：超时不放行观察等待——timeout 只是下限，等待方挂到观察自行完成。
-    /// 回归形态：超时子任务先完成时 group 的隐式取消放行了等待方（把下限当成了上限）。
-    func testObservationWaiterKeepsWaitingPastTimeoutUntilObservationCompletes() async throws {
+    /// 重要2：观察等待不被任何时限截断——等待方挂到观察自行完成才返回。
+    /// 回归形态：时限语义曾把「下限」当上限放行等待方，等待被提前截断。
+    func testObservationWaiterKeepsWaitingUntilObservationCompletes() async throws {
         let gate = ObservationGate()
         defer { gate.open() }
         let state = TunnelProbeState(
@@ -154,17 +154,17 @@ final class ExitCheckSiteProberTests: XCTestCase {
         let started = Date()
         let completed = CompletionFlag()
         let waiter = Task {
-            await state.awaitObservationCompletion(timeout: 1)
+            await state.awaitObservationCompletion()
             completed.set()
         }
-        // 超过 timeout 一倍仍未返回：超时到点不得放行等待方。
+        // 超过一个旧「超时时限」仍未返回：任何时限不得截断等待。
         try await Task.sleep(nanoseconds: 1_600_000_000)
-        XCTAssertFalse(completed.isSet, "超时到点后等待方仍应挂起等待观察完成")
+        XCTAssertFalse(completed.isSet, "观察完成前等待方不得被放行")
 
         gate.open()
         await waiter.value
         XCTAssertGreaterThanOrEqual(
-            Date().timeIntervalSince(started), 1.5, "等待时长应至少覆盖超时下限，观察完成才返回")
+            Date().timeIntervalSince(started), 1.6, "观察完成才返回，等待不得被提前截断")
     }
 
     /// P1（件O 探测器）：`duringTunnel` 挂起不响应取消时，取消后探测器短时限内返回。
@@ -463,7 +463,6 @@ extension [Substring] {
     }
 }
 
-/// 测试用观察闸：`wait` 挂起直到 `open`（模拟不响应取消的 duringTunnel 观察）。
 /// 异步完成标志盒（测试观察任务是否已返回）。
 private final class CompletionFlag: @unchecked Sendable {
     private let lock = NSLock()
@@ -478,6 +477,7 @@ private final class CompletionFlag: @unchecked Sendable {
     }
 }
 
+/// 测试用观察闸：`wait` 挂起直到 `open`（模拟不响应取消的 duringTunnel 观察）。
 private final class ObservationGate: @unchecked Sendable {
     private let lock = NSLock()
     private var waiter: CheckedContinuation<Void, Never>?
