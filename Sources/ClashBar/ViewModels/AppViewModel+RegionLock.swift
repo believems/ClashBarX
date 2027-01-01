@@ -6,9 +6,6 @@ import Foundation
 /// 派生一律值复制，上游标志与 -d 工作目录原样跟随；映射说明随 CoreLaunchConfig 带出。
 @MainActor
 extension AppViewModel {
-    /// M3：账本损伤告警每进程只落一次（跨实例／跨重启收敛，不刷屏）。
-    private static var didLogAdmissionDamage = false
-
     func applyRegionLockPolicyIfNeeded(
         _ launch: CoreLaunchConfig, sourceConfigPath: String) throws -> CoreLaunchConfig
     {
@@ -33,26 +30,19 @@ extension AppViewModel {
         let catalog = RegionCandidateResolver.resolve(
             configID: configID, yaml: content, providers: providers)
 
-        let admission: RegionAdmissionInput
-        switch RegionAdmissionLedger.load(
-            stateDirectory: self.workingDirectoryManager.stateDirectoryURL,
+        // 账本读取走长生命周期实例（作用域＝配置稳定 ID＋锁定组）；加载损伤经 store 的
+        // onDiagnostic 出口告警（init 装配，含每进程一次守卫），链尾不再重复落日志。
+        let admission = switch self.regionAdmissionStore.admissionView(
             configID: configID,
+            group: policy.group,
             expectedCountry: policy.country,
             policyFingerprint: policy.judgmentFingerprint)
         {
         case let .loaded(view):
-            admission = RegionAdmissionInput(
+            RegionAdmissionInput(
                 qualifiedIdentities: view.qualifiedIdentities, hasEvidence: view.hasEvidence)
-        case .noRecords:
-            admission = RegionAdmissionInput(qualifiedIdentities: [], hasEvidence: false)
-        case let .damaged(reason):
-            if !Self.didLogAdmissionDamage {
-                Self.didLogAdmissionDamage = true
-                self.appendLog(
-                    level: "warning",
-                    message: self.tr("log.region_lock.admission_state_unreadable", reason))
-            }
-            admission = RegionAdmissionInput(qualifiedIdentities: [], hasEvidence: false)
+        case .noRecords, .damaged:
+            RegionAdmissionInput(qualifiedIdentities: [], hasEvidence: false)
         }
 
         let manualSelections = self.manualSelectionStore.records(configID: configID)

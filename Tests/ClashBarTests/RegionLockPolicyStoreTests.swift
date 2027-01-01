@@ -158,59 +158,53 @@ final class RegionLockPolicyStoreTests: XCTestCase {
         XCTAssertEqual(kept, enabled, "写入失败时内存保持上一份有效记录")
     }
 
-    // MARK: - 准入账本读取侧（state/region-admission.json，写入侧由件L2.2 承接）
+    // MARK: - 准入账本读取侧（统一走 L2.2 真实账本 RegionAdmissionStore）
 
-    private func writeAdmissionFile(
-        _ directories: WorkingDirectoryManager, entries: [RegionAdmissionEntry]) throws
+    private func makeAdmissionStore() throws -> RegionAdmissionStore {
+        try RegionAdmissionStore(stateDirectory: self.makeDirectories().stateDirectoryURL)
+    }
+
+    private func admissionEntry(
+        _ identity: String,
+        country: String? = "US",
+        status: RegionAdmissionStatus = .qualified,
+        fingerprint: String? = nil,
+        validUntil: Date = Date().addingTimeInterval(3600)) -> RegionAdmissionEntry
     {
-        let fileURL = directories.stateDirectoryURL.appendingPathComponent("region-admission.json")
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys]
-        let state = RegionAdmissionLedger.StateFile(
-            schemaVersion: RegionAdmissionLedger.currentSchemaVersion, records: entries)
-        try encoder.encode(state).write(to: fileURL, options: .atomic)
+        RegionAdmissionEntry(
+            identity: identity, country: country, status: status, ipv4Only: false,
+            sampledAt: Date(), validUntil: validUntil, portHint: nil,
+            policyFingerprint: fingerprint)
     }
 
     func testAdmissionLedgerFiltersQualifiedIdentities() throws {
-        let directories = try self.makeDirectories()
+        let store = try self.makeAdmissionStore()
         let configID = "/tmp/a.yaml"
-        let verified = RegionAdmissionEntry(
-            scope: configID, identity: "mark-us-1", country: "US", evidence: "verified",
-            validUntil: Date().addingTimeInterval(3600))
-        let expired = RegionAdmissionEntry(
-            scope: configID, identity: "mark-us-2", country: "US", evidence: "verified",
-            validUntil: Date().addingTimeInterval(-60))
-        let unknown = RegionAdmissionEntry(
-            scope: configID, identity: "mark-us-3", country: "US", evidence: "unknown",
-            validUntil: Date().addingTimeInterval(3600))
-        let otherCountry = RegionAdmissionEntry(
-            scope: configID, identity: "mark-jp-1", country: "JP", evidence: "verified",
-            validUntil: Date().addingTimeInterval(3600))
-        let otherScope = RegionAdmissionEntry(
-            scope: "/tmp/b.yaml", identity: "mark-us-4", country: "US", evidence: "verified",
-            validUntil: Date().addingTimeInterval(3600))
-        try self.writeAdmissionFile(directories, entries: [
-            verified, expired, unknown, otherCountry, otherScope,
-        ])
+        store.record(configID: configID, group: "国外AI", entry: self.admissionEntry("mark-us-1"))
+        store.record(configID: configID, group: "国外AI", entry: self.admissionEntry(
+            "mark-us-2", validUntil: Date().addingTimeInterval(-60)))
+        store.record(configID: configID, group: "国外AI", entry: self.admissionEntry(
+            "mark-us-3", status: .unknown))
+        store.record(configID: configID, group: "国外AI", entry: self.admissionEntry(
+            "mark-jp-1", country: "JP"))
+        store.record(configID: "/tmp/b.yaml", group: "国外AI", entry: self.admissionEntry("mark-us-4"))
+        store.record(configID: configID, group: "别的组", entry: self.admissionEntry("mark-us-5"))
 
-        let result = RegionAdmissionLedger.load(
-            stateDirectory: directories.stateDirectoryURL, configID: configID, expectedCountry: "US",
-            policyFingerprint: nil)
+        let result = store.admissionView(
+            configID: configID, group: "国外AI", expectedCountry: "US", policyFingerprint: nil)
         guard case let .loaded(view) = result else {
             return XCTFail("应加载出准入视图，实际 \(result)")
         }
-        XCTAssertEqual(view.qualifiedIdentities, ["mark-us-1"], "仅本配置、已核验、未过期且国家相符的记录合格")
-        XCTAssertTrue(view.hasEvidence, "存在本配置的任何证据记录")
+        XCTAssertEqual(view.qualifiedIdentities, ["mark-us-1"], "仅本配置、锁定组、状态合格、未过期且国家相符的记录合格")
+        XCTAssertTrue(view.hasEvidence, "存在本作用域的任何证据记录")
     }
 
     func testAdmissionLedgerNoRecords() throws {
-        let directories = try self.makeDirectories()
-        let result = RegionAdmissionLedger.load(
-            stateDirectory: directories.stateDirectoryURL, configID: "/tmp/a.yaml", expectedCountry: "US",
-            policyFingerprint: nil)
+        let store = try self.makeAdmissionStore()
+        let result = store.admissionView(
+            configID: "/tmp/a.yaml", group: "国外AI", expectedCountry: "US", policyFingerprint: nil)
         guard case .noRecords = result else {
-            return XCTFail("无账本文件应为 noRecords（首次启用／冷启动），实际 \(result)")
+            return XCTFail("无账本记录应为 noRecords（首次启用／冷启动），实际 \(result)")
         }
     }
 
@@ -219,9 +213,9 @@ final class RegionLockPolicyStoreTests: XCTestCase {
         let fileURL = directories.stateDirectoryURL.appendingPathComponent("region-admission.json")
         try "[1,2".data(using: .utf8)?.write(to: fileURL)
 
-        let result = RegionAdmissionLedger.load(
-            stateDirectory: directories.stateDirectoryURL, configID: "/tmp/a.yaml", expectedCountry: "US",
-            policyFingerprint: nil)
+        let store = RegionAdmissionStore(stateDirectory: directories.stateDirectoryURL)
+        let result = store.admissionView(
+            configID: "/tmp/a.yaml", group: "国外AI", expectedCountry: "US", policyFingerprint: nil)
         guard case let .damaged(reason) = result else {
             return XCTFail("损坏账本应报告 damaged，实际 \(result)")
         }
@@ -230,16 +224,8 @@ final class RegionLockPolicyStoreTests: XCTestCase {
 
     // MARK: - I5：准入账本按策略指纹过滤
 
-    private func fingerprintEntry(
-        _ identity: String, fingerprint: String?, scope: String = "/tmp/a.yaml") -> RegionAdmissionEntry
-    {
-        RegionAdmissionEntry(
-            scope: scope, identity: identity, country: "US", evidence: "verified",
-            policyFingerprint: fingerprint, validUntil: Date().addingTimeInterval(3600))
-    }
-
     func testAdmissionLedgerFiltersByPolicyFingerprint() throws {
-        let directories = try self.makeDirectories()
+        let store = try self.makeAdmissionStore()
         let configID = "/tmp/a.yaml"
         let policy = RegionLockPolicyRecord.defaults()
         let fingerprint = policy.judgmentFingerprint
@@ -251,24 +237,23 @@ final class RegionLockPolicyStoreTests: XCTestCase {
         changed.probeIPv6 = !policy.probeIPv6
         XCTAssertNotEqual(changed.judgmentFingerprint, fingerprint, "判定口径字段变化指纹变化")
 
-        try self.writeAdmissionFile(directories, entries: [
-            self.fingerprintEntry("mark-1", fingerprint: fingerprint),
-            self.fingerprintEntry("mark-2", fingerprint: "deadbeef"),
-            self.fingerprintEntry("mark-3", fingerprint: nil),
-        ])
+        store.record(configID: configID, group: "国外AI", entry: self.admissionEntry(
+            "mark-1", fingerprint: fingerprint))
+        store.record(configID: configID, group: "国外AI", entry: self.admissionEntry(
+            "mark-2", fingerprint: "deadbeef"))
+        store.record(configID: configID, group: "国外AI", entry: self.admissionEntry(
+            "mark-3", fingerprint: nil))
 
-        let filtered = RegionAdmissionLedger.load(
-            stateDirectory: directories.stateDirectoryURL, configID: configID, expectedCountry: "US",
-            policyFingerprint: fingerprint)
+        let filtered = store.admissionView(
+            configID: configID, group: "国外AI", expectedCountry: "US", policyFingerprint: fingerprint)
         guard case let .loaded(view) = filtered else {
             return XCTFail("应加载出准入视图，实际 \(filtered)")
         }
         XCTAssertEqual(view.qualifiedIdentities, ["mark-1"], "仅指纹相符的记录合格；不符或缺字段按需重新验证")
         XCTAssertTrue(view.hasEvidence)
 
-        let unfiltered = RegionAdmissionLedger.load(
-            stateDirectory: directories.stateDirectoryURL, configID: configID, expectedCountry: "US",
-            policyFingerprint: nil)
+        let unfiltered = store.admissionView(
+            configID: configID, group: "国外AI", expectedCountry: "US", policyFingerprint: nil)
         guard case let .loaded(unfilteredView) = unfiltered else {
             return XCTFail("nil 指纹不过滤（向后兼容），实际 \(unfiltered)")
         }

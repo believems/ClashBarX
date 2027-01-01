@@ -151,36 +151,33 @@ final class RegionLockChainTests: XCTestCase {
             group: group, option: option, country: country)))
     }
 
-    /// 以节点名取身份标记写准入账本（L2.2 写入侧的替身）。
-    private func writeAdmission(_ names: [String]) throws {
+    /// 以节点名取身份标记经真实账本落准入（L2.2 写入侧，作用域＝配置稳定 ID＋锁定组；
+    /// 写经 model 持有的长生命周期实例，与 L2.3 生产接线同形）。
+    private func writeAdmission(_ model: AppViewModel, names: [String]) throws {
+        // 工作目录与链尾同一解析口径（配置位于 config/ 子目录 → 解析回 root，sub.yaml 在 root）。
+        let workingDirectory = MihomoProcessManager.resolveWorkingDirectoryURL(configPath: self.configURL.path)
         let providers = RegionProviderContentLoader.load(
-            yaml: self.configYAML, workingDirectory: self.home)
+            yaml: self.configYAML, workingDirectory: workingDirectory)
         let catalog = RegionCandidateResolver.resolve(
             configID: self.configID, yaml: self.configYAML, providers: providers)
-        var marks: Set<String> = []
-        for name in names {
-            if let identity = catalog.nodes[name]?.first?.identity {
-                marks.insert(identity)
-            }
-        }
         let fingerprint = self.makePolicy().judgmentFingerprint
-        let entries = marks.map {
-            RegionAdmissionEntry(
-                scope: self.configID,
-                identity: $0,
-                country: "US",
-                evidence: "verified",
-                policyFingerprint: fingerprint,
-                validUntil: Date().addingTimeInterval(3600))
+        let validUntil = RegionAdmissionStore.effectiveValidUntil(
+            sampledAt: Date(), recheckIntervalHours: RegionLockPolicyRecord.defaults().probeIntervalHours)
+        for name in names {
+            guard let identity = catalog.nodes[name]?.first?.identity else { continue }
+            model.regionAdmissionStore.record(
+                configID: self.configID,
+                group: self.makePolicy().group,
+                entry: RegionAdmissionEntry(
+                    identity: identity,
+                    country: "US",
+                    status: .qualified,
+                    ipv4Only: false,
+                    sampledAt: Date(),
+                    validUntil: validUntil,
+                    portHint: nil,
+                    policyFingerprint: fingerprint))
         }
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys]
-        let state = RegionAdmissionLedger.StateFile(
-            schemaVersion: RegionLockPolicyRecord.currentSchemaVersion, records: entries)
-        try encoder.encode(state).write(
-            to: self.directories.stateDirectoryURL.appendingPathComponent("region-admission.json"),
-            options: .atomic)
     }
 
     // MARK: - 策略未启用：原样返回
@@ -215,7 +212,7 @@ final class RegionLockChainTests: XCTestCase {
         try JSONEncoder().encode(book).write(
             to: self.directories.stateDirectoryURL.appendingPathComponent("process-overrides.json"),
             options: .atomic)
-        try self.writeAdmission(["US-A", "US-B"])
+        try self.writeAdmission(model, names: ["US-A", "US-B"])
         try self.writePolicy()
 
         let launch = try model.prepareCoreLaunchConfig(configPath: self.configURL.path)
@@ -239,11 +236,16 @@ final class RegionLockChainTests: XCTestCase {
             }
         let lockedMembers = groups["国外AI"]?["proxies"] as? [String] ?? []
         XCTAssertEqual(lockedMembers.count, 1, "锁定组只暴露受限分支")
+        XCTAssertNotEqual(lockedMembers.first, "REJECT", "有准入走受限分支，不是冷启动拒绝路径")
+        XCTAssertFalse(launch.regionLockMapping?.rejected ?? true, "链内账本读取接通（写入→视图→受限产物）")
         XCTAssertTrue(launch.regionLockMapping?.readback.contains { $0.group == "国外AI" } ?? false)
-        XCTAssertEqual(
-            root["rules"] as? [String] ?? [],
-            ["PROCESS-NAME,Safari,DIRECT", "RULE-SET,ai,国外AI", "MATCH,代理连接"],
-            "上游进程规则保持最高序位，原规则优先级不变")
+        let rules = root["rules"] as? [String] ?? []
+        XCTAssertEqual(rules.count, 3, "规则条数不变（优先级不变，仅目标换名）")
+        XCTAssertEqual(rules.first, "PROCESS-NAME,Safari,DIRECT", "上游进程规则保持最高序位")
+        XCTAssertEqual(rules[1], "RULE-SET,ai,国外AI", "锁定组规则目标不变")
+        XCTAssertTrue(
+            rules[2].hasPrefix("MATCH,代理连接") && rules[2] != "MATCH,代理连接",
+            "有准入时通用组经 D20 收窄整组换名，规则引用跟随改写")
         XCTAssertTrue(product.contains(CorpProxyInjector.proxyName), "上游注入内容保留在受限产物中")
         XCTAssertTrue(product.contains("PROCESS-NAME,Safari"), "上游进程覆写规则保留")
     }
@@ -255,7 +257,7 @@ final class RegionLockChainTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: home) }
         let model = self.makeModel()
         self.installAndSelect(model)
-        try self.writeAdmission(["US-A", "US-B"])
+        try self.writeAdmission(model, names: ["US-A", "US-B"])
         try self.writePolicy()
 
         let workingDirectory = home.appendingPathComponent("wd")
@@ -305,6 +307,65 @@ final class RegionLockChainTests: XCTestCase {
         XCTAssertTrue(launch.regionLockMapping?.rejected ?? false)
     }
 
+    // MARK: - 账本读写接通（L2.2 写入 → L2.1 读侧视图 → 受限产物合成）
+
+    func testAdmissionLedgerRoundTripBuildsRestrictedProduct() throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = self.makeModel()
+        self.installAndSelect(model)
+        try self.writePolicy()
+        try self.writeAdmission(model, names: ["US-A", "US-B"])
+
+        // 读侧视图（统一账本读取契约）：作用域＝配置＋锁定组，策略指纹过滤生效。
+        let view = model.regionAdmissionStore.admissionView(
+            configID: self.configID,
+            group: self.makePolicy().group,
+            expectedCountry: "US",
+            policyFingerprint: self.makePolicy().judgmentFingerprint)
+        let admission: RegionAdmissionInput
+        switch view {
+        case let .loaded(admissionView):
+            XCTAssertEqual(admissionView.qualifiedIdentities.count, 2, "L2.2 落账的合格标记可读出")
+            XCTAssertTrue(admissionView.hasEvidence)
+            admission = RegionAdmissionInput(
+                qualifiedIdentities: admissionView.qualifiedIdentities,
+                hasEvidence: admissionView.hasEvidence)
+        case .noRecords, .damaged:
+            return XCTFail("应读出准入视图，实际 \(view)")
+        }
+
+        // 视图直接喂给 builder：同一份账本驱动受限产物合成，读写两侧真正接通。
+        let providers = RegionProviderContentLoader.load(
+            yaml: self.configYAML,
+            workingDirectory: MihomoProcessManager.resolveWorkingDirectoryURL(configPath: self.configURL.path))
+        let catalog = RegionCandidateResolver.resolve(
+            configID: self.configID, yaml: self.configYAML, providers: providers)
+        let result = try RegionRestrictedConfigBuilder.build(
+            yaml: self.configYAML,
+            policy: self.makePolicy(),
+            admission: admission,
+            catalog: catalog,
+            manualSelections: [:])
+        XCTAssertFalse(result.note.rejected, "有合格准入不进拒绝路径")
+
+        let root = try XCTUnwrap(Yams.load(yaml: result.yaml) as? [String: Any])
+        let profile = try XCTUnwrap(root["profile"] as? [String: Any])
+        XCTAssertEqual(profile["store-selected"] as? Bool, false, "受限产物关闭选择缓存")
+        let groups: [String: [String: Any]] = (root["proxy-groups"] as? [[String: Any]] ?? [])
+            .reduce(into: [:]) { map, entry in
+                if let name = entry["name"] as? String { map[name] = entry }
+            }
+        let lockedMembers = groups["国外AI"]?["proxies"] as? [String] ?? []
+        XCTAssertEqual(lockedMembers.count, 1, "锁定组只暴露受限分支")
+        let inlineProvider = try XCTUnwrap(root["proxy-providers"] as? [String: [String: Any]])[
+            result.note.inlineProviderName,
+        ]
+        let payload = inlineProvider?["payload"] as? [[String: Any]] ?? []
+        XCTAssertEqual(
+            Set(payload.map { $0["name"] as? String ?? "" }), ["US-A", "US-B"], "快照恰为账本合格节点")
+    }
+
     // MARK: - 合成失败即阻断
 
     func testBuilderFailureBlocksLaunch() throws {
@@ -312,7 +373,7 @@ final class RegionLockChainTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: home) }
         let model = self.makeModel()
         self.installAndSelect(model)
-        try self.writeAdmission(["US-A", "US-B"])
+        try self.writeAdmission(model, names: ["US-A", "US-B"])
         try self.writePolicy(group: "不存在的组")
 
         XCTAssertThrowsError(try model.prepareCoreLaunchConfig(configPath: self.configURL.path)) { error in

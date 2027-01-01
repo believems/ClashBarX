@@ -345,6 +345,10 @@ final class AppViewModel: ObservableObject {
 
     /// v1.5 件L L1：手选账本与统一选择写入口（AppViewModel+ProxySelection）。
     let manualSelectionStore: ManualSelectionStore
+    /// v1.5 件L L2.2：准入账本（长生命周期单实例；链尾读取、L2.3 探测写入共用）。
+    let regionAdmissionStore: RegionAdmissionStore
+    /// M3：账本损伤告警每进程只落一次（init 装配的诊断出口消费，跨重启收敛不刷屏）。
+    private static var didLogAdmissionDamage = false
     /// v1.5 件L L1：守护隧道探测（CONNECT + 同连接 TLS + HEAD，可注入测试替身）。
     let tunnelProber: any TunnelProbing
     /// 选择会话代次：切机、重启后递增，旧代在途登记不作数。
@@ -841,6 +845,8 @@ final class AppViewModel: ObservableObject {
         self.tunnelProber = dependencies.tunnelProber
         self.manualSelectionStore = ManualSelectionStore(
             stateDirectory: dependencies.workingDirectoryManager.stateDirectoryURL)
+        self.regionAdmissionStore = RegionAdmissionStore(
+            stateDirectory: dependencies.workingDirectoryManager.stateDirectoryURL)
         self.coreCapabilityStore = CoreCapabilityStore(
             workingDirectoryManager: dependencies.workingDirectoryManager)
         self.processStorage = ProcessStorage(
@@ -865,6 +871,13 @@ final class AppViewModel: ObservableObject {
         self.manualSelectionStore.onDiagnostic = { [weak self] reason in
             guard let self else { return }
             self.appendLog(level: "warning", message: self.tr("log.manual_selection.state_unreadable", reason))
+        }
+        self.regionAdmissionStore.onDiagnostic = { [weak self] reason in
+            guard let self, !Self.didLogAdmissionDamage else { return }
+            Self.didLogAdmissionDamage = true
+            self.appendLog(
+                level: "warning",
+                message: self.tr("log.region_lock.admission_state_unreadable", reason))
         }
         self.manualSelectionPersistenceDegraded = self.manualSelectionStore.isPersistenceDegraded
         self.manualSelectionStore.onPersistenceHealthChanged = { [weak self] degraded in

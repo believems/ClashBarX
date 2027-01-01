@@ -4,7 +4,8 @@ import Foundation
 // v1.5 件L L2.1（CORE_UPGRADE_SPEC 件L 配置项表）：地区锁定策略记录的存储层。
 // 策略按本地配置稳定 ID 分域（口径与 ManualSelectionStore 一致），整份记录原子写入
 // state/region-lock-policy.json，不按多个全局偏好键分步生效；损坏按「未启用」处理并可诊断。
-// 本文件同时承载 L2.2 准入账本（state/region-admission.json）的读取侧契约，写入侧由件L2.2 承接。
+// L2.2 准入账本（state/region-admission.json）的读写两侧统一在 RegionAdmissionStore.swift
+// （读取契约 admissionView），本文件不再自带读取侧。
 
 /// 偏离处置（D14）：仅提示／提示＋重测准入／提示＋重测并保持阻断至确认。
 enum RegionLockDriftAction: String, Codable, Equatable, Sendable {
@@ -218,100 +219,5 @@ final class RegionLockPolicyStore {
         guard !self.didEmitDiagnostic else { return }
         self.didEmitDiagnostic = true
         self.onDiagnostic?(reason)
-    }
-}
-
-/// L2.2 准入账本的读取侧契约：`state/region-admission.json` 仅记录作用域、不可逆的本地
-/// 身份标记、国家码、证据状态、采样时间、有效期及端口提示（写入侧由件L2.2 承接）。
-struct RegionAdmissionEntry: Codable, Equatable, Sendable {
-    let scope: String
-    let identity: String
-    let country: String?
-    var evidence: String?
-    /// I5：核验时的策略判定口径指纹（RegionLockPolicyRecord.judgmentFingerprint，十六进制）；
-    /// 读取侧按当前指纹过滤，缺失或不符＝需重新验证（件L2.2 写入侧落账）。
-    var policyFingerprint: String?
-    var sampledAt: Date?
-    var validUntil: Date?
-    var portHint: Int?
-
-    init(
-        scope: String,
-        identity: String,
-        country: String?,
-        evidence: String?,
-        policyFingerprint: String? = nil,
-        sampledAt: Date? = nil,
-        validUntil: Date? = nil,
-        portHint: Int? = nil)
-    {
-        self.scope = scope
-        self.identity = identity
-        self.country = country
-        self.evidence = evidence
-        self.policyFingerprint = policyFingerprint
-        self.sampledAt = sampledAt
-        self.validUntil = validUntil
-        self.portHint = portHint
-    }
-}
-
-/// 准入视图：本配置当前合格（已核验、未过期、国家相符）的身份标记集合，以及是否存在证据。
-struct RegionAdmissionView: Equatable, Sendable {
-    let qualifiedIdentities: Set<String>
-    let hasEvidence: Bool
-}
-
-/// 准入账本读取结果。
-enum RegionAdmissionLoadResult: Equatable, Sendable {
-    /// 无账本（首次启用／冷启动／L2.2 未接入）。
-    case noRecords
-    case loaded(RegionAdmissionView)
-    /// 账本损坏：按无记录处理并给出原因（受保护路径走显式拒绝产物）。
-    case damaged(String)
-}
-
-enum RegionAdmissionLedger {
-    /// M2：账本自身 schema 版本（不与策略记录共用）。
-    static let currentSchemaVersion = 1
-
-    struct StateFile: Codable {
-        let schemaVersion: Int
-        let records: [RegionAdmissionEntry]
-    }
-
-    /// 读取本配置、期望国家的合格准入视图；有效期无法判定的记录不沿用（设计稿 L2.2：
-    /// 系统时钟倒退或有效期无法判定则要求重新验证）。
-    static func load(
-        stateDirectory: URL,
-        configID: String,
-        expectedCountry: String,
-        policyFingerprint: String? = nil,
-        now: Date = Date()) -> RegionAdmissionLoadResult
-    {
-        let fileURL = stateDirectory.appendingPathComponent("region-admission.json", isDirectory: false)
-        guard let data = try? Data(contentsOf: fileURL) else { return .noRecords }
-        do {
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-            let state = try decoder.decode(StateFile.self, from: data)
-            guard state.schemaVersion == RegionAdmissionLedger.currentSchemaVersion else {
-                throw CocoaError(.fileReadCorruptFile)
-            }
-            let scoped = state.records.filter { $0.scope == configID }
-            guard !scoped.isEmpty else { return .noRecords }
-            let qualified = scoped.filter { entry in
-                guard entry.evidence == "verified", entry.country == expectedCountry,
-                      let validUntil = entry.validUntil, validUntil > now,
-                      policyFingerprint == nil || entry.policyFingerprint == policyFingerprint
-                else { return false }
-                return true
-            }
-            return .loaded(RegionAdmissionView(
-                qualifiedIdentities: Set(qualified.map(\.identity)),
-                hasEvidence: true))
-        } catch {
-            return .damaged(String(describing: error))
-        }
     }
 }

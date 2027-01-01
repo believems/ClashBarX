@@ -40,8 +40,8 @@ struct RegionAdmissionRecord: Codable, Equatable, Sendable {
     var portHint: Int?
     /// 策略指纹（件L2.1 `RegionLockPolicyRecord.judgmentFingerprint`，十六进制）：
     /// 覆盖「是否校验 IPv6 出口」等会改变判定结论的策略项，由调用方在写入时传入。
-    /// nil＝旧记录或调用方未提供：按「需重新验证」处理（读取侧过滤在件L2.1 的
-    /// `RegionAdmissionLedger.load`，本账本不代行）。
+    /// nil＝旧记录或调用方未提供：按「需重新验证」处理（读取侧过滤见同文件
+    /// `admissionView(configID:group:expectedCountry:policyFingerprint:now:)`）。
     var policyFingerprint: String?
 }
 
@@ -234,5 +234,55 @@ final class RegionAdmissionStore {
         guard !self.didEmitDiagnostic else { return }
         self.didEmitDiagnostic = true
         self.onDiagnostic?(reason)
+    }
+}
+
+// MARK: - 读取侧视图（件L2.1 链尾的统一读取契约）
+
+/// 准入视图：本配置、锁定组作用域下当前合格（状态合格、国家相符、未到期、指纹相符）
+/// 的身份标记集合，以及作用域内是否存在证据。
+struct RegionAdmissionView: Equatable, Sendable {
+    let qualifiedIdentities: Set<String>
+    let hasEvidence: Bool
+}
+
+/// 准入账本读取结果。
+enum RegionAdmissionLoadResult: Equatable, Sendable {
+    /// 无账本（首次启用／冷启动／L2.3 未接线）。
+    case noRecords
+    case loaded(RegionAdmissionView)
+    /// 账本加载损伤：按无记录处理并给出原因（受保护路径走显式拒绝产物）。
+    case damaged(String)
+}
+
+extension RegionAdmissionStore {
+    /// 读取侧准入视图：按「配置稳定 ID＋锁定组」作用域取本实例记录并求合格集合。
+    /// 合格 = `status == .qualified` 且 `country == expectedCountry` 且记录可沿用
+    /// （`isRecordUsable`：未到期、无时钟倒退、有效期可判定），且（未传指纹，或记录
+    /// 指纹相符；缺字段视为不符、需重新验证）。`hasEvidence` = 作用域内记录非空
+    /// （unknown 记录不据此当成「确证无同国路径」，该三态判定属 builder 的 reachability）。
+    /// 文件加载损伤时返回 damaged（下游按无记录处理，原因经诊断出口告警）。
+    func admissionView(
+        configID: String,
+        group: String,
+        expectedCountry: String,
+        policyFingerprint: String? = nil,
+        now: Date = Date()) -> RegionAdmissionLoadResult
+    {
+        if let reason = self.pendingLoadDiagnostic {
+            self.flushLoadDiagnosticIfNeeded()
+            return .damaged(reason)
+        }
+        let scoped = self.cachedRecords[configID]?[group] ?? [:]
+        guard !scoped.isEmpty else { return .noRecords }
+        let qualified = scoped.values.filter { record in
+            record.status == .qualified
+                && record.country == expectedCountry
+                && Self.isRecordUsable(record, identity: record.identity, now: now)
+                && (policyFingerprint == nil || record.policyFingerprint == policyFingerprint)
+        }
+        return .loaded(RegionAdmissionView(
+            qualifiedIdentities: Set(qualified.map(\.identity)),
+            hasEvidence: true))
     }
 }

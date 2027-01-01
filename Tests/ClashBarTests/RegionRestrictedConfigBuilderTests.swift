@@ -1167,6 +1167,9 @@ final class RegionRestrictedConfigBuilderTests: XCTestCase {
         let payload = (self.providers(result.yaml)[result.note.inlineProviderName]?["payload"] as? [[String: Any]]) ??
             []
         XCTAssertEqual(Set(payload.map { $0["name"] as? String ?? "" }), ["US-A", "US-B"], "只在手选目标内取合格节点")
+        // P3：手选为子组时规则目标同样改写到收窄分支名（不再指向已换名的原组）。
+        let rules = try (XCTUnwrap(Yams.load(yaml: result.yaml) as? [String: Any]))["rules"] as? [String] ?? []
+        XCTAssertTrue(rules.contains { $0 == "MATCH,\(branchName)" }, "手选子组域收窄：规则目标改写到收窄分支")
     }
 
     func testGeneralGroupManualLeafTargetTwoStates() throws {
