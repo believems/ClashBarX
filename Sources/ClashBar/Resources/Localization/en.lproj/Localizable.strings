@@ -792,6 +792,7 @@
 "log.region_lock.replay_ledger_corrupted" = "Region lock: the manual selection ledger is corrupted; replay skipped this round (not repaired or rebuilt)";
 "log.region_lock.replay_guard_deferred" = "Region lock: proxy guard did not switch this round before replay is confirmed";
 "log.region_lock.guard_deferred_unconfirmed" = "Region lock: proxy guard did not switch this round while protection is unconfirmed";
+"log.region_lock.deferred_cleanup_overflow" = "Region lock: deferred cleanup scopes exceeded the cap (%d); the oldest entry was dropped";
 "app.regionlock.notifier.replay_failed.title" = "Manual selections not restored";
 "app.regionlock.notifier.replay_failed.body" = "Manual selections for these groups failed to restore twice in a row: %@.";
 

@@ -88,6 +88,64 @@ struct RegionRestrictionNote: Codable, Equatable, Sendable {
     /// 子组整树压平进收窄分支、自身不再独立可解析；回放按此识别「已由宿主分支承载」，
     /// 不再对账本里的子组记录记误导性跳过日志）。
     var flattenedSubGroups: [String: String] = [:]
+
+    /// 显式 memberwise（自定义解码初始化器会使合成版失效）：flattenedSubGroups 缺省，
+    /// 既有调用点（builder／coordinator 兜底构造／测试夹具）无需传新字段。
+    init(
+        lockedGroup: String,
+        lockedOption: String,
+        lockedCountry: String,
+        rejected: Bool,
+        rejectReason: String?,
+        originalOptions: [String],
+        replacements: [Replacement],
+        generalGroups: [GeneralGroupStatus],
+        conflicts: [ManualConflict],
+        sniffer: SnifferRewrite,
+        readback: [ReadbackExpectation],
+        inlineProviderName: String,
+        storeSelectedDisabled: Bool,
+        nameMapping: [String: String],
+        flattenedSubGroups: [String: String] = [:])
+    {
+        self.lockedGroup = lockedGroup
+        self.lockedOption = lockedOption
+        self.lockedCountry = lockedCountry
+        self.rejected = rejected
+        self.rejectReason = rejectReason
+        self.originalOptions = originalOptions
+        self.replacements = replacements
+        self.generalGroups = generalGroups
+        self.conflicts = conflicts
+        self.sniffer = sniffer
+        self.readback = readback
+        self.inlineProviderName = inlineProviderName
+        self.storeSelectedDisabled = storeSelectedDisabled
+        self.nameMapping = nameMapping
+        self.flattenedSubGroups = flattenedSubGroups
+    }
+
+    /// 协同复验（次要建议3）：映射两字段缺键按默认空解码（decodeIfPresent，与策略
+    /// 状态文件同口径）——当前类型不落盘，防未来持久化读旧文件踩坑；其余字段照常必填。
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.lockedGroup = try container.decode(String.self, forKey: .lockedGroup)
+        self.lockedOption = try container.decode(String.self, forKey: .lockedOption)
+        self.lockedCountry = try container.decode(String.self, forKey: .lockedCountry)
+        self.rejected = try container.decode(Bool.self, forKey: .rejected)
+        self.rejectReason = try container.decodeIfPresent(String.self, forKey: .rejectReason)
+        self.originalOptions = try container.decode([String].self, forKey: .originalOptions)
+        self.replacements = try container.decode([Replacement].self, forKey: .replacements)
+        self.generalGroups = try container.decode([GeneralGroupStatus].self, forKey: .generalGroups)
+        self.conflicts = try container.decode([ManualConflict].self, forKey: .conflicts)
+        self.sniffer = try container.decode(SnifferRewrite.self, forKey: .sniffer)
+        self.readback = try container.decode([ReadbackExpectation].self, forKey: .readback)
+        self.inlineProviderName = try container.decode(String.self, forKey: .inlineProviderName)
+        self.storeSelectedDisabled = try container.decode(Bool.self, forKey: .storeSelectedDisabled)
+        self.nameMapping = try container.decodeIfPresent([String: String].self, forKey: .nameMapping) ?? [:]
+        self.flattenedSubGroups = try container.decodeIfPresent(
+            [String: String].self, forKey: .flattenedSubGroups) ?? [:]
+    }
 }
 
 /// 合成结果：受限运行产物与映射说明。

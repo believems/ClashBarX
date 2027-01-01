@@ -792,6 +792,7 @@
 "log.region_lock.replay_ledger_corrupted" = "地区锁定：手选账本损坏，本轮回放跳过（不修复、不重建）";
 "log.region_lock.replay_guard_deferred" = "地区锁定：回放确认前，代理守护本轮不改选";
 "log.region_lock.guard_deferred_unconfirmed" = "地区锁定：保护未确认期间，代理守护本轮不改选";
+"log.region_lock.deferred_cleanup_overflow" = "地区锁定：延后清连范围超限（上限 %d），已丢弃最旧条目";
 "app.regionlock.notifier.replay_failed.title" = "手动选择未恢复";
 "app.regionlock.notifier.replay_failed.body" = "以下分组的手动选择连续两次未能恢复：%@。";
 

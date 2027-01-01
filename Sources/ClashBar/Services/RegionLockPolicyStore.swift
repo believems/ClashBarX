@@ -142,6 +142,9 @@ final class RegionLockPolicyStore {
     private var cachedPolicies: [String: RegionLockPolicyRecord]
     /// 协同修正（重要2 持久化）：解除后待回放标记（内存镜像，写入成功才更新）。
     private var cachedPostUnlockReplayPending: Set<String>
+    /// 协同复验（次要建议1）：清除写盘失败后本进程已抑制重复回放的配置（进程内、
+    /// 不落盘——磁盘标记仍在，下次启动自然重试）。
+    private var postUnlockReplaySuppressed: Set<String> = []
     private var pendingLoadDiagnostic: String?
     private var didEmitDiagnostic = false
 
@@ -180,32 +183,43 @@ final class RegionLockPolicyStore {
     }
 
     /// 协同修正（重要2 持久化）：该配置解除后是否有待回放的锁期手选（停核解除、跨
-    /// 重启均可见；状态文件损坏按空处理，与策略「损坏＝未启用」同口径）。
+    /// 重启均可见；状态文件损坏按空处理，与策略「损坏＝未启用」同口径）。协同复验
+    /// （次要建议1）：清除写盘失败后本进程已抑制（不再重复触发回放），磁盘标记仍在、
+    /// 下次启动自然重试。
     func isPostUnlockReplayPending(configID: String) -> Bool {
         self.flushLoadDiagnosticIfNeeded()
         return self.cachedPostUnlockReplayPending.contains(configID)
+            && !self.postUnlockReplaySuppressed.contains(configID)
     }
 
     /// 解除成功路径置位（运行中解除读回通过、切回本地补解除在编排侧写入；停核／远程
     /// 持久化意愿经 markPostUnlockReplay 意图写入）：与策略记录同文件、同一次原子提交；
-    /// 写失败返回 false（内存保持上一份有效状态，经诊断出口告警）。
+    /// 写失败返回 false（内存保持上一份有效状态，经诊断出口告警）。新一轮解除意图
+    /// 同时解除本进程抑制（此前的清除失败只抑制旧一轮的重复回放）。
     @discardableResult
     func markPostUnlockReplayPending(configID: String) -> Bool {
         self.flushLoadDiagnosticIfNeeded()
+        self.postUnlockReplaySuppressed.remove(configID)
         guard !self.cachedPostUnlockReplayPending.contains(configID) else { return true }
         var next = self.cachedPostUnlockReplayPending
         next.insert(configID)
         return self.persistIfPossible(configs: self.cachedPolicies, postUnlockReplayPending: next)
     }
 
-    /// 回放轮收束（确认完成或整轮跳过）后清除并落盘。
+    /// 回放轮收束（确认完成或整轮跳过）后清除并落盘。写盘失败：内存与磁盘保持一致
+    /// （不乐观清除），本进程抑制该配置的重复回放（磁盘标记仍在，下次启动自然重试）。
     @discardableResult
     func clearPostUnlockReplayPending(configID: String) -> Bool {
         self.flushLoadDiagnosticIfNeeded()
         guard self.cachedPostUnlockReplayPending.contains(configID) else { return true }
         var next = self.cachedPostUnlockReplayPending
         next.remove(configID)
-        return self.persistIfPossible(configs: self.cachedPolicies, postUnlockReplayPending: next)
+        if self.persistIfPossible(configs: self.cachedPolicies, postUnlockReplayPending: next) {
+            self.postUnlockReplaySuppressed.remove(configID)
+            return true
+        }
+        self.postUnlockReplaySuppressed.insert(configID)
+        return false
     }
 
     /// 整份原子替换（写入成功才更新内存；失败返回 false 且内存保持上一份有效记录）。

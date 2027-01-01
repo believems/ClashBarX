@@ -1246,6 +1246,33 @@ final class RegionRestrictedConfigBuilderTests: XCTestCase {
         XCTAssertEqual(result.note.flattenedSubGroups["美国AI"], branchName, "被压平子组记录宿主分支")
     }
 
+    /// 协同复验（次要建议3）：note 缺 nameMapping／flattenedSubGroups 键的 JSON 可解码
+    /// 为默认空值（自定义 init(from:) 用 decodeIfPresent，与策略状态文件同口径），
+    /// 其余字段照常解码。
+    func testNoteDecodesWithoutMappingKeys() throws {
+        try self.writeProvider()
+        let result = try self.build(
+            self.baseYAML,
+            admission: self.admission(["US-A", "US-B"], from: self.makeCatalog(self.baseYAML)),
+            manualSelections: ["代理连接": "美国AI"])
+        let data = try JSONEncoder().encode(result.note)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object.removeValue(forKey: "nameMapping")
+        object.removeValue(forKey: "flattenedSubGroups")
+        let stripped = try JSONSerialization.data(withJSONObject: object)
+
+        let decoded = try JSONDecoder().decode(RegionRestrictionNote.self, from: stripped)
+        XCTAssertEqual(decoded.nameMapping, [:], "缺键解码为空映射")
+        XCTAssertEqual(decoded.flattenedSubGroups, [:], "缺键解码为空压平表")
+        XCTAssertEqual(decoded.lockedGroup, result.note.lockedGroup)
+        XCTAssertEqual(decoded.lockedOption, result.note.lockedOption)
+        XCTAssertEqual(decoded.originalOptions, result.note.originalOptions)
+        XCTAssertEqual(decoded.replacements, result.note.replacements)
+        XCTAssertEqual(decoded.generalGroups, result.note.generalGroups)
+        XCTAssertEqual(decoded.readback, result.note.readback)
+        XCTAssertEqual(decoded.storeSelectedDisabled, result.note.storeSelectedDisabled)
+    }
+
     func testGeneralGroupManualLeafTargetTwoStates() throws {
         let yaml = """
         proxies:

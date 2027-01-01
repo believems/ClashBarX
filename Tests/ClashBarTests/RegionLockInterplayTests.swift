@@ -646,6 +646,97 @@ final class RegionLockInterplayTests: XCTestCase {
         XCTAssertTrue(self.putSwitches().isEmpty, "后续快照同样不回放")
     }
 
+    /// 协同复验（次要建议1）：清除标记写盘失败——内存与磁盘保持一致（不乐观清除），
+    /// 本进程抑制重复回放（第二份快照不再重放、不再下发），磁盘标记仍在（新 store
+    /// 实例可见，下次启动自然重试）。
+    func testClearWriteFailureSuppressesReplayUntilRestart() async throws {
+        let groups: [KernelGroupFixture] = [
+            ("代理连接", "Selector", "乙", ["甲", "乙", "丙"]),
+        ]
+        let environment = try self.makeReplayEnvironment(
+            groups: groups, note: self.makeNote(), ledgerUserSelections: ["代理连接": "甲"])
+        let model = environment.model
+        let configPath = model.configService.selectedConfig?.path
+
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国AI"
+        policy.country = "US"
+        model.regionLockPolicyStore.replacePolicy(configID: environment.configID, policy)
+        let unlockEffects = RegionLockEffects(
+            synthesize: {
+                CoreLaunchConfig(path: configPath ?? "", workingDirectory: nil, overrideContent: nil)
+            },
+            runningProductContent: { "restricted-stale-content" },
+            submit: { _ in .submitted },
+            readback: { _ in .consistent },
+            probe: { _ in
+                RegionExitProbeRunResult(outcomes: [], didComplete: false, interruption: .cancelled)
+            },
+            prepareCleanupScopes: { _ in [] },
+            performCleanup: { _ in },
+            closeDriftConnections: { _ in },
+            postRegionLockNotice: { _, _ in },
+            retractRegionLockNotice: {},
+            groupSelection: { _ in .missing },
+            now: { Date() })
+        await model.regionLockHandle(.disable, effects: unlockEffects)
+        let unrestricted = CoreLaunchConfig(path: configPath ?? "", workingDirectory: nil, overrideContent: nil)
+        model.recordRunningLaunch(launch: unrestricted, sourcePath: configPath, content: nil)
+
+        // 首份快照：回放轮下发并生效。
+        self.consume(environment)
+        await self.replayRound(environment)
+        XCTAssertEqual(self.putSwitches().count, 1, "前置：回放轮已下发一次")
+
+        // 确认轮之后清除标记写盘失败（状态目录只读）。
+        let stateDirectory = environment.directories.stateDirectoryURL
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: stateDirectory.path)
+        defer {
+            try? FileManager.default.setAttributes(
+                [.posixPermissions: 0o755], ofItemAtPath: stateDirectory.path)
+        }
+        self.consume(environment)
+        XCTAssertFalse(
+            model.regionLockPolicyStore.isPostUnlockReplayPending(configID: environment.configID),
+            "写盘失败后本进程抑制：查询不再报告待回放")
+
+        // 后续快照：不再重新触发回放轮（无新 PUT）。
+        self.consume(environment)
+        XCTAssertEqual(self.putSwitches().count, 1, "清除写盘失败后不重复回放")
+        XCTAssertFalse(model.isRegionLockReplayConfirmationPending, "守护闸随之放行")
+
+        // 磁盘标记仍在：新 store 实例（模拟下次启动）可见，自然重试。
+        XCTAssertTrue(
+            RegionLockPolicyStore(stateDirectory: stateDirectory)
+                .isPostUnlockReplayPending(configID: environment.configID),
+            "磁盘标记未乐观清除（下次启动自然重试）")
+    }
+
+    /// 协同复验（次要建议2）：延后清连范围封顶——超限丢弃最旧条目并记一条 warning。
+    func testDeferredCleanupScopesCappedWithWarning() throws {
+        let groups: [KernelGroupFixture] = [
+            ("代理连接", "Selector", "乙", ["甲", "乙", "丙"]),
+        ]
+        let environment = try self.makeReplayEnvironment(groups: groups)
+        let limit = AppViewModel.regionLockDeferredCleanupScopeLimit
+        for index in 0..<(limit + 1) {
+            environment.model.regionLockDeferCleanupScope(FailoverForcedCleanupScope(
+                group: "组\(index)", revokedSelection: "旧\(index)", savedConnectionIDs: []))
+        }
+        XCTAssertEqual(environment.model.regionLockDeferredCleanupScopes.count, limit, "封顶不超限")
+        XCTAssertEqual(
+            environment.model.regionLockDeferredCleanupScopes.first?.group, "组1", "最旧条目被丢弃")
+        XCTAssertEqual(environment.model.regionLockDeferredCleanupScopes.last?.group, "组\(limit)")
+        XCTAssertEqual(
+            environment.model.errorLogs
+                .filter { $0.message == environment.model.tr("log.region_lock.deferred_cleanup_overflow", limit) }
+                .count,
+            1,
+            "超限记一条 warning")
+    }
+
     // MARK: - 次要6：压平子组的回放跳过日志抑制
 
     /// D20「手选目标为子组」：子组被压平进收窄分支（映射导出附带「被压平子组 → 宿主

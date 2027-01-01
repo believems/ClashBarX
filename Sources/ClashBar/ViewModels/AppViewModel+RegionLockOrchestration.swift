@@ -700,7 +700,7 @@ extension AppViewModel {
         var revoked: [FailoverForcedCleanupScope] = []
         for scope in scopes {
             if self.isKernelGroupInCurrentRegionLockReplayPlan(scope.group) {
-                self.regionLockDeferredCleanupScopes.append(scope)
+                self.regionLockDeferCleanupScope(scope)
                 continue
             }
             switch await effects.groupSelection(scope.group) {
@@ -722,6 +722,23 @@ extension AppViewModel {
         }
         guard !revoked.isEmpty else { return }
         await effects.performCleanup(revoked)
+    }
+
+    /// 协同修正（次要4）：清连延后入列口（回放计划内的组由清连判定转入延后范围）。
+    /// 协同复验（次要建议2）：范围封顶，超限丢弃最旧条目并记 warning（防异常形态下
+    /// 无界增长——正常形态下延后范围＝组数量级，远低于上限）。
+    static let regionLockDeferredCleanupScopeLimit = 128
+
+    func regionLockDeferCleanupScope(_ scope: FailoverForcedCleanupScope) {
+        if self.regionLockDeferredCleanupScopes.count >= Self.regionLockDeferredCleanupScopeLimit {
+            self.regionLockDeferredCleanupScopes.removeFirst()
+            self.appendLog(
+                level: "warning",
+                message: self.tr(
+                    "log.region_lock.deferred_cleanup_overflow",
+                    Self.regionLockDeferredCleanupScopeLimit))
+        }
+        self.regionLockDeferredCleanupScopes.append(scope)
     }
 
     /// 协同修正（次要4）：回放确认轮收尾执行延后的清连判定（按确认后的最终 now 判
