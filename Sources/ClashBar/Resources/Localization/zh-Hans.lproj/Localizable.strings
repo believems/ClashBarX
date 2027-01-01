@@ -62,6 +62,8 @@
 "ui.action.enable_tun" = "开启 TUN 模式";
 "ui.action.disable_tun" = "关闭 TUN 模式";
 "ui.action.upgrade_core" = "升级 Core";
+"ui.action.pause_refresh" = "暂停刷新";
+"ui.action.resume_refresh" = "继续刷新";
 
 "ui.mode.rule" = "规则";
 "ui.mode.global" = "全局";

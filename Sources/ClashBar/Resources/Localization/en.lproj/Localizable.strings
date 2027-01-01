@@ -60,6 +60,8 @@
 "ui.action.enable_tun" = "Enable TUN Mode";
 "ui.action.disable_tun" = "Disable TUN Mode";
 "ui.action.upgrade_core" = "Upgrade Core";
+"ui.action.pause_refresh" = "Pause Refresh";
+"ui.action.resume_refresh" = "Resume Refresh";
 
 "ui.mode.rule" = "Rule";
 "ui.mode.global" = "Global";
