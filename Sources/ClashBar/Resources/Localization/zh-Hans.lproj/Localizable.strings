@@ -528,6 +528,7 @@
 "log.system_proxy.port_sync_conflict" = "系统代理已被其他应用设置，端口同步不覆盖";
 "log.system_proxy.port_sync_abandoned" = "端口同步期间目标已切换，本次同步已放弃";
 "log.system_proxy.stop_clear_skipped" = "系统代理非本应用管理，停止内核未清除系统代理";
+"log.system_proxy.stop_clear_skipped_unregistered" = "本机未登记本应用设置的代理，停止内核未清除系统代理";
 "log.system_proxy.stop_clear_partial" = "部分网络服务的代理仍指向本应用，停止内核只清除这些服务";
 "log.system_proxy.restore_skipped_conflict" = "系统代理已被其他应用设置，恢复不覆盖";
 "log.system_proxy.port_sync_skipped_remote" = "远程目标期间不做本机端口同步";
