@@ -44,6 +44,9 @@ enum RegionLockEvent: Equatable, Sendable {
     case probeSettled(generation: Int, result: RegionExitProbeRunResult)
     /// 副作用回填：意愿落盘失败（执行层拒绝推进后续意图）。
     case policyWriteFailed
+    /// v1.5 件L L2.3d：主核纠偏取证结论回填（触发源与执行见 AppViewModel+RegionLockEvidence；
+    /// :341 每轮准入后、件E 手动检测、守护恢复及重载后）。
+    case evidenceSettled(RegionLockEvidenceOutcome)
 }
 
 /// 启用／改锁的目标三元组（组、选项、国家；国家大写归一化由状态机执行）。
@@ -286,6 +289,12 @@ enum RegionLockCoordinator {
                 world: world)
         case .policyWriteFailed:
             self.handlePolicyWriteFailed(runtime: &runtime, world: world)
+        case let .evidenceSettled(outcome):
+            self.handleEvidenceSettled(
+                outcome: outcome,
+                control: &control,
+                runtime: &runtime,
+                world: world)
         }
         // 重要2：统一出口对比「进入前／离开后相位」——凡离开「保护未确认」即撤下
         // 持续告警通知（改锁成功、手动重试、内核重启核对、解除、落盘失败恢复等
@@ -1116,15 +1125,20 @@ enum RegionLockCoordinator {
     /// 「保护未确认」持续告警（:343）：日志＋系统通知（同标识符相互替换，不堆叠）；
     /// 状态恢复后由 retractProtectionNotice 撤下。
     private static func protectionUnconfirmedIntents(_ result: RegionLockApplyOutcome.Result) -> [RegionLockIntent] {
+        self.protectionUnconfirmedIntents(reasonText: self.reasonText(result))
+    }
+
+    /// v1.5 件L L2.3d：取证路径的告警装配（原因已是文本，无 Apply 结果可直接释义）。
+    private static func protectionUnconfirmedIntents(reasonText: String) -> [RegionLockIntent] {
         [
             RegionLockNotice(
                 level: "warning",
                 key: "log.region_lock.protection_unconfirmed",
-                arguments: [self.reasonText(result)]).intent,
+                arguments: [reasonText]).intent,
             .notifyUser(
                 titleKey: "app.region_lock.protection_unconfirmed_notice_title",
                 bodyKey: "app.region_lock.protection_unconfirmed_notice_body",
-                arguments: [self.reasonText(result)]),
+                arguments: [reasonText]),
         ]
     }
 
@@ -1151,5 +1165,83 @@ enum RegionLockCoordinator {
                 bodyKey: "app.region_lock.recheck_notice_body",
                 arguments: []),
         ]
+    }
+}
+
+// MARK: - 主核纠偏取证回填（v1.5 件L L2.3d；按声明体分计迁入扩展，语义不变）
+
+extension RegionLockCoordinator {
+    /// 取证结论处置：过期作废（对象指纹与当前运行产物／策略不符）；一致→更新实测与
+    /// 核验时间并重推导相位；偏离→撤销叶子准入（unqualified、country＝实测）＋清经
+    /// 该节点的连接＋重合成提交（D14 既有流程；无法定位节点→隔离该受保护路径＝最小
+    /// 拒绝产物）；回显服务异常→记「未知」不改准入不动相位（:328）；保护入口未按
+    /// 预期生效→保护未确认（:343／A6）。记录期望与实测地区，不把一次回显服务异常
+    /// 说成整组全挂。
+    /// 说成整组全挂。
+    private static func handleEvidenceSettled(
+        outcome: RegionLockEvidenceOutcome,
+        control: inout RegionLockControlState,
+        runtime: inout RegionLockRuntimeState,
+        world: RegionLockWorld) -> [RegionLockIntent]
+    {
+        guard let policy = world.policy, policy.enabled, !policy.group.isEmpty, world.configID != nil,
+              !world.isRemoteTarget, !world.isRemoteOnly, world.isCoreRunning
+        else { return [] }
+        // 过期作废：取证对象须与当前运行产物和策略一致（飞行期间产物或策略可能已换，
+        // 与探测回填同口径——旧结论不得覆盖新状态）。
+        guard let listener = world.runningNote?.verificationListener,
+              listener.branch == outcome.branch,
+              listener.port == outcome.port,
+              policy.country == outcome.expectedCountry
+        else {
+            return [RegionLockNotice(level: "info", key: "log.region_lock.evidence_discarded").intent]
+        }
+        switch outcome.verdict {
+        case let .consistent(country):
+            runtime.measuredCountries.insert(country)
+            runtime.lastVerifiedAt = world.now
+            // 相位按当前证据重推导（离开「保护未确认」等恢复路径由此覆盖）。
+            Self.derivePhaseAfterApply(runtime: &runtime, world: world, note: world.runningNote)
+            return [RegionLockNotice(key: "log.region_lock.evidence_consistent", arguments: [country]).intent]
+        case let .deviated(country, leafNodeName, _):
+            let finding = RegionLockDriftFinding(
+                identity: outcome.identity ?? "",
+                nodeName: leafNodeName ?? "?",
+                expectedCountry: outcome.expectedCountry,
+                measuredCountry: country)
+            runtime.appendDrifts([finding], now: world.now)
+            var intents: [RegionLockIntent] = []
+            if let identity = outcome.identity, let nodeName = leafNodeName {
+                // :328 立即撤销对应准入、清相关连接，走既有 D14 流程。
+                intents.append(.recordAdmissions([RegionAdmissionEntry(
+                    identity: identity,
+                    country: country,
+                    status: .unqualified,
+                    ipv4Only: !policy.probeIPv6,
+                    sampledAt: world.now,
+                    validUntil: nil,
+                    portHint: nil,
+                    policyFingerprint: policy.judgmentFingerprint)]))
+                intents.append(.cleanupDriftConnections(nodeNames: [nodeName]))
+                intents.append(.applyRestricted(reason: .driftRevocation))
+            } else {
+                // 无法定位节点→隔离该受保护路径（先提交并验证拒绝产物；无可信成员即拒绝产物）。
+                intents.append(.applyRejectProduct)
+            }
+            intents.append(contentsOf: Self.driftNoticeIntents([finding]))
+            // D14 三档（仅提示档不排重测；重测由产物应用回填消费——纠偏重试不递归触发自身）。
+            if policy.driftAction != .notifyOnly {
+                control.pendingDriftRecheck = true
+            }
+            return intents
+        case let .echoUnknown(reason):
+            return [RegionLockNotice(
+                level: "warning",
+                key: "log.region_lock.evidence_unknown",
+                arguments: [reason]).intent]
+        case let .protectionUnconfirmed(reason):
+            runtime.phase = .protectionUnconfirmed
+            return Self.protectionUnconfirmedIntents(reasonText: reason)
+        }
     }
 }
