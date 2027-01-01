@@ -123,6 +123,30 @@ final class ManualSelectionStoreTests: XCTestCase {
         XCTAssertEqual(healthChanges, [true, false, true])
     }
 
+    /// 评审 I4：账本损坏（文件不可解码）与写入降级分开可查——损坏置
+    /// isLedgerCorrupted 而不置 isPersistenceDegraded（旧手选未加载，写入降级
+    /// 横幅的「当前会话保护仍在」对损坏是错误陈述）；首次成功写入后复位。
+    func testLedgerCorruptedIsDistinctFromWriteDegradation() throws {
+        let directories = WorkingDirectoryManager(homeDirectory: self.home)
+        try? directories.bootstrapDirectories()
+        let fileURL = directories.stateDirectoryURL.appendingPathComponent("manual-selections.json")
+        try Data("not-a-json".utf8).write(to: fileURL, options: .atomic)
+
+        var corruptedChanges: [Bool] = []
+        let store = ManualSelectionStore(stateDirectory: directories.stateDirectoryURL)
+        store.onLedgerCorruptedChanged = { corruptedChanges.append($0) }
+
+        XCTAssertTrue(store.isLedgerCorrupted, "损坏账本置损坏态")
+        XCTAssertFalse(store.isPersistenceDegraded, "损坏不冒充写入降级")
+        XCTAssertTrue(store.records(configID: "/tmp/a.yaml").isEmpty, "旧手选未加载")
+
+        // 首次成功写入：损坏态复位（文件重写后可读）。
+        _ = store.record(configID: "/tmp/a.yaml", group: "G", target: "T", origin: .user, inferred: false)
+        XCTAssertFalse(store.isLedgerCorrupted, "首次成功写入后损坏态复位")
+        XCTAssertEqual(corruptedChanges, [false])
+        XCTAssertEqual(store.records(configID: "/tmp/a.yaml")["G"]?.target, "T", "新写入的记录可读")
+    }
+
     // MARK: - 来源规则
 
     /// auto 不把既有 user 改写（守护不得抹掉手选）。

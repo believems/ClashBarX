@@ -259,9 +259,11 @@ enum APIError: Error, LocalizedError {
 final class MihomoAPIService: MihomoAPITransporting, @unchecked Sendable {
     private static let defaultWebSocketMaximumMessageSize = 4 * 1024 * 1024
     private let lock = NSLock()
-    private let controlSession: URLSession
-    private let longRunningSession: URLSession
-    private let webSocketSession: URLSession
+    // 控制器会话（internal 供测试核验代理配置）：控制器流量是基础设施流量，
+    // 一律直连、不经系统或应用代理——本机与远程机器的控制器同样适用（见 makeSession）。
+    let controlSession: URLSession
+    let longRunningSession: URLSession
+    let webSocketSession: URLSession
     private let decoder = JSONDecoder()
 
     private(set) var controller: String
@@ -403,10 +405,16 @@ final class MihomoAPIService: MihomoAPITransporting, @unchecked Sendable {
         timeoutIntervalForResource: TimeInterval,
         httpMaximumConnectionsPerHost: Int) -> URLSession
     {
-        URLSessionFactory.makeEphemeralSession(options: .init(
+        let configuration = URLSessionFactory.makeEphemeralConfiguration(options: .init(
             timeoutIntervalForRequest: timeoutIntervalForRequest,
             timeoutIntervalForResource: timeoutIntervalForResource,
             httpMaximumConnectionsPerHost: httpMaximumConnectionsPerHost))
+        // 控制器流量（含 Bearer secret）一律直连、不经系统或应用代理——本机回环与
+        // 远程机器的控制器同样适用：控制密钥不经过任何代理（设计稿 r16）。
+        // 此前依赖系统代理例外表默认包含本机地址；用户在应用或系统层把本机地址移出
+        // 例外表（或使用企业代理）时，带密钥的请求会被发往代理服务器。
+        configuration.connectionProxyDictionary = [:]
+        return URLSession(configuration: configuration)
     }
 
     private func buildRequest(for endpoint: Endpoint) throws -> URLRequest {

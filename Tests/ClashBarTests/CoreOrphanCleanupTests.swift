@@ -11,13 +11,18 @@ final class CoreOrphanCleanupTests: XCTestCase {
         let directories = WorkingDirectoryManager(homeDirectory: home)
         try directories.bootstrapDirectories()
         let controller = "127.0.0.1:\(Int.random(in: 49152...65535))"
+        let foreignCode = "import time; time.sleep(30)"
         let foreign = Process()
         foreign.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-        foreign.arguments = ["-I", "-c", "import time; time.sleep(30)", "-ext-ctl", controller]
+        foreign.arguments = ["-I", "-c", foreignCode, "-ext-ctl", controller]
         foreign.standardOutput = FileHandle.nullDevice
         foreign.standardError = FileHandle.nullDevice
         try foreign.run()
         defer { self.stop(foreign) }
+        // 外部进程对 pgrep 可见后再清理：若进程尚未可见，「未被误杀」的断言会空过。
+        // /usr/bin/python3 是跳板，exec 后 argv[0] 会换成真实解释器路径，故模式取参数段（跳转前后稳定且唯一）。
+        let foreignPattern = CoreOrphanDetection.escapeForExtendedRegex("\(foreignCode) -ext-ctl \(controller)")
+        await self.waitForPgrepVisibility(of: foreign, pattern: foreignPattern)
 
         let outcome = try await CoreOrphanCleaner().cleanBeforeLaunch(
             managedBinaryPath: directories.managedMihomoBinaryURL.path,
@@ -36,8 +41,8 @@ final class CoreOrphanCleanupTests: XCTestCase {
         try directories.bootstrapDirectories()
         let binary = directories.managedMihomoBinaryURL
         try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: binary)
-        let orphan = try self.launch(binary)
-        let protected = try self.launch(binary)
+        let orphan = try await self.launch(binary)
+        let protected = try await self.launch(binary)
         defer { self.stop(orphan); self.stop(protected) }
 
         let outcome = try await CoreOrphanCleaner().cleanBeforeLaunch(
@@ -148,20 +153,78 @@ final class CoreOrphanCleanupTests: XCTestCase {
         XCTAssertEqual(CoreOrphanDetection.orphanPids(fromCandidatePids: [], excluding: [1, 2]), [])
     }
 
-    private func launch(_ binary: URL) throws -> Process {
+    private func launch(_ binary: URL) async throws -> Process {
         let process = Process()
         process.executableURL = binary
         process.arguments = ["30"]
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         try process.run()
+        // 与被测代码同一模式轮询可见性：命令行对 pgrep 可见前，清理器会漏掉刚启动的「孤儿」。
+        await self.waitForPgrepVisibility(
+            of: process,
+            pattern: CoreOrphanDetection.pgrepPattern(managedBinaryPath: binary.path))
         return process
     }
 
     private func stop(_ process: Process) {
+        if !process.isRunning { return }
+        process.terminate()
+        self.waitBoundedForExit(of: process, timeout: 3)
+        if process.isRunning {
+            kill(process.processIdentifier, SIGKILL)
+            self.waitBoundedForExit(of: process, timeout: 3)
+        }
+        if process.isRunning {
+            XCTFail("测试进程 \(process.processIdentifier) 收尾失败：SIGTERM 与 SIGKILL 后仍在运行")
+        }
+    }
+
+    private func waitBoundedForExit(of process: Process, timeout: TimeInterval) {
+        let deadline = ContinuousClock.now + .seconds(timeout)
+        while process.isRunning, ContinuousClock.now < deadline {
+            usleep(30000)
+        }
+    }
+
+    private func waitForPgrepVisibility(
+        of process: Process,
+        pattern: String,
+        timeout: TimeInterval = 5) async
+    {
+        let deadline = ContinuousClock.now + .seconds(timeout)
+        while ContinuousClock.now < deadline {
+            if self.pgrepPids(matching: pattern).contains(process.processIdentifier) {
+                return
+            }
+            try? await Task.sleep(nanoseconds: 30_000_000)
+        }
+        XCTFail("测试进程 \(process.processIdentifier) 在 \(timeout) 秒内未对 pgrep 可见：\(pattern)")
+    }
+
+    /// 与被测代码同构的 pgrep 探针：`/usr/bin/pgrep -f`、退出码 0/1 视为正常，输出复用产品解析。
+    private func pgrepPids(matching pattern: String) -> [Int32] {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+        process.arguments = ["-f", pattern]
+        let stdout = Pipe()
+        process.standardOutput = stdout
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+        } catch {
+            return []
+        }
+        let deadline = ContinuousClock.now + .seconds(2)
+        while process.isRunning, ContinuousClock.now < deadline {
+            usleep(20000)
+        }
         if process.isRunning {
             process.terminate()
-            process.waitUntilExit()
+            return []
         }
+        guard process.terminationStatus == 0 || process.terminationStatus == 1 else { return [] }
+        let output = String(data: stdout.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        return CoreOrphanDetection.parsePgrepOutput(output)
     }
 }

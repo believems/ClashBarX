@@ -27,7 +27,7 @@ extension AppViewModel {
         do {
             let summary: ProviderSummary = try await self.clientOrThrow().request(.ruleProviders)
             let names = summary.providers.keys.sorted()
-            _ = await self.updateProvidersSequential(
+            let result = await self.updateProvidersSequential(
                 names: names,
                 operation: { name in
                     try await self.clientOrThrow().requestNoResponse(.updateRuleProvider(name: name))
@@ -35,6 +35,10 @@ extension AppViewModel {
                 onError: { name, error in
                     tr("log.providers.rule_update_failed", name, error.localizedDescription)
                 })
+            // v1.5 件O I-4：任一规则订阅更新成功即可能改变站点路由（失败不触发）。
+            if !names.isEmpty, result.failed < names.count {
+                self.noteExitRegionRouteInvalidation()
+            }
         } catch {
             appendLog(level: "error", message: tr("log.providers.fetch_rule_failed", error.localizedDescription))
         }
@@ -69,7 +73,7 @@ extension AppViewModel {
             isProxyProvidersRefreshing = false
         }
 
-        _ = await self.updateProvidersSequential(
+        let result = await self.updateProvidersSequential(
             names: names,
             operation: { name in
                 defer { self.providerUpdating.remove(name) }
@@ -80,6 +84,10 @@ extension AppViewModel {
             onError: { name, error in
                 tr("log.providers.proxy_update_failed", name, error.localizedDescription)
             })
+        // v1.5 件O I-4：任一代理订阅更新成功即可能改变组内节点与 url-test 选择（失败不触发）。
+        if result.failed < names.count {
+            self.noteExitRegionRouteInvalidation()
+        }
 
         await self.refreshProvidersAndRules()
     }
@@ -194,9 +202,20 @@ extension AppViewModel {
                     generation: generation))
         }
 
+        // 批量刷新因取消提前退出前的统一判定（件O P3／重要3）：已完成部分有成功项
+        // （done > failed）同样可能改变路由，判路径标注过期；零完成或全失败不触发。
+        func invalidateRouteIfPartialProgress() {
+            if done > failed {
+                self.noteExitRegionRouteInvalidation()
+            }
+        }
+
         publishUpdatingProgress()
 
-        guard checkpoint() else { return }
+        guard checkpoint() else {
+            invalidateRouteIfPartialProgress()
+            return
+        }
 
         let proxyResult = await self.updateProvidersSequential(
             names: proxyNames,
@@ -212,10 +231,17 @@ extension AppViewModel {
                 publishUpdatingProgress()
             })
         failed += proxyResult.failed
-        guard proxyResult.completed else { return }
+        guard proxyResult.completed else {
+            // v1.5 件O P3：批量中途取消时，已完成部分有成功项同样判路径标注过期。
+            invalidateRouteIfPartialProgress()
+            return
+        }
         if !proxyNames.isEmpty {
             await self.refreshProxyGroups()
-            guard checkpoint() else { return }
+            guard checkpoint() else {
+                invalidateRouteIfPartialProgress()
+                return
+            }
         }
 
         let ruleResult = await self.updateProvidersSequential(
@@ -232,10 +258,21 @@ extension AppViewModel {
                 publishUpdatingProgress()
             })
         failed += ruleResult.failed
-        guard ruleResult.completed else { return }
+        guard ruleResult.completed else {
+            invalidateRouteIfPartialProgress()
+            return
+        }
         if self.isPanelPresented, !proxyNames.isEmpty || !ruleNames.isEmpty {
             await self.refreshProvidersAndRules()
-            guard checkpoint() else { return }
+            guard checkpoint() else {
+                invalidateRouteIfPartialProgress()
+                return
+            }
+        }
+
+        // v1.5 件O I-4：任一订阅更新成功即可能改变路由／组内节点（全部失败不触发）。
+        if total > 0, failed < total {
+            self.noteExitRegionRouteInvalidation()
         }
 
         let resultPhase: ProviderRefreshPhase = failed == 0 ? .succeeded : .failed
@@ -275,6 +312,11 @@ extension AppViewModel {
                 proxyProvidersTask,
                 ruleProvidersTask,
                 rulesTask)
+
+            // 件C 互斥（升级期间作废旧代轮询）：响应到达时客户端已被重建（升级停核/
+            // 切换重建 apiClient）即丢弃，不把旧内核代次的数据合并进状态——与
+            // refreshMediumFrequency 的同款守卫同口径（静默丢弃，不弹提示）。
+            guard client === self.apiClient, !Task.isCancelled else { throw CancellationError() }
 
             let filteredProxyProviders = proxyProviders.providers.filter { key, detail in
                 self.shouldIncludeProxyProvider(named: key, detail: detail)
@@ -348,12 +390,19 @@ extension AppViewModel {
         refreshProxyGroups: Bool = false,
         operation: @escaping () async throws -> Void) async
     {
-        await runNoResponseAction(actionName) {
+        // 只以订阅更新请求（PUT）本身判定成败：后续刷新抛错只影响刷新侧状态与
+        // 日志，不把成功的更新误判为失败。
+        let updated = await runNoResponseAction(actionName) {
             try await operation()
-            if refreshProxyGroups {
-                await self.refreshProxyGroups()
-            }
+        }
+        if refreshProxyGroups, updated {
+            await self.refreshProxyGroups()
+        }
+        if updated {
             await self.refreshProvidersAndRules()
+            // v1.5 件O I-4：订阅内容更新成功即可能改变站点路由／组内节点，出口检测
+            // 路径标注过期（失败不触发）。
+            self.noteExitRegionRouteInvalidation()
         }
     }
 }

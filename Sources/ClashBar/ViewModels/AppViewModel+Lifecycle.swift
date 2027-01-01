@@ -86,6 +86,16 @@ extension AppViewModel {
                 return
             }
 
+            // T01：就绪即登记运行产物——内容与真正提交给内核的启动配置一致
+            // （生成物按内容、原配置按路径，口径同统一提交点）。本路径无 /rules
+            // 核验（既有形态，评审 I3 差异说明）；launchCore 路径核验成功才登记。
+            self.recordRunningLaunch(
+                launch: launch,
+                sourcePath: configPath,
+                content: launch.isGenerated
+                    ? (try? String(contentsOfFile: launch.path, encoding: .utf8))
+                    : nil)
+
             await self.completeCoreBootstrap(
                 configPath: configPath,
                 settingsOverlay: settingsOverlay,
@@ -131,8 +141,9 @@ extension AppViewModel {
     }
 
     func stopCore(trigger: StopTrigger = .manual) async {
-        // v1.5 件C 统一互斥（I1）：紧急停用不被升级事务静默拒绝——提示后允许停核，
-        // 事务在基线复核处按「旧核意外退出」中止（不吞退出事件）。
+        // v1.5 件C 统一互斥（I1）：升级写事务在途时停核提示后被拒——事务自行收尾，
+        // 基线复核（verifyBaselineBeforeSwitch）会在旧核意外退出时中止本次升级，
+        // 不吞退出事件；非升级互斥（面板打开／内核操作中）保持静默返回。
         guard !self.showsDashboard, !isCoreActionProcessing, !self.isCoreUpgradeInFlight else {
             if self.isCoreUpgradeInFlight {
                 self.noteCoreUpgradeInFlightRejection(tr("app.primary.stop"))
@@ -161,6 +172,10 @@ extension AppViewModel {
         // 件G：停核即撤销运行意愿（用户主动停止绝不能被自动恢复；网络断流停核
         // 由网络恢复流程自行接管）。
         self.clearManagedCoreSession()
+        // 停核后停止代理守护周期任务（内核已停，继续探测只会空转失败计数）；
+        // startPolling 侧幂等恢复（重启完成即重新拉起，开关状态不变）。
+        self.proxyGuardTask?.cancel()
+        self.proxyGuardTask = nil
         clearProxyPresentation()
         resetTrafficPresentation()
     }
@@ -343,13 +358,27 @@ extension AppViewModel {
             pending.configFingerprint = (try? CoreRuntimeState.fingerprint(ofContentsAt: launch.path)) ?? ""
             try? runtimeStore.confirm(pending)
         }
+        // 评审 I3：核验成功才登记（口径同统一提交点——核验失败指纹作废时，
+        // 未生效的产物不得被当作「已确认产物」在后续回退中优先重推）。
+        var processRulesConfirmed = true
         if launch.isProcessOverridden, let yaml = try? String(contentsOfFile: launch.path, encoding: .utf8) {
             do {
                 try await self.confirmProcessRules(yaml)
             } catch {
                 self.appendLog(level: "error", message: self.tr("process.unverified"))
                 try? runtimeStore.invalidateConfigFingerprint(for: startStatus)
+                processRulesConfirmed = false
             }
+        }
+
+        // T01：核验通过即登记运行产物（内容口径同统一提交点；源路径取源配置）。
+        // startCore 冷启动路径无 /rules 核验（既有形态——进程账本未参与时两者等价，
+        // 就绪即登记）。
+        if processRulesConfirmed {
+            self.recordRunningLaunch(
+                launch: launch,
+                sourcePath: file.path,
+                content: launch.isGenerated ? (try? String(contentsOfFile: launch.path, encoding: .utf8)) : nil)
         }
 
         await self.completeCoreBootstrap(
@@ -392,6 +421,10 @@ extension AppViewModel {
             await self.processManager.stop()
         }
         CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager).clear()
+        // T01：清运行态缓存必清登记（成对；件G 恢复失败收尾同样清——恢复成功后由
+        // 自启链在就绪与核验通过后重新登记，不把崩溃前的旧产物继续当作
+        // 「已确认运行产物」）。
+        self.clearRunningLaunch()
         self.statusText = "Failed"
         self.apiStatus = .failed
         self.isTunEnabled = false
@@ -400,6 +433,9 @@ extension AppViewModel {
         }
         self.clearProxyPresentation()
         self.resetTrafficPresentation()
+        // 件M M2：启动失败且无在途恢复（内核停止态）时按开关处置本库持有的
+        // 系统代理凭据（重试期间由恢复任务在途判定挡住，不出横幅）。
+        await self.reconcileSystemProxyAfterCoreStall()
     }
 
     private func reportCoreRestartFailure(message: String) {
@@ -462,7 +498,36 @@ extension AppViewModel {
         self.shutdownProxyGuard()
         // v1.4.0 件I C6/D4（BOSS 2026-12-26 拍对齐上游）：退出清理结果落 key——
         // 清理成功才在下次启动恢复代理；失败不恢复，残留由启动检测接管。
-        let cleared = self.systemProxyService.clearBlocking(timeout: 2.0)
+        // 分级判定清理目标：登记目标优先（按服务粒度，任一服务仍是本库条目即可
+        // 清——Helper 有备份时只还原与登记目标一致的服务，他方代理不动，无备份
+        // 时清除全部已启用服务的代理）；登记缺失（旧版本升级上来尚未登记）但内
+        // 存所有权仍在时按所有权条目兜底比对；纯无登记的历史残留靠开启意愿
+        // （hasSystemProxyOpenIntent）把关，沿用 Helper 清理兜底（有备份按服务还
+        // 原备份登记的配置，无备份清空全部已启用服务的代理）。不匹配（他方代理）
+        // 不动，也不写「下次启动恢复」为真。
+        let cleanupTarget: SystemProxyTarget? = if let expected = self.systemProxyExpectedTarget {
+            expected
+        } else if let owned = self.managedSystemProxy {
+            SystemProxyTarget(host: owned.host, ports: owned.ports)
+        } else {
+            nil
+        }
+        let shouldClearSystemProxy: Bool = if self.systemProxyOwnershipCorrupted {
+            // 件M M6：凭据损坏＝归属无法确认——不自动清理系统代理（含 Helper
+            // 兜底清理），由面板横幅提示并提供手动关闭入口。
+            false
+        } else if let cleanupTarget {
+            self.hasSystemProxyOpenIntent
+                && self.systemProxyCleanupMatch(target: cleanupTarget) != .none
+        } else {
+            self.hasSystemProxyOpenIntent
+        }
+        let cleared = shouldClearSystemProxy
+            ? self.systemProxyService.clearBlocking(timeout: 2.0)
+            : false
+        if cleared {
+            self.forgetSystemProxyTarget()
+        }
         self.defaults.set(cleared, forKey: self.systemProxyEnabledOnQuitKey)
         if processManager.isRunning {
             self.processManager.stopImmediately()
@@ -547,10 +612,13 @@ extension AppViewModel {
         }
     }
 
-    func handleConfigValidationFailure(configPath: String, details: String) {
+    func handleConfigValidationFailure(configPath: String, details: String) async {
         let fileName = URL(fileURLWithPath: configPath).lastPathComponent
         appendLog(level: "error", message: tr("log.config.validate_failed", fileName, details))
         self.presentConfigValidationFailedAlert(fileName: fileName, details: details)
+        // 件M M2：配置校验失败拒绝启动的收尾（运行中的切换校验失败由内核
+        // 运行态判定挡住，不出停摆横幅）。
+        await self.reconcileSystemProxyAfterCoreStall()
     }
 
     func restartCoreIfNeededForConfigSwitch(previousPath: String?, nextPath: String?) async {
@@ -618,6 +686,9 @@ extension AppViewModel {
         startupErrorMessage = nil
         await self.restoreCoreFeaturesAfterStartupIfNeeded()
         enforceNetworkManagedCorePolicyIfNeeded()
+        // 件M M2/M3：内核就绪——停摆横幅消失（保留档的代理已自然恢复、释放档
+        // 的恢复意愿已在上一行恢复链消费）。
+        self.clearSystemProxyStallNoticeOnCoreReady()
 
         if options.autoTestGroupLatencies {
             Task { [weak self] in
@@ -646,6 +717,8 @@ extension AppViewModel {
         try? await Task.sleep(for: .milliseconds(300))
         await self.processManager.stop()
         CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager).clear()
+        // T01：清运行态缓存必清登记（成对；重启／事务成功后由启动链重新登记）。
+        self.clearRunningLaunch()
         // 件G：停核单次段撤销登记（重启／事务随后重新登记新会话，旧恢复任务不再恢复）。
         self.clearManagedCoreSession()
     }
@@ -846,6 +919,28 @@ extension AppViewModel {
         self.isProxySyncing = true
         defer { self.isProxySyncing = false }
 
+        // 仅清除仍是本库目标的系统代理（按服务粒度）：任一服务与登记目标一致即
+        // 清，无任何匹配（他方代理）或无登记目标时跳过——Helper 有备份时按服务
+        // 比对、只还原与登记目标一致的服务（PAC／VPN／他方代理不动），无备份时
+        // 清除全部已启用服务的代理；无登记的清理由退出路径靠开启意愿
+        // （hasSystemProxyOpenIntent）把关发起。
+        guard let expectedTarget = self.systemProxyExpectedTarget else {
+            self.appendLog(
+                level: "info",
+                message: self.tr("log.system_proxy.stop_clear_skipped_unregistered"))
+            return
+        }
+        let cleanupMatch = self.systemProxyCleanupMatch(target: expectedTarget)
+        guard cleanupMatch != .none else {
+            self.appendLog(level: "info", message: self.tr("log.system_proxy.stop_clear_skipped"))
+            return
+        }
+        if case .partial = cleanupMatch {
+            // 部分服务仍是本库条目、其余被外部改动：Helper 有备份时只还原本库
+            // 条目的服务、其余不动。
+            self.appendLog(level: "info", message: self.tr("log.system_proxy.stop_clear_partial"))
+        }
+
         do {
             try await self.applySystemProxy(enabled: false, host: self.controllerHost(), ports: .disabled)
             self.isSystemProxyEnabled = false
@@ -920,18 +1015,36 @@ extension AppViewModel {
             defer { self.isProxySyncing = false }
 
             do {
+                let stamp = try SystemProxyWriteStamp(
+                    client: self.clientOrThrow(), controller: self.controller)
                 let target = try await self.resolveSystemProxyTargetFromRuntimeConfig()
                 let isAlreadyConfigured = try await self.isSystemProxyConfigured(
                     host: target.host,
                     ports: target.ports)
-                if !isAlreadyConfigured {
-                    try await self.applySystemProxy(enabled: true, host: target.host, ports: target.ports)
+                if isAlreadyConfigured {
+                    // 所有权认领（同启动一致性检查）：条目仍是本应用的，重启后
+                    // 重新登记内存所有权，不写系统。
+                    self.managedSystemProxy = (host: target.host, ports: target.ports)
+                    self.rememberSystemProxyTarget(host: target.host, ports: target.ports)
+                    self.systemProxyActiveDisplay = self.buildSystemProxyDisplayString(
+                        host: target.host,
+                        ports: target.ports)
+                } else if try await self.readSystemProxyEnabledState() {
+                    // 系统已有他方代理（用户手动设置的第三方代理）：跳过恢复写入，
+                    // 不覆盖用户自己的设置；观察态按系统实际（有代理生效）置为开启，
+                    // 显示不写本库目标（交由状态刷新按系统实际更正）。
+                    self.appendLog(
+                        level: "info",
+                        message: self.tr("log.system_proxy.restore_skipped_conflict"))
+                } else {
+                    try await self.applySystemProxy(
+                        enabled: true, host: target.host, ports: target.ports, stamp: stamp)
+                    self.systemProxyActiveDisplay = self.buildSystemProxyDisplayString(
+                        host: target.host,
+                        ports: target.ports)
                 }
                 self.isSystemProxyEnabled = true
                 self.clearSystemProxyOpenFailureHint()
-                self.systemProxyActiveDisplay = self.buildSystemProxyDisplayString(
-                    host: target.host,
-                    ports: target.ports)
                 remainingSystemProxyRecovery = false
                 self.markSystemProxyLaunchRestoreConsumed()
                 self.appendLog(

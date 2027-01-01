@@ -1,6 +1,10 @@
 import Foundation
 import UserNotifications
 
+/// 件M I1：内核停摆且系统代理悬挂的通知标识（同标识符相互替换＝同一事件不
+/// 堆叠；文件级常量供 AppDelegate 的 nonisolated 点击回调比对）。
+let systemProxyStallNotificationIdentifier = "clashbarx.systemproxy.stall"
+
 /// 代理守护的桌面通知：授权走 provisional（静默、不弹窗），通知只进通知中心——
 /// 挂机无人在场时回来可见；想横幅提醒的用户可在系统设置里自行升级授权。
 /// 文案由调用方本地化后传入；测试与命令行环境没有通知中心，静默跳过。
@@ -24,6 +28,12 @@ enum ProxyGuardNotifier {
     /// 同一标识符的通知相互替换，不堆叠。
     static func postRecovered(title: String, body: String) async {
         await self.post(identifier: self.recoveredIdentifier, title: title, body: body)
+    }
+
+    /// 件M I1：停摆通知（provisional 授权，静默进通知中心；正文为固定文案，
+    /// 不含端口等可变信息）。
+    static func postSystemProxyStall(title: String, body: String) async {
+        await self.post(identifier: systemProxyStallNotificationIdentifier, title: title, body: body)
     }
 
     static func postRecoveryExhausted(title: String, body: String) async {

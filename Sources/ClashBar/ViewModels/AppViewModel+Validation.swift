@@ -337,10 +337,7 @@ extension AppViewModel {
         else { throw LocalControllerError.invalidAddress }
         let literal = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         if literal.lowercased() == "localhost" { return "127.0.0.1:\(port)" }
-        var ipv4 = in_addr()
-        var ipv6 = in6_addr()
-        guard inet_pton(AF_INET, literal, &ipv4) == 1 || inet_pton(AF_INET6, literal, &ipv6) == 1
-        else { throw LocalControllerError.invalidAddress }
+        guard IPLiteralValidator.isLiteral(literal) else { throw LocalControllerError.invalidAddress }
         return address
     }
 }

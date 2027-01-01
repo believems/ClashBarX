@@ -83,37 +83,94 @@ final class ProxyHelperInstallerTests: XCTestCase {
 
     func testInstallCommandClearsQuarantineAndProvenance() {
         // macOS 15+ 的 com.apple.provenance 会令 launchd 拒载（bootstrap 5: EIO），
-        // 安装命令必须对二进制与 plist 都清除 quarantine＋provenance 并在 bootstrap 前校验。
-        // 命令内路径经 shellQuoted 加单引号，断言用同款形态。
-        let command = ProxyHelperInstaller.installShellCommand(
-            sourceBinary: "/tmp/src/com.clashbar.helper",
-            sourcePlist: "/tmp/src/com.clashbar.helper.plist")
-        for target in [ProxyHelperConstants.installedHelperPath, ProxyHelperConstants.installedPlistPath] {
-            let quoted = AdministratorShell.shellQuoted(target)
-            XCTAssertTrue(command.contains("xattr -d com.apple.quarantine \(quoted)"), target)
-            XCTAssertTrue(command.contains("xattr -d com.apple.provenance \(quoted)"), target)
-            XCTAssertTrue(command.contains("xattr -p com.apple.quarantine \(quoted)"), target)
-            XCTAssertTrue(command.contains("xattr -p com.apple.provenance \(quoted)"), target)
+        // 安装脚本必须对二进制与 plist 都清除 quarantine＋provenance 并在 bootstrap 前校验。
+        // 件N：脚本改为步骤序列生成，路径经变量引用，断言按变量形态核对。
+        let plan = self.installPlan()
+        let command = plan.script
+
+        // N6：暂存件（.new）在内层作业里清除 quarantine＋provenance（内层变量 CB_ 前缀，评审 M2）。
+        XCTAssertTrue(command.contains("\"$CB_XATTR\" -c \"$CB_NEW_BIN\" \"$CB_NEW_PLIST\""))
+        for target in ["\"$CB_NEW_BIN\"", "\"$CB_NEW_PLIST\""] {
+            XCTAssertTrue(command.contains("\"$CB_XATTR\" -d com.apple.quarantine \(target)"), target)
+            XCTAssertTrue(command.contains("\"$CB_XATTR\" -d com.apple.provenance \(target)"), target)
         }
-        // 落盘必须在 launchd 派生的干净上下文（下载来源进程树里 cp/xattr -d 清不掉 provenance），
-        // 用 cat 重写＋sentinel 回传退出码；不得再用 cp 直接落盘目标。
-        XCTAssertTrue(command.contains("launchctl submit -l \(ProxyHelperConstants.machServiceName).install"))
-        // 作业 label 必须随服务名派生（件G 改名不彻底回归锁：曾硬编码旧名）。
-        XCTAssertTrue(command.contains("launchctl submit -l com.clashbar.proxyhelper.install"))
-        // v1.4.0 件G G2：改名迁移段——旧服务名 bootout＋旧三件清理（幂等，|| true）。
-        XCTAssertTrue(command.contains("launchctl bootout system/com.clashbar.helper >/dev/null 2>&1 || true"))
-        let legacy = ProxyHelperConstants.legacyServiceName
-        XCTAssertTrue(command.contains(
-            "/bin/rm -f \"/Library/PrivilegedHelperTools/\(legacy)\" \"/Library/LaunchDaemons/\(legacy).plist\" \"/Library/PrivilegedHelperTools/\(legacy).version\""))
-        XCTAssertEqual(ProxyHelperConstants.machServiceName, "com.clashbar.proxyhelper")
-        XCTAssertEqual(ProxyHelperConstants.helperVersion, 7)
-        XCTAssertTrue(command
-            .contains(
-                "/bin/cat \(AdministratorShell.shellQuoted("/tmp/src/com.clashbar.helper")) > \(AdministratorShell.shellQuoted(ProxyHelperConstants.installedHelperPath))"))
-        XCTAssertTrue(command.contains("/bin/echo $? > /tmp/clashbarx-helper-install.done"))
-        XCTAssertTrue(command.contains("while [ ! -f /tmp/clashbarx-helper-install.done ]"))
+        // N6：bootstrap 前对最终落盘件校验 quarantine／provenance 已清除
+        // （probe 与 bootstrap 步骤的先后由 HelperInstallTransactionTests 的步骤顺序断言覆盖，
+        // 回滚函数体内也含 bootstrap 调用，文本位置比较不可用）。
+        for target in ["\"$BIN\"", "\"$PLIST\""] {
+            for attribute in ["com.apple.quarantine", "com.apple.provenance"] {
+                let probe = "\"$XATTR\" -p \(attribute) \(target)"
+                XCTAssertNotNil(command.firstRange(of: probe), probe)
+            }
+        }
+        // N6：落盘必须在 launchd 派生的干净上下文（下载来源进程树里 cp/xattr -d 清不掉
+        // provenance），submit＋sentinel 回传退出码的机制不得回退；作业 label 随服务名派生。
+        XCTAssertTrue(command.contains("\"$LAUNCHCTL\" submit -l \"$JOB_LABEL\" -- /bin/sh \"$INNER\""))
+        XCTAssertEqual(
+            ProxyHelperConstants.machServiceName, "com.clashbar.proxyhelper",
+            "件G 改名不彻底回归锁：作业 label 随服务名派生，曾硬编码旧名")
+        XCTAssertTrue(command.contains("JOB_LABEL=\"$SERVICE.install\""))
+        XCTAssertTrue(command.contains("/bin/echo $? > \"$CB_DONE\""))
+        XCTAssertTrue(command.contains("while [ ! -f \"$DONE\" ]"))
+        // N6：legacy 服务名迁移段——旧服务名 bootout＋旧三件清理（幂等）。
+        XCTAssertTrue(command.contains("\"$LAUNCHCTL\" bootout \"system/$LEGACY_SERVICE\" >/dev/null 2>&1 || true"))
+        XCTAssertTrue(command.contains("/bin/rm -f \"$LEGACY_BIN\" \"$LEGACY_PLIST\" \"$LEGACY_VERSION\""))
+        XCTAssertEqual(ProxyHelperConstants.legacyServiceName, "com.clashbar.helper")
+        XCTAssertEqual(ProxyHelperConstants.helperVersion, 8)
+        XCTAssertTrue(command.contains("EXPECT_VERSION='8'"))
+        // N3：暂存名在目标目录内，替换后版本文件最后落盘＝提交点。
+        XCTAssertTrue(command.contains("NEW_BIN=\"$BIN.new\""))
+        XCTAssertTrue(command.contains("NEW_PLIST=\"$PLIST.new\""))
+        XCTAssertTrue(command.contains("BACKUP_DIR=\"$HTD/.clashbarx-helper-previous\""))
+        XCTAssertEqual(
+            plan.innerSteps.map(\.kind),
+            [.stageNewFiles, .replaceBinary, .replacePlist, .commitVersionFile])
+        // N5：提交点之后先写待确认标记再等回执，nonce 进入脚本文本。
+        let markerWrite = command.firstRange(of: "/bin/echo pending > \"$MARKER\"")
+        let receiptWait = command.firstRange(of: "while [ \"$i\" -lt \"$RECEIPT_WAIT\" ]")
+        XCTAssertNotNil(markerWrite)
+        XCTAssertNotNil(receiptWait)
+        if let markerWrite, let receiptWait {
+            XCTAssertLessThan(markerWrite.lowerBound, receiptWait.lowerBound)
+        }
+        // C1：内层作业与哨兵不落 /tmp 固定路径，工作目录由 mktemp 私有创建并随 trap 清理。
         XCTAssertFalse(command.contains("/tmp/clashbar-helper-install"))
+        XCTAssertFalse(command.contains("clashbarx-helper-install"))
+        XCTAssertTrue(command.contains("/usr/bin/mktemp -d '/var/tmp/clashbarx-helper.XXXXXXXXXXXX'"))
+        XCTAssertTrue(command.contains("trap cleanup EXIT"))
         XCTAssertFalse(command.contains("/bin/cp -X"))
+    }
+
+    func testInstallCommandWithoutConfirmationOmitsReceiptPhase() {
+        // 无确认握手（如孤儿清理授权安装）时不得包含标记／回执步骤，装完即成功。
+        var options = HelperInstallScriptOptions(
+            sourceBinaryPath: "/tmp/src/com.clashbar.proxyhelper",
+            sourcePlistPath: "/tmp/src/com.clashbar.proxyhelper.plist")
+        let plan = HelperInstallScript.plan(options)
+        XCTAssertFalse(plan.steps.map(\.kind).contains(.awaitReceipt))
+        XCTAssertTrue(plan.steps.map(\.kind).contains(.finishConfirmed))
+        options.confirmation = HelperInstallConfirmation(
+            markerPath: "/tmp/confirm/marker",
+            receiptPath: "/tmp/confirm/receipt",
+            statusPath: "/tmp/confirm/status",
+            nonce: "nonce")
+        let confirmedPlan = HelperInstallScript.plan(options)
+        XCTAssertTrue(confirmedPlan.steps.map(\.kind).contains(.awaitReceipt))
+        XCTAssertTrue(confirmedPlan.script.contains("/tmp/confirm/receipt"))
+        XCTAssertTrue(plan.script.contains("HAVE_CONFIRM=0"))
+        XCTAssertTrue(confirmedPlan.script.contains("HAVE_CONFIRM=1"))
+    }
+
+    private func installPlan() -> HelperInstallScriptPlan {
+        var options = HelperInstallScriptOptions(
+            sourceBinaryPath: "/tmp/src/com.clashbar.proxyhelper",
+            sourcePlistPath: "/tmp/src/com.clashbar.proxyhelper.plist")
+        options.confirmation = HelperInstallConfirmation(
+            markerPath: "/tmp/confirm/pending-marker",
+            receiptPath: "/tmp/confirm/receipt",
+            statusPath: "/tmp/confirm/status",
+            nonce: "INSTALL-NONCE")
+        return HelperInstallScript.plan(options)
     }
 
     func testSystemProxyToggleWiresHelperInstall() throws {

@@ -288,13 +288,45 @@ final class AppViewModel: ObservableObject {
     }
 
     @Published var systemProxyActualDisplay: String?
-    var systemProxyExpectedTarget: SystemProxyTarget?
     var systemProxyMayResumeAfterOwnedClear = false
     let systemProxyMonitor = SystemProxyMonitor()
     var systemProxyMonitorTask: Task<Void, Never>?
     var systemProxyDebounceTask: Task<Void, Never>?
     let systemProxyTargetKey = "clashbar.system_proxy.expected_target.v1"
     let systemProxyResumeOnLaunchKey = "clashbar.system_proxy.resume_after_owned_clear"
+
+    /// —— v1.5 件M（CORE_UPGRADE_SPEC r13）：系统代理所有权凭据与内核停摆处置 ——
+    /// 凭据（登记目标的扩展记录：目标＋取得时间＋配置稳定 ID＋未确认标志）。
+    var systemProxyOwnershipRecord: SystemProxyOwnershipRecord?
+    /// 凭据持久化损坏（记录存在但无法解码）：按「归属无法确认」处理（M6），
+    /// 不自动清理系统代理。
+    var systemProxyOwnershipCorrupted = false
+    /// 内核停摆／启动对账后的持续横幅（M2/M3/M5/M6；nil＝无横幅）。I1：置位与
+    /// 清除同步刷新菜单栏警示；同一停摆事件只发一次系统通知，事件结束（nil）
+    /// 复位已发标记。
+    @Published var systemProxyStallNotice: SystemProxyStallNotice? {
+        didSet {
+            self.refreshMenuBarDisplaySnapshotIfNeeded()
+            guard self.systemProxyStallNotice != nil else {
+                self.systemProxyStallNoticePosted = false
+                return
+            }
+            guard !self.systemProxyStallNoticePosted else { return }
+            self.systemProxyStallNoticePosted = true
+            Task { await self.postSystemProxyStallNotice() }
+        }
+    }
+
+    /// 停摆事件的系统通知「已发」标记（事件粒度去重；横幅清除时复位）。
+    var systemProxyStallNoticePosted = false
+    /// M1 测试注入点：凭据持久化写入替身（nil＝生产路径写 defaults；返回
+    /// false 模拟写入失败，保留内存保护并告警）。
+    var systemProxyOwnershipPersistHook: (@MainActor (SystemProxyOwnershipRecord?) -> Bool)?
+    let systemProxyOwnershipKey = "clashbar.system_proxy.ownership.v1"
+    /// M7（D23）：内核停止后保持系统代理（默认开——直连外泄不可撤回而悬挂一键可解）。
+    @AppStorage("clashbar.systemproxy.keep_when_core_stops") var keepSystemProxyWhenCoreStops: Bool = true
+    /// M7（D24）：启动时保留上次遗留的系统代理（默认开）。
+    @AppStorage("clashbar.systemproxy.keep_dangling_on_launch") var keepDanglingSystemProxyOnLaunch: Bool = true
 
     // —— 端口保持（flowke T4）——
     @Published var manualProxyPorts: ProxyPortValues?
@@ -332,6 +364,11 @@ final class AppViewModel: ObservableObject {
     @Published var manualSelectionFirstCheckPrompt: ManualSelectionFirstCheckPrompt?
     /// v1.5 评审 S1：手选账本写入降级（磁盘未落盘、内存保护仍生效）的持续提示。
     @Published var manualSelectionPersistenceDegraded = false
+    /// 评审 I4：手选账本损坏（旧手选未加载）的持续提示——与写入降级分列。
+    @Published var manualSelectionLedgerCorrupted = false
+    /// 评审 M11：非模态弹窗呈现探针（按类别标识回调；生产为 nil，无行为变化，
+    /// 测试直接注入记录呈现次数）。
+    var nonModalAlertPresentedHandler: (@MainActor (String) -> Void)?
     /// 守护上一次失败探测关联到的链上分组（nil＝链路未知）。
     var proxyGuardLastChainEvidence: [String]?
 
@@ -396,6 +433,9 @@ final class AppViewModel: ObservableObject {
     @Published var managedCoreAvailability: ManagedCoreAvailability = .checking
     /// 本地写事务互斥标志（B3 步 1：首个 await 前占用；查询提示本身不占写锁）。
     var coreTransactionWriteLockHeld = false
+    /// 件B 事务内部选择恢复的凭证令牌容器（写面收在 AppViewModel+CoreTransaction
+    /// 的 CoreTransactionAuthorityStore——begin／expire，本文件不直接写令牌）。
+    let coreTransactionAuthorityStore = CoreTransactionAuthorityStore()
     /// 当前事务任务（退出协调取消可取消段并等待收尾／等待安全点）。
     var coreTransactionTask: Task<Void, Never>?
     /// 退出协调只回复一次的标记（applicationShouldTerminate 重入保护）。
@@ -491,6 +531,12 @@ final class AppViewModel: ObservableObject {
     }
 
     var menuBarSpeedLines: MenuBarSpeedLines {
+        // 件M I1 复审 5：停摆期速度恒为零、无信息量——速度文字位（speedOnly 与
+        // iconAndSpeed 共用）换为简短警示文案，恢复后速度文字自动回来；远程
+        // 目标不换（本机警示不出）。
+        if self.systemProxyStallNotice != nil, !self.isRemoteTarget {
+            return MenuBarSpeedLines(up: self.tr("ui.menubar.proxy_stall_warning"), down: "")
+        }
         guard self.isRuntimeRunning else { return .zero }
 
         let up = self.compactMenuBarRate(max(0, self.traffic.up))
@@ -505,7 +551,8 @@ final class AppViewModel: ObservableObject {
             symbolName: mode == .speedOnly ? nil : self.menuBarSymbolName,
             speedLines: mode == .iconOnly ? nil : self.menuBarSpeedLines,
             isRunning: self.isRuntimeRunning,
-            isTunEnabled: self.isTunEnabled)
+            isTunEnabled: self.isTunEnabled,
+            showsProxyStallWarning: self.systemProxyStallNotice != nil && !self.isRemoteTarget)
     }
 
     func compactMenuBarRate(_ bytesPerSecond: Int64) -> String {
@@ -573,7 +620,7 @@ final class AppViewModel: ObservableObject {
     let processManager: any MihomoControlling
     let coreOrphanCleaner: CoreOrphanCleaner
     let configService: ConfigService
-    let systemProxyService: SystemProxyService
+    let systemProxyService: any SystemProxyServicing
     let tunPermissionService: TunPermissionService
     let launchAtLoginService: AppLaunchService
     let workingDirectoryManager: WorkingDirectoryManager
@@ -607,6 +654,23 @@ final class AppViewModel: ObservableObject {
     @Published var exitRegionReport: ExitRegionCheckReport?
     @Published var isExitRegionChecking = false
     @Published var exitRegionNotice: String?
+
+    /// v1.5 件O（CORE_UPGRADE_SPEC r12）：实际路径识别、站点可配与隐私提示。
+    /// 首次检测前的隐私确认弹层（确认后记 `clashbar.exitcheck.privacy_acknowledged`）。
+    @Published var isExitRegionPrivacySheetVisible = false
+    /// 配置／选择已变化：仅静态提示「建议重新检测」，不发起任何后台请求（O4）。
+    @Published var exitRegionRouteStale = false
+    /// 判「已拒绝」的站点主机：后续检测跳过请求（新配置变化时清空）。
+    var rejectedExitCheckHosts: Set<String> = []
+    /// 检测任务句柄（M5：停止按钮取消用；收尾时由 runExitRegionCheck 清空）。
+    var exitRegionCheckTask: Task<Void, Never>?
+    /// 检测站点与隐私确认标记（O2/O3）。
+    let exitCheckSiteStore: ExitCheckSiteStore
+    /// 自定义站点探测器与取数器工厂（测试注入替身）。
+    let exitCheckSiteProber: any ExitCheckSiteProbing
+    var exitRegionFetcherFactory: (Int) -> any ExitRegionFetching
+    /// 短时日志订阅的测试注入点（nil＝按 apiClient 构造真实订阅）。
+    var exitRegionLogTailerOverride: (() -> ExitRegionLogTailer)?
 
     /// —— v1.5 T01（CORE_UPGRADE_SPEC §6.8/0.2/0.7）：配置提交收口 ——
     /// 统一提交点操作序号（0.7.1）：每次本地提交递增，旧序号的在途请求视为过期。
@@ -785,6 +849,9 @@ final class AppViewModel: ObservableObject {
         self.ssidMonitorService = dependencies.ssidMonitorService
         self.remoteMachineStore = dependencies.remoteMachineStore
         self.serviceCheckStore = dependencies.serviceCheckStore
+        self.exitCheckSiteStore = dependencies.exitCheckSiteStore
+        self.exitCheckSiteProber = dependencies.exitCheckSiteProber
+        self.exitRegionFetcherFactory = dependencies.exitRegionFetcherFactory
         self.proxyGroupIconCache = dependencies.proxyGroupIconCache
         self.clashbarLogStore = dependencies.clashbarLogStore
         self.mihomoLogStore = dependencies.mihomoLogStore
@@ -802,6 +869,10 @@ final class AppViewModel: ObservableObject {
         self.manualSelectionPersistenceDegraded = self.manualSelectionStore.isPersistenceDegraded
         self.manualSelectionStore.onPersistenceHealthChanged = { [weak self] degraded in
             self?.manualSelectionPersistenceDegraded = degraded
+        }
+        self.manualSelectionLedgerCorrupted = self.manualSelectionStore.isLedgerCorrupted
+        self.manualSelectionStore.onLedgerCorruptedChanged = { [weak self] corrupted in
+            self?.manualSelectionLedgerCorrupted = corrupted
         }
         self.uiLanguage = loadPersistedUILanguage()
         self.appearanceMode = loadPersistedAppearanceMode()

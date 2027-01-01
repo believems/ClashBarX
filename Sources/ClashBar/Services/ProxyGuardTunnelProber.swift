@@ -123,7 +123,9 @@ struct NWConnectionTunnelProber: TunnelProbing {
 
         let parameters = NWParameters(tls: nil, tcp: Self.makeTCPParameters())
         let framerOptions = NWProtocolFramer.Options(definition: ConnectTunnelFramer.definition)
-        framerOptions[ConnectTunnelFramer.targetOptionKey] = "\(request.targetHost):\(request.targetPort)"
+        framerOptions[ConnectTunnelFramer.targetOptionKey] = ConnectTargetFormatter.target(
+            request.targetHost,
+            port: request.targetPort)
         framerOptions[ConnectTunnelFramer.stateOptionKey] = state
         parameters.defaultProtocolStack.applicationProtocols.insert(framerOptions, at: 0)
         if request.useTLS {
@@ -174,7 +176,7 @@ struct NWConnectionTunnelProber: TunnelProbing {
         let outcome = await state.awaitOutcome()
 
         // 隧道存续期内的观察（/connections 取数）允许收尾后再关闭连接。
-        await state.awaitObservationCompletion(timeout: 2)
+        await state.awaitObservationCompletion()
         return outcome
     }
 
@@ -278,6 +280,7 @@ final class TunnelProbeState: @unchecked Sendable {
     private var outcomeContinuation: CheckedContinuation<TunnelProbeOutcome, Never>?
     private var observationSignal: [CheckedContinuation<Void, Never>] = []
     private var observationDone = false
+    private var observationWaiterCancelled = false
     private var watchdog: DispatchWorkItem?
     private var headStarted = false
 
@@ -344,7 +347,9 @@ final class TunnelProbeState: @unchecked Sendable {
         self.lock.unlock()
 
         let request = self.request
-        let headData = Self.headRequestData(host: request.targetHost, path: request.headPath)
+        let headData = Self.headRequestData(
+            host: ConnectTargetFormatter.hostHeader(request.targetHost, port: request.targetPort),
+            path: request.headPath)
         connection.send(
             content: headData,
             contentContext: .defaultMessage,
@@ -471,27 +476,20 @@ final class TunnelProbeState: @unchecked Sendable {
         }
     }
 
-    func awaitObservationCompletion(timeout: TimeInterval) async {
+    /// 等待直到观察完成；外层任务取消时提前放行（观察任务随后自行收尾）。
+    /// 等待方由 `markObservationDone` 唤醒；件 F 的 /connections 观察带重试，
+    /// 合法耗时可达 ~4.25s，观察任务自带 API 超时兜底，此处不设时限。
+    /// 放行动作只挂在外层取消 handler 上、等待方不响应 group 内部取消，
+    /// 语义分流由构造保证，无需依赖两个取消 handler 的执行顺序。
+    func awaitObservationCompletion() async {
         guard self.hasPendingObservation() else { return }
 
-        let done = await withTaskGroup(of: Bool.self) { group in
-            group.addTask { [weak self] in
-                guard let self else { return true }
-                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                    self.registerObservationWaiter(continuation)
-                }
-                return true
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                self.registerObservationWaiter(continuation)
             }
-            group.addTask {
-                try? await Task.sleep(nanoseconds: UInt64(max(1, timeout)) * 1_000_000_000)
-                return false
-            }
-            let first = await group.next() ?? false
-            group.cancelAll()
-            return first
-        }
-        if !done {
-            // 超时放行：观察任务自带 API 超时，最终自行收尾。
+        } onCancel: {
+            self.cancelObservationWaiter()
         }
     }
 
@@ -508,7 +506,28 @@ final class TunnelProbeState: @unchecked Sendable {
             continuation.resume()
             return
         }
+        if self.observationWaiterCancelled {
+            self.lock.unlock()
+            continuation.resume()
+            return
+        }
         self.observationSignal.append(continuation)
         self.lock.unlock()
+    }
+
+    /// 取消等待：已注册的等待方直接放行；尚未注册则置标志，注册时立即放行。
+    /// 与 `markObservationDone`／注册同锁互斥，每个 continuation 只被恢复一次。
+    private func cancelObservationWaiter() {
+        let waiter: CheckedContinuation<Void, Never>? = self.lock.withLock {
+            if self.observationDone {
+                return nil
+            }
+            if let index = self.observationSignal.indices.first {
+                return self.observationSignal.remove(at: index)
+            }
+            self.observationWaiterCancelled = true
+            return nil
+        }
+        waiter?.resume()
     }
 }

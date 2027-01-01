@@ -134,14 +134,24 @@ enum CorpProxyInjector {
         let host = settings.trimmedHost
         guard Self.isDnsName(host), let dnsNode = document["dns"], let dnsPairs = dnsNode.mapping else { return }
 
+        // 内核要求设了 proxy-server-nameserver-policy 就必须有非空的 proxy-server-nameserver，否则整份
+        // 配置拒载；缺失/为空时补 ['system'] 而非跳过策略——跳过会让企业代理域名失去「走系统 DNS
+        // 解析」的保护（内网解析不到企业代理就连不上），补上后节点域名统一走系统解析，只在
+        // 企业代理模式下生效，可接受。
+        let systemNameservers = Node([Self.scalar("system")])
         let makeSystemEntry = { Node([(Self.scalar(host), Self.scalar("system"))]) }
         var nextDns: [(Node, Node)] = []
         for (key, value) in dnsPairs {
             if key.string == "nameserver-policy" || key.string == "proxy-server-nameserver-policy" {
                 nextDns.append((key, Self.addSystemEntry(to: value, host: host)))
+            } else if key.string == "proxy-server-nameserver" {
+                nextDns.append((key, value.sequence?.isEmpty == false ? value : systemNameservers))
             } else {
                 nextDns.append((key, value))
             }
+        }
+        if !dnsPairs.contains(where: { $0.0.string == "proxy-server-nameserver" }) {
+            nextDns.append((Self.scalar("proxy-server-nameserver"), systemNameservers))
         }
         if !dnsPairs.contains(where: { $0.0.string == "nameserver-policy" }) {
             nextDns.append((Self.scalar("nameserver-policy"), makeSystemEntry()))
@@ -160,10 +170,7 @@ enum CorpProxyInjector {
 
     /// 代理地址是否为域名（IP 形态无解析环节，跳过注入）。
     private static func isDnsName(_ host: String) -> Bool {
-        var v4 = in_addr()
-        var v6 = in6_addr()
-        return host.withCString { inet_pton(AF_INET, $0, &v4) != 1 }
-            && host.withCString { inet_pton(AF_INET6, $0, &v6) != 1 }
+        !IPLiteralValidator.isLiteral(host)
     }
 
     private static func scalar(_ value: String) -> Node {

@@ -371,6 +371,14 @@ struct SystemTabView: TranslatingView {
         let autoEnableSystemProxyTitle = isRemote
             ? "\(tr("ui.settings.auto_enable_system_proxy")) (\(tr("ui.machine.local_label")))"
             : tr("ui.settings.auto_enable_system_proxy")
+        // 件M M7（D23／D24）：两个停摆处置开关，本机设置，远程目标下带「（本机）」
+        // 后缀且不可改。
+        let keepWhenCoreStopsTitle = isRemote
+            ? "\(tr("ui.settings.system_proxy_keep_when_core_stops")) (\(tr("ui.machine.local_label")))"
+            : tr("ui.settings.system_proxy_keep_when_core_stops")
+        let keepDanglingOnLaunchTitle = isRemote
+            ? "\(tr("ui.settings.system_proxy_keep_dangling_on_launch")) (\(tr("ui.machine.local_label")))"
+            : tr("ui.settings.system_proxy_keep_dangling_on_launch")
         let coreToggleItems: [(title: String, symbol: String, isOn: Binding<Bool>, help: String?)] = [
             (
                 self.tr("ui.settings.allow_lan"),
@@ -422,6 +430,18 @@ struct SystemTabView: TranslatingView {
                         symbol: "arrow.triangle.branch",
                         isOn: self.$appViewModel.autoEnableSystemProxyOnLaunch,
                         help: self.tr("ui.settings.auto_enable_system_proxy.help"))
+                    self.settingsToggleRow(
+                        keepWhenCoreStopsTitle,
+                        symbol: "pause.circle",
+                        isOn: self.$appViewModel.keepSystemProxyWhenCoreStops,
+                        isDisabled: isRemote,
+                        help: self.tr("ui.settings.system_proxy_keep_when_core_stops.help"))
+                    self.settingsToggleRow(
+                        keepDanglingOnLaunchTitle,
+                        symbol: "tray.and.arrow.down",
+                        isOn: self.$appViewModel.keepDanglingSystemProxyOnLaunch,
+                        isDisabled: isRemote,
+                        help: self.tr("ui.settings.system_proxy_keep_dangling_on_launch.help"))
                     self.settingsSelectionRow(.init(
                         title: self.tr("ui.settings.app_mode"),
                         symbol: "rectangle.connected.to.line.below",

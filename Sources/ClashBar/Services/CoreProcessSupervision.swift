@@ -197,6 +197,18 @@ struct ProxyHelperProcessClient: Sendable {
         return CorePortOwner(pid: result.1, startTime: result.2, executablePath: result.3)
     }
 
+    /// 件N（评审 I1）：对新装的 Helper 做一次应答核对，供孤儿清理授权安装路径的
+    /// 提交确认使用；带超时上限。回包经 HelperPing 比对 helperVersion——存活但
+    /// 版本不符同样不算确认（评审补条 3，与开关路径同一口径）。
+    func ping(timeout: TimeInterval) -> Bool {
+        guard let reply = try? self.invoke(timeout: timeout, { helper, completion in
+            helper.ping { success, message in
+                completion(.success((success, message)))
+            }
+        }) else { return false }
+        return HelperPing.acknowledgesCurrentVersion(success: reply.0, message: reply.1)
+    }
+
     private func invoke<Value: Sendable>(
         timeout: TimeInterval,
         _ body: @escaping (ProxyHelperProtocol, @escaping (Result<Value, Error>) -> Void) -> Void) throws

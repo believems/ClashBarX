@@ -45,14 +45,22 @@ extension AppViewModel {
 
     /// 可抛错、可读回的选择核心操作。成功路径登记在途 → PUT → 同代读回 → 清在途 → 记账；
     /// 失败、取消、超时（未经读回证实）均收束在途并保留原意图。
+    /// transactionAuthority 仅事务内部恢复链使用（评审 I2：凭证与当前在途事务
+    /// 一致且 origin 为恢复操作才放行升级互斥；普通调用方不传凭证，一律按忙拒绝；
+    /// 非恢复 origin 即便凭证匹配也拒绝——旁路只服务恢复语义）。
     @discardableResult
     func performProxySelection(
         group: String,
         target: String,
-        origin: ProxySelectionOrigin) async throws -> ProxySelectionResult
+        origin: ProxySelectionOrigin,
+        transactionAuthority: CoreTransactionAuthority? = nil) async throws -> ProxySelectionResult
     {
         if self.isCoreUpgradeInFlight {
-            throw ProxySelectionError.busy
+            guard origin == .recovery, let transactionAuthority,
+                  transactionAuthority == self.coreTransactionAuthorityStore.current
+            else {
+                throw ProxySelectionError.busy
+            }
         }
         if self.isRemoteTarget {
             throw ProxySelectionError.remoteTarget
@@ -143,6 +151,8 @@ extension AppViewModel {
         readBackGroup: ProxyGroup?,
         origin: ProxySelectionOrigin)
     {
+        // v1.5 件O O4：改选确认（含守护自动改选）即路由变化，出口检测结果过期（仅静态提示）。
+        self.noteExitRegionRouteInvalidation()
         if let configID, readBackGroup?.now == target {
             switch origin {
             case .user:
@@ -389,6 +399,8 @@ extension AppViewModel {
         self.manualSelectionBaseline = nil
         self.manualSelectionFirstCheckPrompt = nil
         self.noteFailoverSessionChanged()
+        // v1.5 件O O4：选择会话变化即路由变化，出口检测结果过期（仅静态提示）。
+        self.noteExitRegionRouteInvalidation()
     }
 
     /// 选中配置的 default-selected 只读缓存（文件签名变化时重读）。

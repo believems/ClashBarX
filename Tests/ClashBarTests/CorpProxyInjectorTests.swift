@@ -220,6 +220,84 @@ final class CorpProxyInjectorTests: XCTestCase {
         XCTAssertEqual(policy.first?.1.scalar?.string, "system")
     }
 
+    func testCorpDnsPolicyAddsProxyServerNameserverWhenMissing() throws {
+        let yaml = """
+        dns:
+          nameserver:
+            - 223.5.5.5
+        proxies:
+          - name: "node-a"
+            type: vmess
+            server: a.example.com
+            port: 443
+        """
+        let injected = try XCTUnwrap(CorpProxyInjector.inject(configYAML: yaml, settings: self.credentialSettings))
+        let document = try XCTUnwrap(Yams.compose(yaml: injected))
+        let dns = try XCTUnwrap(document["dns"]?.mapping)
+        // 内核要求设了 proxy-server-nameserver-policy 必须有非空 proxy-server-nameserver：缺失时补 system
+        let nameservers = try XCTUnwrap(dns.first(where: { $0.0.string == "proxy-server-nameserver" })?.1.sequence)
+        XCTAssertEqual(nameservers.count, 1)
+        XCTAssertEqual(nameservers.first?.scalar?.string, "system")
+        let proxyPolicy = try XCTUnwrap(dns.first(where: { $0.0.string == "proxy-server-nameserver-policy" })?.1
+            .mapping)
+        XCTAssertEqual(proxyPolicy.first?.0.string, "proxy.corp.example")
+        XCTAssertEqual(proxyPolicy.first?.1.scalar?.string, "system")
+        // 用户已有 nameserver 列表保持原样
+        XCTAssertEqual(
+            dns.first(where: { $0.0.string == "nameserver" })?.1.sequence?.first?.scalar?.string,
+            "223.5.5.5")
+    }
+
+    func testCorpDnsPolicyKeepsNonEmptyProxyServerNameserver() throws {
+        let yaml = """
+        dns:
+          proxy-server-nameserver:
+            - 223.5.5.5
+            - 119.29.29.29
+        proxies:
+          - name: "node-a"
+            type: vmess
+            server: a.example.com
+            port: 443
+        """
+        let injected = try XCTUnwrap(CorpProxyInjector.inject(configYAML: yaml, settings: self.credentialSettings))
+        let document = try XCTUnwrap(Yams.compose(yaml: injected))
+        let dns = try XCTUnwrap(document["dns"]?.mapping)
+        // 已有非空列表：不改动、只写策略
+        let nameservers = try XCTUnwrap(dns.first(where: { $0.0.string == "proxy-server-nameserver" })?.1.sequence)
+        XCTAssertEqual(nameservers.count, 2)
+        XCTAssertEqual(nameservers.first?.scalar?.string, "223.5.5.5")
+        XCTAssertEqual(nameservers.last?.scalar?.string, "119.29.29.29")
+        let proxyPolicy = try XCTUnwrap(dns.first(where: { $0.0.string == "proxy-server-nameserver-policy" })?.1
+            .mapping)
+        XCTAssertEqual(proxyPolicy.first?.0.string, "proxy.corp.example")
+        XCTAssertEqual(proxyPolicy.first?.1.scalar?.string, "system")
+    }
+
+    func testCorpDnsPolicyTreatsEmptyProxyServerNameserverAsMissing() throws {
+        let yaml = """
+        dns:
+          proxy-server-nameserver: []
+        proxies:
+          - name: "node-a"
+            type: vmess
+            server: a.example.com
+            port: 443
+        """
+        let injected = try XCTUnwrap(CorpProxyInjector.inject(configYAML: yaml, settings: self.credentialSettings))
+        let document = try XCTUnwrap(Yams.compose(yaml: injected))
+        let dns = try XCTUnwrap(document["dns"]?.mapping)
+        // 空列表按无列表处理：原地补 ['system']，不得留下重复键
+        let nameservers = try XCTUnwrap(dns.first(where: { $0.0.string == "proxy-server-nameserver" })?.1.sequence)
+        XCTAssertEqual(nameservers.count, 1)
+        XCTAssertEqual(nameservers.first?.scalar?.string, "system")
+        XCTAssertEqual(dns.filter { $0.0.string == "proxy-server-nameserver" }.count, 1)
+        let proxyPolicy = try XCTUnwrap(dns.first(where: { $0.0.string == "proxy-server-nameserver-policy" })?.1
+            .mapping)
+        XCTAssertEqual(proxyPolicy.first?.0.string, "proxy.corp.example")
+        XCTAssertEqual(proxyPolicy.first?.1.scalar?.string, "system")
+    }
+
     func testSettingsValidity() {
         var settings = self.settings
         XCTAssertTrue(settings.isValid)

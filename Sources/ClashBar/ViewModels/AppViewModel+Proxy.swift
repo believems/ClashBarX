@@ -36,8 +36,9 @@ extension AppViewModel {
 
     /// 安装/迁移/升级 Helper 前的应用层告知（系统授权弹窗不渲染自定义文案）。
     /// 取消＝放弃本次开关切换，不算失败。交互样式走通用「授权前说明」弹窗
-    /// （presentPrivilegeAuthorizationNotice，件B 内核事务授权共用）。
-    private func confirmHelperPreInstall() -> Bool {
+    /// （presentPrivilegeAuthorizationNotice，件B 内核事务授权共用；件M M5
+    /// 「重新安装助手」复用同一入口）。
+    func confirmHelperPreInstall() -> Bool {
         let informative: String = if let installed = ProxyHelperInstaller.installedHelperVersion(),
                                      installed != ProxyHelperConstants.helperVersion
         {
@@ -55,9 +56,61 @@ extension AppViewModel {
             confirmTitle: tr("app.system_proxy.preinstall.confirm"))
     }
 
+    /// 件M M5：重新安装助手——授权前说明与安装走既有入口（confirmHelperPreInstall
+    /// ＋ systemProxyService.installOrUpdateHelper，不另拼安装调用）；安装完成后
+    /// 重试一次释放，让「无法确认」横幅落地为可判定状态。安装事务未确认（回滚）
+    /// 时与开关流程共用件N 的中止处置，旧 Helper 保持可用。
+    func reinstallSystemProxyHelperAndRetryRelease() async {
+        guard self.confirmHelperPreInstall() else { return }
+        appendLog(level: "info", message: tr("log.system_proxy.helper_installing"))
+        do {
+            let outcome = try await self.systemProxyService.installOrUpdateHelper()
+            guard case .confirmed = outcome else {
+                await self.abortSystemProxyToggleAfterInstallOutcome(outcome)
+                return
+            }
+        } catch {
+            appendLog(
+                level: "error",
+                message: tr("log.system_proxy.toggle_failed", self.systemProxyErrorMessage(error)))
+            return
+        }
+        await self.refreshSystemProxyHelperStatus()
+        await self.retryStalledSystemProxyRelease()
+    }
+
+    /// 件N：安装事务未确认（已回滚／回滚失败）时中止开关流程，旧 Helper 保持可用，
+    /// 提示信息分别指明回滚结果与保留的备份目录。
+    func abortSystemProxyToggleAfterInstallOutcome(_ outcome: HelperInstallOutcome) async {
+        let message: String
+        let failureReason: String
+        switch outcome {
+        case let .rolledBack(reason):
+            message = tr("log.system_proxy.helper_install_rolled_back", reason)
+            failureReason = reason
+        case let .rollbackFailed(reason, backupDirectory) where backupDirectory.isEmpty:
+            // 无备份（首装）时不存在备份目录，不报路径。
+            message = tr("log.system_proxy.helper_install_rollback_failed_no_backup", reason)
+            failureReason = reason
+        case let .rollbackFailed(reason, backupDirectory):
+            message = tr("log.system_proxy.helper_install_rollback_failed", backupDirectory, reason)
+            failureReason = "\(reason) (backup: \(backupDirectory))"
+        case .confirmed:
+            return
+        }
+        appendLog(level: "error", message: message)
+        self.updateSystemProxyOpenFailureHint(
+            for: SystemProxyServiceError.helperInstallFailed(failureReason))
+        await self.refreshSystemProxyHelperStatus()
+    }
+
     func toggleSystemProxy(_ enabled: Bool) async {
-        // v1.5 件C 统一互斥：本地内核写事务在途时本地系统代理写入返回忙（用户重试）。
-        guard !self.showsDashboard, !self.isCoreActionProcessing, !self.isCoreUpgradeInFlight else { return }
+        // v1.5 件C 统一互斥：本地内核写事务在途时本地系统代理写入提示后被拒（用户重试）。
+        guard !self.showsDashboard, !self.isCoreActionProcessing else { return }
+        guard !self.isCoreUpgradeInFlight else {
+            self.noteCoreUpgradeInFlightRejection(tr("ui.quick.system_proxy"))
+            return
+        }
         isProxySyncing = true
         self.systemProxyEnableIntentInFlight = enabled
         self.clearSystemProxyOpenFailureHint()
@@ -65,16 +118,26 @@ extension AppViewModel {
         defer { self.systemProxyEnableIntentInFlight = false }
 
         do {
+            // 凭据在授权交互前捕获：管理员授权弹窗期间目标可能切到远程预览，
+            // 事后捕获会把远程 controller 当成发起目标放行写入。
+            let stamp = try SystemProxyWriteStamp(client: self.clientOrThrow(), controller: self.controller)
             if enabled {
                 if !ProxyHelperInstaller.installedHelperIsCurrent() {
                     // macOS 27.2+ 系统授权弹窗不渲染 osascript prompt（截图实证），
                     // 授权前必须应用层先说明原因，否则用户莫名被要求授权。
                     guard self.confirmHelperPreInstall() else { return }
                     appendLog(level: "info", message: tr("log.system_proxy.helper_installing"))
-                    try await self.systemProxyService.installOrUpdateHelper()
+                    let outcome = try await self.systemProxyService.installOrUpdateHelper()
+                    guard case .confirmed = outcome else {
+                        await self.abortSystemProxyToggleAfterInstallOutcome(outcome)
+                        return
+                    }
                 }
                 let target = try await resolveSystemProxyTargetFromRuntimeConfig()
-                try await applySystemProxy(enabled: true, host: target.host, ports: target.ports)
+                // 授权／取数期间切到远程预览：不写本机系统代理。
+                guard !self.showsDashboard else { throw SystemProxyWriteStaleError() }
+                try await applySystemProxy(
+                    enabled: true, host: target.host, ports: target.ports, stamp: stamp)
                 try await self.applyCurrentSystemProxyExceptionsIfNeeded()
                 systemProxyActiveDisplay = self.buildSystemProxyDisplayString(host: target.host, ports: target.ports)
             } else {
@@ -82,8 +145,15 @@ extension AppViewModel {
                 systemProxyActiveDisplay = nil
             }
 
-            try await self.clientOrThrow()
-                .requestNoResponse(.patchConfigs(body: ["mode": .string(currentMode.rawValue)]))
+            // 件M M6：内核停止时（停摆处置后手动关闭）apiClient 已拆，PATCH
+            // /configs 不可达——系统代理写入本身已成功，模式同步失败不回滚
+            // 开关状态与凭据处置。
+            do {
+                try await self.clientOrThrow()
+                    .requestNoResponse(.patchConfigs(body: ["mode": .string(currentMode.rawValue)]))
+            } catch {
+                appendLog(level: "warning", message: tr("log.system_proxy.mode_sync_failed"))
+            }
 
             isSystemProxyEnabled = enabled
             self.clearSystemProxyOpenFailureHint()
@@ -93,6 +163,9 @@ extension AppViewModel {
                 await self.refreshSystemProxyHelperRuntimeSnapshot()
             } else {
                 self.resetSystemProxyObservedState()
+                // 件M M6：归属无法确认时的手动关闭入口走这里——全局清理完成即
+                // 终结损坏态横幅。
+                self.clearSystemProxyStallNoticeOnManualToggleOff()
             }
             let state = enabled ? tr("log.system_proxy.enabled") : tr("log.system_proxy.disabled")
             appendLog(level: "info", message: tr("log.system_proxy.toggled", state))

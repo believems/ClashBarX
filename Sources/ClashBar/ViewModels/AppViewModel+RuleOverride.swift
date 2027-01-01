@@ -281,7 +281,7 @@ extension AppViewModel {
             // mihomo -t 对合并产物的报错（悬空引用 / 非法字段），归因到合并管道。
             self.markSubscriptionMergeFailed(failureDetails)
         }
-        self.handleConfigValidationFailure(configPath: launch.path, details: failureDetails)
+        await self.handleConfigValidationFailure(configPath: launch.path, details: failureDetails)
         return false
     }
 
@@ -352,8 +352,14 @@ extension AppViewModel {
     {
         // 远程机器重载自己的配置（RemoteCoreAction），绝不传本机产物。
         guard !self.isRemoteTarget else { throw CancellationError() }
+        // 件L L1：本地提交会使内核侧选择复位（重载／重启／切配置），提交开始前
+        // 重建选择会话基线——旧基线与新快照的差异不得被识别为外部改选。
+        // 重载经此入口；重启／切配置经 clearProxyPresentation（Polling）同口径。
+        self.noteProxySelectionSessionChanged()
         let resolvedSourcePath = sourceConfigPath ?? self.configService.selectedConfig?.path
         self.configSubmitSequence += 1
+        // v1.5 件O O4：配置提交后出口检测结果过期，仅静态提示，不做后台重查。
+        self.noteExitRegionRouteInvalidation()
         let identity = self.captureConfigCommitIdentity(client: client, sourceConfigPath: resolvedSourcePath)
 
         let payload: String? = if let content {
@@ -619,6 +625,13 @@ extension AppViewModel {
     }
 
     private func reloadRuleOverridesAfterWake() async {
+        // 评审 M2：升级在途判定前置——切换窗口（内核已停／内核操作中）等其他
+        // 前置 guard 挡掉时也并入待办（0.2 自动事件按配置身份合并），
+        // 由升级收尾重算（合成链按当时覆写内容重新生成）。
+        if self.isCoreUpgradeInFlight {
+            self.deferConfigReloadDuringUpgradeTransaction()
+            return
+        }
         // M-6：提交身份核对客户端实例（apiClient 重建即过期），改经当前客户端
         // 提交而不是自建实例；唤醒场景内核在跑、客户端应可用。
         guard self.ruleOverrideStore.lastContent?.counts.isEmpty == false
@@ -690,24 +703,28 @@ extension AppViewModel {
         }
 
         guard shouldRestoreSettings, let settingsPatch else { return }
-        for attempt in 1...3 {
-            guard isSameLocalCore() else { return }
-            do {
-                try await client.requestNoResponse(.patchConfigs(body: settingsPatch))
-                return
-            } catch {
+        // 提交成功后恢复重载前的运行时设置（整轮重试；独立嵌套函数控制主函数复杂度）。
+        func restoreSettingsPatch() async {
+            for attempt in 1...3 {
                 guard isSameLocalCore() else { return }
-                guard attempt < 3, MihomoAPIService.shouldRetry(error: error) else {
-                    self.appendLog(
-                        level: "error",
-                        message: self.tr(
-                            "log.action.failed",
-                            self.tr("log.action_name.reload_config"),
-                            error.localizedDescription))
+                do {
+                    try await client.requestNoResponse(.patchConfigs(body: settingsPatch))
                     return
+                } catch {
+                    guard isSameLocalCore() else { return }
+                    guard attempt < 3, MihomoAPIService.shouldRetry(error: error) else {
+                        self.appendLog(
+                            level: "error",
+                            message: self.tr(
+                                "log.action.failed",
+                                self.tr("log.action_name.reload_config"),
+                                error.localizedDescription))
+                        return
+                    }
+                    guard await (try? Task.sleep(for: .seconds(1))) != nil else { return }
                 }
-                guard await (try? Task.sleep(for: .seconds(1))) != nil else { return }
             }
         }
+        await restoreSettingsPatch()
     }
 }

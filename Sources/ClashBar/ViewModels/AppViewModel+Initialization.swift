@@ -89,10 +89,17 @@ extension AppViewModel {
         let persistedSystemProxyExceptions = loadPersistedSystemProxyExceptions() ?? Self.defaultSystemProxyExceptions
         self.replaceSystemProxyExceptionsDraft(with: persistedSystemProxyExceptions)
         self.lastSavedSystemProxyExceptions = self.normalizedSystemProxyExceptionValues(persistedSystemProxyExceptions)
+        // 件M M1：装入所有权凭据（既有登记目标的迁移形态）。凭据损坏（数据存在
+        // 但无法解码）按「归属无法确认」处理（M6），M3 对账时横幅提示且不自动
+        // 清理系统代理。
+        self.loadSystemProxyOwnershipFromPersistence()
 
         self.startupRefreshTask = Task { [weak self] in
             guard let self else { return }
             let quitStateWasEnabled = self.seedCoreFeatureRecoveryFromPersistedQuitState()
+            // 件M M3：启动对账（凭据仍在＝上个会话未完成清理——崩溃、强退或退出
+            // 清理未确认）。
+            await self.reconcileSystemProxyOwnershipOnLaunch()
             self.evaluateSystemProxyLaunchRestore(
                 autoEnableOnLaunch: self.autoEnableSystemProxyOnLaunch,
                 quitStateWasEnabled: quitStateWasEnabled)

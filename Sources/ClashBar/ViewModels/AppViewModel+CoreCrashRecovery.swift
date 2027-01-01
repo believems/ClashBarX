@@ -141,9 +141,11 @@ extension AppViewModel {
             guard registeredSession.matches(report) else { return }
         }
         // 崩溃发生时已在远程目标：沿用既有仪表盘行为（不清理本地状态、不安排本地
-        // 自启）。登记刻意保留——切机前已调度的恢复任务依赖它在切回本地后重新判定；
-        // 无任务时它只是指向已退出进程的登记值，后续本地启动会覆盖、停核路径会清除，
-        // 旧进程的延迟回调因身份核对不会改写新会话状态（评审裁量 3）。
+        // 自启——本分支不调度恢复任务）。会话登记刻意保留的真实依赖场景是：本地
+        // 崩溃时已调度恢复任务 → 切到远程（任务被抑制，只推迟不取消）→ 切回本地
+        // 后由该任务凭登记重新判定并恢复；无任务时它只是指向已退出进程的登记值，
+        // 后续本地启动会覆盖、停核路径会清除，旧进程的延迟回调因身份核对不会改写
+        // 新会话状态（评审裁量 3）。
         guard !self.showsDashboard else { return }
 
         let message = self.tr("log.process.terminated", report.exitCode)
@@ -209,7 +211,14 @@ extension AppViewModel {
         while !Task.isCancelled {
             // 运行意愿复核：登记会话被撤销（手动停止／退出／停核收尾）即取消旧任务；
             // 已有新会话在跑（外部启动成功——含网络恢复、事务恢复、手动操作）同样不再恢复。
-            guard self.managedCoreSession != nil, !self.processManager.isRunning else { return }
+            guard self.managedCoreSession != nil, !self.processManager.isRunning else {
+                // I2：任务退出前补评估停摆处置——在途期间被收尾点挡下（手动启动
+                // 失败等）的横幅在此补出；先放下在途任务标志再评估（豁免判定）。
+                // 无凭据或存在会自动拉起内核的活跃流程时无动作。
+                self.coreCrashRecoveryTask = nil
+                await self.reconcileSystemProxyAfterCoreStall(finishingRecoveryTask: true)
+                return
+            }
 
             // 抑制复核：只是推迟，不把一次忙、一次切机或一次网络切换当成永久停止。
             if self.coreCrashRecoverySuppressionReason() != nil {
@@ -235,7 +244,7 @@ extension AppViewModel {
                         message: self.tr("log.core.crash_recovery_scheduled", Int(delay), attempt))
                 case let .refused(reason):
                     // 连续失败或窗口内预算耗尽后停止并提示（最终失败的一次提示）。
-                    self.finishCoreCrashRecoveryRefused(reason: reason)
+                    await self.finishCoreCrashRecoveryRefused(reason: reason)
                     return
                 }
                 continue
@@ -253,7 +262,7 @@ extension AppViewModel {
                 continue
             case let .unsafeState(message, alertAlreadyReported):
                 // 旧状态无法安全恢复：保持停止并明确提示，不回退到未经保护的配置。
-                self.finishCoreCrashRecoveryUnsafeState(
+                await self.finishCoreCrashRecoveryUnsafeState(
                     message: message, alertAlreadyReported: alertAlreadyReported)
                 return
             }
@@ -268,28 +277,31 @@ extension AppViewModel {
         if self.coreActionState != .idle { return "core-action-in-flight" }
         if self.isCoreUpgradeInFlight { return "core-upgrade-transaction" }
         if self.coreTransactionReconcileInFlight { return "transaction-reconciliation" }
-        // 件G（评审 I3）：待对账记录判定不每轮同步读盘——内存标志（写锁、对账在途、
-        // 升级状态）已在前面回答的就不再查；缓存读盘一次的结果（含无记录的负结果），
-        // 对账收尾与新记录写入处置为无效。
-        if let pending = self.pendingCoreTransactionRecordCached {
-            if pending { return "pending-transaction-reconciliation" }
-        } else {
-            var hasPendingRecord = false
-            if let record = self.coreTransactionRecordStore.load(), record.outcome == nil {
-                hasPendingRecord = true
-            }
-            self.pendingCoreTransactionRecordCached = hasPendingRecord
-            if hasPendingRecord { return "pending-transaction-reconciliation" }
-        }
+        if self.hasPendingCoreTransactionRecord() { return "pending-transaction-reconciliation" }
         if self.memoryGuardEngine?.state.tripped == true { return "memory-guard-tripped" }
         if self.shouldResumeCoreAfterNetworkRecovery { return "network-recovery" }
         return nil
     }
 
-    private func finishCoreCrashRecoveryRefused(reason: CoreCrashRestartPolicy.RefusalReason) {
+    /// 件G（评审 I3）：待对账记录判定不每轮同步读盘——缓存读盘一次的结果
+    /// （含无记录的负结果），对账收尾与新记录写入处置为无效。件M M2 停摆谓词
+    /// 的「待重新判定」抑制与自启轮询共用本口径。
+    func hasPendingCoreTransactionRecord() -> Bool {
+        if let cached = self.pendingCoreTransactionRecordCached {
+            return cached
+        }
+        let hasPending = self.coreTransactionRecordStore.load().map { $0.outcome == nil } ?? false
+        self.pendingCoreTransactionRecordCached = hasPending
+        return hasPending
+    }
+
+    /// 件M M2：放弃自启收尾（当前恢复任务即将结束——停摆处置豁免在途任务
+    /// 判定后评估三条件谓词）。
+    func finishCoreCrashRecoveryRefused(reason: CoreCrashRestartPolicy.RefusalReason) async {
         self.clearManagedCoreSession()
         self.statusText = "Failed"
         self.apiStatus = .failed
+        await self.reconcileSystemProxyAfterCoreStall(finishingRecoveryTask: true)
         switch reason {
         case .consecutiveFailuresExhausted:
             let logMessage = self.tr(
@@ -320,7 +332,9 @@ extension AppViewModel {
         }
     }
 
-    private func finishCoreCrashRecoveryUnsafeState(message: String, alertAlreadyReported: Bool) {
+    /// 件M I3：不安全状态收尾与「配置校验失败收尾」同族——任务收尾时补评估
+    /// 停摆处置（当前恢复任务即将结束，豁免在途任务判定）。
+    func finishCoreCrashRecoveryUnsafeState(message: String, alertAlreadyReported: Bool) async {
         self.clearManagedCoreSession()
         self.statusText = "Failed"
         self.apiStatus = .failed
@@ -339,6 +353,7 @@ extension AppViewModel {
                 dedupeKey: "core-crash-recovery-unsafe",
                 style: .critical)
         }
+        await self.reconcileSystemProxyAfterCoreStall(finishingRecoveryTask: true)
     }
 
     // MARK: 自启尝试（.auto 语义，走件B 拆出的内部步骤）
@@ -407,13 +422,23 @@ extension AppViewModel {
                 pending.configFingerprint = (try? CoreRuntimeState.fingerprint(ofContentsAt: launch.path)) ?? ""
                 try? runtimeStore.confirm(pending)
             }
+            // 评审 I3/I5：核验成功才登记（口径同统一提交点与 launchCore——核验失败
+            // 指纹作废时，未生效产物不得被当作「已确认产物」在后续回退中优先重推）。
+            var processRulesConfirmed = true
             if launch.isProcessOverridden, let yaml = try? String(contentsOfFile: launch.path, encoding: .utf8) {
                 do {
                     try await self.confirmProcessRules(yaml)
                 } catch {
                     self.appendLog(level: "error", message: self.tr("process.unverified"))
                     try? runtimeStore.invalidateConfigFingerprint(for: startStatus)
+                    processRulesConfirmed = false
                 }
+            }
+            if processRulesConfirmed {
+                self.recordRunningLaunch(
+                    launch: launch,
+                    sourcePath: configPath,
+                    content: launch.isGenerated ? (try? String(contentsOfFile: launch.path, encoding: .utf8)) : nil)
             }
 
             await self.completeCoreBootstrap(

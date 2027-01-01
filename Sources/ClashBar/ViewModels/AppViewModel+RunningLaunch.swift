@@ -36,8 +36,9 @@ extension AppViewModel {
         return confirmed
     }
 
-    /// 统一提交点确认成功后记录（由 submitCoreLaunchConfig 调用；启动链的写入
-    /// 接入点由协调席安排，见任务回报）。
+    /// 统一提交点确认成功后记录（由 submitCoreLaunchConfig 调用）；启动链
+    /// （startCore 就绪后、launchCore /rules 核验后）在启动成功处同样登记，
+    /// 内容与真正提交给内核的启动配置一致。
     func recordRunningLaunch(launch: CoreLaunchConfig, sourcePath: String?, content: String?) {
         guard let sourcePath else { return }
         var resolved = launch
@@ -50,7 +51,10 @@ extension AppViewModel {
             content: content)
     }
 
-    /// 停核或启动失败收尾时作废运行记录。
+    /// 停核或启动失败收尾时作废运行记录。注意 stopCore（用户主动停核）不清
+    /// 本记录、也不清 CoreRuntimeStateStore——与「清运行态缓存必清登记」的
+    /// 成对口径一致（stopCore 本就不清运行态缓存；停核后无运行产物语义消费方，
+    /// 下次启动覆盖）。评审 M5 口径说明。
     func clearRunningLaunch() {
         self.runningLaunchRecord.confirmed = nil
     }

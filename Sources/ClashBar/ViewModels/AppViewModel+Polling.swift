@@ -7,6 +7,8 @@ extension AppViewModel {
         self.ensurePeriodicTasksForCurrentVisibility()
         // v1.5 件F：故障切换监视随轮询启停，不依赖面板可见性（面板关闭时由它补取组快照）。
         self.updateFailoverMonitorState()
+        // 停核收尾取消了代理守护任务：轮询启动（内核引导完成）即幂等恢复。
+        self.startProxyGuardIfNeeded()
         self.updateDataAcquisitionPolicy()
     }
 

@@ -4,7 +4,8 @@ import SwiftUI
 private typealias T = MenuBarLayoutTokens
 
 /// 网络页「出口与 AI 地区」区块：一键检测出口信息与三项 AI 可用性，
-/// 仅用户点击触发（无后台探测）；远程目标下检测的是本机，禁用并说明。
+/// 仅用户点击触发（无后台探测）；件O：每站点标注实际路径（直连／已拒绝／
+/// 经代理／未知）、首次检测前过隐私确认、站点可配与配置变化静态提示。
 struct ExitRegionSectionView: TranslatingView {
     @EnvironmentObject var appViewModel: AppViewModel
 
@@ -16,6 +17,11 @@ struct ExitRegionSectionView: TranslatingView {
                 self.content
             }
             .groupedSection()
+
+            ExitCheckSitesPanelView(store: self.appViewModel.exitCheckSiteStore)
+        }
+        .sheet(isPresented: self.$appViewModel.isExitRegionPrivacySheetVisible) {
+            ExitRegionPrivacyConsentView()
         }
     }
 
@@ -30,18 +36,23 @@ struct ExitRegionSectionView: TranslatingView {
 
             Spacer(minLength: 0)
 
+            // 检测中按钮转为「停止」（M5）：取消传播到取数与自持连接探测，远程目标仍禁用。
             Button {
-                Task { await self.appViewModel.runExitRegionCheck() }
+                if self.appViewModel.isExitRegionChecking {
+                    self.appViewModel.cancelExitRegionCheck()
+                } else {
+                    self.appViewModel.requestExitRegionCheck()
+                }
             } label: {
                 Label(
                     self.appViewModel.isExitRegionChecking
-                        ? self.tr("ui.exit_region.action.check_running")
+                        ? self.tr("ui.exit_region.action.stop")
                         : self.tr("ui.exit_region.action.check"),
-                    systemImage: "globe")
+                    systemImage: self.appViewModel.isExitRegionChecking ? "stop.fill" : "globe")
             }
             .appBorderedButtonStyle()
             .controlSize(.small)
-            .disabled(self.appViewModel.isRemoteTarget || self.appViewModel.isExitRegionChecking)
+            .disabled(self.appViewModel.isRemoteTarget)
         }
     }
 
@@ -53,7 +64,16 @@ struct ExitRegionSectionView: TranslatingView {
                 self.hintRow(notice, symbol: "exclamationmark.circle")
             }
 
+            if self.appViewModel.exitRegionRouteStale {
+                self.hintRow(self.tr("ui.exit_region.route.stale"), symbol: "arrow.triangle.2.circlepath")
+            }
+
             if let report = self.appViewModel.exitRegionReport {
+                if !self.appViewModel.isRemoteTarget,
+                   !self.appViewModel.isSystemProxyEnabled, !self.appViewModel.isTunEnabled
+                {
+                    self.hintRow(self.tr("ui.exit_region.no_proxy_hint"), symbol: "person.crop.circle.badge.xmark")
+                }
                 self.reportRows(report)
             } else if !self.appViewModel.isRemoteTarget {
                 Text(self.tr("ui.exit_region.empty"))
@@ -75,6 +95,7 @@ struct ExitRegionSectionView: TranslatingView {
         self.valueRow(
             self.tr("ui.exit_region.label.ip"),
             value: report.exitInfo.ip ?? unknown,
+            route: report.routePaths[report.exitInfoSourceHost ?? ""],
             monospaced: true)
         self.valueRow(
             self.tr("ui.exit_region.label.location"),
@@ -88,15 +109,48 @@ struct ExitRegionSectionView: TranslatingView {
                 self.tr(value ? "ui.exit_region.hosting.yes" : "ui.exit_region.hosting.no")
             } ?? unknown)
 
-        self.statusRow(self.tr("ui.exit_region.label.chatgpt"), status: report.chatgpt)
-        self.statusRow(self.tr("ui.exit_region.label.claude"), status: report.claude)
-        self.statusRow(self.tr("ui.exit_region.label.gemini"), status: report.gemini)
+        self.statusRow(
+            self.tr("ui.exit_region.label.chatgpt"),
+            status: report.chatgpt,
+            route: report.routePaths[ExitRegionCheckConfig.chatgptHost ?? ""])
+        self.statusRow(
+            self.tr("ui.exit_region.label.claude"),
+            status: report.claude,
+            route: report.routePaths[ExitRegionCheckConfig.claudeHost ?? ""])
+        self.statusRow(
+            self.tr("ui.exit_region.label.gemini"),
+            status: report.gemini,
+            route: report.routePaths[ExitRegionCheckConfig.geminiHost ?? ""])
+
+        ForEach(report.customSiteResults, id: \.urlString) { site in
+            self.valueRow(
+                site.host,
+                value: site.ip ?? unknown,
+                route: report.routePaths[site.urlString],
+                monospaced: true)
+        }
 
         if report.needsGeminiVerificationHint {
             self.hintRow(self.tr("ui.exit_region.gemini.hint"), symbol: "questionmark.circle")
         }
 
+        self.valueRow(
+            self.tr("ui.exit_region.label.checked_at"),
+            value: ValueFormatter.dateTime(report.checkedAt))
+
         HStack(spacing: T.space4) {
+            if self.appViewModel.rejectedExitCheckHosts.contains(
+                where: { host in report.requestRecords.contains { $0.host == host } })
+            {
+                Button {
+                    self.appViewModel.showConnectionsTabFromExitRegion()
+                } label: {
+                    Label(self.tr("ui.exit_region.action.view_connections"), systemImage: "list.bullet.rectangle")
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+            }
+
             Spacer(minLength: 0)
 
             Button {
@@ -109,7 +163,12 @@ struct ExitRegionSectionView: TranslatingView {
         }
     }
 
-    private func valueRow(_ title: String, value: String, monospaced: Bool = false) -> some View {
+    private func valueRow(
+        _ title: String,
+        value: String,
+        route: ExitRouteKind? = nil,
+        monospaced: Bool = false) -> some View
+    {
         HStack(spacing: T.space6) {
             Text(title)
                 .font(.app(size: T.FontSize.body, weight: .medium))
@@ -117,16 +176,20 @@ struct ExitRegionSectionView: TranslatingView {
 
             Spacer(minLength: 0)
 
+            self.routeTag(route)
+
+            // 值文本优先于路径标注（M7）：空间不足时截断标注、不截断值。
             Text(value)
                 .font(.app(size: T.FontSize.body, weight: .regular))
                 .foregroundStyle(nativePrimaryLabel)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .monospaced(monospaced)
+                .layoutPriority(1)
         }
     }
 
-    private func statusRow(_ title: String, status: AIRegionStatus) -> some View {
+    private func statusRow(_ title: String, status: AIRegionStatus, route: ExitRouteKind? = nil) -> some View {
         HStack(spacing: T.space6) {
             Text(title)
                 .font(.app(size: T.FontSize.body, weight: .medium))
@@ -134,11 +197,50 @@ struct ExitRegionSectionView: TranslatingView {
 
             Spacer(minLength: 0)
 
+            self.routeTag(route)
+
             Text(self.statusTextText(status))
                 .font(.app(size: T.FontSize.body, weight: .regular))
                 .foregroundStyle(self.statusColor(status))
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .layoutPriority(1)
+        }
+    }
+
+    /// 路径标注（件O O1）：空值（未关联）不显示，避免把未检测的选择误标成已核验。
+    @ViewBuilder
+    private func routeTag(_ kind: ExitRouteKind?) -> some View {
+        if let kind {
+            Text(self.routeText(kind))
+                .font(.app(size: T.FontSize.caption, weight: .medium))
+                .foregroundStyle(self.routeColor(kind))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .help(self.routeText(kind))
+        }
+    }
+
+    private func routeText(_ kind: ExitRouteKind) -> String {
+        switch kind {
+        case .direct:
+            return self.tr("ui.exit_region.route.direct")
+        case .rejected:
+            return self.tr("ui.exit_region.route.rejected")
+        case let .proxied(group, node):
+            let exit = node.map { "\(group)[\($0)]" } ?? group
+            return self.tr("ui.exit_region.route.proxied") + exit
+        case .unknown:
+            return self.tr("ui.exit_region.status.unknown")
+        }
+    }
+
+    private func routeColor(_ kind: ExitRouteKind) -> Color {
+        switch kind {
+        case .direct: nativePositive.opacity(T.Opacity.solid)
+        case .rejected: nativeCritical.opacity(T.Opacity.solid)
+        case .proxied: nativeSecondaryLabel
+        case .unknown: nativeTertiaryLabel
         }
     }
 
@@ -172,6 +274,274 @@ struct ExitRegionSectionView: TranslatingView {
         case .available: nativePositive.opacity(T.Opacity.solid)
         case .restricted: nativeCritical.opacity(T.Opacity.solid)
         case .unknown: nativeTertiaryLabel
+        }
+    }
+}
+
+// MARK: - 隐私确认弹层（件O O3）
+
+private struct ExitRegionPrivacyConsentView: TranslatingView {
+    @EnvironmentObject var appViewModel: AppViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: T.space4) {
+            Text(self.tr("ui.exit_region.privacy.title"))
+                .font(.app(size: T.FontSize.body, weight: .semibold))
+                .foregroundStyle(nativePrimaryLabel)
+
+            Text(self.tr("ui.exit_region.privacy.body"))
+                .font(.app(size: T.FontSize.caption, weight: .regular))
+                .foregroundStyle(nativeSecondaryLabel)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(self.tr("ui.exit_region.privacy.domains_title"))
+                .font(.app(size: T.FontSize.caption, weight: .medium))
+                .foregroundStyle(nativeSecondaryLabel)
+
+            VStack(alignment: .leading, spacing: T.space2) {
+                ForEach(self.appViewModel.exitRegionPrivacyPromptDomains, id: \.self) { domain in
+                    Text(domain)
+                        .font(.app(size: T.FontSize.caption, weight: .regular))
+                        .monospaced()
+                        .foregroundStyle(nativePrimaryLabel)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, T.space4)
+            .padding(.vertical, T.space4)
+            .background {
+                RoundedRectangle(cornerRadius: T.cornerRadius, style: .continuous)
+                    .fill(nativeControlFill)
+            }
+
+            HStack(spacing: T.space4) {
+                Button {
+                    self.appViewModel.cancelExitRegionPrivacyPrompt()
+                } label: {
+                    Label(self.tr("ui.exit_region.privacy.cancel"), systemImage: "xmark")
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    self.appViewModel.confirmExitRegionPrivacyAndRunCheck()
+                } label: {
+                    Label(self.tr("ui.exit_region.privacy.confirm"), systemImage: "checkmark.shield")
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+            }
+            .padding(.top, T.space2)
+        }
+        .padding(T.space8)
+        .frame(width: 340, alignment: .leading)
+    }
+}
+
+// MARK: - 检测站点管理（件O O2）
+
+private struct ExitCheckSitesPanelView: TranslatingView {
+    @EnvironmentObject var appViewModel: AppViewModel
+    @ObservedObject var store: ExitCheckSiteStore
+    @State private var isExpanded = false
+    @State private var draftURL = ""
+
+    private var validatedDraft: String? {
+        if case let .success(normalized) = ExitCheckSiteValidator.validate(
+            draftURL,
+            existing: self.store.siteURLStrings)
+        {
+            return normalized
+        }
+        return nil
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: T.space2) {
+            self.toggleRow
+
+            VStack(alignment: .leading, spacing: 0) {
+                if self.isExpanded {
+                    self.expandedPanel
+                }
+            }
+            .groupedSection()
+            .frame(maxHeight: self.isExpanded ? .infinity : 0, alignment: .top)
+            .clipped()
+            .opacity(self.isExpanded ? 1 : 0)
+        }
+        .animation(.spring(response: 0.30, dampingFraction: 0.80), value: self.isExpanded)
+    }
+
+    private var toggleRow: some View {
+        Button {
+            self.isExpanded.toggle()
+        } label: {
+            HStack(spacing: T.space4) {
+                Text(self.tr("ui.exit_region.sites.title"))
+                    .font(.app(size: T.FontSize.caption, weight: .semibold))
+                    .foregroundStyle(nativeSecondaryLabel)
+                    .padding(.leading, T.space8)
+                    .frame(minHeight: 22)
+                    .help(self.tr("ui.exit_region.sites.tooltip"))
+
+                Spacer(minLength: 0)
+
+                HStack(spacing: T.space2) {
+                    let count = self.store.sites.count
+                    if count > 0 {
+                        Text("\(count)")
+                            .foregroundStyle(nativeSecondaryLabel)
+                            .lineLimit(1)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.app(size: T.FontSize.caption, weight: .semibold))
+                        .foregroundStyle(nativeTertiaryLabel)
+                        .rotationEffect(.degrees(self.isExpanded ? 90 : 0))
+                }
+                .font(.app(size: T.FontSize.caption, weight: .medium))
+                .padding(.trailing, T.space8)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowButtonStyle())
+    }
+
+    private var expandedPanel: some View {
+        VStack(alignment: .leading, spacing: T.space4) {
+            Text(self.tr("ui.exit_region.sites.builtin_hint"))
+                .font(.app(size: T.FontSize.caption, weight: .regular))
+                .foregroundStyle(nativeSecondaryLabel)
+                .fixedSize(horizontal: false, vertical: true)
+
+            ForEach(ExitRegionCheckConfig.builtInQueryHosts, id: \.self) { host in
+                HStack(spacing: T.space6) {
+                    Image(systemName: "lock")
+                        .font(.app(size: T.FontSize.caption, weight: .regular))
+                        .foregroundStyle(nativeTertiaryLabel)
+                    Text(host)
+                        .font(.app(size: T.FontSize.caption, weight: .regular))
+                        .monospaced()
+                        .foregroundStyle(nativeSecondaryLabel)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
+
+            if self.store.sites.isEmpty {
+                Text(self.tr("ui.exit_region.sites.empty"))
+                    .font(.app(size: T.FontSize.body, weight: .regular))
+                    .foregroundStyle(nativeSecondaryLabel)
+            } else {
+                ForEach(self.store.sites) { site in
+                    self.customSiteRow(site)
+                }
+            }
+
+            HStack(spacing: T.space4) {
+                TextField(
+                    self.tr("ui.exit_region.sites.placeholder"),
+                    text: self.$draftURL)
+                    .appTextField()
+                    .onSubmit(self.confirmDraft)
+
+                Button {
+                    self.confirmDraft()
+                } label: {
+                    Label(self.tr("ui.exit_region.sites.add"), systemImage: "plus")
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+                .disabled(self.validatedDraft == nil)
+            }
+
+            if let error = self.store.validationError {
+                Text(self.validationErrorText(error))
+                    .font(.app(size: T.FontSize.caption, weight: .regular))
+                    .foregroundStyle(nativeCritical.opacity(T.Opacity.solid))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Text(self.tr("ui.exit_region.sites.limit_hint"))
+                .font(.app(size: T.FontSize.caption, weight: .regular))
+                .foregroundStyle(nativeTertiaryLabel)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                self.appViewModel.exitCheckSiteStore.resetPrivacyAcknowledgement()
+            } label: {
+                Label(self.tr("ui.exit_region.action.reset_privacy"), systemImage: "arrow.counterclockwise")
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
+            .appBorderedButtonStyle()
+            .controlSize(.small)
+        }
+        .menuRowPadding(vertical: T.space4)
+    }
+
+    private func customSiteRow(_ site: ExitCheckSite) -> some View {
+        HStack(spacing: T.space4) {
+            Button {
+                self.store.moveSite(id: site.id, up: true)
+            } label: {
+                Image(systemName: "chevron.up")
+            }
+            .buttonStyle(IconButtonStyle(size: 22, showsRestingFill: false))
+            .accessibilityLabel(self.tr("ui.exit_region.sites.action.move_up"))
+
+            Button {
+                self.store.moveSite(id: site.id, up: false)
+            } label: {
+                Image(systemName: "chevron.down")
+            }
+            .buttonStyle(IconButtonStyle(size: 22, showsRestingFill: false))
+            .accessibilityLabel(self.tr("ui.exit_region.sites.action.move_down"))
+
+            Text(site.urlString)
+                .font(.app(size: T.FontSize.caption, weight: .regular))
+                .monospaced()
+                .foregroundStyle(nativePrimaryLabel)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .layoutPriority(1)
+
+            Spacer(minLength: 0)
+
+            Button {
+                self.store.removeSite(id: site.id)
+            } label: {
+                Image(systemName: "minus.circle")
+            }
+            .buttonStyle(IconButtonStyle(size: 22, destructive: true, showsRestingFill: false))
+            .accessibilityLabel(self.tr("ui.exit_region.sites.action.remove"))
+        }
+    }
+
+    private func confirmDraft() {
+        guard let normalized = self.validatedDraft else { return }
+        if self.store.addSite(urlString: normalized) {
+            self.draftURL = ""
+        }
+    }
+
+    private func validationErrorText(_ error: ExitCheckSiteValidationError) -> String {
+        switch error {
+        case .malformed:
+            self.tr("ui.exit_region.sites.error.malformed")
+        case .notHTTPS:
+            self.tr("ui.exit_region.sites.error.not_https")
+        case .containsCredentials:
+            self.tr("ui.exit_region.sites.error.contains_credentials")
+        case .containsFragment:
+            self.tr("ui.exit_region.sites.error.contains_fragment")
+        case .duplicate:
+            self.tr("ui.exit_region.sites.error.duplicate")
+        case .limitReached:
+            self.tr("ui.exit_region.sites.error.limit_reached")
         }
     }
 }
