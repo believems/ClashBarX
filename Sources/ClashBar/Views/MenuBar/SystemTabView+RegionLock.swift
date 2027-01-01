@@ -372,7 +372,7 @@ extension SystemTabView {
                 .appBorderedButtonStyle()
                 .controlSize(.small)
 
-                // 链路图入口：远程态内容恒为空态，禁用避免误导（showsDashboard 同 c1 批口径）。
+                // 链路图入口（本按钮只在非远程分支渲染，远程态无此入口）。
                 Button {
                     self.appViewModel.presentRegionLockLinkGraph()
                 } label: {
@@ -382,7 +382,6 @@ extension SystemTabView {
                 }
                 .appBorderedButtonStyle()
                 .controlSize(.small)
-                .disabled(self.appViewModel.showsDashboard)
 
                 if state.driftPendingConfirmation {
                     Button {

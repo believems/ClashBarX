@@ -1042,6 +1042,7 @@
 "ui.regionlock.linkgraph.action.copy_report" = "Copy report";
 "ui.regionlock.linkgraph.change.empty_pool" = "Empty pool, not selectable";
 "ui.regionlock.linkgraph.change.no_country" = "Country unknown, not selectable";
+"ui.regionlock.linkgraph.change.undeterminable" = "Catalog undeterminable, not selectable";
 "ui.regionlock.linkgraph.change.current" = "Current";
 "ui.regionlock.linkgraph.change.confirm_title" = "Confirm lock change";
 "ui.regionlock.linkgraph.change.confirm_message" = "Change the lock target from \"%@\" (%@) to \"%@\" (%@). Cancelling writes nothing.";

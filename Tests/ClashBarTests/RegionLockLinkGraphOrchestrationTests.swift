@@ -481,6 +481,27 @@ final class RegionLockLinkGraphOrchestrationTests: XCTestCase {
         XCTAssertFalse(model.isRegionLockLinkGraphSheetVisible)
     }
 
+    /// 协同评审次要修正1：预览远程即关闭链路图 sheet——sheet 挂在设置区容器上，
+    /// 远程分支只替换容器内部内容不会自动收起；远程态不得继续展示上一台机器的
+    /// 检测结果（切回本地不强制打开）。
+    func testLinkGraphSheetClosedOnRemoteTargetSwitch() async throws {
+        let (model, _) = try self.preparedModel()
+        let machine = RemoteMachine(name: "机甲", host: "10.8.0.1", port: 19090)
+        model.remoteMachineStore.addMachine(machine)
+        model.presentRegionLockLinkGraph()
+        XCTAssertTrue(model.isRegionLockLinkGraphSheetVisible)
+        model.remoteMachineStore.activeTargetID = machine.id
+        model.regionLockNoteRemoteTargetChanged(isRemote: true)
+        let generationBefore = model.regionLockControl.probeGenerationSequence
+        await self.waitUntil("远程切换事件应消化") {
+            model.regionLockControl.probeGenerationSequence > generationBefore
+        }
+        XCTAssertFalse(model.isRegionLockLinkGraphSheetVisible, "预览远程即关闭链路图")
+        model.regionLockNoteRemoteTargetChanged(isRemote: false)
+        XCTAssertFalse(model.isRegionLockLinkGraphSheetVisible, "切回本地不强制打开")
+        try? await Task.sleep(nanoseconds: 100_000_000)
+    }
+
     func testGraphModelExposesRuntimeFacts() async throws {
         let (model, _) = try self.preparedModel()
         let recorder = Recorder()

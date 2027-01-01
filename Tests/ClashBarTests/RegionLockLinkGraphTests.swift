@@ -196,7 +196,7 @@ final class RegionLockLinkGraphTests: XCTestCase {
             lockedOption: "美国",
             countryTable: table)
         XCTAssertEqual(options.map(\.option), ["美国", "日本", "空池地区"])
-        XCTAssertEqual(options.map(\.candidateCount), [2, 1, 0])
+        XCTAssertEqual(options.map(\.candidateCount), [2, 1, 0] as [Int?])
         XCTAssertEqual(options.map(\.country), ["US", "JP", nil] as [String?])
         XCTAssertTrue(options[0].isCurrent)
         XCTAssertTrue(options[0].isSelectable)
@@ -215,6 +215,29 @@ final class RegionLockLinkGraphTests: XCTestCase {
         let noCountry = RegionLockLinkGraphAssembler.changeLockOptions(
             originalOptions: ["美国"], catalog: catalog, lockedOption: "", countryTable: nil)
         XCTAssertFalse(noCountry[0].isSelectable)
+    }
+
+    /// 协同评审次要修正3：改锁候选数区分「目录不可判定」（nil）与「空池」（0）——
+    /// 两者均不可选；label 分别标注对应原因，目录不可判定不冒充空池。
+    func testChangeLockOptionLabelDistinguishesUndeterminableFromEmptyPool() {
+        let table = RegionCountryTable(regions: ["美国": "US"])
+        let keyEcho: (String) -> String = { $0 }
+        // 目录不可判定（catalog 为 nil）：候选数为 nil（不是 0），不可选，label 标注无法判定。
+        let undeterminable = RegionLockLinkGraphAssembler.changeLockOptions(
+            originalOptions: ["美国"], catalog: nil, lockedOption: "", countryTable: table)
+        XCTAssertNil(undeterminable[0].candidateCount, "目录不可判定：候选数为 nil 而非 0")
+        XCTAssertFalse(undeterminable[0].isSelectable, "目录不可判定不可新选")
+        let undeterminableLabel = RegionLockLinkGraphText.changeOptionLabel(undeterminable[0], t: keyEcho)
+        XCTAssertTrue(undeterminableLabel.contains("ui.regionlock.linkgraph.change.undeterminable"))
+        XCTAssertFalse(undeterminableLabel.contains("ui.regionlock.linkgraph.change.empty_pool"))
+        // 目录在但空池（计数 0）：label 标注空池，不冒充无法判定。
+        let emptyPool = RegionLockLinkGraphAssembler.changeLockOptions(
+            originalOptions: ["空池地区"], catalog: Fixture.makeCatalog(), lockedOption: "", countryTable: table)
+        XCTAssertEqual(emptyPool[0].candidateCount, 0)
+        XCTAssertFalse(emptyPool[0].isSelectable, "空池不可新选")
+        let emptyPoolLabel = RegionLockLinkGraphText.changeOptionLabel(emptyPool[0], t: keyEcho)
+        XCTAssertTrue(emptyPoolLabel.contains("ui.regionlock.linkgraph.change.empty_pool"))
+        XCTAssertFalse(emptyPoolLabel.contains("ui.regionlock.linkgraph.change.undeterminable"))
     }
 
     func testChangeLockDraftConfirmability() {

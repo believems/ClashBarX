@@ -1042,6 +1042,7 @@
 "ui.regionlock.linkgraph.action.copy_report" = "复制报告";
 "ui.regionlock.linkgraph.change.empty_pool" = "空池不可选";
 "ui.regionlock.linkgraph.change.no_country" = "国家未知不可选";
+"ui.regionlock.linkgraph.change.undeterminable" = "目录不可判定不可选";
 "ui.regionlock.linkgraph.change.current" = "当前";
 "ui.regionlock.linkgraph.change.confirm_title" = "确认改锁";
 "ui.regionlock.linkgraph.change.confirm_message" = "将锁定目标从「%@」（%@）改为「%@」（%@）。取消不做任何写入。";

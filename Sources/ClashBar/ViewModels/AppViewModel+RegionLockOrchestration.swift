@@ -317,6 +317,11 @@ extension AppViewModel {
         // v1.5 件L L2.3c1 评审 Minor-4：切回本地后目录按本机配置重判，旧拦截提示清除。
         if !isRemote {
             self.regionLockSettingsNotice = nil
+        } else {
+            // 协同评审次要修正1：预览远程即关闭链路图 sheet——sheet 挂在设置区容器上，
+            // 远程分支只替换容器内部内容不会自动收起；远程态不得继续展示上一台机器
+            // 的检测结果（切回本地不强制打开）。
+            self.isRegionLockLinkGraphSheetVisible = false
         }
         Task { [weak self] in
             await self?.regionLockHandle(

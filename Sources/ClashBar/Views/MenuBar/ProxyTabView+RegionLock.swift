@@ -165,7 +165,6 @@ extension ProxyTabView {
             Button(self.tr("ui.proxy.region_lock_link_graph")) {
                 self.appViewModel.presentRegionLockLinkGraph()
             }
-            .disabled(self.appViewModel.showsDashboard)
             Button(self.tr("ui.proxy.region_lock_unlock")) {
                 Task { await self.appViewModel.disableRegionLock() }
             }
