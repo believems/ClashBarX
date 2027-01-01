@@ -881,6 +881,23 @@ final class AppViewModel: ObservableObject {
     /// 延后清连任务句柄（测试可 await 收束）。 // v1.5 件L 协同修正
     var regionLockDeferredCleanupTask: Task<Void, Never>?
 
+    /// —— v1.5 件L L2.3c1：AI 出口地区锁定界面状态（逻辑见 AppViewModel+RegionLockSettings.swift，
+    ///    视图见 SystemTabView+RegionLock.swift 与 ProxyTabView+RegionLock.swift）——
+    /// 开启确认弹层可见性（系统页开关与代理页一键开启共用；取消＝不开）。 // v1.5 件L L2.3c1
+    @Published var isRegionLockEnableSheetVisible = false
+    /// 开启确认弹层打开时的候选建议快照（nil＝无匹配，由用户手选）。 // v1.5 件L L2.3c1
+    var regionLockEnableDraftSuggestion: RegionLockCandidateSuggestion?
+    /// 改锁确认请求（D16：先显示旧目标和新目标，取消零写入；nil＝无请求）。 // v1.5 件L L2.3c1
+    @Published var regionLockChangeRequest: RegionLockChangeRequest?
+    /// 策略写入修订号（仅写策略的设置变化也驱动界面刷新；低频）。 // v1.5 件L L2.3c1
+    @Published var regionLockPolicyRevision = 0
+    /// 代理页候选一键开启提示（D12；组名签名变化才重算，不逐快照解析配置）。 // v1.5 件L L2.3c1
+    @Published var regionLockCandidateSuggestion: RegionLockCandidateSuggestion?
+    /// 候选提示对应的组名签名（configID＋排序组名）。 // v1.5 件L L2.3c1
+    var regionLockCandidateSignature: String?
+    /// 严格模式关闭确认探针（生产 nil＝runModalAlert；测试注入应答，取消＝false）。 // v1.5 件L L2.3c1
+    var regionLockStrictOffConfirmationProbe: (@MainActor () -> Bool)?
+
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager
         self.coreOrphanCleaner = dependencies.coreOrphanCleaner

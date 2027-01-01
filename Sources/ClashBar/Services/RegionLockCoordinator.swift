@@ -38,6 +38,8 @@ enum RegionLockEvent: Equatable, Sendable {
     case remoteTargetChanged(isRemote: Bool)
     /// 手动发起一轮核验（供 L2.3c；测试同入口）。
     case manualProbeRequested
+    /// 设置变化（v1.5 件L L2.3c1：产物字段变化，意愿经本事件落盘后重合成提交读回）。
+    case settingsChanged(record: RegionLockPolicyRecord)
     /// 副作用回填：受限／解除产物提交并读回完成。
     case applySettled(reason: RegionLockApplyReason, outcome: RegionLockApplyOutcome)
     /// 副作用回填：一轮探测完成。
@@ -187,6 +189,8 @@ struct RegionLockControlState: Equatable, Sendable {
     var awaitingDriftConfirmation = false
     /// 待发起的偏离重测（在产物应用完成后发起，代次快照才正确）。
     var pendingDriftRecheck = false
+    /// v1.5 件L L2.3c1：设置变化改变判定指纹后，待产物应用完成发起一轮重新核验。
+    var pendingSettingsRecheck = false
 }
 
 // MARK: - 世界快照
@@ -270,6 +274,12 @@ enum RegionLockCoordinator {
                 world: world)
         case .manualProbeRequested:
             self.beginProbe(control: &control, runtime: &runtime, world: world, reason: .manual)
+        case let .settingsChanged(record):
+            self.handleSettingsChanged(
+                record: record,
+                control: &control,
+                runtime: &runtime,
+                world: world)
         case let .applySettled(reason, outcome):
             self.handleApplySettled(
                 reason: reason,
@@ -285,7 +295,7 @@ enum RegionLockCoordinator {
                 runtime: &runtime,
                 world: world)
         case .policyWriteFailed:
-            self.handlePolicyWriteFailed(runtime: &runtime, world: world)
+            self.handlePolicyWriteFailed(control: &control, runtime: &runtime, world: world)
         }
         // 重要2：统一出口对比「进入前／离开后相位」——凡离开「保护未确认」即撤下
         // 持续告警通知（改锁成功、手动重试、内核重启核对、解除、落盘失败恢复等
@@ -664,6 +674,10 @@ enum RegionLockCoordinator {
         runtime: inout RegionLockRuntimeState,
         world: RegionLockWorld) -> [RegionLockIntent]
     {
+        // v1.5 件L L2.3c1：设置指纹变化的待重测只消费一次——应用成功才发起，
+        // 失败分支不遗留（用户可手动重新检测）。
+        let settingsRecheck = control.pendingSettingsRecheck
+        control.pendingSettingsRecheck = false
         switch outcome.result {
         case .applied:
             runtime.hints = self.hints(from: outcome.note)
@@ -689,6 +703,10 @@ enum RegionLockCoordinator {
                     world: world,
                     reason: .switchBack))
             }
+            // v1.5 件L L2.3c1：判定指纹已变（IPv6 校验／期望国家），旧结论作废，
+            // 应用完成后重新核验（重测在产物应用完成后发起，代次快照才正确）。
+            intents.append(contentsOf: self.settingsRecheckProbeIntents(
+                settingsRecheck, control: &control, runtime: &runtime, world: world))
             return intents
         case .readbackInconsistent, .controllerUnreachable:
             runtime.phase = .protectionUnconfirmed
@@ -783,9 +801,12 @@ enum RegionLockCoordinator {
 
     /// 意愿落盘失败（M4）：拒绝推进，运行态回到策略实际状态并告警。
     private static func handlePolicyWriteFailed(
+        control: inout RegionLockControlState,
         runtime: inout RegionLockRuntimeState,
         world: RegionLockWorld) -> [RegionLockIntent]
     {
+        // v1.5 件L L2.3c1：设置变化未落盘即未生效，待重测一并作废。
+        control.pendingSettingsRecheck = false
         if let policy = world.policy, policy.enabled, !policy.group.isEmpty {
             runtime.syncPolicyFields(policy)
             runtime.hints = self.hints(from: world.runningNote)
@@ -1151,5 +1172,60 @@ enum RegionLockCoordinator {
                 bodyKey: "app.region_lock.recheck_notice_body",
                 arguments: []),
         ]
+    }
+}
+
+// MARK: - 设置变化（v1.5 件L L2.3c1；放扩展以控制枚举体长度）
+
+extension RegionLockCoordinator {
+    /// 产物字段设置变化：意愿先行落盘再重合成提交读回；判定指纹变化（IPv6 校验／
+    /// 期望国家）作废旧探测并按收窄方向处置（失败走最小拒绝产物兜底），应用完成后
+    /// 重新核验。组／选项变化不走本事件（启用／D16 改锁各有入口）。
+    fileprivate static func handleSettingsChanged(
+        record: RegionLockPolicyRecord,
+        control: inout RegionLockControlState,
+        runtime: inout RegionLockRuntimeState,
+        world: RegionLockWorld) -> [RegionLockIntent]
+    {
+        guard let policy = world.policy, policy.enabled, !policy.group.isEmpty, world.configID != nil,
+              record.enabled, record.group == policy.group, record.option == policy.option
+        else { return [] }
+        guard !world.isRemoteTarget, !world.isRemoteOnly else {
+            return [RegionLockNotice(level: "warning", key: "log.region_lock.enable_refused_remote").intent]
+        }
+        var record = record
+        record.normalizeCountryCase()
+        let fingerprintChanged = record.judgmentFingerprint != policy.judgmentFingerprint
+        runtime.syncPolicyFields(record)
+        guard world.isCoreRunning else {
+            // 停核：只写新意愿，下次启动 launch 链按新设置合成（与启用同口径）。
+            return [
+                .writePolicy(record),
+                RegionLockNotice(key: "log.region_lock.settings_deferred_to_core_start").intent,
+            ]
+        }
+        var intents: [RegionLockIntent] = []
+        if fingerprintChanged {
+            // 旧判定结论作废：作废在途探测（旧回包按指纹不符自然作废，这里一并取消），
+            // 应用完成后发起一轮重新核验（用户请求语义）。
+            control.probeGenerationSequence += 1
+            control.activeProbe = nil
+            control.pendingSettingsRecheck = true
+            intents.append(.cancelActiveProbe)
+        }
+        intents.append(.writePolicy(record))
+        intents.append(.applyRestricted(reason: fingerprintChanged ? .driftRevocation : .admissionUpdate))
+        return intents
+    }
+
+    /// 设置指纹变化后的重新核验（应用完成后发起，代次快照才正确；用户请求语义）。
+    fileprivate static func settingsRecheckProbeIntents(
+        _ pending: Bool,
+        control: inout RegionLockControlState,
+        runtime: inout RegionLockRuntimeState,
+        world: RegionLockWorld) -> [RegionLockIntent]
+    {
+        guard pending else { return [] }
+        return self.beginProbe(control: &control, runtime: &runtime, world: world, reason: .manual)
     }
 }
