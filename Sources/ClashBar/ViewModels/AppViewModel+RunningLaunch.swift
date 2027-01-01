@@ -36,8 +36,9 @@ extension AppViewModel {
         return confirmed
     }
 
-    /// 统一提交点确认成功后记录（由 submitCoreLaunchConfig 调用；启动链的写入
-    /// 接入点由协调席安排，见任务回报）。
+    /// 统一提交点确认成功后记录（由 submitCoreLaunchConfig 调用）；启动链
+    /// （startCore 就绪后、launchCore /rules 核验后）在启动成功处同样登记，
+    /// 内容与真正提交给内核的启动配置一致。
     func recordRunningLaunch(launch: CoreLaunchConfig, sourcePath: String?, content: String?) {
         guard let sourcePath else { return }
         var resolved = launch
