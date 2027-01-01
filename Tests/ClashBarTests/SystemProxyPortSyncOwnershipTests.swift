@@ -60,7 +60,7 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
 
         func setExceptionsList(_ exceptions: [String]) async throws {}
 
-        func installOrUpdateHelper() async throws {}
+        func installOrUpdateHelper() async throws -> HelperInstallOutcome { .confirmed }
 
         func readHelperHealthSnapshot() async -> SystemProxyHelperHealthSnapshot {
             SystemProxyHelperHealthSnapshot(
