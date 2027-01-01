@@ -6,18 +6,17 @@ import XCTest
 /// 件A：官方内核发布的资产选择、Alpha 哈希提取、供应链校验（地址／摘要／Mach-O 文件头）、
 /// 带进度与取消的下载暂存。网络经 URLProtocol 桩驱动，gzip 与 Mach-O 用固定夹具。
 final class CoreInstallationServiceTests: XCTestCase {
-    // swiftlint:disable force_try
-    private static let arm64Gz = try! Data(
+    private static let arm64Gz = Data(
         base64Encoded: "H4sIAAAAAAAC/+3LMQ4AEBBE0aF2yU2UktU6pZO4gELEFejkv+ZPMxIAAAAAAPhdn2MlKZwdL/7VWnHLj9nhO8+NhhAAAA==")!
     private static let arm64GzSHA256 = "fde7c77e83d24130f4b3efeb3c06b3dc288d4ac127c07624f05a7ef54af28490"
     /// 文件头位于开头的 arm64 可执行夹具（暂存流程用）。
-    private static let exeGz = try! Data(
+    private static let exeGz = Data(
         base64Encoded: "H4sIAAAAAAAC/zv/6+0/HgYGRgYgYGIYBaNgFIwCBChIrMzJT0yhkAIALTngHWYEAAA=")!
     private static let exeGzSHA256 = "f2bc590dbd6a93321c5b5bc363c0529aa836fcbb2b1007ff246bac18db216679"
     private static let exeGzPayloadSize = 1126
-    private static let amd64Gz = try! Data(
+    private static let amd64Gz = Data(
         base64Encoded: "H4sIAAAAAAAC/2NgQAXnf739x87AwAhiMzGQDgDlfe8WUAAAAA==")!
-    private static let dylibGz = try! Data(
+    private static let dylibGz = Data(
         base64Encoded: "H4sIAAAAAAAC/2NgQAXnf739x8PAwAhiMzKQDgAfh5bIUAAAAA==")!
 
     // MARK: - Asset selection
@@ -379,6 +378,7 @@ private final class InstallationStubProtocol: URLProtocol {
     }
 
     func route(_ hostAndPath: String, json: [String: Any]) {
+        // swiftlint:disable:next force_try
         self.route(hostAndPath, data: try! JSONSerialization.data(withJSONObject: json))
     }
 
@@ -404,5 +404,3 @@ private final class InstallationStubProtocol: URLProtocol {
 
     override func stopLoading() {}
 }
-
-// swiftlint:enable force_try

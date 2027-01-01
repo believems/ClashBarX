@@ -17,7 +17,7 @@ final class ProxyLatencyGuardTests: XCTestCase {
         model.apiClient = MihomoAPIService(controller: model.controller, secret: nil)
         gate.release()
 
-        await task.value
+        _ = await task.value
 
         XCTAssertNil(model.proxyDelaySamples["N"], "旧客户端的测速结果不应写入重建后的目标")
     }
@@ -34,7 +34,7 @@ final class ProxyLatencyGuardTests: XCTestCase {
         model.apiClient = MihomoAPIService(controller: model.controller, secret: nil)
         gate.release()
 
-        await task.value
+        _ = await task.value
 
         XCTAssertNil(model.proxyDelaySamples["N"], "旧客户端的组测速结果不应写入重建后的目标")
     }
@@ -49,7 +49,7 @@ final class ProxyLatencyGuardTests: XCTestCase {
         try await gate.waitForRequestStart()
         gate.release()
 
-        await task.value
+        _ = await task.value
 
         XCTAssertEqual(model.proxyDelaySamples["N"], [123])
     }

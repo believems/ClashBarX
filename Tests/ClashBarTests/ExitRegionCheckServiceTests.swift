@@ -256,7 +256,8 @@ final class ExitRegionCheckServiceTests: XCTestCase {
         XCTAssertTrue(text.contains("198.51.100.1"), "出口信息 IP 应允许展示")
         XCTAssertFalse(text.contains("203.0.113.99"), "Gemini 跳转地址里的出口 IP 不得外泄")
         if case .available = report.gemini { XCTFail("Gemini 应归未知") }
-        if case let .restricted(payload) = report.gemini { XCTFail("Gemini 应归未知，实际受限载荷：\(payload)") }
+        if case let .restricted(payload) = report
+            .gemini { XCTFail("Gemini 应归未知，实际受限载荷：\(String(describing: payload))") }
     }
 }
 
@@ -324,7 +325,7 @@ private final class StubExitRegionFetcher: ExitRegionFetching, @unchecked Sendab
     }
 
     func fail(host: String) {
-        self.lock.withLock { self.failures.insert(host) }
+        self.lock.withLock { _ = self.failures.insert(host) }
     }
 
     var requestedHosts: [String] {
