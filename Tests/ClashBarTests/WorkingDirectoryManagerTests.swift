@@ -176,6 +176,54 @@ final class WorkingDirectoryManagerTests: XCTestCase {
         XCTAssertEqual(migratedAt as? Date, stillThere as? Date)
     }
 
+    func testBootstrapCreatesOwnerOnlyDirectories() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-home-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let directory = WorkingDirectoryManager(homeDirectory: home)
+        try directory.bootstrapDirectories()
+
+        for url in self.managedDirectoryURLs(directory) {
+            XCTAssertEqual(try self.posixPermissions(at: url), 0o700)
+        }
+    }
+
+    func testBootstrapTightensPreExistingLooseDirectories() throws {
+        // 历史版本按默认权限 0755 建好的根目录与子目录，经 bootstrap 收敛为仅属主可访问。
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-home-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let directory = WorkingDirectoryManager(homeDirectory: home)
+        for url in self.managedDirectoryURLs(directory) {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        }
+
+        try directory.bootstrapDirectories()
+
+        for url in self.managedDirectoryURLs(directory) {
+            XCTAssertEqual(try self.posixPermissions(at: url), 0o700)
+        }
+    }
+
+    func testRepeatedBootstrapKeepsDirectoryPermissionsStable() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-home-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let directory = WorkingDirectoryManager(homeDirectory: home)
+        let urls = self.managedDirectoryURLs(directory)
+        try directory.bootstrapDirectories()
+        let firstPass = try urls.map { try self.posixPermissions(at: $0) }
+        try directory.bootstrapDirectories()
+        let secondPass = try urls.map { try self.posixPermissions(at: $0) }
+
+        XCTAssertEqual(secondPass, firstPass)
+        XCTAssertEqual(secondPass, Array(repeating: 0o700, count: urls.count))
+    }
+
     func testMapsPersistedLegacyPathsToPrimaryRoot() {
         let home = URL(fileURLWithPath: "/tmp/clashbar-home", isDirectory: true)
         let directory = WorkingDirectoryManager(homeDirectory: home)
@@ -193,5 +241,20 @@ final class WorkingDirectoryManagerTests: XCTestCase {
         XCTAssertEqual(
             directory.currentURL(forPersistedURL: URL(fileURLWithPath: "/tmp/elsewhere.yaml")).path,
             "/tmp/elsewhere.yaml")
+    }
+
+    private func managedDirectoryURLs(_ directory: WorkingDirectoryManager) -> [URL] {
+        [
+            directory.rootDirectoryURL,
+            directory.configDirectoryURL,
+            directory.logsDirectoryURL,
+            directory.stateDirectoryURL,
+            directory.iconDirectoryURL,
+            directory.coreDirectoryURL,
+        ]
+    }
+
+    private func posixPermissions(at url: URL) throws -> Int? {
+        try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
     }
 }

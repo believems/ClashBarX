@@ -72,6 +72,7 @@ struct WorkingDirectoryManager {
         try self.createDirectoryIfNeeded(self.stateDirectoryURL, fileManager: fileManager)
         try self.createDirectoryIfNeeded(self.iconDirectoryURL, fileManager: fileManager)
         try self.createDirectoryIfNeeded(self.coreDirectoryURL, fileManager: fileManager)
+        try self.restrictWorkingDirectoriesToOwnerOnly(fileManager: fileManager)
     }
 
     func currentURL(forPersistedURL url: URL) -> URL {
@@ -183,6 +184,21 @@ struct WorkingDirectoryManager {
         }
 
         try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
+    }
+
+    /// 数据目录内的配置、订阅与运行产物含节点凭据与企业代理密码：
+    /// 根目录仅属主可穿越即覆盖目录内全部既有文件（无需逐个改文件权限），每次启动幂等收敛到 0700。
+    private func restrictWorkingDirectoriesToOwnerOnly(fileManager: FileManager) throws {
+        for url in [
+            self.rootDirectoryURL,
+            self.configDirectoryURL,
+            self.logsDirectoryURL,
+            self.stateDirectoryURL,
+            self.iconDirectoryURL,
+            self.coreDirectoryURL,
+        ] {
+            try fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+        }
     }
 
     private func isDescendantOrEqual(_ child: URL, parent: URL) -> Bool {
