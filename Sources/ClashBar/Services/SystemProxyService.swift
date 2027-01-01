@@ -51,6 +51,11 @@ struct SystemProxySnapshot: Equatable, Sendable {
         var isEnabled: Bool { self.automatic || self.http != nil || self.https != nil || self.socks != nil }
 
         func matches(_ target: SystemProxyTarget) -> Bool {
+            !self.automatic && self.matchesManualEntries(target)
+        }
+
+        /// 手工代理项与目标一致（PAC 叠加不影响判定：本库条目仍完好时不算被覆盖）。
+        func matchesManualEntries(_ target: SystemProxyTarget) -> Bool {
             func normalized(_ host: String) -> String {
                 let host = host.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 if host == "localhost" { return "127.0.0.1" }
@@ -61,7 +66,7 @@ struct SystemProxySnapshot: Equatable, Sendable {
                 guard let endpoint else { return false }
                 return endpoint.port == port && normalized(endpoint.host) == normalized(target.host)
             }
-            return !self.automatic && matches(self.http, target.ports.httpPort)
+            return matches(self.http, target.ports.httpPort)
                 && matches(self.https, target.ports.httpsPort) && matches(self.socks, target.ports.socksPort)
         }
     }
@@ -74,8 +79,17 @@ struct SystemProxySnapshot: Equatable, Sendable {
         Array(Set(self.configurations.flatMap { [$0.http, $0.https, $0.socks].compactMap { $0?.display } })).sorted()
     }
 
-    func matches(_ target: SystemProxyTarget) -> Bool {
-        !self.configurations.isEmpty && self.configurations.allSatisfy { $0.matches(target) }
+    /// 所有配置的手工代理项都与目标一致（状态显示口径：本库条目完好，PAC 叠加
+    /// 不算被覆盖）。
+    func matchesManualEntries(_ target: SystemProxyTarget) -> Bool {
+        !self.configurations.isEmpty && self.configurations.allSatisfy { $0.matchesManualEntries(target) }
+    }
+
+    /// 任一配置与目标完全一致（清理判定的任一匹配口径：Helper 的清理按服务
+    /// 选择性还原，只动与目标一致的服务——个别服务被 PAC／VPN／他方改动时，
+    /// 全量口径会误判整体不匹配而漏清自家残留）。
+    func matchesAny(_ target: SystemProxyTarget) -> Bool {
+        !self.configurations.isEmpty && self.configurations.contains { $0.matches(target) }
     }
 
     static func read() throws -> SystemProxySnapshot {

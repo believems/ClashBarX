@@ -65,6 +65,9 @@ extension AppViewModel {
         defer { self.systemProxyEnableIntentInFlight = false }
 
         do {
+            // 凭据在授权交互前捕获：管理员授权弹窗期间目标可能切到远程预览，
+            // 事后捕获会把远程 controller 当成发起目标放行写入。
+            let stamp = try SystemProxyWriteStamp(client: self.clientOrThrow(), controller: self.controller)
             if enabled {
                 if !ProxyHelperInstaller.installedHelperIsCurrent() {
                     // macOS 27.2+ 系统授权弹窗不渲染 osascript prompt（截图实证），
@@ -73,8 +76,9 @@ extension AppViewModel {
                     appendLog(level: "info", message: tr("log.system_proxy.helper_installing"))
                     try await self.systemProxyService.installOrUpdateHelper()
                 }
-                let stamp = try SystemProxyWriteStamp(client: self.clientOrThrow(), controller: self.controller)
                 let target = try await resolveSystemProxyTargetFromRuntimeConfig()
+                // 授权／取数期间切到远程预览：不写本机系统代理。
+                guard !self.showsDashboard else { throw SystemProxyWriteStaleError() }
                 try await applySystemProxy(
                     enabled: true, host: target.host, ports: target.ports, stamp: stamp)
                 try await self.applyCurrentSystemProxyExceptionsIfNeeded()

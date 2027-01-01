@@ -11,6 +11,14 @@ struct SystemProxyWriteStamp {
 /// 写入前复核未通过：操作期间客户端或目标已切换（或任务已取消），不得继续写入。
 struct SystemProxyWriteStaleError: Error {}
 
+/// 系统代理清理判定（按服务粒度）：全量匹配／部分匹配（其余服务被 PAC／VPN／
+/// 他方代理改动）／无匹配。Helper 清理按服务选择性还原，部分匹配仍可安全清理。
+enum SystemProxyCleanupMatch {
+    case full
+    case partial
+    case none
+}
+
 @MainActor
 extension AppViewModel {
     var systemProxyStatusHelp: String {
@@ -81,7 +89,8 @@ extension AppViewModel {
                 self.systemProxyActiveDisplay = snapshot.activeDisplays.first
             }
             let status: SystemProxyStatus = if let target = self.systemProxyExpectedTarget {
-                snapshot.matches(target) ? .active : .overridden
+                // 手工项口径：本库条目完好、只是叠加了 PAC 时不算被覆盖。
+                snapshot.matchesManualEntries(target) ? .active : .overridden
             } else {
                 .unknown
             }
@@ -95,11 +104,17 @@ extension AppViewModel {
         }
     }
 
-    /// Re-check immediately before any automatic write, even when the UI still looks healthy.
-    func systemProxyStillMatchesExpectedTarget() -> Bool {
-        guard let target = self.systemProxyExpectedTarget,
-              let snapshot = try? self.systemProxyService.readSnapshot() else { return false }
-        return snapshot.matches(target)
+    /// 清理判定（按服务粒度）：.full＝全部配置都是本库目标；.partial＝部分服务
+    /// 仍是本库条目（其余被 PAC／VPN／他方代理改动）；.none＝无任何匹配。
+    /// Helper 的清理按服务选择性还原、只动与目标一致的服务，故判定用「任一
+    /// 匹配」而非全量——个别服务被外部改动不至于误判整体不匹配而漏清自家残留。
+    func systemProxyCleanupMatch(target: SystemProxyTarget) -> SystemProxyCleanupMatch {
+        guard let snapshot = try? self.systemProxyService.readSnapshot(),
+              !snapshot.configurations.isEmpty
+        else { return .none }
+        let matched = snapshot.configurations.filter { $0.matches(target) }.count
+        if matched == 0 { return .none }
+        return matched == snapshot.configurations.count ? .full : .partial
     }
 
     static let defaultSystemProxyExceptions: [String] = [
@@ -390,9 +405,11 @@ extension AppViewModel {
                 // 内存所有权（不写系统），否则后续端口同步会因无所有权被跳过。
                 self.managedSystemProxy = (host: target.host, ports: target.ports)
                 self.rememberSystemProxyTarget(host: target.host, ports: target.ports)
+                systemProxyActiveDisplay = buildSystemProxyDisplayString(host: target.host, ports: target.ports)
             } else if try await self.readSystemProxyEnabledState() {
                 // 系统已有他方代理（用户手动设置的第三方代理）：跳过修复写入，
-                // 不覆盖用户自己的设置。
+                // 不覆盖用户自己的设置；显示不写本库目标，交由状态刷新按系统
+                // 实际更正。
                 appendLog(level: "info", message: tr("log.system_proxy.restore_skipped_conflict"))
             } else {
                 try await self.applySystemProxy(
@@ -400,12 +417,12 @@ extension AppViewModel {
                 appendLog(
                     level: "info",
                     message: tr("log.system_proxy.startup_repaired", target.host, target.ports.primaryPort ?? 0))
+                systemProxyActiveDisplay = buildSystemProxyDisplayString(host: target.host, ports: target.ports)
             }
             try await self.applyCurrentSystemProxyExceptionsIfNeeded()
             self.clearSystemProxyOpenFailureHint()
             self.systemProxyHelperFailureReason = nil
             self.systemProxyHelperFailureMessage = nil
-            systemProxyActiveDisplay = buildSystemProxyDisplayString(host: target.host, ports: target.ports)
 
             didCheckSystemProxyConsistencyOnLaunch = true
             await refreshSystemProxyStatus()

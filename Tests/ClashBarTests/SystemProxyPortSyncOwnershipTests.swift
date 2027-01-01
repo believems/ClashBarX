@@ -16,12 +16,6 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
         let ports: SystemProxyPorts
     }
 
-    private let persistedKeys = [
-        "clashbar.system_proxy.expected_target.v1",
-        "clashbar.system_proxy.enabled_on_quit",
-    ]
-    private nonisolated(unsafe) var savedDefaults: [String: Any?] = [:]
-
     /// 记录写入的系统代理服务替身：configured＝系统当前是否为本应用登记的目标，
     /// enabled＝系统当前是否有任何代理生效，snapshot＝系统实际代理快照
     /// （停核/退出的条件清理按它与目标比对）。
@@ -90,37 +84,29 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
         }
     }
 
-    /// 与目标（host＋三端口一致）完全匹配的系统代理快照。
-    private static func matchingSnapshot(host: String, port: Int) -> SystemProxySnapshot {
+    /// 与目标（host＋三端口一致）完全匹配的系统代理快照；additionalForeignConfig
+    /// 追加一个他方代理服务（构造「部分服务仍是本库条目」的部分匹配场景）。
+    private static func matchingSnapshot(
+        host: String,
+        port: Int,
+        additionalForeignConfig: Bool = false) -> SystemProxySnapshot
+    {
         let dictionary: [String: Any] = [
             "HTTPEnable": 1, "HTTPProxy": host, "HTTPPort": port,
             "HTTPSEnable": 1, "HTTPSProxy": host, "HTTPSPort": port,
             "SOCKSEnable": 1, "SOCKSProxy": host, "SOCKSPort": port,
         ]
-        return SystemProxySnapshot(configurations: [.init(dictionary: dictionary)])
+        var configurations = [SystemProxySnapshot.Configuration(dictionary: dictionary)]
+        if additionalForeignConfig {
+            configurations.append(.init(dictionary: [
+                "HTTPEnable": 1, "HTTPProxy": "10.0.0.9", "HTTPPort": 9999,
+            ]))
+        }
+        return SystemProxySnapshot(configurations: configurations)
     }
 
     private static func allPorts(_ port: Int) -> SystemProxyPorts {
         SystemProxyPorts(httpPort: port, httpsPort: port, socksPort: port)
-    }
-
-    override func setUpWithError() throws {
-        for key in self.persistedKeys {
-            self.savedDefaults[key] = UserDefaults.standard.object(forKey: key)
-        }
-        try super.setUpWithError()
-    }
-
-    override func tearDown() {
-        SelectionRouterURLProtocol.reset()
-        for (key, value) in self.savedDefaults {
-            if let value {
-                UserDefaults.standard.set(value, forKey: key)
-            } else {
-                UserDefaults.standard.removeObject(forKey: key)
-            }
-        }
-        super.tearDown()
     }
 
     func testOwnedSystemProxySyncsToNewPorts() async throws {
@@ -343,6 +329,185 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
         XCTAssertNil(model.systemProxyExpectedTarget, "清理成功后应放下已登记目标")
     }
 
+    func testSyncSkipsEntryWhenRemoteTarget() async throws {
+        // 远程预览激活后再触发端口同步：入口直接跳过，不发取数请求、
+        // 不释放本地条目、不写入本机系统代理。
+        let service = RecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        model.isSystemProxyEnabled = true
+        model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
+        let machine = RemoteMachine(name: "remote", host: "10.0.0.2", port: 9090)
+        model.remoteMachineStore.addMachine(machine)
+        model.remoteMachineStore.activeTargetID = machine.id
+        model.controller = machine.controllerAddress
+        XCTAssertTrue(model.isRemoteTarget)
+        SelectionRouterURLProtocol.reset { _ in
+            .success((200, Data("{\"mode\":\"rule\",\"mixed-port\":7891}".utf8)))
+        }
+
+        await model.syncSystemProxyPortIfNeeded(shouldSync: true, previousPorts: nil)
+
+        XCTAssertTrue(SelectionRouterURLProtocol.recordedRequests().isEmpty, "远程目标下不应发起取数")
+        XCTAssertTrue(service.calls.isEmpty, "远程目标下不得改写本机系统代理")
+        XCTAssertEqual(model.managedSystemProxy?.ports, Self.allPorts(7890), "本地条目不得被释放")
+    }
+
+    func testRemotePreviewDuringSyncSkipsWriteAndKeepsLocalEntry() async throws {
+        // 取数期间切到远程预览：同步在释放本地条目之前放弃——既不写入，
+        // 也不把本地条目释放掉。
+        let service = RecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        model.isSystemProxyEnabled = true
+        model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
+        SelectionRouterURLProtocol.reset { _ in
+            Thread.sleep(forTimeInterval: 0.2)
+            return .success((200, Data("{\"mode\":\"rule\",\"mixed-port\":7891}".utf8)))
+        }
+        let machine = RemoteMachine(name: "remote", host: "10.0.0.2", port: 9090)
+
+        let syncTask = Task {
+            await model.syncSystemProxyPortIfNeeded(shouldSync: true, previousPorts: nil)
+        }
+        try await Task.sleep(nanoseconds: 80_000_000)
+        model.remoteMachineStore.addMachine(machine)
+        model.remoteMachineStore.activeTargetID = machine.id
+        model.controller = machine.controllerAddress
+        await syncTask.value
+
+        XCTAssertTrue(service.calls.isEmpty, "取数期间切到远程预览后不得写入本机系统代理")
+        XCTAssertEqual(model.managedSystemProxy?.ports, Self.allPorts(7890), "本地条目不得被释放")
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.level == "info" },
+            "放弃同步应留有信息级日志")
+    }
+
+    func testProxyPortRetryStopsWhenRemotePreviewActivatedMidFetch() async throws {
+        // 端口重试取数期间切到远程预览：本地重试不得继续改远程配置（含系统代理同步）。
+        let service = RecordingSystemProxyService(configured: true, enabled: true)
+        let model = try self.makeModel(systemProxyService: service)
+        model.isSystemProxyEnabled = true
+        model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
+        SelectionRouterURLProtocol.reset { _ in
+            Thread.sleep(forTimeInterval: 0.2)
+            return .success((200, Data("{\"mode\":\"rule\",\"mixed-port\":7891}".utf8)))
+        }
+        let machine = RemoteMachine(name: "remote", host: "10.0.0.2", port: 9090)
+
+        try model.startProxyPortRetry(
+            model.resolvedProxyPorts().patch,
+            attempts: 2,
+            interval: 20_000_000)
+        try await Task.sleep(nanoseconds: 80_000_000)
+        model.remoteMachineStore.addMachine(machine)
+        model.remoteMachineStore.activeTargetID = machine.id
+        if let retryTask = model.proxyPortRetryTask {
+            await retryTask.value
+        }
+
+        XCTAssertTrue(
+            SelectionRouterURLProtocol.recorded(method: "PATCH", path: "/configs").isEmpty,
+            "切到远程预览后本地重试不得改写配置")
+        XCTAssertTrue(service.calls.isEmpty, "切到远程预览后不得写入本机系统代理")
+        XCTAssertEqual(model.managedSystemProxy?.ports, Self.allPorts(7890), "本地条目不得被释放")
+    }
+
+    func testStopCorePartialMatchClearsWithDedicatedLog() async throws {
+        // 部分服务仍是本库条目（其余被 PAC／VPN／他方代理改动）：停核仍执行
+        // 选择性清理（Helper 只动与目标一致的服务），并单列一条部分匹配日志。
+        let service = RecordingSystemProxyService(
+            configured: true,
+            enabled: true,
+            snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890, additionalForeignConfig: true))
+        let model = try self.makeModel(systemProxyService: service)
+        model.isSystemProxyEnabled = true
+        model.systemProxyExpectedTarget = SystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+
+        await model.stopCore()
+
+        XCTAssertEqual(
+            service.calls,
+            [ApplyCall(enabled: false, host: "127.0.0.1", ports: .disabled)],
+            "部分匹配仍应执行选择性清理")
+        XCTAssertEqual(model.isSystemProxyEnabled, false)
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.level == "info" },
+            "部分匹配应留有信息级日志")
+    }
+
+    func testShutdownFallsBackToOwnershipWhenTargetUnregistered() throws {
+        // 登记目标缺失（旧版本升级上来尚未登记）但内存所有权仍在：按所有权
+        // 条目与系统实际比对兜底判定，匹配则清理。
+        let service = RecordingSystemProxyService(
+            configured: true,
+            enabled: true,
+            snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890))
+        let model = try self.makeModel(systemProxyService: service)
+        model.hasStartedLocalSession = true
+        model.isSystemProxyEnabled = true
+        model.systemProxyExpectedTarget = nil
+        model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
+
+        model.shutdownForTermination()
+
+        XCTAssertEqual(service.clearBlockingCallCount, 1, "按所有权兜底匹配时应执行清理")
+        XCTAssertTrue(model.defaults.bool(forKey: model.systemProxyEnabledOnQuitKey))
+    }
+
+    func testShutdownOwnershipFallbackSkippedWhenSystemForeign() throws {
+        // 登记目标缺失、内存所有权在但系统已是别的代理：不清理、不误挂恢复。
+        let service = RecordingSystemProxyService(
+            configured: false,
+            enabled: true,
+            snapshot: Self.matchingSnapshot(host: "10.0.0.9", port: 9999))
+        let model = try self.makeModel(systemProxyService: service)
+        model.hasStartedLocalSession = true
+        model.isSystemProxyEnabled = true
+        model.systemProxyExpectedTarget = nil
+        model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
+
+        model.shutdownForTermination()
+
+        XCTAssertEqual(service.clearBlockingCallCount, 0, "系统已是别的代理时不得清理")
+        XCTAssertFalse(model.defaults.bool(forKey: model.systemProxyEnabledOnQuitKey))
+    }
+
+    func testShutdownHelperFallbackForUnregisteredResidue() throws {
+        // 纯无登记的历史残留（无登记目标也无内存所有权）但有开启意愿：
+        // 沿用 Helper 选择性清理兜底（备份按服务还原，只动与目标一致的服务）。
+        let service = RecordingSystemProxyService(
+            configured: true,
+            enabled: true,
+            snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890))
+        let model = try self.makeModel(systemProxyService: service)
+        model.hasStartedLocalSession = true
+        model.isSystemProxyEnabled = true
+        model.systemProxyExpectedTarget = nil
+        model.managedSystemProxy = nil
+
+        model.shutdownForTermination()
+
+        XCTAssertEqual(service.clearBlockingCallCount, 1, "无登记残留按 Helper 选择性清理兜底")
+        XCTAssertTrue(model.defaults.bool(forKey: model.systemProxyEnabledOnQuitKey))
+    }
+
+    func testShutdownWithoutOpenIntentSkipsClear() throws {
+        // 无开启意愿（从未开启系统代理）：不清理、不误挂恢复。
+        let service = RecordingSystemProxyService(
+            configured: true,
+            enabled: true,
+            snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890))
+        let model = try self.makeModel(systemProxyService: service)
+        model.hasStartedLocalSession = true
+        model.isSystemProxyEnabled = false
+        model.systemProxyExpectedTarget = nil
+        model.managedSystemProxy = nil
+
+        model.shutdownForTermination()
+
+        XCTAssertEqual(service.clearBlockingCallCount, 0, "无开启意愿时不得清理")
+        XCTAssertFalse(model.defaults.bool(forKey: model.systemProxyEnabledOnQuitKey))
+    }
+
     private func makeModel(systemProxyService: SystemProxyServicing) throws -> AppViewModel {
         _ = NSApplication.shared
         let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -385,6 +550,25 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
         model.controller = "127.0.0.1:1"
         model.externalControllerDisplay = model.controller
         model.apiClient = MihomoAPIService(controller: model.controller, secret: nil, session: session)
+        // 用例可能写系统代理相关的 defaults 键（登记目标／退出恢复标记）：
+        // 构造时快照、拆除时恢复（局部捕获，不做类级保存结构）。
+        let targetKey = model.systemProxyTargetKey
+        let quitKey = model.systemProxyEnabledOnQuitKey
+        let savedTarget = UserDefaults.standard.data(forKey: targetKey)
+        let savedQuitState = UserDefaults.standard.object(forKey: quitKey) as? Bool
+        self.addTeardownBlock {
+            SelectionRouterURLProtocol.reset()
+            if let savedTarget {
+                UserDefaults.standard.set(savedTarget, forKey: targetKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: targetKey)
+            }
+            if let savedQuitState {
+                UserDefaults.standard.set(savedQuitState, forKey: quitKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: quitKey)
+            }
+        }
         return model
     }
 }

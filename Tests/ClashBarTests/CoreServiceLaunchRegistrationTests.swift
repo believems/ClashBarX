@@ -21,6 +21,20 @@ final class CoreServiceLaunchRegistrationTests: XCTestCase {
         }
     }
 
+    /// 跨线程传递启动结果（队列线程写、测试线程读）。
+    private final class StatusBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var status: CoreLifecycleStatus?
+
+        func store(_ status: CoreLifecycleStatus?) {
+            self.lock.withLock { self.status = status }
+        }
+
+        func load() -> CoreLifecycleStatus? {
+            self.lock.withLock { self.status }
+        }
+    }
+
     private struct LaunchFixture {
         let manager: MihomoProcessManager
         let configPath: String
@@ -28,7 +42,7 @@ final class CoreServiceLaunchRegistrationTests: XCTestCase {
         let home: URL
     }
 
-    private func makeFixture(script: String) throws -> LaunchFixture {
+    private func makeFixture(script: String, lifecycleQueue: DispatchQueue? = nil) throws -> LaunchFixture {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let directories = WorkingDirectoryManager(homeDirectory: home)
         try directories.bootstrapDirectories()
@@ -38,7 +52,9 @@ final class CoreServiceLaunchRegistrationTests: XCTestCase {
         let config = directories.configDirectoryURL.appendingPathComponent("launch.yaml")
         try Data("mode: rule\n".utf8).write(to: config)
         return try LaunchFixture(
-            manager: MihomoProcessManager(workingDirectoryManager: directories),
+            manager: MihomoProcessManager(
+                workingDirectoryManager: directories,
+                lifecycleQueue: lifecycleQueue),
             configPath: config.path,
             controller: "127.0.0.1:\(self.availablePort())",
             home: home)
@@ -140,30 +156,29 @@ final class CoreServiceLaunchRegistrationTests: XCTestCase {
         XCTAssertFalse(CoreProcessIdentity.isRunning(pid: pid))
     }
 
-    func testStopImmediatelyDrainsQueuedStartWithoutLeavingResidualProcess() async throws {
-        let fixture = try self.makeFixture(script: "#!/bin/sh\n/bin/sleep 30\n")
-        defer { fixture.manager.stopImmediately(); try? FileManager.default.removeItem(at: fixture.home) }
-        // 注入独立队列：先排一个占位慢块，使启动块确定处于「已排队未执行」状态
-        // （800ms 余量覆盖全量测试并发负载下的 Task 入队延迟）。
+    func testStopImmediatelyDrainsQueuedStartWithoutLeavingResidualProcess() throws {
+        // 注入独立队列：启动块直接由测试线程入队（与 startAsync 的
+        // runBlockingOperation 排的是同一队列工作单位）。入队次序由测试线程
+        // 串行控制——先入队启动、再调 stopImmediately，其 sync 排空必然排在
+        // 启动之后，不依赖任何时序余量。
         let queue = DispatchQueue(label: "test.clashbar.mihomo-process.operations")
-        let queuedManager = MihomoProcessManager(
-            workingDirectoryManager: WorkingDirectoryManager(homeDirectory: fixture.home),
-            lifecycleQueue: queue)
-        queue.async { usleep(800_000) }
+        let fixture = try self.makeFixture(script: "#!/bin/sh\n/bin/sleep 30\n", lifecycleQueue: queue)
+        defer { fixture.manager.stopImmediately(); try? FileManager.default.removeItem(at: fixture.home) }
+        let statusBox = StatusBox()
 
-        let startTask = Task { () -> CoreLifecycleStatus? in
-            try? await queuedManager.startAsync(
-                configPath: fixture.configPath,
-                workingDirectory: nil,
-                controller: fixture.controller)
+        queue.async {
+            statusBox.store(
+                try? fixture.manager.start(
+                    configPath: fixture.configPath,
+                    workingDirectory: nil,
+                    controller: fixture.controller))
         }
-        try await Task.sleep(nanoseconds: 50_000_000)
 
-        queuedManager.stopImmediately()
-        let startedStatus = await startTask.value
+        fixture.manager.stopImmediately()
+        let startedStatus = statusBox.load()
 
-        XCTAssertFalse(queuedManager.isRunning, "排队的启动不得在 stopImmediately 之后残留运行进程")
-        XCTAssertEqual(queuedManager.status, .stopped)
+        XCTAssertFalse(fixture.manager.isRunning, "排队的启动不得在 stopImmediately 之后残留运行进程")
+        XCTAssertEqual(fixture.manager.status, .stopped)
         if case let .running(pid)? = startedStatus {
             XCTAssertFalse(CoreProcessIdentity.isRunning(pid: pid), "排队启动拉起的进程必须被停止")
         } else {
