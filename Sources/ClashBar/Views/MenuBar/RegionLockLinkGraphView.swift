@@ -12,12 +12,13 @@ struct RegionLockLinkGraphView: TranslatingView {
     /// 节点行高估算（评审 M6／复验 Important-2 及追加批）：纵向 padding 8＋标题 HStack 24
     /// （重测按钮 minHeight 主导）＋行距 2＋明细 11pt 最多 3 行（行高约 13.2）≈ 74，取 84
     /// 留余量。「3 行」来源（en 最坏口径，可复核）：明细最多 6 段——期望／实测国家、地址
-    /// 族、上次核验、有效期至 5 个固定段＋可选未知原因段，" · " 连接；每段长度上限＝国家
-    /// 码 2／缺省 none 4、地址族文案 ≤14（"Family unknown"）、日期时间 19、未知原因最长
-    /// 51（"Probe environment not equivalent to the main core"）；固定段最坏约 134 字符。
+    /// 族、上次核验、有效期至 5 个固定段＋可选未知原因段，" · " 连接；每段＝标签＋空格＋
+    /// 值，值上限＝国家码 2／缺省 none 4、地址族文案 ≤14（"Family unknown"）、日期时间 19、
+    /// 未知原因最长 49（"Probe environment not equivalent to the main core"）；固定段最坏约
+    /// 130 字符（含标签与 4 个分隔符）。
     /// 明细宽约 372pt＝420（sheet 宽）− 2×8（sheet padding）− 2×6（节点区行水平 padding）
     /// − 2×4（分组 padding）− 2×6（节点行水平 padding），11pt 约合 60 字符／行 → 固定段
-    /// 最坏约 3 行；含未知原因段（再＋70 字符）会触第 4 行，由 ScrollView 滚动呈现——
+    /// 最坏约 3 行；含未知原因段（再＋约 67 字符）会触第 4 行，由 ScrollView 滚动呈现——
     /// 限高是近似，宁欠勿过（欠则滚动可及，过则常留白）。
     static let rowHeightEstimate: CGFloat = 84
     /// 节点区高度上限（行数多时改为滚动）。
