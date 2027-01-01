@@ -260,6 +260,94 @@ final class RegionLockPolicyStoreTests: XCTestCase {
         XCTAssertEqual(unfilteredView.qualifiedIdentities, ["mark-1", "mark-2", "mark-3"])
     }
 
+    // MARK: - I-1：国家码大小写口径
+
+    func testPolicyCountryCaseNormalizedWithStableFingerprint() throws {
+        var lowercase = RegionLockPolicyRecord.defaults()
+        lowercase.enabled = true
+        lowercase.group = "国外AI"
+        lowercase.option = "美国AI"
+        lowercase.country = "us"
+        var uppercase = lowercase
+        uppercase.country = "US"
+        XCTAssertEqual(
+            lowercase.judgmentFingerprint, uppercase.judgmentFingerprint,
+            "同国家不同大小写的指纹一致（指纹按归一化口径计算）")
+
+        // 写入入口归一化：replacePolicy 落盘后读回为大写。
+        let store = try self.makeStore()
+        XCTAssertTrue(store.replacePolicy(configID: "/tmp/a.yaml", lowercase))
+        XCTAssertEqual(store.policy(configID: "/tmp/a.yaml")?.country, "US", "写入入口归一化国家码")
+
+        // 解码归一化：磁盘上的旧小写形态读回为大写。
+        let directories = try self.makeDirectories()
+        let fileURL = directories.stateDirectoryURL.appendingPathComponent("region-lock-policy.json")
+        try """
+        {"schemaVersion":1,"configs":{"/tmp/a.yaml":{"schemaVersion":1,"enabled":true,"country":"us"}}}
+        """.data(using: .utf8)?.write(to: fileURL)
+        let legacy = RegionLockPolicyStore(stateDirectory: directories.stateDirectoryURL)
+        XCTAssertEqual(legacy.policy(configID: "/tmp/a.yaml")?.country, "US", "解码边界归一化旧数据")
+    }
+
+    func testAdmissionCountryComparisonIsCaseInsensitive() throws {
+        let store = try self.makeAdmissionStore()
+        let configID = "/tmp/a.yaml"
+        store.record(configID: configID, group: "国外AI", entry: self.admissionEntry("mark-lower", country: "us"))
+        store.record(configID: configID, group: "国外AI", entry: self.admissionEntry("mark-jp", country: "jp"))
+        store.record(configID: configID, group: "国外AI", entry: self.admissionEntry("mark-nil", country: nil))
+
+        let result = store.admissionView(
+            configID: configID, group: "国外AI", expectedCountry: "US", policyFingerprint: nil)
+        guard case let .loaded(view) = result else {
+            return XCTFail("应加载出准入视图，实际 \(result)")
+        }
+        XCTAssertEqual(view.qualifiedIdentities, ["mark-lower"], "旧数据小写国家码对大写期望判合格；异国与缺失仍不符")
+    }
+
+    // MARK: - M-1：写入失败诊断独立于加载损伤
+
+    func testAdmissionPersistFailureDiagnosedOncePerOutage() throws {
+        let directories = try self.makeDirectories()
+        let fileManager = ToggleFailureFileManager()
+        let store = RegionAdmissionStore(
+            stateDirectory: directories.stateDirectoryURL, fileManager: fileManager)
+        var events: [RegionAdmissionDiagnosticKind] = []
+        store.onDiagnostic = { kind, _ in events.append(kind) }
+
+        fileManager.failWrites = true
+        store.record(configID: "/tmp/a.yaml", group: "G", entry: self.admissionEntry("mark-1"))
+        store.record(configID: "/tmp/a.yaml", group: "G", entry: self.admissionEntry("mark-2"))
+        XCTAssertEqual(events, [.persistFailed], "同一持续性写入故障只报一次")
+        XCTAssertTrue(store.isPersistenceDegraded)
+
+        var healthRestored = false
+        store.onPersistenceHealthChanged = { degraded in healthRestored = !degraded }
+        fileManager.failWrites = false
+        store.record(configID: "/tmp/a.yaml", group: "G", entry: self.admissionEntry("mark-3"))
+        XCTAssertTrue(healthRestored, "恢复经 onPersistenceHealthChanged 通知")
+        XCTAssertFalse(store.isPersistenceDegraded)
+
+        fileManager.failWrites = true
+        store.record(configID: "/tmp/a.yaml", group: "G", entry: self.admissionEntry("mark-4"))
+        XCTAssertEqual(events, [.persistFailed, .persistFailed], "恢复后的新写入故障可再报")
+    }
+
+    func testAdmissionLoadDamageAndPersistFailureDiagnoseSeparately() throws {
+        let directories = try self.makeDirectories()
+        let fileURL = directories.stateDirectoryURL.appendingPathComponent("region-admission.json")
+        try "[bad".data(using: .utf8)?.write(to: fileURL)
+        let fileManager = ToggleFailureFileManager()
+        fileManager.failWrites = true
+        let store = RegionAdmissionStore(
+            stateDirectory: directories.stateDirectoryURL, fileManager: fileManager)
+        var events: [RegionAdmissionDiagnosticKind] = []
+        store.onDiagnostic = { kind, _ in events.append(kind) }
+
+        _ = store.records(configID: "/tmp/a.yaml", group: "G")
+        store.record(configID: "/tmp/a.yaml", group: "G", entry: self.admissionEntry("mark-1"))
+        XCTAssertEqual(events, [.loadDamaged, .persistFailed], "加载损伤不挤占写入失败的告警名额")
+    }
+
     // MARK: - M3：损坏诊断跨实例只发一次
 
     func testDamageDiagnosticEmittedOnceAcrossInstances() throws {
@@ -280,6 +368,20 @@ final class RegionLockPolicyStoreTests: XCTestCase {
         store.onDiagnostic = { diagnostics.append($0) }
         _ = store.policy(configID: "/tmp/a.yaml")
         XCTAssertEqual(diagnostics.count, 2, "复位后新故障可再次诊断")
+    }
+}
+
+/// 可切换失败态的 FileManager 替身（驱动账本写入失败 → 恢复 → 再失败路径）。
+private final class ToggleFailureFileManager: FileManager {
+    var failWrites = false
+
+    override func createDirectory(
+        at url: URL, withIntermediateDirectories createIntermediates: Bool, attributes: [FileAttributeKey: Any]?)
+        throws
+    {
+        if self.failWrites { throw CocoaError(.fileWriteNoPermission) }
+        try super.createDirectory(
+            at: url, withIntermediateDirectories: createIntermediates, attributes: attributes)
     }
 }
 

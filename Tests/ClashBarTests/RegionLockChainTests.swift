@@ -366,6 +366,30 @@ final class RegionLockChainTests: XCTestCase {
             Set(payload.map { $0["name"] as? String ?? "" }), ["US-A", "US-B"], "快照恰为账本合格节点")
     }
 
+    // MARK: - 账本诊断路由（M-1）
+
+    func testAdmissionDiagnosticRoutingAndGuardResetOnRecovery() throws {
+        let home = try self.makeEnvironment()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = self.makeModel()
+
+        func logCount(_ key: String) -> Int {
+            model.errorLogs.filter { $0.message.contains(key) }.count
+        }
+
+        model.regionAdmissionStore.onDiagnostic?(.loadDamaged, "bad-json")
+        model.regionAdmissionStore.onDiagnostic?(.loadDamaged, "bad-json-again")
+        XCTAssertEqual(logCount("log.region_lock.admission_state_unreadable"), 1, "加载损伤每进程一次")
+        XCTAssertEqual(logCount("log.region_lock.admission_state_unwritable"), 0, "守卫未影响写入失败一路")
+
+        model.regionAdmissionStore.onDiagnostic?(.persistFailed, "io-error")
+        XCTAssertEqual(logCount("log.region_lock.admission_state_unwritable"), 1, "写入失败走新键")
+
+        model.regionAdmissionStore.onPersistenceHealthChanged?(false)
+        model.regionAdmissionStore.onDiagnostic?(.loadDamaged, "bad-json-3")
+        XCTAssertEqual(logCount("log.region_lock.admission_state_unreadable"), 2, "恢复后守卫复位，新损伤可再报")
+    }
+
     // MARK: - 合成失败即阻断
 
     func testBuilderFailureBlocksLaunch() throws {

@@ -747,6 +747,7 @@
 "log.manual_selection.state_unreadable" = "手选账本状态读写失败：%@";
 "log.region_lock.policy_state_unreadable" = "地区锁定策略记录读写失败：%@";
 "log.region_lock.admission_state_unreadable" = "地区准入记录读取失败：%@";
+"log.region_lock.admission_state_unwritable" = "地区准入记录写入失败：%@，本次结果保留在内存，重启后需重新验证";
 
 "app.memoryguard.restarted" = "内核内存超过 %d MB 阈值，内存守护已自动重启内核。";
 "app.memoryguard.gc_triggered" = "内核内存超过阈值，已先触发内核垃圾回收（debug 日志级别）。";

@@ -55,11 +55,18 @@ struct RegionLockPolicyRecord: Codable, Equatable, Sendable {
 
     init() {}
 
+    /// I-1：国家码边界归一化（大写）——解码与写入入口共用同一口径，保证同国家
+    /// 不同大小写的记录解码后等价、指纹一致（探测写入侧已按大写落账）。
+    mutating func normalizeCountryCase() {
+        self.country = self.country.uppercased()
+    }
+
     /// I5 判定口径指纹：覆盖会改变合格判定结论的策略项（是否校验 IPv6 出口、目标国家），
     /// 供准入账本区分陈旧结论；值为 SHA-256 十六进制，纯值拼接故稳定且与键序无关。
+    /// 国家按归一化（大写）口径计算——同国家不同大小写的记录指纹一致（I-1）。
     /// 件L2.2 写入侧按同一命名（记录字段 policyFingerprint）落账。
     var judgmentFingerprint: String {
-        let input = "probeIPv6=\(self.probeIPv6)|country=\(self.country)"
+        let input = "probeIPv6=\(self.probeIPv6)|country=\(self.country.uppercased())"
         return SHA256.hash(data: Data(input.utf8))
             .map { String(format: "%02x", $0) }.joined()
     }
@@ -90,6 +97,7 @@ struct RegionLockPolicyRecord: Codable, Equatable, Sendable {
             [String].self, forKey: .generalExcludedGroups) ?? []
         self.accountRegion = try container.decodeIfPresent(String.self, forKey: .accountRegion)
         self.firstCheckDone = try container.decodeIfPresent(Bool.self, forKey: .firstCheckDone) ?? false
+        self.normalizeCountryCase()
     }
 }
 
@@ -149,8 +157,10 @@ final class RegionLockPolicyStore {
     @discardableResult
     func replacePolicy(configID: String, _ policy: RegionLockPolicyRecord) -> Bool {
         self.flushLoadDiagnosticIfNeeded()
+        var normalized = policy
+        normalized.normalizeCountryCase()
         var next = self.cachedPolicies
-        next[configID] = policy
+        next[configID] = normalized
         do {
             try self.persist(next)
             self.cachedPolicies = next

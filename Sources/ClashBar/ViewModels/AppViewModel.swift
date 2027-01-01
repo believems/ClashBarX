@@ -872,12 +872,26 @@ final class AppViewModel: ObservableObject {
             guard let self else { return }
             self.appendLog(level: "warning", message: self.tr("log.manual_selection.state_unreadable", reason))
         }
-        self.regionAdmissionStore.onDiagnostic = { [weak self] reason in
-            guard let self, !Self.didLogAdmissionDamage else { return }
-            Self.didLogAdmissionDamage = true
-            self.appendLog(
-                level: "warning",
-                message: self.tr("log.region_lock.admission_state_unreadable", reason))
+        self.regionAdmissionStore.onDiagnostic = { [weak self] kind, reason in
+            guard let self else { return }
+            switch kind {
+            case .loadDamaged:
+                // 加载损伤：每进程只告警一次（守卫只作用于这一路）。
+                guard !Self.didLogAdmissionDamage else { return }
+                Self.didLogAdmissionDamage = true
+                self.appendLog(
+                    level: "warning",
+                    message: self.tr("log.region_lock.admission_state_unreadable", reason))
+            case .persistFailed:
+                self.appendLog(
+                    level: "warning",
+                    message: self.tr("log.region_lock.admission_state_unwritable", reason))
+            }
+        }
+        self.regionAdmissionStore.onPersistenceHealthChanged = { degraded in
+            guard !degraded else { return }
+            // 持久化恢复：复位加载损伤告警守卫，新故障可再报（对齐账本「恢复后可再报」语义）。
+            Self.didLogAdmissionDamage = false
         }
         self.manualSelectionPersistenceDegraded = self.manualSelectionStore.isPersistenceDegraded
         self.manualSelectionStore.onPersistenceHealthChanged = { [weak self] degraded in

@@ -249,7 +249,7 @@ final class RegionAdmissionStoreTests: XCTestCase {
 
         var diagnostics: [String] = []
         let store = RegionAdmissionStore(stateDirectory: directories.stateDirectoryURL)
-        store.onDiagnostic = { diagnostics.append($0) }
+        store.onDiagnostic = { diagnostics.append($1) }
         XCTAssertTrue(store.records(configID: "/tmp/a.yaml", group: "G").isEmpty)
         // 诊断在首次访问时输出。
         store.record(configID: "/tmp/a.yaml", group: "G", entry: self.makeEntry())
@@ -313,7 +313,7 @@ final class RegionAdmissionStoreTests: XCTestCase {
 
         var diagnostics: [String] = []
         let store = RegionAdmissionStore(stateDirectory: directories.stateDirectoryURL)
-        store.onDiagnostic = { diagnostics.append($0) }
+        store.onDiagnostic = { diagnostics.append($1) }
         store.record(configID: "/tmp/a.yaml", group: "G", entry: self.makeEntry())
         store.record(configID: "/tmp/a.yaml", group: "H", entry: self.makeEntry(identity: "id-y"))
         XCTAssertEqual(diagnostics.count, 1)
