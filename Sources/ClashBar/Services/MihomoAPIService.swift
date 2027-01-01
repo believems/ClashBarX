@@ -45,7 +45,7 @@ enum JSONValue: Sendable {
 enum Endpoint {
     private static let proxyProvidersPath = "/providers/proxies"
     private static let ruleProvidersPath = "/providers/rules"
-    private static let coreUpgradeRequestBody: [String: String] = ["path": "", "payload": ""]
+    private static let upgradeRequestBody: [String: String] = ["path": "", "payload": ""]
 
     case version
     case traffic
@@ -82,6 +82,8 @@ enum Endpoint {
     case upgradeGeo
     /// v1.5 件H：内存守护先触发内核垃圾回收（仅 debug 日志级别可用）。
     case triggerCoreGC
+    /// v1.5 件K：升级内核内置面板界面。
+    case upgradeUI
 
     var method: HTTPMethod {
         switch self {
@@ -95,7 +97,7 @@ enum Endpoint {
             .patch
         case .closeAllConnections, .closeConnection:
             .delete
-        case .flushFakeIPCache, .flushDNSCache, .restartCore, .upgradeCore, .upgradeGeo:
+        case .flushFakeIPCache, .flushDNSCache, .restartCore, .upgradeCore, .upgradeGeo, .upgradeUI:
             .post
         }
     }
@@ -132,6 +134,7 @@ enum Endpoint {
         case .restartCore: "/restart"
         case .upgradeCore: "/upgrade"
         case .upgradeGeo: "/upgrade/geo"
+        case .upgradeUI: "/upgrade/ui"
         }
     }
 
@@ -164,8 +167,8 @@ enum Endpoint {
             }
         case let .switchProxy(_, target):
             try? JSONSerialization.data(withJSONObject: ["name": target])
-        case .upgradeCore, .upgradeGeo:
-            try? JSONSerialization.data(withJSONObject: Self.coreUpgradeRequestBody)
+        case .upgradeCore, .upgradeGeo, .upgradeUI:
+            try? JSONSerialization.data(withJSONObject: Self.upgradeRequestBody)
         default:
             nil
         }
@@ -179,7 +182,7 @@ enum Endpoint {
              let .proxyDelay(_, _, timeout),
              let .proxyProviderProxyHealthcheck(_, _, _, timeout):
             max(5, TimeInterval(timeout) / 1000.0 + 2)
-        case .upgradeCore, .upgradeGeo:
+        case .upgradeCore, .upgradeGeo, .upgradeUI:
             60
         case .switchProxy:
             // Selecting a dead node in a fallback group makes mihomo re-test it synchronously
@@ -207,7 +210,8 @@ enum Endpoint {
              .updateProxyProvider,
              .updateRuleProvider,
              .upgradeCore,
-             .upgradeGeo:
+             .upgradeGeo,
+             .upgradeUI:
             true
         default:
             false

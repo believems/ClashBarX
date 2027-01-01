@@ -188,6 +188,7 @@ final class AppViewModel: ObservableObject {
     @Published var coreActionState: CoreActionState = .idle
     @Published var coreUpgradeState: CoreUpgradeState = .idle
     @Published var geoUpdateState: GeoUpdateState = .idle
+    @Published var dashboardUIUpgradeState: DashboardUIUpgradeState = .idle
     var providerRefreshStatus: ProviderRefreshStatus {
         get { self.proxyStore.providerRefreshStatus }
         set { self.proxyStore.providerRefreshStatus = newValue }
@@ -534,6 +535,7 @@ final class AppViewModel: ObservableObject {
     var deferredEditableSettingsOverlayTask: Task<Void, Never>?
     var coreUpgradeFeedbackClearTask: Task<Void, Never>?
     var geoUpdateFeedbackClearTask: Task<Void, Never>?
+    var dashboardUIUpgradeFeedbackClearTask: Task<Void, Never>?
     var configDirectoryMonitor: ConfigDirectoryMonitor?
     var trafficDecodeTask: Task<Void, Never>?
     var mihomoLogFlushTask: Task<Void, Never>?

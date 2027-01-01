@@ -62,6 +62,7 @@
 "ui.action.upgrade_core" = "Upgrade Core";
 "ui.action.pause_refresh" = "Pause Refresh";
 "ui.action.resume_refresh" = "Resume Refresh";
+"ui.action.upgrade_dashboard_ui" = "Upgrade Dashboard";
 
 "ui.mode.rule" = "Rule";
 "ui.mode.global" = "Global";
@@ -428,6 +429,8 @@
 
 "log.geo_update.updated" = "Geo database updated successfully";
 "log.geo_update.failed" = "Geo database update failed: %@";
+"log.dashboard_ui_upgrade.updated" = "Core dashboard UI upgraded successfully";
+"log.dashboard_ui_upgrade.failed" = "Core dashboard UI upgrade failed: %@";
 "log.config.validate_failed" = "Config validation failed (%@): %@";
 "log.system_proxy.toggled" = "System proxy %@";
 "log.system_proxy.enabled" = "enabled";

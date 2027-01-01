@@ -64,6 +64,7 @@
 "ui.action.upgrade_core" = "升级 Core";
 "ui.action.pause_refresh" = "暂停刷新";
 "ui.action.resume_refresh" = "继续刷新";
+"ui.action.upgrade_dashboard_ui" = "升级面板";
 
 "ui.mode.rule" = "规则";
 "ui.mode.global" = "全局";
@@ -430,6 +431,8 @@
 
 "log.geo_update.updated" = "Geo 数据库更新成功";
 "log.geo_update.failed" = "Geo 数据库更新失败: %@";
+"log.dashboard_ui_upgrade.updated" = "内核面板界面升级完成";
+"log.dashboard_ui_upgrade.failed" = "内核面板界面升级失败: %@";
 "log.config.validate_failed" = "配置校验失败（%@）: %@";
 "log.system_proxy.toggled" = "系统代理%@";
 "log.system_proxy.enabled" = "已开启";
