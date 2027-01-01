@@ -10,23 +10,11 @@ extension AppViewModel {
                     self?.appendMihomoLog(level: "info", message: line)
                 }
             }
-            managedProcess.onTermination = { [weak self] code in
+            managedProcess.onTermination = { [weak self] report in
                 Task { @MainActor in
-                    guard self?.showsDashboard != true else { return }
-                    let message = self?.tr("log.process.terminated", code) ?? ""
-                    self?.statusText = "Failed"
-                    self?.apiStatus = .failed
-                    self?.resetTrafficPresentation()
-                    self?.appendLog(level: "error", message: message)
-                    self?.noteSystemProxyLaunchRestoreCoreTermination()
-                    self?.cancelPolling()
-                    if self?.coreActionState == .idle, let self, !message.isEmpty {
-                        self.presentCoreFailureAlert(
-                            title: self.tr("app.core.alert.process_terminated.title"),
-                            message: message,
-                            dedupeKey: "core-process-terminated",
-                            style: .critical)
-                    }
+                    // 件G：回调带退出进程身份与启动代次，MainActor 侧先核对再处理——
+                    // 旧进程的延迟回调不得清空或改写新会话的状态。
+                    self?.handleManagedCoreTermination(report)
                 }
             }
         }

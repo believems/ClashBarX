@@ -405,6 +405,11 @@
 "app.core.alert.restart_failed.title" = "重启内核失败";
 "app.core_capability.banner.title" = "内核能力适配";
 "app.core.alert.process_terminated.title" = "内核异常退出";
+"app.core.alert.crash_recovery_stopped.title" = "内核自动重启已停止";
+"app.core.alert.crash_recovery_stopped.consecutive" = "内核异常退出后连续 %d 次自动重启失败，已停止自动重试。可手动重启内核；若仍失败请检查内核文件与配置。";
+"app.core.alert.crash_recovery_stopped.budget" = "%1$d 秒内已自动重启 %2$d 次，达到上限，已停止自动重试。可手动重启内核；若仍失败请检查内核文件与配置。";
+"app.core.alert.crash_recovery_unsafe.title" = "内核保持停止";
+"app.core.alert.crash_recovery_unsafe.message" = "旧状态无法安全恢复，内核保持停止：%@";
 "app.core.error.controller_invalid" = "外部控制器地址无效，请检查 external-controller 设置。";
 "app.core.error.controller_occupied" = "外部控制器端口已有程序监听，请停止占用进程或修改 external-controller 后重试。";
 "app.core.error.controller_probe_failed" = "无法确认外部控制器端口是否空闲：%@。请检查网络或端口设置后重试。";
@@ -481,6 +486,10 @@
 "log.core_upgrade.reconciled_rollback" = "启动对账发现未提交的交换，已恢复旧内核：%@";
 "log.core_upgrade.old_core_restore_failed" = "旧内核恢复失败：%@";
 "ui.core.status.starting_handshake" = "启动中…";
+"ui.core.status.crash_retrying" = "异常退出，%1$d 秒后自动重启（第 %2$d 次）";
+"log.core.crash_recovery_scheduled" = "内核异常退出，将在 %1$d 秒后自动重启（第 %2$d 次）";
+"log.core.crash_recovery_stopped_consecutive" = "内核异常退出后连续 %d 次自动重启失败，已停止自动重试。";
+"log.core.crash_recovery_stopped_budget" = "%1$d 秒内已自动重启 %2$d 次，已停止自动重试。";
 "log.core.orphan.detected" = "检测到残留内核进程（pid %@），启动前将先清理";
 "log.core.orphan.terminated" = "残留内核进程已清理（pid %@）";
 "log.core.orphan.auth_requested" = "清理残留内核进程需要管理员授权，即将请求授权";

@@ -29,6 +29,8 @@ extension AppViewModel {
         let previousAPIStatus = self.apiStatus
         if trigger == .manual {
             shouldResumeCoreAfterNetworkRecovery = false
+            // 件G D8：用户手动启动重置退避与滚动窗口记录。
+            self.resetCoreCrashRestartPolicy()
         }
         coreActionState = .starting
         defer { coreActionState = .idle }
@@ -62,10 +64,11 @@ extension AppViewModel {
             let launchController = applyExternalControllerFromSelectedConfigFile(configPath: configPath)
             try await self.cleanOrphanedCoreBeforeLaunch()
             statusText = "Starting"
-            _ = try await self.processManager.start(
+            let startStatus = try await self.processManager.start(
                 configPath: launch.path,
                 workingDirectory: launch.workingDirectory,
                 controller: launchController)
+            self.registerManagedCoreSession(startStatus: startStatus)
             self.markRuleOverrideApplied(launch)
 
             statusText = tr("ui.core.status.starting_handshake")
@@ -155,6 +158,9 @@ extension AppViewModel {
         await self.processManager.stop()
         statusText = "Stopped"
         apiStatus = .unknown
+        // 件G：停核即撤销运行意愿（用户主动停止绝不能被自动恢复；网络断流停核
+        // 由网络恢复流程自行接管）。
+        self.clearManagedCoreSession()
         clearProxyPresentation()
         resetTrafficPresentation()
     }
@@ -177,6 +183,10 @@ extension AppViewModel {
         let previousAPIStatus = self.apiStatus
         self.coreActionState = trigger == .start ? .starting : .restarting
         defer { self.coreActionState = .idle }
+        if trigger == .configSwitch {
+            // 件G D8：主动切换配置重置退避与滚动窗口记录。
+            self.resetCoreCrashRestartPolicy()
+        }
         guard let path = await self.resolveSelectedConfigPath() else {
             await self.reconcileCoreAfterFailedLaunch(
                 previousStatus: previousStatus,
@@ -354,7 +364,13 @@ extension AppViewModel {
                 autoTestGroupLatencies: false))
     }
 
-    func reconcileCoreAfterFailedLaunch(previousStatus: CoreLifecycleStatus, previousAPIStatus: APIHealth) async {
+    /// keepsCrashRecoveryIntent（件G）：true 时保留会话登记，供崩溃恢复任务的
+    /// 自启尝试失败后按退避序列重试（默认 false——普通启动失败即无运行意愿）。
+    func reconcileCoreAfterFailedLaunch(
+        previousStatus: CoreLifecycleStatus,
+        previousAPIStatus: APIHealth,
+        keepsCrashRecoveryIntent: Bool = false) async
+    {
         if case let .running(previousPID) = previousStatus,
            case let .running(currentPID) = self.processManager.status,
            currentPID == previousPID, self.processManager.isRunning
@@ -379,6 +395,9 @@ extension AppViewModel {
         self.statusText = "Failed"
         self.apiStatus = .failed
         self.isTunEnabled = false
+        if !keepsCrashRecoveryIntent {
+            self.clearManagedCoreSession()
+        }
         self.clearProxyPresentation()
         self.resetTrafficPresentation()
     }
@@ -393,7 +412,9 @@ extension AppViewModel {
 
     func performPrimaryCoreAction() async {
         guard !isCoreActionProcessing else { return }
+        // 件G D8：用户手动重启重置退避与滚动窗口记录（手动启动在 startCore 内重置）。
         if isRuntimeRunning {
+            self.resetCoreCrashRestartPolicy()
             await self.restartCore()
         } else {
             await self.startCore(trigger: .manual)
@@ -446,6 +467,8 @@ extension AppViewModel {
         if processManager.isRunning {
             self.processManager.stopImmediately()
         }
+        // 件G：退出撤销运行意愿（恢复任务已由 prepareForTermination 取消）。
+        self.clearManagedCoreSession()
     }
 
     func cancelOwnedTasks() {
@@ -456,6 +479,9 @@ extension AppViewModel {
         self.cancelDeferredEditableSettingsOverlaySync()
         self.managedCoreAvailabilityRefreshTask?.cancel()
         self.managedCoreAvailabilityRefreshTask = nil
+        // 件G：退出应用取消恢复任务（用户主动停止绝不能被自动恢复）。
+        self.coreCrashRecoveryTask?.cancel()
+        self.coreCrashRecoveryTask = nil
         self.cancelProviderRefresh(reason: "quit requested")
         self.cancelPolling()
         self.stopRemoteConfigAutoUpdateTask()
@@ -620,30 +646,42 @@ extension AppViewModel {
         try? await Task.sleep(for: .milliseconds(300))
         await self.processManager.stop()
         CoreRuntimeStateStore(workingDirectoryManager: self.workingDirectoryManager).clear()
+        // 件G：停核单次段撤销登记（重启／事务随后重新登记新会话，旧恢复任务不再恢复）。
+        self.clearManagedCoreSession()
     }
 
     /// 启动已验证产物单次段（件B B3）：processManager.start ＋ 端口占用等待与二次
     /// 启动。仅清理身份已核验的自家孤儿；外来监听者保留并等待释放。
-    func startCoreProcessWithPortRetry(launch: CoreLaunchConfig, controller: String) async throws
-        -> CoreLifecycleStatus
+    /// 件G：allowsOrphanCleanup 为 false 时自启路径跳过孤儿清理（自启不得自行申请新的
+    /// 管理员授权——孤儿持有端口时本次按端口占用失败计次退避）；启动成功即登记会话。
+    func startCoreProcessWithPortRetry(
+        launch: CoreLaunchConfig,
+        controller: String,
+        allowsOrphanCleanup: Bool = true) async throws -> CoreLifecycleStatus
     {
         do {
-            return try await self.processManager.start(
+            let status = try await self.processManager.start(
                 configPath: launch.path,
                 workingDirectory: launch.workingDirectory,
                 controller: controller)
+            self.registerManagedCoreSession(startStatus: status)
+            return status
         } catch LocalControllerError.unavailablePort {
-            self.processManager.stopImmediately()
-            try await self.cleanOrphanedCoreBeforeLaunch()
+            if allowsOrphanCleanup {
+                self.processManager.stopImmediately()
+                try await self.cleanOrphanedCoreBeforeLaunch()
+            }
             appendLog(level: "info", message: tr("log.core.port_release_waiting"))
             guard try await self.processManager.waitForControllerPortAvailability(controller, timeout: 2) else {
                 throw LocalControllerError.unavailablePort
             }
             try Task.checkCancellation()
-            return try await self.processManager.start(
+            let status = try await self.processManager.start(
                 configPath: launch.path,
                 workingDirectory: launch.workingDirectory,
                 controller: controller)
+            self.registerManagedCoreSession(startStatus: status)
+            return status
         }
     }
 
@@ -686,7 +724,10 @@ extension AppViewModel {
     /// 就绪握手单次段（件B B3 原入口与事务共用）：能解码 /version 即就绪；
     /// expectedVersion 非空时（事务）精确比对——稳定版三段仅允许前导 `v` 差异，
     /// Alpha 比完整标识，不符返回 .versionMismatch，不能拿「不低于候选」代替相等。
-    func waitForCoreReadiness(expectedVersion: String? = nil) async -> CoreReadinessOutcome {
+    func waitForCoreReadiness(
+        expectedVersion: String? = nil,
+        timeout: TimeInterval = CoreReadinessHandshake.defaultTimeout) async -> CoreReadinessOutcome
+    {
         self.ensureAPIClient()
         guard let client = self.apiClient else { return .timedOut }
         appendLog(level: "info", message: tr("log.core.handshake.waiting"))
@@ -701,7 +742,8 @@ extension AppViewModel {
             switch CoreReadinessHandshake.nextStep(
                 probeSucceeded: versionInfo != nil,
                 elapsed: Date().timeIntervalSince(startedAt),
-                cancelled: Task.isCancelled)
+                cancelled: Task.isCancelled,
+                timeout: timeout)
             {
             case .ready:
                 return .ready
@@ -742,7 +784,8 @@ extension AppViewModel {
         return (major, minor, patch)
     }
 
-    private func overlayApplyingPendingCoreFeatureRecovery(_ overlay: EditableSettingsSnapshot)
+    /// 件G 复用：当前设置叠加待恢复功能快照（TUN 恢复意愿），供崩溃自启路径合成 overlay。
+    func overlayApplyingPendingCoreFeatureRecovery(_ overlay: EditableSettingsSnapshot)
         -> EditableSettingsSnapshot
     {
         guard let recovery = self.pendingCoreFeatureRecoveryState, recovery.tunEnabled else { return overlay }
