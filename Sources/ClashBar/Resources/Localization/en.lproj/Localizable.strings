@@ -363,6 +363,7 @@
 "app.stream.label.logs" = "Logs";
 "app.core.alert.start_failed.title" = "Core Start Failed";
 "app.core.alert.restart_failed.title" = "Core Restart Failed";
+"app.core_capability.banner.title" = "Core Capability Adaptation";
 "app.core.alert.process_terminated.title" = "Core Terminated Unexpectedly";
 "app.core.error.controller_invalid" = "The external controller address is invalid. Check external-controller in the configuration.";
 "app.core.error.controller_occupied" = "Another process is listening on the controller port. Stop it or change external-controller, then retry.";
@@ -423,6 +424,12 @@
 "log.core.handshake.waiting" = "Waiting for the core to become ready…";
 "log.core.handshake.timeout" = "Core readiness handshake timed out (%d s); the external controller port is not responding";
 "log.core.port_release_waiting" = "Controller port is still occupied; waiting for it to be released…";
+
+"log.core_capability.smart_degraded" = "The current core does not support smart proxy groups; running them as url-test (%d group(s))";
+"log.core_capability.smart_fields_dropped" = "Unrecognized fields dropped while degrading smart groups: %@";
+"log.core_capability.adaptation_skipped" = "Cannot safely degrade smart proxy groups; keeping the original configuration: %@";
+"log.core_capability.product_write_failed" = "Failed to write the smart-degraded launch config: %@";
+"log.core_capability.state_unreadable" = "The core capability state file is unreadable; treating it as no record: %@";
 
 "log.geo_update.updated" = "Geo database updated successfully";
 "log.geo_update.failed" = "Geo database update failed: %@";

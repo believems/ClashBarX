@@ -14,6 +14,8 @@ struct CoreLaunchConfig {
     var isCorpInjected = false
     /// 件H：进程覆写合成产物（mh567 移植，D2 拍最高序位）。
     var isProcessOverridden = false
+    /// 件B2：内核能力适配降级产物（smart → url-test）。
+    var isCapabilityAdapted = false
 
     var isOverridden: Bool {
         self.overrideContent?.counts.isEmpty == false
@@ -24,6 +26,7 @@ struct CoreLaunchConfig {
     /// state 下的生成文件不在 mihomo 的 -d 之内，按路径加载会被拒绝。
     var isGenerated: Bool {
         self.isOverridden || self.isCorpInjected || self.isMergePipelined || self.isProcessOverridden
+            || self.isCapabilityAdapted
     }
 }
 
@@ -71,7 +74,129 @@ extension AppViewModel {
         // 件H（D2 已拍最高序位）：账本 PROCESS-* 条目由 ProcessSource.merge 前插，
         // 压过手写 prepend 与订阅原规则；合成失败如实上抛，不悄悄退回原配置。
         launch = try self.applyProcessOverridesToLaunch(launch, skip: skipProcessOverrides)
-        return self.applyCorpProxyToLaunch(launch)
+        // 件B2：链尾末环（企业代理注入之后）按能力状态降级 smart 策略组。
+        return self.applyCoreCapabilityAdaptationToLaunch(self.applyCorpProxyToLaunch(launch))
+    }
+
+    /// 件B2 内核能力适配：当前内核记录为「不支持 smart」且配置含 smart 组时，把该组
+    /// 降级为 url-test（保留 name／proxies／use／url／interval／lazy／disable-udp／
+    /// filter／hidden／icon，其余未识别字段丢弃并记告警）。用户源配置一字不改，只改
+    /// 运行时产物；无记录或无法安全改写时沿用原产物，由合成产物校验把关。
+    func applyCoreCapabilityAdaptationToLaunch(_ launch: CoreLaunchConfig) -> CoreLaunchConfig {
+        guard let record = self.coreCapabilityStore.record(
+            forBinaryAt: self.workingDirectoryManager.managedMihomoBinaryURL), !record.supportsSmartGroups,
+            let raw = try? String(
+                contentsOfFile: launch.path,
+                encoding: .utf8) else { return launch }
+
+        switch SmartGroupAdapter.adapt(raw) {
+        case .notNeeded:
+            return launch
+        case let .unable(reason):
+            self.appendLog(
+                level: "warning",
+                message: self.tr("log.core_capability.adaptation_skipped", reason))
+            return launch
+        case let .adapted(result):
+            let target: URL
+            do {
+                target = try self.writeCapabilityAdaptedProduct(result, forOriginal: launch.path)
+            } catch {
+                self.appendLog(
+                    level: "error",
+                    message: self.tr("log.core_capability.product_write_failed", "\(error)"))
+                return launch
+            }
+            self.announceSmartGroupDegradation(result)
+            return CoreLaunchConfig(
+                path: target.path,
+                workingDirectory: launch.workingDirectory,
+                overrideContent: launch.overrideContent,
+                isMergePipelined: launch.isMergePipelined,
+                isCorpInjected: launch.isCorpInjected,
+                isProcessOverridden: launch.isProcessOverridden,
+                isCapabilityAdapted: true)
+        }
+    }
+
+    private func writeCapabilityAdaptedProduct(
+        _ result: SmartGroupAdaptation, forOriginal path: String) throws -> URL
+    {
+        let stateDirectory = self.workingDirectoryManager.stateDirectoryURL
+            .appendingPathComponent("runtime", isDirectory: true)
+        let directory = try self.workingDirectoryManager.normalizeAndValidateWithinRoot(stateDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let name = "runtime-adapted-\(URL(fileURLWithPath: path).lastPathComponent)"
+        let target = try self.workingDirectoryManager.normalizeAndValidateWithinRoot(
+            directory.appendingPathComponent(name, isDirectory: false))
+        try Data(result.yaml.utf8).write(to: target, options: .atomic)
+        return target
+    }
+
+    /// 被降级时在日志与面板各提示一次「当前内核不支持 smart 策略组，已按 url-test 运行」。
+    private func announceSmartGroupDegradation(_ result: SmartGroupAdaptation) {
+        let message = self.tr("log.core_capability.smart_degraded", result.degradedGroupNames.count)
+        self.appendLog(level: "warning", message: message)
+        if !result.droppedFieldNames.isEmpty {
+            self.appendLog(
+                level: "warning",
+                message: self.tr(
+                    "log.core_capability.smart_fields_dropped",
+                    result.droppedFieldNames.joined(separator: ", ")))
+        }
+        self.statusItemBanner = StatusItemBanner(
+            symbolName: "exclamationmark.triangle.fill",
+            title: self.tr("app.core_capability.banner.title"),
+            primaryDetail: message,
+            secondaryDetail: nil)
+    }
+
+    /// 件B2：把当前托管内核记录为「不支持 smart」；尚无记录时补写，已有记录沿用不重复写。
+    @discardableResult
+    func noteSmartGroupsUnsupportedByCurrentCore() -> Bool {
+        self.coreCapabilityStore.recordSmartGroupsUnsupported(
+            binaryURL: self.workingDirectoryManager.managedMihomoBinaryURL,
+            version: nil)
+    }
+
+    /// 件B2 原始配置校验点：失败可归因 smart（无论是否已有记录）时记录「不支持」并
+    /// 继续走合成链——由链尾降级、合成产物校验把关；返回 false 表示不可归因，按原路径抛出。
+    func shouldContinueLaunchAfterCandidateValidationFailure(_ error: Error) -> Bool {
+        guard CoreCapabilityAttribution.isSmartUnsupportedFailure(self.coreErrorMessage(error)) else {
+            return false
+        }
+        self.noteSmartGroupsUnsupportedByCurrentCore()
+        return true
+    }
+
+    /// 件B2 合成产物校验点（启动 / 重启两路径共用）：先静默校验；失败且可归因 smart 时
+    /// （无论是否已有记录）记录「不支持」、重新合成（链尾按记录降级）并再校验一次。
+    /// 重试成功不产生任何失败告警与错误日志；重试仍失败（或不可归因）才走
+    /// validateCoreLaunchConfig 的原有失败副作用。只重试一次。返回校验通过的最终
+    /// launch；失败返回 nil；合成错误原样上抛。
+    func prepareValidatedCoreLaunchConfig(
+        configPath: String,
+        skipProcessOverrides: Bool = false) async throws -> CoreLaunchConfig?
+    {
+        let launch = try self.prepareCoreLaunchConfig(
+            configPath: configPath, skipProcessOverrides: skipProcessOverrides)
+        guard let details = await self.configValidationFailureDetails(
+            configPath: launch.path, workingDirectory: launch.workingDirectory)
+        else { return launch }
+
+        guard CoreCapabilityAttribution.isSmartUnsupportedFailure(details) else {
+            _ = await self.validateCoreLaunchConfig(launch, details: details)
+            return nil
+        }
+
+        self.noteSmartGroupsUnsupportedByCurrentCore()
+        let retryLaunch = try self.prepareCoreLaunchConfig(
+            configPath: configPath, skipProcessOverrides: skipProcessOverrides)
+        guard let retryDetails = await self.configValidationFailureDetails(
+            configPath: retryLaunch.path, workingDirectory: retryLaunch.workingDirectory)
+        else { return retryLaunch }
+        _ = await self.validateCoreLaunchConfig(retryLaunch, details: retryDetails)
+        return nil
     }
 
     /// 件H：账本启用且有生效记录时，把当前 launch 配置合成进程覆写产物（state/runtime/）。
@@ -102,22 +227,28 @@ extension AppViewModel {
             isProcessOverridden: true)
     }
 
-    func validateCoreLaunchConfig(_ launch: CoreLaunchConfig) async -> Bool {
-        guard let details = await self.configValidationFailureDetails(
-            configPath: launch.path,
-            workingDirectory: launch.workingDirectory)
-        else {
+    /// details 传入已取得的校验失败详情（件B2 自愈链复用同一次 mihomo -t 的输出，
+    /// 不重复跑校验）；缺省时自行执行校验。
+    func validateCoreLaunchConfig(_ launch: CoreLaunchConfig, details: String? = nil) async -> Bool {
+        let failureDetails: String? = if let details {
+            details
+        } else {
+            await self.configValidationFailureDetails(
+                configPath: launch.path,
+                workingDirectory: launch.workingDirectory)
+        }
+        guard let failureDetails else {
             return true
         }
 
         if launch.isOverridden {
-            self.markRuleOverrideFailed(details)
+            self.markRuleOverrideFailed(failureDetails)
         }
         if launch.isMergePipelined {
             // mihomo -t 对合并产物的报错（悬空引用 / 非法字段），归因到合并管道。
-            self.markSubscriptionMergeFailed(details)
+            self.markSubscriptionMergeFailed(failureDetails)
         }
-        self.handleConfigValidationFailure(configPath: launch.path, details: details)
+        self.handleConfigValidationFailure(configPath: launch.path, details: failureDetails)
         return false
     }
 

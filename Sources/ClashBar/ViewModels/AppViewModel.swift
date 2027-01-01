@@ -495,6 +495,8 @@ final class AppViewModel: ObservableObject {
     let tunPermissionService: TunPermissionService
     let launchAtLoginService: AppLaunchService
     let workingDirectoryManager: WorkingDirectoryManager
+    /// 件B2：内核能力状态（SHA256 键＋进程内指纹缓存），持有单例供合成链与校验点反复读取。
+    let coreCapabilityStore: CoreCapabilityStore
     let networkReachabilityMonitor: NetworkReachabilityMonitor
     let ssidMonitorService: SSIDMonitorService
     let remoteMachineStore: RemoteMachineStore
@@ -662,6 +664,8 @@ final class AppViewModel: ObservableObject {
         self.tunPermissionService = dependencies.tunPermissionService
         self.launchAtLoginService = dependencies.launchAtLoginService
         self.workingDirectoryManager = dependencies.workingDirectoryManager
+        self.coreCapabilityStore = CoreCapabilityStore(
+            workingDirectoryManager: dependencies.workingDirectoryManager)
         self.processStorage = ProcessStorage(
             directory: dependencies.workingDirectoryManager.stateDirectoryURL)
         self.networkReachabilityMonitor = dependencies.networkReachabilityMonitor
@@ -674,6 +678,10 @@ final class AppViewModel: ObservableObject {
         self.clashbarLogFileURL = dependencies.clashbarLogStore.logFileURL
         self.mihomoLogFileURL = dependencies.mihomoLogStore.logFileURL
         self.bundlesMihomoCore = Self.resolveBundledMihomoCoreFlag()
+        self.coreCapabilityStore.onDiagnostic = { [weak self] reason in
+            guard let self else { return }
+            self.appendLog(level: "warning", message: self.tr("log.core_capability.state_unreadable", reason))
+        }
         self.uiLanguage = loadPersistedUILanguage()
         self.appearanceMode = loadPersistedAppearanceMode()
         applyAppAppearance()

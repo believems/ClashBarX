@@ -38,10 +38,9 @@ extension AppViewModel {
             }
 
             settingsOverlay = try await prepareTunOverlayForCoreStartup(settingsOverlay)
-            let launch = try self.prepareCoreLaunchConfig(
+            guard let launch = try await self.prepareValidatedCoreLaunchConfig(
                 configPath: configPath, skipProcessOverrides: skipProcessOverrides)
-
-            guard await self.validateCoreLaunchConfig(launch) else {
+            else {
                 preserveLocalSettingsOnNextSync = false
                 if trigger == .auto {
                     let fileName = URL(fileURLWithPath: configPath).lastPathComponent
@@ -239,21 +238,25 @@ extension AppViewModel {
             // Validate immutable bytes so a truncate during mihomo -t cannot invalidate this read.
             try await self.validateCandidate(revision.data, beside: file)
         } catch {
-            if trigger == .configSwitch {
-                try await Task.sleep(for: .milliseconds(750))
-                guard self.configService.isSelected(file), signature == ConfigFileSignature(url: file),
-                      (try? LocalConfigRevision(file: file)) == revision else { throw CancellationError() }
+            // 件B2 原始配置校验点：可归因 smart（无论是否已有记录）时记录「不支持」并继续
+            // 走合成链——由链尾按记录降级、合成产物校验把关；不可归因才按原路径抛出。
+            guard self.shouldContinueLaunchAfterCandidateValidationFailure(error) else {
+                if trigger == .configSwitch {
+                    try await Task.sleep(for: .milliseconds(750))
+                    guard self.configService.isSelected(file), signature == ConfigFileSignature(url: file),
+                          (try? LocalConfigRevision(file: file)) == revision else { throw CancellationError() }
+                }
+                throw error
             }
-            throw error
         }
         try Task.checkCancellation()
         guard self.configService.isSelected(file), signature.isStable(at: file),
               try Data(contentsOf: file) == revision.data else { throw CancellationError() }
 
         self.preserveLocalSettingsOnNextSync = true
-        let launch = try self.prepareCoreLaunchConfig(
+        guard let launch = try await self.prepareValidatedCoreLaunchConfig(
             configPath: file.path, skipProcessOverrides: skipProcessOverrides)
-        guard await self.validateCoreLaunchConfig(launch) else {
+        else {
             throw MihomoConfigValidationError.failed(
                 exitCode: 1,
                 details: self.tr("app.config.validation_failed.startup", file.lastPathComponent))

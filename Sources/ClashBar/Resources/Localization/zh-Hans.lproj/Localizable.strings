@@ -365,6 +365,7 @@
 "app.stream.label.logs" = "日志";
 "app.core.alert.start_failed.title" = "启动内核失败";
 "app.core.alert.restart_failed.title" = "重启内核失败";
+"app.core_capability.banner.title" = "内核能力适配";
 "app.core.alert.process_terminated.title" = "内核异常退出";
 "app.core.error.controller_invalid" = "外部控制器地址无效，请检查 external-controller 设置。";
 "app.core.error.controller_occupied" = "外部控制器端口已有程序监听，请停止占用进程或修改 external-controller 后重试。";
@@ -425,6 +426,12 @@
 "log.core.handshake.waiting" = "正在等待内核就绪…";
 "log.core.handshake.timeout" = "内核就绪握手超时（%d 秒），外部控制端口无响应";
 "log.core.port_release_waiting" = "控制器端口仍有占用，等待释放…";
+
+"log.core_capability.smart_degraded" = "当前内核不支持 smart 策略组，已按 url-test 运行（%d 组）";
+"log.core_capability.smart_fields_dropped" = "smart 组降级已丢弃未识别字段：%@";
+"log.core_capability.adaptation_skipped" = "无法安全降级 smart 策略组，沿用原配置：%@";
+"log.core_capability.product_write_failed" = "smart 降级产物写入失败：%@";
+"log.core_capability.state_unreadable" = "内核能力状态文件无法解析，按无记录处理：%@";
 
 "log.geo_update.updated" = "Geo 数据库更新成功";
 "log.geo_update.failed" = "Geo 数据库更新失败: %@";
