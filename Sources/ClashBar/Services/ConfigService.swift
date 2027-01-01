@@ -1,6 +1,14 @@
 import Foundation
 import Yams
 
+/// 权限收紧读回结果（不抛错）：由启动路径转发为日志，保留收紧失败与跳过的可见性。
+struct WorkingDirectoryRestrictionOutcome: Equatable {
+    /// 目录本身为符号链接而跳过收紧的路径（不改动链接目标的权限）。
+    var skippedSymlinkPaths: [String] = []
+    /// 期望收紧为 0700 但读回仍不是的路径（收紧失败或文件系统不支持 POSIX 权限）。
+    var unrestrictedPaths: [String] = []
+}
+
 struct WorkingDirectoryManager {
     let homeDirectory: URL
 
@@ -72,7 +80,27 @@ struct WorkingDirectoryManager {
         try self.createDirectoryIfNeeded(self.stateDirectoryURL, fileManager: fileManager)
         try self.createDirectoryIfNeeded(self.iconDirectoryURL, fileManager: fileManager)
         try self.createDirectoryIfNeeded(self.coreDirectoryURL, fileManager: fileManager)
-        try self.restrictWorkingDirectoriesToOwnerOnly(fileManager: fileManager)
+        self.restrictWorkingDirectoriesToOwnerOnly(fileManager: fileManager)
+    }
+
+    /// 收紧读回（幂等、只读）：符号链接目录与权限未达 0700 的目录分别列出，
+    /// 供启动路径在 bootstrap 成功后记日志；不抛错、不改任何权限。
+    func restrictionOutcome(fileManager: FileManager = .default) -> WorkingDirectoryRestrictionOutcome {
+        var outcome = WorkingDirectoryRestrictionOutcome()
+        for url in [
+            self.rootDirectoryURL,
+            self.configDirectoryURL,
+            self.logsDirectoryURL,
+            self.stateDirectoryURL,
+            self.iconDirectoryURL,
+            self.coreDirectoryURL,
+        ] {
+            self.inspectDirectoryRestriction(url, fileManager: fileManager, outcome: &outcome)
+        }
+        for url in self.migratedBackupDirectoryURLs where fileManager.fileExists(atPath: url.path) {
+            self.inspectDirectoryRestriction(url, fileManager: fileManager, outcome: &outcome)
+        }
+        return outcome
     }
 
     func currentURL(forPersistedURL url: URL) -> URL {
@@ -110,6 +138,9 @@ struct WorkingDirectoryManager {
             let backupURL = URL(fileURLWithPath: source.path + ".migrated.bak")
             try? fileManager.removeItem(at: backupURL)
             try fileManager.moveItem(at: source, to: backupURL)
+            // 备份是配置与订阅凭据的完整副本，rename 现场即收紧；迁移已成功，收紧失败不得
+            // 让 bootstrap 报失败——下次启动源目录已不存在，不会再走到这里。
+            try? fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: backupURL.path)
         }
     }
 
@@ -188,7 +219,8 @@ struct WorkingDirectoryManager {
 
     /// 数据目录内的配置、订阅与运行产物含节点凭据与企业代理密码：
     /// 根目录仅属主可穿越即覆盖目录内全部既有文件（无需逐个改文件权限），每次启动幂等收敛到 0700。
-    private func restrictWorkingDirectoriesToOwnerOnly(fileManager: FileManager) throws {
+    /// 收紧失败不抛（降级为读回上报，不阻断目录创建与内核启动）；迁移遗留的备份目录同样收紧。
+    private func restrictWorkingDirectoriesToOwnerOnly(fileManager: FileManager) {
         for url in [
             self.rootDirectoryURL,
             self.configDirectoryURL,
@@ -197,8 +229,43 @@ struct WorkingDirectoryManager {
             self.iconDirectoryURL,
             self.coreDirectoryURL,
         ] {
-            try fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+            self.restrictDirectoryToOwnerOnly(url, fileManager: fileManager)
         }
+        // 老用户在历史版本迁移完成时未收紧的备份目录：存在才幂等补收紧，不存在不碰。
+        for url in self.migratedBackupDirectoryURLs where fileManager.fileExists(atPath: url.path) {
+            self.restrictDirectoryToOwnerOnly(url, fileManager: fileManager)
+        }
+    }
+
+    /// 单目录收紧：目录本身是符号链接时 setAttributes 会穿透改到链接目标（可能是用户自有
+    /// 目录），跳过不动；其余情况收紧失败也不抛，由读回检查如实上报。
+    private func restrictDirectoryToOwnerOnly(_ url: URL, fileManager: FileManager) {
+        if !self.isSymbolicLink(url) {
+            try? fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+        }
+    }
+
+    /// 单目录读回：符号链接目录记入跳过列表，读回权限不达 0700 记入未收紧列表。
+    private func inspectDirectoryRestriction(
+        _ url: URL,
+        fileManager: FileManager,
+        outcome: inout WorkingDirectoryRestrictionOutcome)
+    {
+        if self.isSymbolicLink(url) {
+            outcome.skippedSymlinkPaths.append(url.path)
+        }
+        let permissions = (try? fileManager.attributesOfItem(atPath: url.path)[.posixPermissions]) as? Int
+        if permissions != 0o700 {
+            outcome.unrestrictedPaths.append(url.path)
+        }
+    }
+
+    private func isSymbolicLink(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) ?? false
+    }
+
+    private var migratedBackupDirectoryURLs: [URL] {
+        self.legacyRootDirectoryURLs.map { URL(fileURLWithPath: $0.path + ".migrated.bak") }
     }
 
     private func isDescendantOrEqual(_ child: URL, parent: URL) -> Bool {

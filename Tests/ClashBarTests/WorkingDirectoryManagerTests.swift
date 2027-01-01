@@ -76,8 +76,11 @@ final class WorkingDirectoryManagerTests: XCTestCase {
             .fileExists(atPath: newRoot.appendingPathComponent("logs/nested.log").path))
         // r4 D1：merge 全部成功后三个源目录都 rename 为 .migrated.bak。
         for source in [activeRoot, previousRoot, historicalRoot] {
-            XCTAssertTrue(FileManager.default.fileExists(atPath: source.path + ".migrated.bak"))
+            let backupURL = URL(fileURLWithPath: source.path + ".migrated.bak")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: backupURL.path))
             XCTAssertFalse(FileManager.default.fileExists(atPath: source.path))
+            // 备份含配置与订阅凭据完整副本，rename 现场即收紧为仅属主可访问。
+            XCTAssertEqual(try self.posixPermissions(at: backupURL), 0o700)
         }
     }
 
@@ -113,6 +116,8 @@ final class WorkingDirectoryManagerTests: XCTestCase {
                 decoding: Data(contentsOf: directory.rootDirectoryURL.appendingPathComponent("config/New.yaml")),
                 as: UTF8.self),
             "fresh")
+        // r4 M1：替换旧备份后重建的 .bak 同样收紧为仅属主可访问。
+        XCTAssertEqual(try self.posixPermissions(at: URL(fileURLWithPath: staleBackup)), 0o700)
     }
 
     func testMigrationResumesAfterPartialCopy() throws {
@@ -208,6 +213,98 @@ final class WorkingDirectoryManagerTests: XCTestCase {
         }
     }
 
+    func testBootstrapTightensPreExistingBackupDirectory() throws {
+        // 老用户已迁移完成、历史版本未收紧的 .bak 备份目录（0755），bootstrap 幂等收敛为 0700。
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-home-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let directory = WorkingDirectoryManager(homeDirectory: home)
+        for source in directory.legacyRootDirectoryURLs {
+            let backupURL = URL(fileURLWithPath: source.path + ".migrated.bak")
+            try FileManager.default.createDirectory(at: backupURL, withIntermediateDirectories: true)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backupURL.path)
+        }
+
+        try directory.bootstrapDirectories()
+
+        for source in directory.legacyRootDirectoryURLs {
+            XCTAssertEqual(
+                try self.posixPermissions(at: URL(fileURLWithPath: source.path + ".migrated.bak")),
+                0o700)
+        }
+    }
+
+    func testBootstrapDoesNotThrowWhenPermissionRestrictionFails() throws {
+        // 收紧失败（只读卷／ACL 拒绝／非 POSIX 文件系统）降级为读回上报，不得阻断目录创建与内核启动。
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-home-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let directory = WorkingDirectoryManager(homeDirectory: home)
+        try directory.bootstrapDirectories(fileManager: RestrictionFailureFileManager())
+        let outcome = directory.restrictionOutcome()
+
+        for url in self.managedDirectoryURLs(directory) {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        }
+        XCTAssertEqual(outcome.unrestrictedPaths.count, 6)
+        XCTAssertTrue(outcome.skippedSymlinkPaths.isEmpty)
+    }
+
+    func testOnDemandSubdirectoryParentsStayOwnerOnly() throws {
+        // 按需创建的嵌套子目录（规则覆写、运行时产物等）不改变父链的属主独占权限。
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-home-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let directory = WorkingDirectoryManager(homeDirectory: home)
+        try directory.bootstrapDirectories()
+        try FileManager.default.createDirectory(
+            at: directory.rootDirectoryURL.appendingPathComponent("overrides", isDirectory: true),
+            withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: directory.stateDirectoryURL.appendingPathComponent("runtime", isDirectory: true),
+            withIntermediateDirectories: true)
+
+        for url in self.managedDirectoryURLs(directory) {
+            XCTAssertEqual(try self.posixPermissions(at: url), 0o700)
+        }
+    }
+
+    func testBootstrapSkipsSymbolicLinkRootAndPreservesTargetPermissions() throws {
+        // 根目录为符号链接时 setAttributes 会穿透改到链接目标（可能是用户自有目录），跳过收紧并如实上报。
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-home-\(UUID().uuidString)", isDirectory: true)
+        let linkTarget = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-target-\(UUID().uuidString)", isDirectory: true)
+        defer {
+            try? FileManager.default.removeItem(at: home)
+            try? FileManager.default.removeItem(at: linkTarget)
+        }
+
+        let directory = WorkingDirectoryManager(homeDirectory: home)
+        try FileManager.default.createDirectory(at: linkTarget, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: linkTarget.path)
+        try FileManager.default.createDirectory(
+            at: home.appendingPathComponent(".config", isDirectory: true),
+            withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(
+            at: directory.rootDirectoryURL,
+            withDestinationURL: linkTarget)
+
+        try directory.bootstrapDirectories()
+        let outcome = directory.restrictionOutcome()
+
+        XCTAssertTrue(outcome.skippedSymlinkPaths.contains(directory.rootDirectoryURL.path))
+        // 跳过收紧后链接目标保持原权限；读回（跟随链接）非 0700 也如实上报。
+        XCTAssertEqual(try self.posixPermissions(at: linkTarget), 0o755)
+        XCTAssertTrue(outcome.unrestrictedPaths.contains(directory.rootDirectoryURL.path))
+        // 其余子目录照常在链接目标下创建并收紧。
+        XCTAssertEqual(try self.posixPermissions(at: directory.configDirectoryURL), 0o700)
+        XCTAssertEqual(try self.posixPermissions(at: directory.stateDirectoryURL), 0o700)
+    }
+
     func testRepeatedBootstrapKeepsDirectoryPermissionsStable() throws {
         let home = FileManager.default.temporaryDirectory
             .appendingPathComponent("clashbar-home-\(UUID().uuidString)", isDirectory: true)
@@ -256,5 +353,12 @@ final class WorkingDirectoryManagerTests: XCTestCase {
 
     private func posixPermissions(at url: URL) throws -> Int? {
         try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+    }
+}
+
+/// setAttributes 永远失败的 FileManager 替身（模拟只读卷／ACL 拒绝／非 POSIX 文件系统）。
+private final class RestrictionFailureFileManager: FileManager {
+    override func setAttributes(_ attributes: [FileAttributeKey: Any], ofItemAtPath path: String) throws {
+        throw NSError(domain: "ClashBarTests.RestrictionFailure", code: 1)
     }
 }

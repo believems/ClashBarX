@@ -445,6 +445,8 @@
 
 "log.process.terminated" = "mihomo terminated with code %d";
 "log.working_dir_init_failed" = "Failed to initialize working directory: %@";
+"log.working_directory.permissions_not_restricted" = "Failed to restrict working directories to owner-only access: %@";
+"log.working_directory.restriction_skipped_symlink" = "Working directory is a symbolic link; permission restriction skipped to avoid changing the link target: %@";
 "log.start.no_config" = "No config file selected";
 "log.start.failed" = "Failed to start core: %@";
 "log.restart.failed" = "Failed to restart core: %@";
