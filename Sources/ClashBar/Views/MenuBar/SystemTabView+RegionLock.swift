@@ -36,9 +36,12 @@ extension SystemTabView {
             if remote {
                 // 远程不提供本地锁定写入口；状态区隐藏（不显示上一台机器的检测结果）。
                 self.regionLockHintRow(
-                    self.tr("ui.proxy.region_lock_unavailable"),
+                    self.tr("ui.settings.region_lock_remote_unavailable"),
                     symbol: "network.badge.shield.half.filled")
             } else if enabled, let policy {
+                if let notice = self.appViewModel.regionLockSettingsNotice {
+                    self.regionLockHintRow(notice, symbol: "exclamationmark.circle")
+                }
                 self.regionLockConfigRows(policy)
                 self.regionLockStatusArea(policy)
                 RegionLockBoundaryView()
@@ -527,10 +530,14 @@ struct RegionLockEnableConsentView: TranslatingView {
     @State private var regionOptions: [RegionLockRegionOption] = []
 
     private var canConfirm: Bool {
-        !self.group.isEmpty
-            && !self.option.isEmpty
-            && !self.country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && self.regionOptions.first(where: { $0.name == self.option })?.isEmptyPool != true
+        guard !self.group.isEmpty,
+              !self.option.isEmpty,
+              !self.country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { return false }
+        // v1.5 件L L2.3c1 评审 M2：选项必须存在于当前区域列表、非空池且可判定
+        // （目录不可解析时不可确认，与编排启用复核同口径）。
+        guard let selected = self.regionOptions.first(where: { $0.name == self.option }) else { return false }
+        return !selected.isEmptyPool && selected.candidateCount != nil
     }
 
     var body: some View {

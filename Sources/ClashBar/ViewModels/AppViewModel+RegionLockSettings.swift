@@ -119,6 +119,8 @@ extension AppViewModel {
     }
 
     /// 开启确认后才调编排启用入口（读回成功才标记生效由编排保证）。
+    /// v1.5 件L L2.3c1 评审 I1：仅提醒记录与专用重开按钮同口径收敛——
+    /// 启用成功清除记录（含行内提示），启用失败且记录被撤销路径清掉时恢复。
     func confirmRegionLockEnable(group: String, option: String, country: String) {
         self.isRegionLockEnableSheetVisible = false
         let normalized = country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
@@ -126,7 +128,32 @@ extension AppViewModel {
         // 开启即收掉候选提示条（不等下一份快照）。
         self.regionLockCandidateSuggestion = nil
         self.regionLockCandidateSignature = nil
-        Task { await self.enableRegionLock(group: group, option: option, country: normalized) }
+        self.regionLockSettingsNotice = nil
+        Task {
+            await self.enableRegionLockWithNotifyOnlyConvergence(
+                group: group, option: option, country: normalized)
+        }
+    }
+
+    /// 启用并收敛仅提醒记录（主开关与专用重开按钮共用）：成功清除；失败且记录已丢
+    /// （编排「首次启用不成功明确撤销」会连带清记录）则恢复尝试前的仅提醒形态。
+    private func enableRegionLockWithNotifyOnlyConvergence(
+        group: String, option: String, country: String) async
+    {
+        let configID = self.manualSelectionConfigID
+        let existing = configID.flatMap { self.regionLockPolicyStore.notifyOnlyRecord(configID: $0) }
+        await self.enableRegionLock(group: group, option: option, country: country)
+        guard let configID else { return }
+        if self.regionLockPolicy?.enabled == true {
+            if existing != nil {
+                self.clearRegionLockNotifyOnly()
+            }
+        } else if let existing,
+                  self.regionLockPolicyStore.notifyOnlyRecord(configID: configID) == nil
+        {
+            self.regionLockPolicyStore.setNotifyOnlyRecord(configID: configID, existing)
+            self.regionLockPolicyRevision += 1
+        }
     }
 
     /// 取消开启：零写入。
@@ -138,18 +165,29 @@ extension AppViewModel {
 
     /// 发起改锁确认：新选项须在原始目录内且非空池；同目标无变化不弹。
     /// proposedCountry 供期望国家编辑入口传入草稿；缺省取国家码建议表（无匹配为空须手选）。
+    /// v1.5 件L L2.3c1 评审 M1：已锁地区变空仍可仅改期望国家（:330）——同选项且
+    /// 国家草稿非空、异于现值时豁免空池守卫。评审 M2：目录不可解析（候选数 nil）
+    /// 在此拦截并提示，不送协调器静默拒绝。
     func requestRegionLockChange(option: String, proposedCountry: String? = nil) {
         guard let policy = self.regionLockPolicy, policy.enabled, !policy.group.isEmpty,
               !self.isRemoteTarget, !self.isRemoteOnly
         else { return }
         let options = self.regionLockLockedRegionOptions()
-        guard let target = options.first(where: { $0.name == option }), !target.isEmptyPool else { return }
-        if option == policy.option {
-            guard let proposedCountry,
-                  proposedCountry.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() != policy.country
-            else { return }
+        guard let target = options.first(where: { $0.name == option }) else { return }
+        let trimmedProposed = proposedCountry?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let countryOnlyChange = option == policy.option
+            && !trimmedProposed.isEmpty
+            && trimmedProposed.uppercased() != policy.country
+        if !countryOnlyChange {
+            guard !target.isEmptyPool else { return }
+            if option == policy.option { return }
+        }
+        guard target.candidateCount != nil else {
+            self.regionLockSettingsNotice = self.tr("ui.settings.region_lock_change_undeterminable", option)
+            return
         }
         let country = proposedCountry ?? self.regionLockSuggestedCountry(for: option) ?? ""
+        self.regionLockSettingsNotice = nil
         self.regionLockChangeRequest = RegionLockChangeRequest(
             group: policy.group,
             oldOption: policy.option,
@@ -239,21 +277,14 @@ extension AppViewModel {
     }
 
     /// 重新开启严格模式：确认后按记录的组／选项／国家走启用流程（无合格成员按既有
-    /// 流程阻断）；启用成功才清除仅提醒记录；启用失败按既有流程撤销时恢复尝试前的
-    /// 仅提醒形态（不丢用户的提醒意愿）。
+    /// 流程阻断）；仅提醒记录收敛与主开关共用（成功清除／失败恢复）。
     func applyRegionLockNotifyOnlyReenable() {
         guard let record = self.regionLockNotifyOnlyRecord,
-              let configID = self.manualSelectionConfigID,
               self.confirmRegionLockNotifyOnlyReenable()
         else { return }
         Task {
-            await self.enableRegionLock(group: record.group, option: record.option, country: record.country)
-            if self.regionLockPolicy?.enabled == true {
-                self.clearRegionLockNotifyOnly()
-            } else if self.regionLockPolicyStore.notifyOnlyRecord(configID: configID) == nil {
-                self.regionLockPolicyStore.setNotifyOnlyRecord(configID: configID, record)
-                self.regionLockPolicyRevision += 1
-            }
+            await self.enableRegionLockWithNotifyOnlyConvergence(
+                group: record.group, option: record.option, country: record.country)
         }
     }
 

@@ -233,6 +233,9 @@ struct RegionLockWorld: Equatable, Sendable {
     let originalOptions: [String]
     /// 各选项子树下的节点候选数（0＝空池，不可新选）。
     let optionCandidateCounts: [String: Int]
+    /// v1.5 件L L2.3c1 评审 M2：启用空池复核事实（未启用时按 select 组装配；
+    /// 组 → 选项 → 候选数；仅 enable 事件装配，避免常规事件的全组遍历开销）。
+    var enableOptionCandidateCounts: [String: [String: Int]] = [:]
     let now: Date
     let submitSequence: Int
 }
@@ -332,6 +335,17 @@ enum RegionLockCoordinator {
             return [RegionLockNotice(level: "warning", key: "log.region_lock.enable_refused_remote").intent]
         }
         guard world.policy?.enabled != true else { return [] }
+        // v1.5 件L L2.3c1 评审 I2：新启用不继承上一轮遗留的待重测标记。
+        control.pendingSettingsRecheck = false
+        // v1.5 件L L2.3c1 评审 M2：与改锁同款空池复核——选项须在锁定组原始目录内
+        // 且子树有候选（目录不可解析按不可判定拒绝，不静默启用即断流）。
+        let enableCounts = world.enableOptionCandidateCounts[request.group] ?? [:]
+        guard (enableCounts[request.option] ?? 0) > 0 else {
+            return [RegionLockNotice(
+                level: "warning",
+                key: "log.region_lock.enable_rejected_empty_pool",
+                arguments: [request.option]).intent]
+        }
         var record = world.policy ?? RegionLockPolicyRecord.defaults()
         record.enabled = true
         record.group = request.group
@@ -363,6 +377,8 @@ enum RegionLockCoordinator {
         control.activeProbe = nil
         control.pendingDriftRecheck = false
         control.awaitingDriftConfirmation = false
+        // v1.5 件L L2.3c1 评审 I2：解除即作废设置待重测（重开后不得消费陈旧标记）。
+        control.pendingSettingsRecheck = false
         var intents: [RegionLockIntent] = [
             .cancelActiveProbe,
             .cancelScheduledCheck,
@@ -615,6 +631,12 @@ enum RegionLockCoordinator {
         world: RegionLockWorld) -> [RegionLockIntent]
     {
         guard outcome.result != .superseded else {
+            // v1.5 件L L2.3c1 评审 I2/M3：被同代后续提交取代——待重测与改锁恢复暂存
+            // 一并作废（陈旧标记不得在后续轮引发未经用户请求的全量探测；恢复旧锁
+            // 不得回滚取代它的新操作）。
+            control.pendingSettingsRecheck = false
+            control.pendingRestorePolicy = nil
+            control.unlockRestoreClearsNotifyOnly = false
             return [RegionLockNotice(level: "info", key: "log.region_lock.apply_superseded").intent]
         }
         return switch reason {
@@ -867,17 +889,22 @@ enum RegionLockCoordinator {
             }
             return intents
         case .submitFailed, .readbackInconsistent, .productUnavailable:
-            // 技术提交失败：恢复仍有效的旧锁（恢复旧策略并重合成提交）。
+            // 技术提交失败：恢复仍有效的旧锁（恢复旧目标并重合成提交）。
             guard let old = control.pendingRestorePolicy else {
                 runtime.phase = .protectionUnconfirmed
                 return self.protectionUnconfirmedIntents(outcome.result)
             }
             control.pendingRestorePolicy = nil
+            // v1.5 件L L2.3c1 评审 M3：只回滚改锁目标（option/country），不回滚整份
+            // 旧快照——改锁窗口内落盘的其他设置变化（探测周期／账号地区等）保留。
+            var restored = world.policy ?? old
+            restored.option = old.option
+            restored.country = old.country
             runtime.lockedOption = old.option
-            runtime.expectedCountry = old.country
+            runtime.expectedCountry = restored.country
             runtime.phase = .pendingVerification
             return [
-                .writePolicy(old),
+                .writePolicy(restored),
                 .applyRestricted(reason: .lockChangeRestore),
                 RegionLockNotice(
                     level: "warning",
@@ -1180,6 +1207,8 @@ extension RegionLockCoordinator {
         case .applied:
             control.pendingRestorePolicy = nil
             control.unlockRestoreClearsNotifyOnly = false
+            // v1.5 件L L2.3c1 评审 I2：解除成功即作废设置待重测（兜底收束点）。
+            control.pendingSettingsRecheck = false
             runtime.phase = .idle
             runtime.resetScopedFields()
             return [

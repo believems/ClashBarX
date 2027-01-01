@@ -342,7 +342,12 @@ extension AppViewModel {
                 self.regionLockPendingEvents.removeFirst()
                 queue.append(pending)
             }
-            let world = self.regionLockWorld(now: effects.now())
+            // v1.5 件L L2.3c1 评审 M2：仅 enable 事件装配启用空池复核事实
+            // （按 select 组遍历候选，常规事件不付这份开销）。
+            var includeEnableCounts = false
+            if case .enable = current { includeEnableCounts = true }
+            let world = self.regionLockWorld(
+                now: effects.now(), includeEnableCandidateCounts: includeEnableCounts)
             let intents = RegionLockCoordinator.step(
                 event: current,
                 control: &self.regionLockControl,
@@ -884,12 +889,13 @@ extension AppViewModel {
 
     // MARK: 世界快照装配
 
-    func regionLockWorld(now: Date) -> RegionLockWorld {
+    func regionLockWorld(now: Date, includeEnableCandidateCounts: Bool = false) -> RegionLockWorld {
         let configID = self.manualSelectionConfigID
         let policy = configID.flatMap { self.regionLockPolicyStore.policy(configID: $0) }
         var evidence = RegionLockWorld.Evidence()
         var originalOptions: [String] = []
         var optionCandidateCounts: [String: Int] = [:]
+        var enableOptionCandidateCounts: [String: [String: Int]] = [:]
         let runningNote = self.confirmedRunningLaunchForCurrentSource?.launch.regionLockMapping
         let catalog = self.regionLockCurrentCatalog()
 
@@ -944,6 +950,21 @@ extension AppViewModel {
             }
         }
 
+        // v1.5 件L L2.3c1 评审 M2：启用空池复核事实——未启用时按 select 组装配
+        // 成员候选数（目录不可解析为空，handleEnable 按不可判定拒绝）。
+        if includeEnableCandidateCounts, let catalog {
+            for (name, info) in catalog.groups
+                where RegionCandidateResolver.normalizedGroupType(info.type) == "select"
+            {
+                var counts: [String: Int] = [:]
+                for member in info.members {
+                    counts[member.displayName] = RegionLockProbeTargetCollector.candidateCount(
+                        option: member.displayName, catalog: catalog)
+                }
+                enableOptionCandidateCounts[name] = counts
+            }
+        }
+
         return RegionLockWorld(
             configID: configID,
             policy: policy,
@@ -954,6 +975,7 @@ extension AppViewModel {
             runningNote: runningNote,
             originalOptions: originalOptions,
             optionCandidateCounts: optionCandidateCounts,
+            enableOptionCandidateCounts: enableOptionCandidateCounts,
             now: now,
             submitSequence: self.configSubmitSequence)
     }

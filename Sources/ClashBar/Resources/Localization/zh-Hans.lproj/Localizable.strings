@@ -1059,3 +1059,6 @@
 "ui.settings.region_lock_notify_only_reenable" = "重新开启严格模式";
 "ui.settings.region_lock_notify_only_reenable_confirm" = "将按记录的目标重新锁定 AI 出口（分组 %1$@，地区 %2$@，国家 %3$@），不合格路径将被阻断。确认？";
 "ui.settings.region_lock_notify_only_clear" = "清除仅提醒";
+"ui.settings.region_lock_remote_unavailable" = "远程预览／纯远程时不提供本地锁定设置，也不显示上一台机器的检测结果。";
+"ui.settings.region_lock_change_undeterminable" = "无法判定地区「%@」的节点候选（配置目录不可解析），暂不能改锁。";
+"log.region_lock.enable_rejected_empty_pool" = "启用被拒绝：地区「%@」当前无节点或不可判定（空池不可选）。";

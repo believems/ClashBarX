@@ -156,6 +156,8 @@ final class RegionLockSettingsUITests: XCTestCase {
         var probeRequests: [RegionLockProbeRequest] = []
         /// 提交结果队列（逐次消费，空则成功）。
         var submitOutcomes: [RegionLockSubmitEffectOutcome] = []
+        /// 提交钩子（优先于结果队列；可挂起制造在途窗口）。
+        var submitHandler: (@MainActor (CoreLaunchConfig) async -> RegionLockSubmitEffectOutcome)?
         var now = Date()
 
         func effects(for model: AppViewModel) -> RegionLockEffects {
@@ -171,6 +173,9 @@ final class RegionLockSettingsUITests: XCTestCase {
                     self?.submittedLaunches.append(launch)
                     if let content = try? String(contentsOfFile: launch.path, encoding: .utf8) {
                         self?.submittedContents.append(content)
+                    }
+                    if let handler = self?.submitHandler {
+                        return await handler(launch)
                     }
                     if let outcomes = self?.submitOutcomes, !outcomes.isEmpty {
                         return self?.submitOutcomes.removeFirst() ?? .submitted
@@ -812,6 +817,171 @@ final class RegionLockSettingsUITests: XCTestCase {
         XCTAssertNil(model.regionLockCandidateSuggestion)
     }
 
+    // MARK: - 评审修复（I1/I2/M1/M2/M3）
+
+    func testEnableConfirmClearsNotifyOnlyRecord() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        self.seedNotifyOnly(model, configID: configID, country: "US")
+        model.regionLockNotifyOnlyMismatch = RegionLockNotifyOnlyMismatch(expected: "US", measured: "JP")
+
+        // 主开关路径与专用重开按钮同口径：启用成功清除记录与行内提示。
+        model.requestRegionLockEnable()
+        model.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "US")
+        await self.waitUntil("主开关启用应完成到 locked") {
+            model.regionLockState.phase == .locked
+        }
+        XCTAssertNil(model.regionLockPolicyStore.notifyOnlyRecord(configID: configID))
+        XCTAssertNil(model.regionLockNotifyOnlyMismatch)
+    }
+
+    func testEnableConfirmFailureRestoresNotifyOnlyRecord() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        self.seedNotifyOnly(model, configID: configID, country: "US")
+        recorder.submitOutcomes = [.failed(reason: "test submit failure")]
+
+        model.requestRegionLockEnable()
+        model.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "US")
+        await self.waitUntil("启用失败应撤销并恢复仅提醒记录") {
+            model.regionLockState.phase == .applyFailed
+                && model.regionLockPolicyStore.notifyOnlyRecord(configID: configID) != nil
+        }
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertEqual(
+            model.regionLockPolicyStore.notifyOnlyRecord(configID: configID),
+            RegionLockNotifyOnlyRecord(group: "国外AI", option: "美国AI", country: "US"))
+    }
+
+    func testStaleSettingsRecheckNotConsumedAfterDisableReenable() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        let probesBefore = recorder.probeRequests.count
+
+        // 指纹变化应用被取代（superseded）：待重测标记必须作废，不得遗留。
+        recorder.submitHandler = { _ in .superseded }
+        await model.updateRegionLockSettings { $0.probeIPv6 = false }
+        recorder.submitHandler = nil
+        XCTAssertFalse(model.regionLockControl.pendingSettingsRecheck)
+
+        // 解除→重开：不得消费陈旧标记发起未经用户请求的全量探测。
+        await model.disableRegionLock()
+        await self.waitUntil("解除应完成") { model.regionLockState.phase == .idle }
+        await model.enableRegionLock(group: "国外AI", option: "美国AI", country: "US")
+        await self.waitUntil("重开应核验到 locked") { model.regionLockState.phase == .locked }
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(
+            recorder.probeRequests.count, probesBefore + 1,
+            "只应有重开自身的一轮探测，无陈旧标记引发的额外全量探测")
+        XCTAssertNil(model.regionLockControl.activeProbe)
+    }
+
+    func testCountryOnlyChangeAllowedWhenLockedRegionEmpty() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        // 订阅更新后已锁地区变空（:330 仍可查看、改锁、解锁）。
+        try "proxies:\n  - {name: JP-C, type: socks5, server: 10.0.0.3, port: 1080}\n"
+            .data(using: .utf8)?
+            .write(to: self.directories.rootDirectoryURL.appendingPathComponent("sub.yaml"), options: .atomic)
+        let options = model.regionLockLockedRegionOptions()
+        XCTAssertTrue(options.first { $0.name == "美国AI" }?.isEmptyPool == true)
+
+        // 同选项仅改期望国家：豁免空池守卫。
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "JP")
+        XCTAssertNotNil(model.regionLockChangeRequest)
+        model.cancelRegionLockChange()
+        // 同选项无国家草稿／改选其他空池：仍拦截。
+        model.requestRegionLockChange(option: "美国AI")
+        XCTAssertNil(model.regionLockChangeRequest)
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.option, "美国AI")
+    }
+
+    func testEnableRejectedForEmptyPoolOrUnknownOption() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+
+        // 与改锁同款空池复核：空池地区与目录外选项都不得启用。
+        await model.enableRegionLock(group: "国外AI", option: "空池地区", country: "US")
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertTrue(recorder.submittedLaunches.isEmpty)
+        XCTAssertEqual(model.regionLockState.phase, .idle)
+
+        await model.enableRegionLock(group: "国外AI", option: "不存在的地区", country: "US")
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertTrue(recorder.submittedLaunches.isEmpty)
+    }
+
+    func testChangeRequestUndeterminableCatalogShowsNotice() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        // 登记运行产物（原始目录来自 note），随后配置目录不可解析 → 候选数 nil。
+        let launch = try XCTUnwrap(recorder.submittedLaunches.last)
+        model.recordRunningLaunch(launch: launch, sourcePath: self.configURL.path, content: nil)
+        try FileManager.default.removeItem(at: self.configURL)
+
+        model.requestRegionLockChange(option: "日本AI")
+        XCTAssertNil(model.regionLockChangeRequest, "不可判定不得送协调器静默拒绝")
+        XCTAssertNotNil(model.regionLockSettingsNotice, "界面须有无法判定提示")
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.option, "美国AI")
+    }
+
+    func testLockChangeSupersededClearsRestorePolicy() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        recorder.submitHandler = { launch in
+            launch.regionLockMapping?.lockedOption == "日本AI" ? .superseded : .submitted
+        }
+
+        await model.changeRegionLock(option: "日本AI", country: "JP")
+        XCTAssertNil(model.regionLockControl.pendingRestorePolicy, "被取代的改锁不得遗留恢复暂存")
+        XCTAssertFalse(model.regionLockControl.pendingSettingsRecheck)
+    }
+
+    func testLockChangeFailureRestoreKeepsWindowSettings() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        // 改锁提交挂起期间，仅写策略的设置变化（账号地区）先落盘。
+        let (gate, continuation) = AsyncStream.makeStream(of: Void.self)
+        recorder.submitHandler = { launch in
+            if launch.regionLockMapping?.lockedOption == "日本AI" {
+                var iterator = gate.makeAsyncIterator()
+                _ = await iterator.next()
+                return .failed(reason: "test submit failure")
+            }
+            return .submitted
+        }
+        let changeTask = Task { await model.changeRegionLock(option: "日本AI", country: "JP") }
+        await self.waitUntil("改锁产物应已送提交") {
+            recorder.submittedLaunches.contains { $0.regionLockMapping?.lockedOption == "日本AI" }
+        }
+        await model.updateRegionLockSettings { $0.accountRegion = "JP" }
+        continuation.yield(())
+        await changeTask.value
+        await self.waitUntil("失败恢复应回到旧目标且保留窗口内设置") {
+            model.regionLockState.phase == .locked
+                && model.regionLockPolicyStore.policy(configID: configID)?.option == "美国AI"
+        }
+        let policy = try XCTUnwrap(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertEqual(policy.option, "美国AI")
+        XCTAssertEqual(policy.country, "US")
+        XCTAssertEqual(policy.accountRegion, "JP", "只回滚 option/country，不回滚整份旧快照")
+    }
+
     // MARK: - 文案 key 成对
 
     func testNewLocalizationKeysPairedAndNonEmpty() throws {
@@ -909,6 +1079,9 @@ final class RegionLockSettingsUITests: XCTestCase {
             "ui.settings.region_lock_notify_only_reenable",
             "ui.settings.region_lock_notify_only_reenable_confirm",
             "ui.settings.region_lock_notify_only_clear",
+            "ui.settings.region_lock_remote_unavailable",
+            "ui.settings.region_lock_change_undeterminable",
+            "log.region_lock.enable_rejected_empty_pool",
         ]
         for key in keys {
             XCTAssertFalse(zh[key]?.isEmpty ?? true, "zh-Hans 缺 key：\(key)")

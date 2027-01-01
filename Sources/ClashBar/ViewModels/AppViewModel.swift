@@ -903,6 +903,8 @@ final class AppViewModel: ObservableObject {
     var regionLockNotifyOnlyNoticeSink: (@MainActor (String, String) -> Void)?
     /// 重开严格模式确认探针（生产 nil＝runModalAlert；测试注入应答，取消＝false）。 // v1.5 件L L2.3c1
     var regionLockNotifyOnlyReenableConfirmationProbe: (@MainActor () -> Bool)?
+    /// 地区锁定设置操作被拦截时的持续提示（如目录不可判定无法改锁；成功发起新操作即清除）。 // v1.5 件L L2.3c1
+    @Published var regionLockSettingsNotice: String?
 
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager
