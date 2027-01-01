@@ -167,11 +167,32 @@ struct ExitRegionFetchResponse: Sendable {
     /// 跟随跳转后的最终落点，仅用于落点判定。
     /// Gemini 的跳转地址可能携带出口 IP：此值不得展示、写入日志或进入报告文本。
     let finalURL: URL
+
+    /// 响应头（键原样保留；供读取 Retry-After 等限流指示，v1.5 件L L2.2）。
+    let headers: [String: String]
+
+    init(statusCode: Int, body: Data, finalURL: URL, headers: [String: String] = [:]) {
+        self.statusCode = statusCode
+        self.body = body
+        self.finalURL = finalURL
+        self.headers = headers
+    }
+}
+
+/// 代理认证（v1.5 件L L2.2）：只应答 host＋port 精确匹配的本机代理的认证挑战，
+/// 凭据绝不发给目标站点（原始服务器挑战走默认处理）。
+struct ExitRegionProxyAuthentication: Equatable, Sendable {
+    let host: String
+    let port: Int
+    let username: String
+    let password: String
 }
 
 enum ExitRegionFetchError: Error, Equatable {
     case redirectLimitExceeded
     case invalidResponse
+    /// v1.5 件L L2.2：开启 rejectInsecureRedirects 时拒绝跳向明文目标。
+    case insecureRedirect
 }
 
 /// 网络层（协议注入）：跟随跳转发回最终响应，跳转次数由参数限制。
@@ -183,13 +204,26 @@ protocol ExitRegionFetching: Sendable {
 /// 每次请求用独立会话与跳转计数 delegate。
 final class URLSessionExitRegionFetcher: ExitRegionFetching, @unchecked Sendable {
     private let configuration: URLSessionConfiguration
+    private let proxyAuthentication: ExitRegionProxyAuthentication?
+    /// v1.5 件L L2.2：开启后跳向明文（非 https）即取消任务并抛 insecureRedirect
+    /// （探测请求不先跟随再判定）；默认 false＝件E 既有行为。
+    private let rejectInsecureRedirects: Bool
 
-    init(configuration: URLSessionConfiguration) {
+    init(
+        configuration: URLSessionConfiguration,
+        proxyAuthentication: ExitRegionProxyAuthentication? = nil,
+        rejectInsecureRedirects: Bool = false)
+    {
         self.configuration = configuration
+        self.proxyAuthentication = proxyAuthentication
+        self.rejectInsecureRedirects = rejectInsecureRedirects
     }
 
     func fetch(_ request: URLRequest, redirectLimit: Int) async throws -> ExitRegionFetchResponse {
-        let delegate = RedirectLimitDelegate(limit: redirectLimit)
+        let delegate = RedirectLimitDelegate(
+            limit: redirectLimit,
+            proxyAuthentication: self.proxyAuthentication,
+            rejectInsecureRedirects: self.rejectInsecureRedirects)
         let session = URLSession(configuration: self.configuration, delegate: delegate, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
         do {
@@ -197,12 +231,20 @@ final class URLSessionExitRegionFetcher: ExitRegionFetching, @unchecked Sendable
             guard let http = response as? HTTPURLResponse, let finalURL = http.url ?? request.url else {
                 throw ExitRegionFetchError.invalidResponse
             }
-            return ExitRegionFetchResponse(statusCode: http.statusCode, body: data, finalURL: finalURL)
+            let headers = (http.allHeaderFields as? [String: String]) ?? [:]
+            return ExitRegionFetchResponse(
+                statusCode: http.statusCode,
+                body: data,
+                finalURL: finalURL,
+                headers: headers)
         } catch {
             // 跳转超限以取消任务收尾（URLSession 异步 data 在「拒绝跟随」路径上会
             // 重复恢复 continuation，取消是安全收敛方式），此处统一映射为超限错误。
             if delegate.exceededRedirectLimit {
                 throw ExitRegionFetchError.redirectLimitExceeded
+            }
+            if delegate.rejectedInsecureRedirect {
+                throw ExitRegionFetchError.insecureRedirect
             }
             throw error
         }
@@ -210,18 +252,74 @@ final class URLSessionExitRegionFetcher: ExitRegionFetching, @unchecked Sendable
 }
 
 /// 跳转计数：超过限制即取消任务停止跟随，由 fetch 映射为超限错误。
+/// 代理认证挑战（host＋port 精确匹配本机代理）用注入凭据应答；其余挑战默认处理。
 private final class RedirectLimitDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private let limit: Int
+    private let proxyAuthentication: ExitRegionProxyAuthentication?
+    private let rejectInsecureRedirects: Bool
     private var counts: [ObjectIdentifier: Int] = [:]
     private var exceeded = false
+    private var rejectedInsecure = false
 
-    init(limit: Int) {
+    init(
+        limit: Int,
+        proxyAuthentication: ExitRegionProxyAuthentication? = nil,
+        rejectInsecureRedirects: Bool = false)
+    {
         self.limit = limit
+        self.proxyAuthentication = proxyAuthentication
+        self.rejectInsecureRedirects = rejectInsecureRedirects
     }
 
     var exceededRedirectLimit: Bool {
         self.lock.withLock { self.exceeded }
+    }
+
+    var rejectedInsecureRedirect: Bool {
+        self.lock.withLock { self.rejectedInsecure }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void)
+    {
+        Self.answerProxyChallenge(
+            challenge,
+            proxyAuthentication: self.proxyAuthentication,
+            completionHandler: completionHandler)
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void)
+    {
+        Self.answerProxyChallenge(
+            challenge,
+            proxyAuthentication: self.proxyAuthentication,
+            completionHandler: completionHandler)
+    }
+
+    private static func answerProxyChallenge(
+        _ challenge: URLAuthenticationChallenge,
+        proxyAuthentication: ExitRegionProxyAuthentication?,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void)
+    {
+        guard let proxy = proxyAuthentication,
+              challenge.protectionSpace.host == proxy.host,
+              challenge.protectionSpace.port == proxy.port,
+              challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodHTTPBasic
+              || challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodHTTPDigest
+        else {
+            completionHandler(.performDefaultHandling, nil)
+            return
+        }
+        completionHandler(
+            .useCredential,
+            URLCredential(user: proxy.username, password: proxy.password, persistence: .none))
     }
 
     func urlSession(
@@ -240,6 +338,17 @@ private final class RedirectLimitDelegate: NSObject, URLSessionTaskDelegate, @un
                 return false
             }
             return true
+        }
+        // 拒绝跳向明文（探测请求）：取消任务停止跟随，由 fetch 映射为 insecureRedirect。
+        if shouldFollow, self.rejectInsecureRedirects,
+           let scheme = request.url?.scheme?.lowercased(), scheme != "https"
+        {
+            self.lock.lock()
+            self.rejectedInsecure = true
+            self.lock.unlock()
+            task.cancel()
+            completionHandler(nil)
+            return
         }
         if shouldFollow {
             completionHandler(request)

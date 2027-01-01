@@ -109,12 +109,13 @@ final class ServiceDirectSession: @unchecked Sendable {
         self.liveSessionsLock.withLock { Self.liveSessionPids }
     }
 
-    private static func trackLiveSession(pid: Int32) {
+    /// v1.5 件L L2.2：隔离探测进程共用同一登记表（L1 生命周期清理与 L2 探测会话都受保护）。
+    static func trackLiveSession(pid: Int32) {
         guard pid > 0 else { return }
         self.liveSessionsLock.withLock { _ = Self.liveSessionPids.insert(pid) }
     }
 
-    private static func untrackLiveSession(pid: Int32) {
+    static func untrackLiveSession(pid: Int32) {
         guard pid > 0 else { return }
         self.liveSessionsLock.withLock { _ = Self.liveSessionPids.remove(pid) }
     }
