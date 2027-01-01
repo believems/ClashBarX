@@ -106,7 +106,7 @@ struct NWConnectionExitCheckSiteProber: ExitCheckSiteProbing {
                 state.noteLocalEndpoint(connection.currentPath?.localEndpoint)
                 session.beginFetch(
                     connection: connection,
-                    targetHost: ConnectTargetFormatter.hostField(targetHost),
+                    targetHost: targetHost,
                     url: request.url)
             case .waiting, .preparing, .setup:
                 state.noteLocalEndpoint(connection.currentPath?.localEndpoint)

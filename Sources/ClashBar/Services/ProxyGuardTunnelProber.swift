@@ -348,7 +348,7 @@ final class TunnelProbeState: @unchecked Sendable {
 
         let request = self.request
         let headData = Self.headRequestData(
-            host: ConnectTargetFormatter.hostField(request.targetHost),
+            host: ConnectTargetFormatter.hostHeader(request.targetHost, port: request.targetPort),
             path: request.headPath)
         connection.send(
             content: headData,
