@@ -89,6 +89,7 @@ extension AppViewModel {
             // T01：就绪即登记运行产物——内容与真正提交给内核的启动配置一致
             // （生成物按内容、原配置按路径，口径同统一提交点）。本路径无 /rules
             // 核验（既有形态，评审 I3 差异说明）；launchCore 路径核验成功才登记。
+            self.noteProxySelectionSessionChanged() // v1.5 件L L2.3b 评审 I3：内核进程已换代，选择会话随之换代
             self.recordRunningLaunch(
                 launch: launch,
                 sourcePath: configPath,
@@ -375,6 +376,7 @@ extension AppViewModel {
         // startCore 冷启动路径无 /rules 核验（既有形态——进程账本未参与时两者等价，
         // 就绪即登记）。
         if processRulesConfirmed {
+            self.noteProxySelectionSessionChanged() // v1.5 件L L2.3b 评审 I3：内核进程已换代，选择会话随之换代
             self.recordRunningLaunch(
                 launch: launch,
                 sourcePath: file.path,

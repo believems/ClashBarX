@@ -444,6 +444,68 @@ final class RegionRestrictedConfigBuilderTests: XCTestCase {
         XCTAssertTrue(result.note.replacements.contains { $0.kind == "removed" && $0.originalGroup == "新加坡AI" })
         XCTAssertTrue(result.note.replacements.contains { $0.kind == "sharedCopy" && $0.originalGroup == "日本AI" })
         XCTAssertNotEqual(branchName, usCopy, "受限分支与共享副本不重名")
+
+        // v1.5 件L L2.3b：完整名称映射（受限组名 → 原组名）全量导出——同名原组
+        // （美国AI）被受限分支与共享副本同时使用时两个受限名都在列。
+        XCTAssertEqual(result.note.nameMapping[branchName], "美国AI", "受限分支反查原组名")
+        XCTAssertEqual(result.note.nameMapping[usCopy], "美国AI", "共享副本反查原组名（双映射完整）")
+        XCTAssertEqual(result.note.nameMapping[jpCopy], "日本AI")
+        XCTAssertFalse(
+            result.note.nameMapping.values.contains("新加坡AI"),
+            "直接移除的组没有受限组名，不进映射")
+    }
+
+    /// v1.5 件L L2.3b：完整名称映射覆盖受限树内部换名子组（applyRenames 后从
+    /// renameMap 与受限分支换名记录全量导出）。锁定选项为多级 select 树：
+    /// 国外AI → 美国AI（select）→ 美国池（fallback 同国池）＋静态叶子。
+    func testNameMappingExportsRenamedSubBranchesInsideRestrictedTree() throws {
+        try self.writeProvider()
+        let yaml = """
+        proxies:
+          - {name: 直连静态, type: socks5, server: 127.0.0.1, port: 1080}
+        proxy-providers:
+          sub:
+            type: file
+            path: sub.yaml
+        proxy-groups:
+          - name: 国外AI
+            type: select
+            proxies: [美国AI, 日本AI]
+          - name: 美国AI
+            type: select
+            proxies: [美国池, 直连静态]
+          - name: 美国池
+            type: fallback
+            use: [sub]
+            filter: "US"
+          - name: 日本AI
+            type: fallback
+            use: [sub]
+            filter: "JP"
+        rules:
+          - MATCH,日本AI
+        """
+        let catalog = self.makeCatalog(yaml)
+        let admission = self.admission(["US-A", "US-B", "直连静态"], from: catalog)
+        let policy = self.makePolicy(alignGeneralExit: false)
+        let result = try RegionRestrictedConfigBuilder.build(
+            yaml: yaml, policy: policy, admission: admission, catalog: catalog, manualSelections: [:])
+
+        let fingerprint = RegionRestrictedConfigBuilder.fingerprint(policy: policy, admission: admission)
+        let expectedOptionBranch = RegionRestrictedConfigBuilder.restrictedBranchName(
+            original: "美国AI", fingerprint: fingerprint)
+        let expectedSubBranch = RegionRestrictedConfigBuilder.restrictedBranchName(
+            original: "美国池", fingerprint: fingerprint)
+
+        XCTAssertEqual(result.note.nameMapping[expectedOptionBranch], "美国AI", "锁定选项的受限分支")
+        XCTAssertEqual(result.note.nameMapping[expectedSubBranch], "美国池", "受限树内部换名子组")
+        // 产物内子分支引用已用换名（锁定组成员经受限分支、分支成员经换名子分支）。
+        let product = self.groups(result.yaml)
+        let optionBranchEntry = product[expectedOptionBranch] ?? [:]
+        XCTAssertEqual(
+            optionBranchEntry["proxies"] as? [String] ?? [],
+            [expectedSubBranch, "直连静态"],
+            "受限分支成员引用换名子分支")
     }
 
     func testSharedPoolManualSelectionNotOverridden() throws {
@@ -462,6 +524,15 @@ final class RegionRestrictedConfigBuilderTests: XCTestCase {
                 $0.group == "代理连接" && $0.manualTarget == "日本AI" && $0.blocked == false
             },
             "手选不被覆盖，状态入映射说明")
+
+        // v1.5 件L L2.3b：D20 对齐开启时同名原组（美国AI）会被锁定选项与 D20 递归
+        // 重复合成（分支名去重），换名记录以分支名为键不互相覆盖——锁定组成员的
+        // 受限分支仍在完整映射内。
+        let restrictedBranch = result.note.replacements.first { $0.kind == "restricted" }?.branchName ?? ""
+        XCTAssertEqual(
+            result.note.nameMapping[restrictedBranch],
+            "美国AI",
+            "锁定选项分支不因 D20 递归重复合成而丢失映射")
     }
 
     // MARK: - 锚点与特殊字符

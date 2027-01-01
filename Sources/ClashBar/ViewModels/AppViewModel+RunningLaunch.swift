@@ -9,6 +9,22 @@ struct RunningLaunchConfig {
     let launch: CoreLaunchConfig
     let sourcePath: String
     let content: String?
+    /// v1.5 件L L2.3b 评审 I4：登记时账本中 user 记录的修订号快照（键＝账本原组名键）
+    /// ——「本次运行输入所消费的账本代次」。回放时账本修订晚于快照（或快照无该组而
+    /// 账本有）即判「输入早于账本」，时钟无关。
+    let manualSelectionRevisions: [String: Int]
+
+    init(
+        launch: CoreLaunchConfig,
+        sourcePath: String,
+        content: String?,
+        manualSelectionRevisions: [String: Int] = [:])
+    {
+        self.launch = launch
+        self.sourcePath = sourcePath
+        self.content = content
+        self.manualSelectionRevisions = manualSelectionRevisions
+    }
 }
 
 /// AppViewModel 上的存储载体：Swift 扩展不能加存储属性，由本体持有引用，
@@ -38,25 +54,37 @@ extension AppViewModel {
 
     /// 统一提交点确认成功后记录（由 submitCoreLaunchConfig 调用）；启动链
     /// （startCore 就绪后、launchCore /rules 核验后）在启动成功处同样登记，
-    /// 内容与真正提交给内核的启动配置一致。
+    /// 内容与真正提交给内核的启动配置一致。v1.5 件L L2.3b 评审 I4：登记时快照
+    /// 账本 user 记录的修订号（本次运行输入消费的账本代次，回放判「输入早于账本」用）。
     func recordRunningLaunch(launch: CoreLaunchConfig, sourcePath: String?, content: String?) {
         guard let sourcePath else { return }
         var resolved = launch
         if resolved.workingDirectory == nil {
             resolved.workingDirectory = MihomoProcessManager.resolveWorkingDirectoryURL(configPath: sourcePath)
         }
+        var revisions: [String: Int] = [:]
+        if let configID = self.manualSelectionConfigID {
+            for (group, record) in self.manualSelectionStore.records(configID: configID)
+                where record.origin == .user
+            {
+                revisions[group] = record.revision
+            }
+        }
         self.runningLaunchRecord.confirmed = RunningLaunchConfig(
             launch: resolved,
             sourcePath: sourcePath,
-            content: content)
+            content: content,
+            manualSelectionRevisions: revisions)
     }
 
     /// 停核或启动失败收尾时作废运行记录。注意 stopCore（用户主动停核）不清
     /// 本记录、也不清 CoreRuntimeStateStore——与「清运行态缓存必清登记」的
     /// 成对口径一致（stopCore 本就不清运行态缓存；停核后无运行产物语义消费方，
-    /// 下次启动覆盖）。评审 M5 口径说明。
+    /// 下次启动覆盖）。评审 M5 口径说明。v1.5 件L L2.3b 评审 M2：作废时清零
+    /// 回放痕迹状态（「未恢复」标记与连续失败计数不跨运行产物残留）。
     func clearRunningLaunch() {
         self.runningLaunchRecord.confirmed = nil
+        self.resetRegionLockReplayStateForInactiveMapping()
     }
 
     /// T01（0.2 恢复行）：经统一提交点重推最近一次确认的运行产物（按记录内容提交）。

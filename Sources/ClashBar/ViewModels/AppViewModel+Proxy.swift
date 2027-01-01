@@ -235,20 +235,38 @@ extension AppViewModel {
 
     func switchProxy(group: String, target: String) async {
         let controllerAtStart = self.controller
-        let previous = self.proxyGroups.first { $0.name == group }?.now
+        // v1.5 件L L2.3b：与内核通信用受限名——视图直传内核组名时精确命中；原组名入参
+        // 经映射正向解析（同名双映射按存在于当前组图的候选优先）。目标按组当前成员
+        // 消歧（受限分支与共享副本同名时取属于该组的那一个）；未映射按原名。
+        let kernelGroup: String = if self.proxyGroups.contains(where: { $0.name == group }) {
+            group
+        } else {
+            self.regionLockKernelNames(group)
+                .first { candidate in self.proxyGroups.contains(where: { $0.name == candidate }) }
+                ?? self.regionLockKernelName(group)
+        }
+        let kernelTarget = self.regionLockKernelName(
+            target, members: self.proxyGroups.first { $0.name == kernelGroup }?.all)
+        let previous = self.proxyGroups.first { $0.name == kernelGroup }?.now
         let actionName = tr("log.action_name.switch_proxy", group, target)
         var divergedActual: String?
 
         // v1.5 件L L1：交互反馈保留在包装层，写入走统一核心操作（在途登记、读回确认、
-        // 手选记账；升级事务进行中返回忙而不静默丢弃）。
+        // 手选记账；升级事务进行中返回忙而不静默丢弃）。v1.5 件L L2.3b：写入用内核名，
+        // 账本键由写入口经映射反查派生（与传入的原组名一致）。
         do {
-            let result = try await self.performProxySelection(group: group, target: target, origin: .user)
+            let result = try await self.performProxySelection(
+                group: kernelGroup,
+                target: kernelTarget,
+                origin: .user)
             switch result {
             case .confirmed:
                 appendLog(level: "info", message: tr("log.action.success", actionName))
             case let .diverged(actual):
                 divergedActual = actual
-                appendLog(level: "warning", message: tr("app.manual_selection.diverged", group, actual))
+                appendLog(
+                    level: "warning",
+                    message: tr("app.manual_selection.diverged", group, self.regionLockDisplayName(actual)))
             }
         } catch let error as ProxySelectionError {
             appendLog(level: "error", message: tr("log.action.failed", actionName, self.proxySelectionErrorText(error)))
@@ -261,8 +279,8 @@ extension AppViewModel {
         // 核心操作的读回是核验用直连请求；界面组状态仍经正常刷新链更新。
         await self.refreshProxyGroups()
         await self.closeConnectionsAfterConfirmedSwitch(
-            group: group,
-            target: target,
+            group: kernelGroup,
+            target: kernelTarget,
             previous: previous,
             divergedActual: divergedActual,
             controller: controllerAtStart)

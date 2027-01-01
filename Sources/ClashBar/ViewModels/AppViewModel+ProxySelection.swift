@@ -48,6 +48,9 @@ extension AppViewModel {
     /// transactionAuthority 仅事务内部恢复链使用（评审 I2：凭证与当前在途事务
     /// 一致且 origin 为恢复操作才放行升级互斥；普通调用方不传凭证，一律按忙拒绝；
     /// 非恢复 origin 即便凭证匹配也拒绝——旁路只服务恢复语义）。
+    /// v1.5 件L L2.3b：地区锁定期间账本与界面以原组名／原目标名为键、与内核通信用
+    /// 受限名——group／target 传内核名，账本记账键由映射表反查派生（未映射按内核名，
+    /// 与原组名一致）。
     @discardableResult
     func performProxySelection(
         group: String,
@@ -71,7 +74,8 @@ extension AppViewModel {
         let configID = self.manualSelectionConfigID
         let sessionGeneration = self.proxySelectionSessionGeneration
         let requestID = UUID()
-        let previousRecord = configID.flatMap { self.manualSelectionStore.records(configID: $0)[group] }
+        let ledgerGroupKey = self.regionLockDisplayName(group)
+        let previousRecord = configID.flatMap { self.manualSelectionStore.records(configID: $0)[ledgerGroupKey] }
         let previousNow = self.proxyGroups.first { $0.name == group }?.now
 
         if let configID {
@@ -143,7 +147,8 @@ extension AppViewModel {
     }
 
     /// 读回后的收尾：确认生效才记账（恢复操作不记账），并把该组基线推进到读回值，
-    /// 避免下一轮快照把本地写入误判为外部变化。
+    /// 避免下一轮快照把本地写入误判为外部变化。v1.5 件L L2.3b：记账按账本键
+    /// （原组名，目标同名反查），基线按内核组名推进（与快照组名对齐）。
     private func finishProxySelection(
         configID: String?,
         group: String,
@@ -154,19 +159,22 @@ extension AppViewModel {
         // v1.5 件O O4：改选确认（含守护自动改选）即路由变化，出口检测结果过期（仅静态提示）。
         self.noteExitRegionRouteInvalidation()
         if let configID, readBackGroup?.now == target {
+            // v1.5 件L L2.3b：账本键（组与目标）由内核名经映射反查派生（未映射＝原名）。
+            let ledgerGroup = self.regionLockDisplayName(group)
+            let ledgerTarget = self.regionLockDisplayName(target)
             switch origin {
             case .user:
                 self.manualSelectionStore.record(
                     configID: configID,
-                    group: group,
-                    target: target,
+                    group: ledgerGroup,
+                    target: ledgerTarget,
                     origin: .user,
                     inferred: false)
             case .auto:
                 self.manualSelectionStore.record(
                     configID: configID,
-                    group: group,
-                    target: target,
+                    group: ledgerGroup,
+                    target: ledgerTarget,
                     origin: .auto,
                     inferred: false)
             case .recovery:
@@ -188,24 +196,35 @@ extension AppViewModel {
         return url.resolvingSymlinksInPath().standardizedFileURL.path
     }
 
-    /// 该组是否被用户明确保持（user 来源记录）。
+    /// 该组是否被用户明确保持（user 来源记录）。v1.5 件L L2.3b：地区锁定期间账本以
+    /// 原组名为键——传入内核组名或原组名都可命中（经映射反查）。
     func isManualGroupKept(_ group: String) -> Bool {
-        guard let configID = self.manualSelectionConfigID else { return false }
-        return self.manualSelectionStore.isManualGroup(configID: configID, group: group)
+        self.manualRecord(forGroup: group)?.origin == .user
     }
 
     /// 组行右键「保持此选择」：按当前实际选择记 user（等于默认项也记）。
+    /// v1.5 件L L2.3b：账本按原组名记账（组与目标经映射反查；未映射按传入名）。
     func keepManualSelection(group: String) {
         guard let configID = self.manualSelectionConfigID,
               let now = self.proxyGroups.first(where: { $0.name == group })?.now?.trimmedNonEmpty
         else { return }
-        self.manualSelectionStore.record(configID: configID, group: group, target: now, origin: .user, inferred: false)
+        self.manualSelectionStore.record(
+            configID: configID,
+            group: self.regionLockDisplayName(group),
+            target: self.regionLockDisplayName(now),
+            origin: .user,
+            inferred: false)
     }
 
     /// 组行右键「取消保持」（地区锁优先级由 L2 承接）。
+    /// v1.5 件L L2.3b：按原组名键移除（传入内核组名或原组名都可命中）。
     func releaseManualSelection(group: String) {
         guard let configID = self.manualSelectionConfigID else { return }
-        self.manualSelectionStore.removeRecord(configID: configID, group: group)
+        let ledgerGroup = self.regionLockDisplayName(group)
+        self.manualSelectionStore.removeRecord(configID: configID, group: ledgerGroup)
+        if ledgerGroup != group {
+            self.manualSelectionStore.removeRecord(configID: configID, group: group)
+        }
         self.manualSelectionDismissedFirstChecks.remove(group)
     }
 
@@ -216,20 +235,29 @@ extension AppViewModel {
         case unavailableKept
         /// 手选目标已从成员中移除：记录目标缺失，不改选其他节点。
         case targetMissing
+        /// v1.5 件L L2.3b：回放后选择未恢复（地区锁定期间连续读回不一致；仅映射
+        /// 有效期间展示，回放失败不弹窗、不改变锁定状态）。
+        case selectionNotRestored
     }
 
     /// 手选徽标（评审 M1）：先看目标是否仍在组内——不在（含成员清空的组，
     /// 订阅更新后常见）记「手选目标已移除」；在组内且是当前选择、最新测速为 0
     /// 记「不可用·已保持」。成员为空不压制徽标。
+    /// v1.5 件L L2.3b：账本以原组名为键——按内核组名反查原组名再取记录，目标经
+    /// 映射正向解析后比对成员；「选择未恢复」标记同样以原组名记。
     func manualSelectionBadge(for group: ProxyGroup) -> ManualSelectionBadge? {
-        guard let configID = self.manualSelectionConfigID,
-              let record = self.manualSelectionStore.records(configID: configID)[group.name],
-              record.origin == .user else { return nil }
-        if !group.all.contains(record.target) {
+        if self.regionLockNameMapping != nil,
+           self.regionLockSelectionNotRestored.contains(self.regionLockDisplayName(group.name))
+        {
+            return .selectionNotRestored
+        }
+        guard let record = self.manualRecord(forGroup: group.name), record.origin == .user else { return nil }
+        let kernelTarget = self.regionLockKernelName(record.target, members: group.all)
+        if !group.all.contains(kernelTarget) {
             return .targetMissing
         }
-        if group.now == record.target,
-           let latest = self.delaySamples(group: group.name, node: record.target).last,
+        if group.now == kernelTarget,
+           let latest = self.delaySamples(group: group.name, node: kernelTarget).last,
            latest == 0
         {
             return .unavailableKept
@@ -240,15 +268,16 @@ extension AppViewModel {
     // MARK: - 首次迁移核对提示
 
     /// 提示条「保留」：确认当前选择记 user；「改选」：本会话隐藏提示条，
-    /// 该组在产生组记录前仍暂停自动改选。
+    /// 该组在产生组记录前仍暂停自动改选。v1.5 件L L2.3b：落账以原组名／原目标名
+    /// 为键（经映射反查；提示条自身仍以内核组名为键，与快照组名一致）。
     func confirmManualSelectionFirstCheck(keep: Bool) {
         guard let prompt = self.manualSelectionFirstCheckPrompt else { return }
         if keep {
             if let configID = self.manualSelectionConfigID {
                 self.manualSelectionStore.record(
                     configID: configID,
-                    group: prompt.group,
-                    target: prompt.currentSelection,
+                    group: self.regionLockDisplayName(prompt.group),
+                    target: self.regionLockDisplayName(prompt.currentSelection),
                     origin: .user,
                     inferred: false)
             }
@@ -259,6 +288,9 @@ extension AppViewModel {
     }
 
     /// 待核对（提示条挂起或已按「改选」但仍无组记录）的组：守护不自动改选。
+    /// v1.5 件L L2.3b 评审 I2：锁定期账本以原组名为键——按内核组名反查原组名后查
+    /// 记录（集合本身仍存内核组名，与快照组名一致），否则该组恒在 pending、守护
+    /// 永不自动改选。
     var manualSelectionPendingFirstCheckGroups: Set<String> {
         guard let configID = self.manualSelectionConfigID else { return [] }
         let records = self.manualSelectionStore.records(configID: configID)
@@ -266,7 +298,9 @@ extension AppViewModel {
         if let prompt = self.manualSelectionFirstCheckPrompt {
             pending.insert(prompt.group)
         }
-        for group in self.manualSelectionDismissedFirstChecks where records[group] == nil {
+        for group in self.manualSelectionDismissedFirstChecks
+            where records[self.regionLockDisplayName(group)] == nil
+        {
             pending.insert(group)
         }
         return pending
@@ -296,13 +330,16 @@ extension AppViewModel {
 
         var candidate: (group: String, selection: String)?
         for (name, baseline) in current.sorted(by: { $0.key < $1.key }) {
+            // v1.5 件L L2.3b：账本以原组名为键——按内核组名反查原组名后查记录
+            // （原组名键的既有记录不再误触发首检提示）。
             guard Self.isAICandidateGroup(name: name, type: baseline.type),
-                  records[name] == nil,
+                  records[self.regionLockDisplayName(name)] == nil,
                   !inFlight.contains(name),
                   !self.manualSelectionDismissedFirstChecks.contains(name)
             else { continue }
             if let now = baseline.now?.trimmedNonEmpty {
-                candidate = (name, now)
+                // 提示条键与快照组名一致（内核名）；文案显示原组名（设计稿 :335）。
+                candidate = (name, self.regionLockDisplayName(now))
                 break
             }
         }
@@ -329,14 +366,32 @@ extension AppViewModel {
         let current = Self.groupBaselines(from: response)
         let configID = self.manualSelectionConfigID
 
+        // v1.5 件L L2.3b：地区锁定回放轮／确认轮先于固定识别、外部改选识别、基线建立
+        // 与首检提示消费本快照（设计稿 :333「先回放、再建立选择基线，然后才允许代理
+        // 守护、首次外部改选识别等自动流程读取该快照」）；确认轮从本快照重建基线
+        // （previous 为 nil，外部改选识别天然不触发），下一份快照起恢复正常消费。
+        // 无映射（未启用／已解除锁定／纯远程）时零影响。
+        switch self.regionLockReplayStageForSnapshot(current: current, configID: configID) {
+        case .normal:
+            break
+        case .replayOccupied:
+            self.consumeFailoverSnapshot(current: current, fetchToken: fetchToken)
+            return
+        case .confirmedBaselineOnly:
+            self.manualSelectionBaseline = current
+            self.consumeFailoverSnapshot(current: current, fetchToken: fetchToken)
+            return
+        }
+
         if let configID {
             // 自动组显式固定：固定值是手选证据（不覆盖已有显式 user）。
+            // v1.5 件L L2.3b：账本以原组名为键——组与固定值经映射反查后落账。
             let pins = ManualSelectionChangeDetector.fixedAutoGroupPins(current)
             for (group, fixed) in pins.sorted(by: { $0.key < $1.key }) {
                 self.manualSelectionStore.record(
                     configID: configID,
-                    group: group,
-                    target: fixed,
+                    group: self.regionLockDisplayName(group),
+                    target: self.regionLockDisplayName(fixed),
                     origin: .user,
                     inferred: true)
             }
@@ -349,24 +404,31 @@ extension AppViewModel {
                 current: current,
                 inFlightGroups: inFlight,
                 recoveryPeriod: self.isManualSelectionRecoveryPeriod,
-                defaultSelected: self.currentManualSelectionDefaults())
+                defaultSelected: self.regionLockAdaptedDefaultSelectedForDetector(
+                    self.currentManualSelectionDefaults(), current: current))
 
+            // v1.5 件L L2.3b：外部改选识别落账与「回默认清除」同样以原组名为键，
+            // 日志与推断记录的目标显示原组名（设计稿 :335）。
             for change in ManualSelectionChangeDetector.externalChanges(input) {
+                let ledgerGroup = self.regionLockDisplayName(change.group)
                 if change.returnsToDefault {
-                    self.manualSelectionStore.clearInferredRecord(configID: configID, group: change.group)
+                    self.manualSelectionStore.clearInferredRecord(configID: configID, group: ledgerGroup)
                     self.appendLog(
                         level: "info",
-                        message: self.tr("app.manual_selection.external_reset", change.group))
+                        message: self.tr("app.manual_selection.external_reset", ledgerGroup))
                 } else {
                     self.manualSelectionStore.record(
                         configID: configID,
-                        group: change.group,
-                        target: change.newSelection,
+                        group: ledgerGroup,
+                        target: self.regionLockDisplayName(change.newSelection),
                         origin: .user,
                         inferred: true)
                     self.appendLog(
                         level: "info",
-                        message: self.tr("app.manual_selection.external_detected", change.group, change.newSelection))
+                        message: self.tr(
+                            "app.manual_selection.external_detected",
+                            ledgerGroup,
+                            self.regionLockDisplayName(change.newSelection)))
                 }
             }
         }
@@ -398,6 +460,9 @@ extension AppViewModel {
         self.manualSelectionStore.dropStaleInFlight(sessionGeneration: self.proxySelectionSessionGeneration)
         self.manualSelectionBaseline = nil
         self.manualSelectionFirstCheckPrompt = nil
+        // v1.5 件L L2.3b：旧代次的回放对旧内核发出，结果不再作数（在途回放取消，
+        // 延后组清空——新代次重新判定输入与账本的新旧关系）。
+        self.cancelRegionLockReplayForSessionChange()
         self.noteFailoverSessionChanged()
         // v1.5 件O O4：选择会话变化即路由变化，出口检测结果过期（仅静态提示）。
         self.noteExitRegionRouteInvalidation()

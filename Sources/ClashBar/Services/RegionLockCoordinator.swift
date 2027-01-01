@@ -739,7 +739,8 @@ enum RegionLockCoordinator {
                         unresolvableRemaining: []),
                     readback: [],
                     inlineProviderName: "",
-                    storeSelectedDisabled: true),
+                    storeSelectedDisabled: true,
+                    nameMapping: [:]),
                 hasDriftHistory: !runtime.drifts.isEmpty)
             var intents: [RegionLockIntent] = [
                 RegionLockNotice(
