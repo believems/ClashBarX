@@ -14,7 +14,14 @@ final class MemoryGuardCoreGCTests: XCTestCase {
 
     /// @AppStorage 落在 UserDefaults.standard：测试不得写入用户默认偏好——
     /// 用例前记原值、tearDown 恢复（不存在的 key 移除）。
-    private let observedDefaultKeys = ["clashbar.memoryguard.thresholdmb"]
+    /// 评审 M3：restartCore 链会经 resolveSelectedConfigPath——legacy 迁移分支会
+    /// 永久删除 clashbar.config.selected，写入的 filename 与 last-good 键一并观察。
+    private let observedDefaultKeys = [
+        "clashbar.memoryguard.thresholdmb",
+        "clashbar.config.selected",
+        "clashbar.config.selected.filename",
+        "clashbar.last.success.config.path",
+    ]
     private nonisolated(unsafe) var savedDefaults: [String: Any?] = [:]
 
     override func setUpWithError() throws {
@@ -225,6 +232,55 @@ final class MemoryGuardCoreGCTests: XCTestCase {
         XCTAssertEqual(self.restartLogCount(model), 1, "只重启一次（不重复误报已重启）")
     }
 
+    /// 评审 M1：并发决策的去重直接驱动在途分支——任务 B 的重启链在就绪握手期间
+    /// 在途标志保持（测试环境重建的客户端不经注入桩，握手真实超时约 10 秒，恰好
+    /// 拉长 B 的在途窗口）；先放任务 A 的失败 GC 回退（被在途标志挡下，不是冷却），
+    /// 等 B 的握手超时收尾后清在途；全程只重启一次。
+    func testConcurrentRestartDecisionBlockedByInFlightFlagDuringRestartHandshake() async throws {
+        let (model, home) = try self.makeModel(logLevel: "debug", gcStatus: 500)
+        defer { try? FileManager.default.removeItem(at: home) }
+        // 选中配置：内存守护的重启链（restartCore → launchCore）走到就绪握手。
+        let directories = WorkingDirectoryManager(homeDirectory: home)
+        model.configService.setConfigDirectory(directories.configDirectoryURL)
+        let config = directories.configDirectoryURL.appendingPathComponent("plain.yaml")
+        try Data("""
+        mixed-port: 7890
+        rules:
+        - MATCH,DIRECT
+        """.utf8).write(to: config, options: .atomic)
+        _ = model.configService.reloadConfigs()
+        model.configService.selectConfig(config)
+
+        // 挂起桩内请求：A 的 GC 停在协议桩内。
+        GCStubURLProtocol.beginHoldingRequests()
+
+        // 第一组去抖通过 → 任务 A：GC 请求发出（挂起中）。
+        self.feedOverThresholdSamples(model, count: MemoryGuardEngine.debounceSamples)
+        let gcSent = await self.waitUntil { !self.gcRequests.isEmpty }
+        XCTAssertTrue(gcSent, "任务 A 的 GC 请求已发出（挂起中）")
+
+        // 第二组去抖通过 → 任务 B：实际重启（计次、日志）后进入重启链的握手等待，
+        // 在途标志保持 true（重启日志与置位同段完成，日志可见即在途）。
+        self.feedOverThresholdSamples(model, count: MemoryGuardEngine.debounceSamples)
+        let restartLogged = await self.waitUntil {
+            self.restartLogCount(model) == 1 && model.memoryGuardRestartInFlight
+        }
+        XCTAssertTrue(restartLogged, "决策任务 B 已置在途并进入重启链")
+        XCTAssertEqual(model.memoryGuardEngine?.state.consecutiveRestarts, 1)
+
+        // 先放 A 的 GC（500 失败）→ A 的回退决策被在途标志挡下（非冷却）。
+        GCStubURLProtocol.releaseHeldRequests(matching: "/debug/gc")
+        try await Task.sleep(nanoseconds: 500_000_000)
+        XCTAssertEqual(self.restartLogCount(model), 1, "GC 失败回退被在途标志挡下（不重复重启）")
+        XCTAssertEqual(model.memoryGuardEngine?.state.consecutiveRestarts, 1, "在途挡下不消耗计数")
+
+        // B 的握手超时收尾（约 10 秒）后清在途；全程只重启一次。
+        let inFlightCleared = await self.waitUntil(timeout: 20) { !model.memoryGuardRestartInFlight }
+        XCTAssertTrue(inFlightCleared, "B 的重启链收尾后清在途")
+        XCTAssertEqual(self.restartLogCount(model), 1, "全程只重启一次（不重复误报已重启）")
+        XCTAssertEqual(model.memoryGuardEngine?.state.consecutiveRestarts, 1)
+    }
+
     /// 拦截期间连续样本只产生一个决策任务：被拦截的决策复位去抖，后续样本需
     /// 重新积累去抖才会再决策（不再每个样本都空转一个任务）。
     func testInterceptionResetsDebounceToThrottleDecisionTasks() async throws {
@@ -407,14 +463,46 @@ private final class GCStubURLProtocol: URLProtocol {
         }
     }
 
+    /// 评审 M1：只释放指定路径的挂起请求（其余继续挂起，isHoldingRequests 保持）——
+    /// 用例按「先放 A 的 GC、再放 B 的握手」的顺序驱动在途分支。
+    static func releaseHeldRequests(matching path: String) {
+        var held: [GCStubURLProtocol] = []
+        self.lock.withLock {
+            held = Self.heldProtocols
+            Self.heldProtocols = []
+        }
+        var kept: [GCStubURLProtocol] = []
+        for instance in held {
+            if instance.request.url?.path == path {
+                if let url = instance.request.url {
+                    instance.respond(to: url)
+                }
+            } else {
+                kept.append(instance)
+            }
+        }
+        if !kept.isEmpty {
+            self.lock.withLock {
+                Self.heldProtocols = kept
+            }
+        }
+    }
+
     private func respond(to url: URL) {
         guard let client = self.client else { return }
         let status = Self.status(for: url.path)
         let response = HTTPURLResponse(
             url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
         client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client.urlProtocol(self, didLoad: Data("{}".utf8))
+        client.urlProtocol(self, didLoad: Self.body(for: url.path))
         client.urlProtocolDidFinishLoading(self)
+    }
+
+    /// 路径应答体：/version 需可解码的版本信息（就绪握手用），其余空 JSON。
+    private static func body(for path: String) -> Data {
+        path == "/version"
+            ? Data(#"{"version":"v1.19.34"}"#.utf8)
+            : Data("{}".utf8)
     }
 
     override func stopLoading() {}

@@ -199,6 +199,9 @@ final class ManualSelectionStore {
         case let .failed(reason):
             self.cachedRecords = [:]
             self.pendingLoadDiagnostic = reason
+            // 评审 S1 追补：损坏账本同样置降级（与写入降级共用一条横幅）——账本
+            // 跨重启持续不可读时提示不被丢掉；首次成功写入后按恢复口径复位。
+            self.isPersistenceDegraded = true
         }
     }
 

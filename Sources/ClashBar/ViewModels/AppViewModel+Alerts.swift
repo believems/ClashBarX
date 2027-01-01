@@ -72,11 +72,13 @@ private final class NonModalAlertPresenter: NSObject {
 @MainActor
 extension AppViewModel {
     /// 失败/引导类弹窗：非模态独立窗口呈现，async 调用链立即返回，主线程不被 modal loop 阻塞。
+    /// probeKind 为弹窗类别标识（呈现探针回调用，见 AppDependencies.noteNonModalAlertPresented）。
     private func presentAlertOffCriticalPath(
         style: NSAlert.Style,
         message: String,
         informative: String,
         buttons: [String],
+        probeKind: String,
         configure: ((NSAlert) -> Void)? = nil,
         onDismiss: ((NSApplication.ModalResponse) -> Void)? = nil)
     {
@@ -96,6 +98,7 @@ extension AppViewModel {
             nonModalAlertRegistry.removeAll { $0 === presenter }
         }
         nonModalAlertRegistry.append(presenter)
+        self.nonModalAlertPresentedHandler?(probeKind)
         presenter.present()
     }
 
@@ -120,7 +123,8 @@ extension AppViewModel {
             style: style,
             message: title,
             informative: message,
-            buttons: [tr("ui.action.ok")])
+            buttons: [tr("ui.action.ok")],
+            probeKind: "core-failure")
     }
 
     func presentConfigValidationFailedAlert(fileName: String, details: String) {
@@ -136,7 +140,8 @@ extension AppViewModel {
             style: .critical,
             message: tr("app.config.validation_failed.title"),
             informative: informativeParts.joined(separator: "\n\n"),
-            buttons: [tr("ui.action.ok"), tr("ui.action.copy_details")])
+            buttons: [tr("ui.action.ok"), tr("ui.action.copy_details")],
+            probeKind: "config-validation-failed")
         { alert in
             alert.setScrollableDetails(trimmedDetails.isEmpty ? self.tr("ui.common.unknown") : trimmedDetails)
         } onDismiss: { response in
@@ -174,6 +179,7 @@ extension AppViewModel {
                 tr("ui.action.open_core_directory"),
                 tr("ui.action.ok"),
             ],
+            probeKind: "initial-no-core-setup",
             onDismiss: { response in
                 switch response {
                 case .alertFirstButtonReturn:

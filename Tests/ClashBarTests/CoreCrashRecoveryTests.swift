@@ -16,6 +16,8 @@ final class CoreCrashRecoveryTests: XCTestCase {
     private var directories: WorkingDirectoryManager!
     private var stub: CrashStubProtocol!
     private var core: CrashRecoveryTestCore!
+    /// 评审 M11：非模态弹窗呈现探针记录（断言「弹过恰好一次」）。
+    private let alertProbe = NonModalAlertProbeBox()
     private let observedDefaultKeys = [
         "clashbar.last.success.config.path",
         "clashbar.settings.editable.snapshot.v1",
@@ -23,6 +25,8 @@ final class CoreCrashRecoveryTests: XCTestCase {
         "clashbar.tun.stack",
         // 评审 I4：选择配置路径时 resolveSelectedConfigPath 会写入该键。
         "clashbar.config.selected.filename",
+        // 评审 M3：resolveSelectedConfigPath 的 legacy 迁移分支会永久删除该键。
+        "clashbar.config.selected",
     ]
     private nonisolated(unsafe) var savedDefaults: [String: Any?] = [:]
 
@@ -84,6 +88,10 @@ final class CoreCrashRecoveryTests: XCTestCase {
             mihomoLogStore: AppLogStore(logFileURL: self.directories.logsDirectoryURL
                 .appendingPathComponent("core.log")))
         let model = AppViewModel(dependencies: dependencies)
+        let probe = self.alertProbe
+        model.nonModalAlertPresentedHandler = { kind in
+            probe.record(kind)
+        }
         model.controller = "127.0.0.1:1"
         model.externalControllerDisplay = model.controller
         model.apiClient = MihomoAPIService(controller: model.controller, secret: nil, session: self.stub.makeSession())
@@ -298,6 +306,12 @@ final class CoreCrashRecoveryTests: XCTestCase {
             model.lastCoreFailureAlertKey,
             "core-crash-recovery-unsafe",
             "校验失败已弹过带详情的窗，不安全收尾不再弹第二次窗（评审 I2）")
+        // 评审 M11：以呈现探针断言「配置校验失败窗弹过恰好一次」（原先只能证明
+        // 没弹第二次窗）。
+        XCTAssertEqual(
+            self.alertProbe.count("config-validation-failed"),
+            1,
+            "配置校验失败窗恰好呈现一次")
         XCTAssertEqual(
             model.statusItemBanner?.primaryDetail,
             model.tr("app.config.validation_failed.startup", "plain.yaml"),
@@ -574,6 +588,20 @@ final class CoreCrashRecoveryTests: XCTestCase {
 }
 
 // MARK: - Test doubles
+
+/// 评审 M11：非模态弹窗呈现记录盒（测试注入的只读探针）。
+final class NonModalAlertProbeBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var kinds: [String] = []
+
+    func record(_ kind: String) {
+        self.lock.withLock { self.kinds.append(kind) }
+    }
+
+    func count(_ kind: String) -> Int {
+        self.lock.withLock { self.kinds.filter { $0 == kind }.count }
+    }
+}
 
 private final class CrashRecoveryTestCore: MihomoControlling, @unchecked Sendable {
     private let lock = NSLock()
