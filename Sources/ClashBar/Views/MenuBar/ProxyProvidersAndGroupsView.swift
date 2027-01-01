@@ -249,15 +249,20 @@ extension ProxyTabView {
     }
 
     func proxyGroupInlineRow(_ group: ProxyGroup, activeGroupName: String?) -> some View {
-        let currentNode = group.now ?? tr("ui.common.na")
+        // v1.5 件L L2.3b：受限组在界面上显示原组名、当前选择显示原名（经映射表反查，
+        // 未映射按内核名）；延迟与测速状态仍按内核名查询。
+        let currentKernelNode = group.now
+        let currentNode = currentKernelNode.map { appViewModel.regionLockDisplayName($0) }
+            ?? tr("ui.common.na")
+        let delayLookupNode = currentKernelNode ?? currentNode
         let delaySamples = appViewModel.delaySamples(
             group: group.name,
-            node: currentNode,
+            node: delayLookupNode,
             fallbackToGroupHistory: true)
         let delayValue = delaySamples.last
         let delayText = appViewModel.delayText(
             group: group.name,
-            node: currentNode,
+            node: delayLookupNode,
             fallbackToGroupHistory: true)
         let iconURL = self.proxyGroupIconURL(group)
         let hasLeadingIcon = iconURL != nil
@@ -282,7 +287,7 @@ extension ProxyTabView {
                     }
 
                     HStack(spacing: T.space2) {
-                        Text(group.name)
+                        Text(appViewModel.regionLockDisplayName(group.name))
                             .font(.app(size: T.FontSize.body, weight: .medium))
                             .foregroundStyle(isActiveGroup ? nativePositive : nativePrimaryLabel)
                             .help(activeHelpText ?? "")
@@ -359,53 +364,66 @@ extension ProxyTabView {
                 }
             }
         } content: { dismiss in
-            let nodes = sortGroupNodesByLatency
-                ? self.sortedGroupNodes(group)
-                : self.defaultGroupNodes(group)
-            ProxyGroupNodesPopoverContent(
-                groupName: group.name,
-                nodes: nodes,
-                searchPlaceholder: tr("ui.placeholder.search_nodes"),
-                clearSearchLabel: tr("ui.action.clear_search"),
-                emptyText: tr("ui.common.na"),
-                noMatchText: tr("ui.empty.proxy_nodes.no_match"),
-                nodeType: { proxyStore.proxyNodeTypes[$0].trimmedNonEmpty },
-                dismiss: dismiss,
-                leading: {
-                    if let iconURL {
-                        self.proxyGroupLeadingIcon(iconURL)
-                    }
-                },
-                trailing: {
-                    self.providerActionButton(
-                        .healthcheck,
-                        isLoading: proxyStore.groupLatencyLoading.contains(group.name))
-                    {
-                        await appViewModel.refreshGroupLatency(group)
-                    }
-                    .help(tr("ui.action.test_latency"))
-                },
-                row: { node in
-                    let nodeSamples = appViewModel.delaySamples(group: group.name, node: node)
-                    let nodeDelay = nodeSamples.last
-                    ProxyGroupPopoverNodeItem(
-                        title: node,
-                        typeText: proxyStore.proxyNodeTypes[node].trimmedNonEmpty,
-                        delayText: appViewModel.delayText(group: group.name, node: node),
-                        delaySamples: nodeSamples,
-                        delayColor: latencyColor(nodeDelay),
-                        isTesting: appViewModel.isProxyLatencyTesting(group: group.name, node: node),
-                        selected: node == group.now,
-                        testLatencyLabel: tr("ui.action.test_latency"),
-                        onTestLatency: {
-                            await appViewModel.refreshProxyLatency(group: group.name, node: node)
-                        },
-                        action: {
-                            dismiss()
-                            Task { await appViewModel.switchProxy(group: group.name, target: node) }
-                        })
-                })
+            self.proxyGroupNodesPopoverContent(group: group, dismiss: dismiss)
         }
+    }
+
+    /// 组行节点弹层内容（v1.5 件L L2.3b 从 proxyGroupInlineRow 抽出，函数体长度约束）。
+    /// v1.5 件L L2.3b：节点行标题显示原名（经映射反查）；选中比对与测速仍按内核名；
+    /// 改选入口收原组名／原目标名（switchProxy 经映射解析后与内核通信）。
+    private func proxyGroupNodesPopoverContent(
+        group: ProxyGroup, dismiss: @escaping () -> Void) -> some View
+    {
+        let nodes = sortGroupNodesByLatency
+            ? self.sortedGroupNodes(group)
+            : self.defaultGroupNodes(group)
+        return ProxyGroupNodesPopoverContent(
+            groupName: group.name,
+            nodes: nodes,
+            searchPlaceholder: tr("ui.placeholder.search_nodes"),
+            clearSearchLabel: tr("ui.action.clear_search"),
+            emptyText: tr("ui.common.na"),
+            noMatchText: tr("ui.empty.proxy_nodes.no_match"),
+            nodeType: { proxyStore.proxyNodeTypes[$0].trimmedNonEmpty },
+            dismiss: dismiss,
+            leading: {
+                if let iconURL = self.proxyGroupIconURL(group) {
+                    self.proxyGroupLeadingIcon(iconURL)
+                }
+            },
+            trailing: {
+                self.providerActionButton(
+                    .healthcheck,
+                    isLoading: proxyStore.groupLatencyLoading.contains(group.name))
+                {
+                    await appViewModel.refreshGroupLatency(group)
+                }
+                .help(tr("ui.action.test_latency"))
+            },
+            row: { node in
+                let nodeSamples = appViewModel.delaySamples(group: group.name, node: node)
+                let nodeDelay = nodeSamples.last
+                ProxyGroupPopoverNodeItem(
+                    title: appViewModel.regionLockDisplayName(node),
+                    typeText: proxyStore.proxyNodeTypes[node].trimmedNonEmpty,
+                    delayText: appViewModel.delayText(group: group.name, node: node),
+                    delaySamples: nodeSamples,
+                    delayColor: latencyColor(nodeDelay),
+                    isTesting: appViewModel.isProxyLatencyTesting(group: group.name, node: node),
+                    selected: node == group.now,
+                    testLatencyLabel: tr("ui.action.test_latency"),
+                    onTestLatency: {
+                        await appViewModel.refreshProxyLatency(group: group.name, node: node)
+                    },
+                    action: {
+                        dismiss()
+                        Task {
+                            await appViewModel.switchProxy(
+                                group: appViewModel.regionLockDisplayName(group.name),
+                                target: appViewModel.regionLockDisplayName(node))
+                        }
+                    })
+            })
     }
 
     /// Width of the node popover, sized up front from the longest node name so the popover opens
@@ -456,19 +474,23 @@ extension ProxyTabView {
                 alignment: .center)
     }
 
-    /// v1.5 件L L1：手选保护徽标——「不可用·已保持」与「手选目标已移除」。
+    /// v1.5 件L L1：手选保护徽标——「不可用·已保持」与「手选目标已移除」；
+    /// v1.5 件L L2.3b 新增「选择未恢复」（回放后读回不一致）。
     func manualSelectionBadgeView(_ badge: AppViewModel.ManualSelectionBadge) -> some View {
         let text: String = switch badge {
         case .unavailableKept: tr("ui.proxy.region_lock_unavailable")
         case .targetMissing: tr("ui.proxy.target_missing")
+        case .selectionNotRestored: tr("ui.proxy.region_lock_replay_not_restored")
         }
         let symbol = switch badge {
         case .unavailableKept: "exclamationmark.circle"
         case .targetMissing: "questionmark.circle"
+        case .selectionNotRestored: "arrow.triangle.2.circlepath"
         }
         let tint: Color = switch badge {
         case .unavailableKept: nativeWarning.opacity(T.Opacity.solid)
         case .targetMissing: nativeWarning.opacity(T.Opacity.solid)
+        case .selectionNotRestored: nativeWarning.opacity(T.Opacity.solid)
         }
 
         return HStack(spacing: T.space1) {

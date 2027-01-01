@@ -139,6 +139,7 @@
 "ui.proxy.target_missing" = "Selected target removed";
 "ui.proxy.keep_selection" = "Keep this selection";
 "ui.proxy.release_selection" = "Release selection";
+"ui.proxy.region_lock_replay_not_restored" = "Selection not restored";
 "ui.section.basic_settings" = "Basic Settings";
 "ui.section.proxy_ports" = "Proxy Ports";
 "ui.section.system_proxy_exceptions" = "Proxy Bypass";
@@ -748,6 +749,19 @@
 "log.region_lock.policy_state_unreadable" = "Region lock policy state read/write failed: %@";
 "log.region_lock.admission_state_unreadable" = "Region admission ledger read failed: %@";
 "log.region_lock.admission_state_unwritable" = "Region admission ledger write failed: %@. This result is kept in memory only and must be re-verified after restart.";
+"log.region_lock.replay_round_started" = "Region lock: replaying %d manual selections";
+"log.region_lock.replay_group_restored" = "Region lock: replayed the manual selection for \"%@\"";
+"log.region_lock.replay_group_confirmed" = "Region lock: replayed selection for \"%@\" confirmed";
+"log.region_lock.replay_group_failed" = "Region lock: selection for \"%@\" not restored after replay (now %@)";
+"log.region_lock.replay_group_diverged" = "Region lock: replay read-back for \"%@\" shows another selection (%@)";
+"log.region_lock.replay_group_request_failed" = "Region lock: replay request for \"%@\" failed; the next snapshot decides";
+"log.region_lock.replay_target_missing" = "Region lock: replay skipped \"%@\" — the manual target is not among the group's current members";
+"log.region_lock.replay_group_missing" = "Region lock: replay skipped \"%@\" — the group is not in the current core groups";
+"log.region_lock.replay_stale_record" = "Region lock: replay skipped \"%@\" — the ledger record is newer than this session; retried next round";
+"log.region_lock.replay_ledger_corrupted" = "Region lock: the manual selection ledger is corrupted; replay skipped this round (not repaired or rebuilt)";
+"log.region_lock.replay_guard_deferred" = "Region lock: proxy guard did not switch this round before replay is confirmed";
+"app.regionlock.notifier.replay_failed.title" = "Manual selections not restored";
+"app.regionlock.notifier.replay_failed.body" = "Manual selections for these groups failed to restore twice in a row: %@.";
 
 "app.memoryguard.restarted" = "Kernel memory exceeded the %d MB threshold; memory guard restarted the kernel.";
 "app.memoryguard.gc_triggered" = "Kernel memory exceeded the threshold; core garbage collection was triggered first (debug log level).";

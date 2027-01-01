@@ -5,6 +5,10 @@ import UserNotifications
 /// 堆叠；文件级常量供 AppDelegate 的 nonisolated 点击回调比对）。
 let systemProxyStallNotificationIdentifier = "clashbarx.systemproxy.stall"
 
+/// v1.5 件L L2.3b：回放未恢复汇总通知标识（同标识符相互替换＝同一事件不堆叠；
+/// 模型侧测试注入点经此常量比对）。
+let regionLockReplayUnrestoredNotificationIdentifier = "clashbarx.regionlock.replay-unrestored"
+
 /// 代理守护的桌面通知：授权走 provisional（静默、不弹窗），通知只进通知中心——
 /// 挂机无人在场时回来可见；想横幅提醒的用户可在系统设置里自行升级授权。
 /// 文案由调用方本地化后传入；测试与命令行环境没有通知中心，静默跳过。
@@ -52,6 +56,12 @@ enum ProxyGuardNotifier {
     /// v1.5 件L L1：「链路未知」（无法确认探测链路，本轮未自动改选）通知。
     static func postChainUnknown(title: String, body: String) async {
         await self.post(identifier: self.chainUnknownIdentifier, title: title, body: body)
+    }
+
+    /// v1.5 件L L2.3b：回放连续失败汇总（同标识符相互替换，不堆叠）。
+    static func postRegionLockReplayUnrestored(title: String, body: String) async {
+        await self.post(
+            identifier: regionLockReplayUnrestoredNotificationIdentifier, title: title, body: body)
     }
 
     static func postMemoryGuardTripped(title: String, body: String) async {

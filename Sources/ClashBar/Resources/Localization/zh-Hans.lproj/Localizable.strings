@@ -141,6 +141,7 @@
 "ui.proxy.target_missing" = "手选目标已移除";
 "ui.proxy.keep_selection" = "保持此选择";
 "ui.proxy.release_selection" = "取消保持";
+"ui.proxy.region_lock_replay_not_restored" = "选择未恢复";
 "ui.section.basic_settings" = "基础设置";
 "ui.section.proxy_ports" = "代理端口";
 "ui.section.system_proxy_exceptions" = "代理绕过";
@@ -748,6 +749,19 @@
 "log.region_lock.policy_state_unreadable" = "地区锁定策略记录读写失败：%@";
 "log.region_lock.admission_state_unreadable" = "地区准入记录读取失败：%@";
 "log.region_lock.admission_state_unwritable" = "地区准入记录写入失败：%@，本次结果保留在内存，重启后需重新验证";
+"log.region_lock.replay_round_started" = "地区锁定：开始回放 %d 组手选记录";
+"log.region_lock.replay_group_restored" = "地区锁定：已回放「%@」的手选";
+"log.region_lock.replay_group_confirmed" = "地区锁定：「%@」回放后的选择已确认";
+"log.region_lock.replay_group_failed" = "地区锁定：「%@」回放后的选择未恢复（当前 %@）";
+"log.region_lock.replay_group_diverged" = "地区锁定：「%@」回放读回为其他选择（%@）";
+"log.region_lock.replay_group_request_failed" = "地区锁定：回放「%@」的请求失败，待下一份快照读回判定";
+"log.region_lock.replay_target_missing" = "地区锁定：回放跳过「%@」——手选目标不在该组当前成员内";
+"log.region_lock.replay_group_missing" = "地区锁定：回放跳过「%@」——组不在当前内核分组内";
+"log.region_lock.replay_stale_record" = "地区锁定：回放跳过「%@」——账本记录晚于本次会话，待下一轮回放重试";
+"log.region_lock.replay_ledger_corrupted" = "地区锁定：手选账本损坏，本轮回放跳过（不修复、不重建）";
+"log.region_lock.replay_guard_deferred" = "地区锁定：回放确认前，代理守护本轮不改选";
+"app.regionlock.notifier.replay_failed.title" = "手动选择未恢复";
+"app.regionlock.notifier.replay_failed.body" = "以下分组的手动选择连续两次未能恢复：%@。";
 
 "app.memoryguard.restarted" = "内核内存超过 %d MB 阈值，内存守护已自动重启内核。";
 "app.memoryguard.gc_triggered" = "内核内存超过阈值，已先触发内核垃圾回收（debug 日志级别）。";

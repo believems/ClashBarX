@@ -559,10 +559,19 @@ extension AppViewModel {
 
     /// 恢复切换（两道闸）。返回本次唯一一次改选；无切换返回 nil。
     /// 手选项不可用时汇总「已保持」清单并同一故障去重通知。
+    /// v1.5 件L L2.3b：守护按内核组名枚举与下钻、与内核通信用受限名，日志与通知
+    /// 显示原组名（经映射表反查），改选记账按原组名键；本代次回放未确认前不改选任何组。
     private func recoverBySwitchingWithinGroups(evidence: [String]?) async -> (group: String, target: String)? {
         let controllerAtStart = self.controller
         // 每轮先取新鲜快照（链路未知轮同样取：订阅自愈的等待依赖组快照）。
         await self.refreshProxyGroups()
+
+        // v1.5 件L L2.3b：读实况后发现仍在回放期（回放任务在途或待确认组非空）即返回
+        // 并记日志——回放会改内核选择，确认前叠加改选会让回放读回失败。
+        if self.isRegionLockReplayConfirmationPending {
+            self.appendLog(level: "info", message: self.tr("log.region_lock.replay_guard_deferred"))
+            return nil
+        }
 
         // 第二道闸的前提：取不到本次失败探测的实际路径时，本轮不改选任何组。
         guard let evidence, !evidence.isEmpty else {
@@ -571,7 +580,8 @@ extension AppViewModel {
         }
 
         let configID = self.manualSelectionConfigID
-        let records = configID.map { self.manualSelectionStore.records(configID: $0) } ?? [:]
+        let ledgerRecords = configID.map { self.manualSelectionStore.records(configID: $0) } ?? [:]
+        let records = self.guardRecordsKeyedForKernelGroups(ledgerRecords)
         let pendingFirstChecks = self.manualSelectionPendingFirstCheckGroups
         let sessionGeneration = self.proxySelectionSessionGeneration
         let chainSet = Set(evidence)
@@ -588,7 +598,8 @@ extension AppViewModel {
             if let record = records[group.name], record.origin == .user, respectManual {
                 let usable = await self.isGroupOptionUsable(group: group, option: current)
                 if !usable {
-                    keptManual.append((group.name, record.target))
+                    // v1.5 件L L2.3b：「已保持」清单与通知按原组名显示（经映射反查）。
+                    keptManual.append((self.regionLockDisplayName(group.name), record.target))
                 }
                 continue
             }
@@ -635,6 +646,8 @@ extension AppViewModel {
             else { continue }
 
             do {
+                // v1.5 件L L2.3b：与内核通信用内核组名，账本键由写入口经映射反查派生
+                // （原组名），日志显示原组名。
                 let result = try await self.performProxySelection(
                     group: group.name,
                     target: best.name,
@@ -642,7 +655,10 @@ extension AppViewModel {
                 guard case .confirmed = result else { continue }
                 self.appendLog(
                     level: "info",
-                    message: self.tr("app.proxyguard.switched", group.name, best.name))
+                    message: self.tr(
+                        "app.proxyguard.switched",
+                        self.regionLockDisplayName(group.name),
+                        self.regionLockDisplayName(best.name)))
                 // 改选确认后按开关补关旧路径连接（改选前用户切换的既有行为，含 2 秒补扫）；
                 // 先刷新组状态，按核心实际选择核对（统一写入口已推进基线，不会误判外部改选）。
                 await self.refreshProxyGroups()
@@ -660,8 +676,8 @@ extension AppViewModel {
                     level: "error",
                     message: self.tr(
                         "app.proxyguard.switch_failed",
-                        group.name,
-                        best.name,
+                        self.regionLockDisplayName(group.name),
+                        self.regionLockDisplayName(best.name),
                         error.localizedDescription))
                 continue
             }
@@ -671,6 +687,7 @@ extension AppViewModel {
     }
 
     /// 测速返回后与下发前的复核：组当前值未变、手选修订未变、期间无新在途登记、本轮证据仍覆盖该组。
+    /// v1.5 件L L2.3b：复核两侧同为内核组名键（当前记录同样重键后再比对）。
     private func revalidateGroupBeforeRecoverySwitch(
         group: ProxyGroup,
         expectedCurrent: String,
@@ -681,7 +698,8 @@ extension AppViewModel {
               let fresh: ProxyGroup = try? await client.request(.proxyDetail(name: group.name)),
               fresh.now?.trimmedNonEmpty == expectedCurrent else { return false }
         if let configID = self.manualSelectionConfigID {
-            let currentRecords = self.manualSelectionStore.records(configID: configID)
+            let currentRecords = self.guardRecordsKeyedForKernelGroups(
+                self.manualSelectionStore.records(configID: configID))
             guard currentRecords[group.name] == recordsAtStart[group.name], !self.manualSelectionStore.isInFlight(
                 configID: configID,
                 group: group.name,
@@ -690,6 +708,20 @@ extension AppViewModel {
         }
         guard chainSet.contains(group.name) else { return false }
         return true
+    }
+
+    /// v1.5 件L L2.3b：地区锁定期间账本以原组名为键、守护按内核组名枚举与下钻——
+    /// 把记录重键成内核组名（原组名经映射正向解析；原组名键条目覆盖内核名直存的
+    /// 遗留条目），手选闸、链上判定与复核直接按内核名查。无映射时原样返回。
+    private func guardRecordsKeyedForKernelGroups(
+        _ records: [String: ManualSelectionRecord]) -> [String: ManualSelectionRecord]
+    {
+        guard self.regionLockNameMapping != nil else { return records }
+        var keyed = records
+        for (group, record) in records where self.regionLockKernelName(group) != group {
+            keyed[self.regionLockKernelName(group)] = record
+        }
+        return keyed
     }
 
     /// 沿组的当前选择链下钻，链上（不含候选组自身）任一组是手选组，
