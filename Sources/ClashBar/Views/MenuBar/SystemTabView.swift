@@ -362,32 +362,6 @@ struct SystemTabView: TranslatingView {
         }
     }
 
-    var dashboardUIUpgradeActionEnabled: Bool {
-        self.appViewModel.isRuntimeRunning && !self.appViewModel.isDashboardUIUpgradeInFlight
-    }
-
-    var dashboardUIUpgradeFeedbackSymbol: String? {
-        switch self.appViewModel.dashboardUIUpgradeState {
-        case .idle, .running:
-            nil
-        case .succeeded:
-            "checkmark.circle"
-        case .failed:
-            "exclamationmark.triangle"
-        }
-    }
-
-    var dashboardUIUpgradeFeedbackColor: Color {
-        switch self.appViewModel.dashboardUIUpgradeState {
-        case .succeeded:
-            nativePositive.opacity(T.Opacity.solid)
-        case .failed:
-            nativeCritical.opacity(T.Opacity.solid)
-        default:
-            nativeSecondaryLabel
-        }
-    }
-
     var isSystemProxyExceptionsSyncing: Bool {
         self.appViewModel.settingsSyncingKey == "system-proxy-exceptions"
     }
@@ -925,6 +899,33 @@ struct SystemTabView: TranslatingView {
 // MARK: - Type + ProcessOverrideEntryCard
 
 extension SystemTabView {
+    /// v1.5 件K：升级面板按钮的可用与反馈态（放 extension 以控制 struct 主体行数）。
+    var dashboardUIUpgradeActionEnabled: Bool {
+        self.appViewModel.isRuntimeRunning && !self.appViewModel.isDashboardUIUpgradeInFlight
+    }
+
+    var dashboardUIUpgradeFeedbackSymbol: String? {
+        switch self.appViewModel.dashboardUIUpgradeState {
+        case .idle, .running:
+            nil
+        case .succeeded:
+            "checkmark.circle"
+        case .failed:
+            "exclamationmark.triangle"
+        }
+    }
+
+    var dashboardUIUpgradeFeedbackColor: Color {
+        switch self.appViewModel.dashboardUIUpgradeState {
+        case .succeeded:
+            nativePositive.opacity(T.Opacity.solid)
+        case .failed:
+            nativeCritical.opacity(T.Opacity.solid)
+        default:
+            nativeSecondaryLabel
+        }
+    }
+
     /// 件H：进程覆写账本入口卡（上游 SystemTabView processCard 适配本仓行组件形态）。
     var processOverrideEntryCard: some View {
         let count = self.appViewModel.processBook.records.count

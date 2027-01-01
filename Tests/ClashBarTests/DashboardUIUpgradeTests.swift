@@ -96,29 +96,29 @@ private struct StubbedUIRequest: Equatable {
 }
 
 private final class UIUpgradeStubURLProtocol: URLProtocol {
-    nonisolated(unsafe) private static var requests: [StubbedUIRequest] = []
-    nonisolated(unsafe) private static var statusByPath: [String: Int] = [:]
+    private nonisolated(unsafe) static var requests: [StubbedUIRequest] = []
+    private nonisolated(unsafe) static var statusByPath: [String: Int] = [:]
     private static let lock = NSLock()
 
     static func reset() {
-        Self.lock.withLock {
+        self.lock.withLock {
             Self.requests = []
             Self.statusByPath = [:]
         }
     }
 
     static var recordedRequests: [StubbedUIRequest] {
-        Self.lock.withLock { Self.requests }
+        lock.withLock { Self.requests }
     }
 
     static func setStatus(_ status: Int, for path: String) {
-        Self.lock.withLock {
+        self.lock.withLock {
             Self.statusByPath[path] = status
         }
     }
 
     private static func status(for path: String) -> Int {
-        Self.lock.withLock { Self.statusByPath[path] ?? 204 }
+        self.lock.withLock { Self.statusByPath[path] ?? 204 }
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
