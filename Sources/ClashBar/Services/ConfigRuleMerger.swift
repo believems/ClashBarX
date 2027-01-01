@@ -67,7 +67,7 @@ struct ProxyPortValues: Codable, Equatable {
         guard let text = String(data: data, encoding: .utf8),
               let document = try Yams.compose(yaml: text), document.mapping != nil
         else {
-            throw ConfigRuleMergeError.invalidDocument
+            throw ProxyPortError.invalidDocument
         }
         func value(_ key: String) throws -> Int {
             guard let node = document[key] else { return 0 }
@@ -87,11 +87,13 @@ struct ProxyPortValues: Codable, Equatable {
 }
 
 enum ProxyPortError: LocalizedError {
+    case invalidDocument
     case invalidValue(String)
     case missingConfig
 
     var errorDescription: String? {
         switch self {
+        case .invalidDocument: "Configuration must be a YAML mapping."
         case let .invalidValue(key): "Invalid proxy port in configuration: \(key)"
         case .missingConfig: "No selected configuration is available."
         }
@@ -125,98 +127,5 @@ extension CustomRuleChange {
         self.value = try container.decode(String.self, forKey: .value)
         self.testURL = try container.decodeIfPresent(String.self, forKey: .testURL)
         self.isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
-    }
-}
-
-enum ConfigRuleMergeError: LocalizedError {
-    case invalidDocument, invalidRules, invalidProfile, emptyRule, missingOriginal(String)
-
-    var errorDescription: String? {
-        switch self {
-        case .invalidDocument: "Configuration must be a YAML mapping."
-        case .invalidRules: "The rules field must be a list of strings."
-        case .invalidProfile: "The profile field must be a mapping."
-        case .emptyRule: "A rule cannot be empty."
-        case let .missingOriginal(rule): "The original rule was not found: \(rule)"
-        }
-    }
-}
-
-struct ConfigRuleMerger {
-    struct ResolvedRule {
-        var value: String
-        var origin: CustomRuleChange.Operation?
-    }
-
-    func rules(in data: Data) throws -> [String] {
-        guard let text = String(data: data, encoding: .utf8),
-              let document = try Yams.compose(yaml: text), document.mapping != nil
-        else {
-            throw ConfigRuleMergeError.invalidDocument
-        }
-        guard let node = document["rules"] else { return [] }
-        guard let sequence = node.sequence else { throw ConfigRuleMergeError.invalidRules }
-        return try sequence.map {
-            guard let value = $0.string else { throw ConfigRuleMergeError.invalidRules }
-            return value
-        }
-    }
-
-    func merge(_ data: Data, changes: [CustomRuleChange]) throws -> Data {
-        guard let text = String(data: data, encoding: .utf8),
-              var document = try Yams.compose(yaml: text), document.mapping != nil
-        else {
-            throw ConfigRuleMergeError.invalidDocument
-        }
-        let result = try resolve(rules: rules(in: data), changes: changes)
-        if changes.contains(where: \.isEnabled) || document["rules"] != nil {
-            document["rules"] = Node(result.map { Node($0.value, .implicit, .doubleQuoted) })
-        }
-        try self.enableSelectionPersistence(in: &document)
-        return try Data(Yams.serialize(node: document).utf8)
-    }
-
-    func enablingSelectionPersistence(_ data: Data) throws -> Data? {
-        guard let text = String(data: data, encoding: .utf8),
-              var document = try Yams.compose(yaml: text), document.mapping != nil
-        else {
-            throw ConfigRuleMergeError.invalidDocument
-        }
-        if document["profile"]?["store-selected"]?.scalar?.string == "true" { return nil }
-        try self.enableSelectionPersistence(in: &document)
-        return try Data(Yams.serialize(node: document).utf8)
-    }
-
-    private func enableSelectionPersistence(in document: inout Node) throws {
-        var profile = document["profile"] ?? Node([(Node, Node)]())
-        guard profile.mapping != nil else { throw ConfigRuleMergeError.invalidProfile }
-        profile["store-selected"] = Node("true", Tag(.bool))
-        document["profile"] = profile
-    }
-
-    func resolve(rules originalRules: [String], changes: [CustomRuleChange]) throws -> [ResolvedRule] {
-        var rules = originalRules.map { ResolvedRule(value: $0, origin: nil) }
-        var additions: [ResolvedRule] = []
-        for change in changes where change.isEnabled {
-            let original = change.original.trimmingCharacters(in: .whitespacesAndNewlines)
-            let value = change.value.trimmingCharacters(in: .whitespacesAndNewlines)
-            switch change.operation {
-            case .add:
-                guard !value.isEmpty else { throw ConfigRuleMergeError.emptyRule }
-                additions.append(ResolvedRule(value: value, origin: .add))
-            case .replace, .delete:
-                guard !original.isEmpty else { throw ConfigRuleMergeError.emptyRule }
-                guard let index = rules.firstIndex(where: { $0.value == original }) else {
-                    throw ConfigRuleMergeError.missingOriginal(original)
-                }
-                if change.operation == .replace {
-                    guard !value.isEmpty else { throw ConfigRuleMergeError.emptyRule }
-                    rules[index] = ResolvedRule(value: value, origin: .replace)
-                } else {
-                    rules.remove(at: index)
-                }
-            }
-        }
-        return additions + rules
     }
 }
