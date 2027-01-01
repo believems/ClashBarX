@@ -237,7 +237,7 @@ extension AppViewModel {
                         message: self.tr("log.core.crash_recovery_scheduled", Int(delay), attempt))
                 case let .refused(reason):
                     // 连续失败或窗口内预算耗尽后停止并提示（最终失败的一次提示）。
-                    self.finishCoreCrashRecoveryRefused(reason: reason)
+                    await self.finishCoreCrashRecoveryRefused(reason: reason)
                     return
                 }
                 continue
@@ -270,28 +270,31 @@ extension AppViewModel {
         if self.coreActionState != .idle { return "core-action-in-flight" }
         if self.isCoreUpgradeInFlight { return "core-upgrade-transaction" }
         if self.coreTransactionReconcileInFlight { return "transaction-reconciliation" }
-        // 件G（评审 I3）：待对账记录判定不每轮同步读盘——内存标志（写锁、对账在途、
-        // 升级状态）已在前面回答的就不再查；缓存读盘一次的结果（含无记录的负结果），
-        // 对账收尾与新记录写入处置为无效。
-        if let pending = self.pendingCoreTransactionRecordCached {
-            if pending { return "pending-transaction-reconciliation" }
-        } else {
-            var hasPendingRecord = false
-            if let record = self.coreTransactionRecordStore.load(), record.outcome == nil {
-                hasPendingRecord = true
-            }
-            self.pendingCoreTransactionRecordCached = hasPendingRecord
-            if hasPendingRecord { return "pending-transaction-reconciliation" }
-        }
+        if self.hasPendingCoreTransactionRecord() { return "pending-transaction-reconciliation" }
         if self.memoryGuardEngine?.state.tripped == true { return "memory-guard-tripped" }
         if self.shouldResumeCoreAfterNetworkRecovery { return "network-recovery" }
         return nil
     }
 
-    private func finishCoreCrashRecoveryRefused(reason: CoreCrashRestartPolicy.RefusalReason) {
+    /// 件G（评审 I3）：待对账记录判定不每轮同步读盘——缓存读盘一次的结果
+    /// （含无记录的负结果），对账收尾与新记录写入处置为无效。件M M2 停摆谓词
+    /// 的「待重新判定」抑制与自启轮询共用本口径。
+    func hasPendingCoreTransactionRecord() -> Bool {
+        if let cached = self.pendingCoreTransactionRecordCached {
+            return cached
+        }
+        let hasPending = self.coreTransactionRecordStore.load().map { $0.outcome == nil } ?? false
+        self.pendingCoreTransactionRecordCached = hasPending
+        return hasPending
+    }
+
+    /// 件M M2：放弃自启收尾（当前恢复任务即将结束——停摆处置豁免在途任务
+    /// 判定后评估三条件谓词）。
+    func finishCoreCrashRecoveryRefused(reason: CoreCrashRestartPolicy.RefusalReason) async {
         self.clearManagedCoreSession()
         self.statusText = "Failed"
         self.apiStatus = .failed
+        await self.reconcileSystemProxyAfterCoreStall(finishingRecoveryTask: true)
         switch reason {
         case .consecutiveFailuresExhausted:
             let logMessage = self.tr(

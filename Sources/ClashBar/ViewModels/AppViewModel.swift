@@ -288,13 +288,29 @@ final class AppViewModel: ObservableObject {
     }
 
     @Published var systemProxyActualDisplay: String?
-    var systemProxyExpectedTarget: SystemProxyTarget?
     var systemProxyMayResumeAfterOwnedClear = false
     let systemProxyMonitor = SystemProxyMonitor()
     var systemProxyMonitorTask: Task<Void, Never>?
     var systemProxyDebounceTask: Task<Void, Never>?
     let systemProxyTargetKey = "clashbar.system_proxy.expected_target.v1"
     let systemProxyResumeOnLaunchKey = "clashbar.system_proxy.resume_after_owned_clear"
+
+    /// —— v1.5 件M（CORE_UPGRADE_SPEC r13）：系统代理所有权凭据与内核停摆处置 ——
+    /// 凭据（登记目标的扩展记录：目标＋取得时间＋配置稳定 ID＋未确认标志）。
+    var systemProxyOwnershipRecord: SystemProxyOwnershipRecord?
+    /// 凭据持久化损坏（记录存在但无法解码）：按「归属无法确认」处理（M6），
+    /// 不自动清理系统代理。
+    var systemProxyOwnershipCorrupted = false
+    /// 内核停摆／启动对账后的持续横幅（M2/M3/M5/M6；nil＝无横幅）。
+    @Published var systemProxyStallNotice: SystemProxyStallNotice?
+    /// M1 测试注入点：凭据持久化写入替身（nil＝生产路径写 defaults；返回
+    /// false 模拟写入失败，保留内存保护并告警）。
+    var systemProxyOwnershipPersistHook: (@MainActor (SystemProxyOwnershipRecord?) -> Bool)?
+    let systemProxyOwnershipKey = "clashbar.system_proxy.ownership.v1"
+    /// M7（D23）：内核停止后保持系统代理（默认开——直连外泄不可撤回而悬挂一键可解）。
+    @AppStorage("clashbar.systemproxy.keep_when_core_stops") var keepSystemProxyWhenCoreStops: Bool = true
+    /// M7（D24）：启动时保留上次遗留的系统代理（默认开）。
+    @AppStorage("clashbar.systemproxy.keep_dangling_on_launch") var keepDanglingSystemProxyOnLaunch: Bool = true
 
     // —— 端口保持（flowke T4）——
     @Published var manualProxyPorts: ProxyPortValues?

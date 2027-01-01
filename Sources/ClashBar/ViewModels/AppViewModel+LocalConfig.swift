@@ -55,7 +55,7 @@ extension AppViewModel {
                 .resolvingSymlinksInPath().path
             guard currentCanonicalPath == nextCanonicalPath else { return }
             if let validationFailure {
-                self.handleConfigValidationFailure(configPath: nextSelectedURL.path, details: validationFailure)
+                await self.handleConfigValidationFailure(configPath: nextSelectedURL.path, details: validationFailure)
                 if let previousSelectedURL {
                     configService.selectConfig(previousSelectedURL)
                 }
@@ -98,7 +98,7 @@ extension AppViewModel {
                 .resolvingSymlinksInPath().path
             guard currentCanonicalPath == previousCanonicalPath else { return }
             if let validationFailure {
-                self.handleConfigValidationFailure(configPath: matched.path, details: validationFailure)
+                await self.handleConfigValidationFailure(configPath: matched.path, details: validationFailure)
                 if let previousSelectedURL {
                     configService.selectConfig(previousSelectedURL)
                 }
