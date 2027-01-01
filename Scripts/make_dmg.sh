@@ -33,16 +33,20 @@ rm -f "$DMG_PATH" "$DMG_SHA_PATH"
 cp -R "$APP_PATH" "$STAGING_DIR/"
 ln -s /Applications "$STAGING_DIR/Applications"
 
+# 件P P1：ULMO（UDIF LZMA 压缩）比 UDZO（zlib）压缩率更高；系统自带的 hdiutil 均可挂载，
+# 低于应用自身的 13.0 门槛。
 hdiutil create \
   -volname "$VOLUME_NAME" \
   -srcfolder "$STAGING_DIR" \
   -ov \
-  -format UDZO \
+  -format ULMO \
   "$DMG_PATH"
 
 hdiutil verify "$DMG_PATH" >/dev/null
 
 ( cd "$ROOT/dist" && shasum -a 256 "$DMG_NAME" > "${DMG_NAME}.sha256" )
 
+DMG_BYTES="$(stat -f%z "$DMG_PATH")"
 echo "Created dmg: $DMG_PATH"
+echo "DMG size: $DMG_BYTES bytes"
 echo "Checksum: $DMG_SHA_PATH"

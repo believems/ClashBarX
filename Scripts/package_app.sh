@@ -21,9 +21,41 @@ HELPER_PLIST_SOURCE="$ROOT/Sources/ProxyHelper/LaunchDaemons/${HELPER_LABEL}.pli
 
 cd "$ROOT"
 
+# 件P P2：体积相关前端编译选项按工具链实测支持启用——发版 CI 的 Xcode 小版本不可控，
+# 工具链不认识某选项时跳过并说明，避免发版构建失败。探测用最小源文件真实试编译。
+# -enable-experimental-opaque-type-erasure 名称含 experimental：以行为为准采纳——
+# 实测不改变 String(describing:)/Mirror 等可观测输出、release 全量测试全绿，且上游
+# 发布构建已在使用；-enable-single-module-llvm-emission 是 WMO 单模块 IR 发射的
+# 纯代码生成策略。两者均只为缩小产物体积。
+SIZE_FRONTEND_OPTIONS=(
+  -enable-single-module-llvm-emission
+  -enable-experimental-opaque-type-erasure
+)
+
+probe_frontend_option() {
+  local option="$1"
+  local probe_dir
+  probe_dir="$(mktemp -d "${TMPDIR:-/tmp}/${APP_NAME}.option-probe.XXXXXX")"
+  printf 'let x = 1\n' > "$probe_dir/probe.swift"
+  if swiftc -Xfrontend "$option" "$probe_dir/probe.swift" -o "$probe_dir/probe.bin" >/dev/null 2>&1; then
+    rm -rf "$probe_dir"
+    return 0
+  fi
+  rm -rf "$probe_dir"
+  return 1
+}
+
 BUILD_ARGS=(-c release)
 if [ "$RELEASE_OPTIMIZE_FOR_SIZE" = "1" ]; then
   BUILD_ARGS+=(-Xswiftc -Osize)
+  for size_option in "${SIZE_FRONTEND_OPTIONS[@]}"; do
+    if probe_frontend_option "$size_option"; then
+      BUILD_ARGS+=(-Xswiftc -Xfrontend -Xswiftc "$size_option")
+      echo "Size option enabled: $size_option"
+    else
+      echo "Skipping size option: $size_option (not supported by the current toolchain)"
+    fi
+  done
 fi
 if [ "$TARGET_ARCH" = "universal" ]; then
   BUILD_ARGS+=(--arch arm64 --arch x86_64)
@@ -79,6 +111,11 @@ resolve_build_artifact() {
 
 artifact_size_bytes() {
   stat -f%z "$1"
+}
+
+# 件P P3：目录体积按文件精确求和（字节），不依赖 du 的块大小口径。
+directory_size_bytes() {
+  find "$1" -type f -print0 | xargs -0 stat -f %z | awk '{s+=$1} END {print s}'
 }
 
 format_bytes() {
@@ -324,4 +361,5 @@ if command -v codesign >/dev/null 2>&1; then
 fi
 
 echo "Built app: $APP"
-du -sh "$APP"
+APP_BUNDLE_BYTES="$(directory_size_bytes "$APP")"
+echo "App bundle: $(format_bytes "$APP_BUNDLE_BYTES") ($APP_BUNDLE_BYTES bytes)"
