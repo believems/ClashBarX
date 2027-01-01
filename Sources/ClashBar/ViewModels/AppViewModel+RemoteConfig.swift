@@ -339,32 +339,71 @@ extension AppViewModel {
         }
     }
 
-    func reloadConfig() async {
+    /// T01（0.7.4）：reloadConfig 的可判定结果——不把捕获错误后的 Void 当成成功，
+    /// 供升级事务与后续地区锁定消费。
+    enum ConfigReloadOutcome: Equatable, Sendable {
+        /// 提交且生效核对通过。
+        case applied
+        /// 升级写事务在途未执行；已合并入待办（flushPendingConfigReloadIfNeeded 收尾重算）。
+        case busy
+        /// 明确失败（含生效核对被证伪）。
+        case failed(reason: String)
+        /// 请求超时等结果不明：已核对代次与运行内容仍无法证明成败。
+        case unknown(reason: String)
+    }
+
+    /// T01/件C 统一互斥（0.2）：升级写事务在途时不执行本地重载，记一次
+    /// 「需要重算」待办（多次被拦合并为一次），事务收尾由 flush 重算。
+    @discardableResult
+    func reloadConfig() async -> ConfigReloadOutcome {
         let actionName = tr("log.action_name.reload_config")
+        if self.isCoreUpgradeInFlight {
+            if !self.pendingConfigReloadAfterUpgrade {
+                appendLog(level: "info", message: tr("log.config.reload_deferred"))
+            }
+            self.pendingConfigReloadAfterUpgrade = true
+            return .busy
+        }
         let settingsOverlay = self.currentEditableSettingsSnapshot()
         var didReloadConfig = false
         var restoredSettings = false
+        var outcome: ConfigReloadOutcome = .failed(reason: "")
 
         do {
             ensureAPIClient()
             guard let configPath = await self.resolveSelectedConfigPath() else {
                 appendLog(level: "error", message: tr("log.start.no_config"))
-                return
+                return .failed(reason: tr("log.start.no_config"))
             }
             self.preserveLocalSettingsOnNextSync = true
-            try await self.putSelectedConfig(configPath: configPath)
-            didReloadConfig = true
-            restoredSettings = await self.restoreSettingsAfterConfigReload(settingsOverlay)
-            if !restoredSettings {
+            switch try await self.putSelectedConfig(configPath: configPath) {
+            case .applied:
+                didReloadConfig = true
+                restoredSettings = await self.restoreSettingsAfterConfigReload(settingsOverlay)
+                if !restoredSettings {
+                    self.preserveLocalSettingsOnNextSync = false
+                    try await self.restoreTunAfterConfigReloadIfNeeded(expectedEnabled: settingsOverlay.tunEnabled)
+                }
+                // 配置重载会清空内核侧的进程匹配，流量统计需要重新启用（上游 #123）。
+                await self.enableTrafficStatisticsProcessMatching()
+                appendLog(level: "info", message: tr("log.action.success", actionName))
+                outcome = .applied
+            case let .unverified(reason):
+                // 结果不明：不标记成功、不刷面板；指纹已在提交点作废。但 PUT 已被
+                // 内核接受时重载会清运行时设置（模式／TUN／端口）——身份仍有效且
+                // 内核在跑就照常补设置与进程匹配（I-3：幂等补丁，代表用户当前设置
+                // 意图，旧行为是拿到 204 即恢复）；内核已停时维持现状。
+                if self.isRuntimeRunning, !self.isRemoteTarget {
+                    _ = await self.restoreSettingsAfterConfigReload(settingsOverlay)
+                    await self.enableTrafficStatisticsProcessMatching()
+                }
                 self.preserveLocalSettingsOnNextSync = false
-                try await self.restoreTunAfterConfigReloadIfNeeded(expectedEnabled: settingsOverlay.tunEnabled)
+                outcome = .unknown(reason: reason)
             }
-            // 配置重载会清空内核侧的进程匹配，流量统计需要重新启用（上游 #123）。
-            await self.enableTrafficStatisticsProcessMatching()
-            appendLog(level: "info", message: tr("log.action.success", actionName))
         } catch {
             self.preserveLocalSettingsOnNextSync = false
             appendLog(level: "error", message: tr("log.action.failed", actionName, error.localizedDescription))
+            outcome = .failed(reason: self.coreErrorMessage(error))
         }
 
         if didReloadConfig {
@@ -377,6 +416,18 @@ extension AppViewModel {
                 }
             }
         }
+        return outcome
+    }
+
+    /// T01/件C：由升级事务与远程升级的收尾调用（接线由升级事务批次安排）——
+    /// 被拦下的重载只重算仍然有效的最新请求（本地目标、内核运行中且无新升级
+    /// 在途），多次被拦合并为一次。
+    @discardableResult
+    func flushPendingConfigReloadIfNeeded() async -> ConfigReloadOutcome? {
+        guard self.pendingConfigReloadAfterUpgrade else { return nil }
+        self.pendingConfigReloadAfterUpgrade = false
+        guard !self.isRemoteTarget, self.isRuntimeRunning, !self.isCoreUpgradeInFlight else { return nil }
+        return await self.reloadConfig()
     }
 
     func ensureConfigDirectoryAvailable() -> URL? {

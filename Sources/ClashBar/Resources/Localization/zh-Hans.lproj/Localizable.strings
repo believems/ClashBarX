@@ -401,6 +401,10 @@
 "log.config.empty" = "配置文件为空，已取消启动";
 "log.config.apply_failed" = "应用配置 %@ 失败：%@";
 "log.config.recovery_failed" = "配置恢复失败：%@";
+"log.config.reload_unverified" = "配置重载结果不明（已按未确认处理）：%@";
+"log.config.reload_deferred" = "内核升级进行中，配置重载待升级结束后自动重算";
+"log.config.restore_source_fallback" = "无已确认的运行产物记录，恢复时按源文件提交（保守回退）";
+"log.config.working_directory_mismatch" = "配置提交的工作目录与启动时不一致（%@ ≠ %@），已按过期请求丢弃";
 "log.config.rejected_copy" = "被拒绝的编辑已归档到：%@";
 "log.config.import.cancelled" = "导入已取消：%@";
 "log.config.import.invalid_filename" = "配置文件名不合法: %@";

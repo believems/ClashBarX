@@ -267,26 +267,125 @@ extension AppViewModel {
         self.appendLog(level: "info", message: message)
     }
 
-    /// `PUT /configs` 重载所选配置。覆写生效时推送生成后的内容而不是路径：
-    /// 配置目录可以由用户自选，那时 state/runtime/ 不在 mihomo 的 -d 之下，按路径加载会被拒绝。
-    func putSelectedConfig(configPath: String) async throws {
+    /// `PUT /configs` 重载所选配置（统一提交点入口，0.2 收口）：所有本地重载入口经此。
+    /// 完整合成（订阅合并 → 规则覆写 → 进程覆写 → 企业代理 → 能力适配）后按内容提交
+    /// 并做生效核对；覆写生效时推送生成后的内容而不是路径：配置目录可以由用户自选，
+    /// 那时 state/runtime/ 不在 mihomo 的 -d 之下，按路径加载会被拒绝。
+    @discardableResult
+    func putSelectedConfig(configPath: String) async throws -> ConfigSubmitOutcome {
         let launch = try self.prepareCoreLaunchConfig(configPath: configPath)
         do {
-            try await self.submitCoreLaunchConfig(launch, client: self.clientOrThrow())
-            self.markRuleOverrideApplied(launch)
+            let outcome = try await self.submitCoreLaunchConfig(
+                launch,
+                client: self.clientOrThrow(),
+                sourceConfigPath: configPath)
+            if case .applied = outcome {
+                self.markRuleOverrideApplied(launch)
+            }
+            return outcome
         } catch {
-            if launch.isOverridden {
+            // 0.7.1：过期请求（身份不符抛 CancellationError）不得改覆写状态。
+            if !(error is CancellationError), launch.isOverridden {
                 self.markRuleOverrideFailed(error.localizedDescription)
             }
             throw error
         }
     }
 
-    private func submitCoreLaunchConfig(_ launch: CoreLaunchConfig, client: MihomoAPIService) async throws {
-        let payload = launch.isGenerated ? try String(contentsOfFile: launch.path, encoding: .utf8) : nil
+    /// 统一提交点（0.2/0.7）：所有本地 `PUT /configs` 都经此提交，生成物按内容提交。
+    /// 提交前捕获 0.7.1 身份并在每次异步写入前与返回后核对，过期抛 CancellationError；
+    /// 工作目录与启动时一致（0.7.3，一律从源配置推算）。提交成功后读回运行配置：
+    /// 指纹与提交产物一致才确认（0.7.4）；进程覆写参与时按启动链同口径 /rules 读回
+    /// 核验，失败作废指纹并提示。请求超时按结果不明处理：先核对代次，再查运行内容
+    /// 能否证实已生效（进程覆写产物经 /rules 读回证实），无法证明即返回 unverified。
+    /// recordsRunningLaunch 置 false 时不写运行记录，由调用方在事务真正提交成功后
+    /// 显式记录（I-2：回退需要未被本次提交覆盖的旧记录）；verifiesProcessRules
+    /// 置 false 时跳过本层的 /rules 核验，由调用方事务承接同内容核验（M-3 去重）。
+    @discardableResult
+    func submitCoreLaunchConfig(
+        _ launch: CoreLaunchConfig,
+        client: MihomoAPIService,
+        sourceConfigPath: String? = nil,
+        content: String? = nil,
+        recordsRunningLaunch: Bool = true,
+        verifiesProcessRules: Bool = true) async throws -> ConfigSubmitOutcome
+    {
+        // 远程机器重载自己的配置（RemoteCoreAction），绝不传本机产物。
+        guard !self.isRemoteTarget else { throw CancellationError() }
+        let resolvedSourcePath = sourceConfigPath ?? self.configService.selectedConfig?.path
+        self.configSubmitSequence += 1
+        let identity = self.captureConfigCommitIdentity(client: client, sourceConfigPath: resolvedSourcePath)
+
+        let payload: String? = if let content {
+            content
+        } else {
+            launch.isGenerated ? try String(contentsOfFile: launch.path, encoding: .utf8) : nil
+        }
+        try self.assertWorkingDirectoryConsistency(launch, sourceConfigPath: resolvedSourcePath)
+
         self.ruleOverrideStore.applyingContent = launch.overrideContent
         defer { self.ruleOverrideStore.applyingContent = nil }
-        try await client.requestNoResponse(.putConfigs(force: false, path: launch.path, payload: payload))
+
+        // M-3：超时证实经发布版 /rules 读回（核验＋发布一次完成），证实后跳过
+        // 成功路径的同内容重复读回。
+        var processRulesConfirmed = false
+        do {
+            try self.throwIfConfigCommitStale(identity)
+            try await client.requestNoResponse(.putConfigs(force: false, path: launch.path, payload: payload))
+        } catch {
+            guard MihomoAPIService.shouldRetry(error: error) else { throw error }
+            // 超时／丢响应：结果不明。先核对代次，再以运行内容判定成败；
+            // 只有进程覆写产物能经 /rules 读回证实，其余无法证明即按结果不明返回。
+            if Task.isCancelled || self.isConfigCommitStale(identity) { throw CancellationError() }
+            let reason = self.coreErrorMessage(error)
+            var verifiedByReadback = false
+            if launch.isProcessOverridden, let yaml = payload {
+                if await (try? self.confirmProcessRules(yaml)) != nil {
+                    verifiedByReadback = true
+                    processRulesConfirmed = true
+                }
+            }
+            guard verifiedByReadback else {
+                self.invalidateRuntimeFingerprintAfterSubmit()
+                self.appendLog(level: "warning", message: self.tr("log.config.reload_unverified", reason))
+                return .unverified(reason: reason)
+            }
+        }
+
+        if Task.isCancelled || self.isConfigCommitStale(identity) { throw CancellationError() }
+
+        // 生效核对（0.7.4）：读回运行配置；失败按结果不明处理（指纹作废）。
+        do {
+            try await self.readBackRunningConfigAfterReload(client: client)
+        } catch {
+            if Task.isCancelled || self.isConfigCommitStale(identity) { throw CancellationError() }
+            self.invalidateRuntimeFingerprintAfterSubmit()
+            let reason = self.coreErrorMessage(error)
+            self.appendLog(level: "warning", message: self.tr("log.config.reload_unverified", reason))
+            return .unverified(reason: reason)
+        }
+        if Task.isCancelled || self.isConfigCommitStale(identity) { throw CancellationError() }
+
+        // 件H D1 两段式第二段（与启动链同口径）：先确认指纹，账本参与时 /rules 读回 fail-closed。
+        // verifiesProcessRules 置 false 时由调用方事务承接同内容核验（进程保存路径），
+        // 核验职责不缺位；超时证实已读过时不再重复读。
+        self.confirmRuntimeFingerprintForSubmittedLaunch(launch, content: payload)
+        if !processRulesConfirmed, verifiesProcessRules, launch.isProcessOverridden, let yaml = payload {
+            do {
+                try await self.confirmProcessRules(yaml)
+            } catch {
+                self.appendLog(level: "error", message: self.tr("process.unverified"))
+                self.invalidateRuntimeFingerprintAfterSubmit()
+                throw error
+            }
+        }
+        if Task.isCancelled || self.isConfigCommitStale(identity) { throw CancellationError() }
+        // recordsRunningLaunch 置 false 时由调用方在事务真正提交成功后显式记录
+        // （I-2：避免提交点先行覆盖旧运行记录，回退需要旧产物）。
+        if recordsRunningLaunch {
+            self.recordRunningLaunch(launch: launch, sourcePath: resolvedSourcePath, content: payload)
+        }
+        return .applied
     }
 
     private func markRuleOverrideFailed(_ message: String) {
@@ -480,14 +579,16 @@ extension AppViewModel {
     }
 
     private func reloadRuleOverridesAfterWake() async {
+        // M-6：提交身份核对客户端实例（apiClient 重建即过期），改经当前客户端
+        // 提交而不是自建实例；唤醒场景内核在跑、客户端应可用。
         guard self.ruleOverrideStore.lastContent?.counts.isEmpty == false
             || !self.ruleOverrideStore.counts.isEmpty,
             let configPath = await self.resolveSelectedConfigPath(),
+            let client = try? self.clientOrThrow(),
             !self.isRemoteTarget, self.processManager.isRunning, !self.isCoreActionProcessing
         else { return }
 
         let coreStatus = self.processManager.status
-        let client = MihomoAPIService(controller: self.controller, secret: self.controllerSecret)
         var settingsPatch: [String: JSONValue]?
         var shouldRestoreSettings = false
 
@@ -495,6 +596,26 @@ extension AppViewModel {
             !Task.isCancelled && !self.isRemoteTarget && !self.isCoreActionProcessing
                 && self.processManager.isRunning && self.processManager.status == coreStatus
                 && self.configService.selectedConfig?.path == configPath
+        }
+
+        // 单轮提交：返回是否确认生效；结果不明时末轮按失败口径提示并返回 false。
+        func submitForWake(_ launch: CoreLaunchConfig, attempt: Int) async throws -> Bool {
+            do {
+                let outcome = try await self.submitCoreLaunchConfig(
+                    launch,
+                    client: client,
+                    sourceConfigPath: configPath)
+                shouldRestoreSettings = true
+                if case .applied = outcome { return true }
+                if case let .unverified(reason) = outcome, attempt >= 3 {
+                    self.markRuleOverrideFailed(reason)
+                }
+            } catch {
+                // A lost response can mean the core already accepted the reload.
+                shouldRestoreSettings = shouldRestoreSettings || MihomoAPIService.shouldRetry(error: error)
+                throw error
+            }
+            return false
         }
 
         for attempt in 1...3 {
@@ -510,17 +631,14 @@ extension AppViewModel {
                 }
                 guard isSameLocalCore(), self.ruleOverrideStore.isEnabled else { break }
                 let launch = try self.prepareCoreLaunchConfig(configPath: configPath)
-                do {
-                    try await self.submitCoreLaunchConfig(launch, client: client)
-                    shouldRestoreSettings = true
-                } catch {
-                    // A lost response can mean the core already accepted the reload.
-                    shouldRestoreSettings = shouldRestoreSettings || MihomoAPIService.shouldRetry(error: error)
-                    throw error
-                }
+                let applied = try await submitForWake(launch, attempt: attempt)
                 guard isSameLocalCore() else { return }
-                self.markRuleOverrideApplied(launch)
-                break
+                if applied {
+                    self.markRuleOverrideApplied(launch)
+                    break
+                }
+                // 结果不明（attempt < 3）：提交内容幂等，按原超时口径整轮重试。
+                guard await (try? Task.sleep(for: .seconds(1))) != nil else { return }
             } catch {
                 guard isSameLocalCore() else { return }
                 guard attempt < 3, MihomoAPIService.shouldRetry(error: error) else {

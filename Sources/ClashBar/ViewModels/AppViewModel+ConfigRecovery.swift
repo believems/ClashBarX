@@ -107,8 +107,16 @@ extension AppViewModel {
         var accepted = false
         do {
             let client = try self.clientOrThrow()
-            try await client.requestNoResponse(.putConfigs(force: false, path: file.path, payload: nil))
+            // T01（0.2 导入行）：候选经完整合成链（prepareCoreLaunchConfig）后按内容提交，
+            // 不再直接提交原文件路径——订阅合并、规则覆写、进程覆写、企业代理注入
+            // 与内核能力适配一并生效。
+            let outcome = try await self.putSelectedConfig(configPath: file.path)
             accepted = true
+            guard case .applied = outcome else {
+                // 超时等结果不明：候选可能已被接受，按失败进入恢复链。
+                let reason: String = if case let .unverified(message) = outcome { message } else { "" }
+                throw ConfigReloadFailure(reason: reason)
+            }
             try await self.restoreCoreSettingsAfterUpdate(settings, target: .local)
             guard self.processManager.isRunning, client === self.apiClient else { throw APIError.invalidResponse }
             let revision = LocalConfigRevision(name: file.lastPathComponent, data: data)
@@ -124,10 +132,16 @@ extension AppViewModel {
             var needsRestart = wasRunning && !self.processManager.isRunning
             if !needsRestart, accepted || error is URLError {
                 do {
-                    try await self.clientOrThrow().requestNoResponse(.putConfigs(
-                        force: false,
-                        path: file.path,
-                        payload: nil))
+                    // T01（0.2 恢复行）：恢复改推「之前已确认的运行产物」（统一提交点、
+                    // 按记录内容提交），不再把原订阅字节当作运行产物；记录不可得时
+                    // 保持既有保守行为（按路径提交恢复后的源文件）并记录原因。
+                    if try await !(self.submitConfirmedRunningLaunch()) {
+                        self.appendLog(
+                            level: "warning",
+                            message: self.tr("log.config.restore_source_fallback"))
+                        try await self.clientOrThrow().requestNoResponse(
+                            .putConfigs(force: false, path: file.path, payload: nil))
+                    }
                     try await self.restoreCoreSettingsAfterUpdate(settings, target: .local)
                 } catch {
                     needsRestart = wasRunning
