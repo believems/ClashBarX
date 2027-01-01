@@ -29,10 +29,12 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["CLASHBARX_REAL_CORE_TESTS"] == "1" else {
             throw XCTSkip("Set CLASHBARX_REAL_CORE_TESTS=1 to run the real-core sandbox")
         }
-        let kernelHome = URL(fileURLWithPath: NSString(string: "~").expandingTildeInPath)
-            .appendingPathComponent(".config/clashbarx/core/mihomo")
-        guard FileManager.default.isExecutableFile(atPath: kernelHome.path) else {
-            throw XCTSkip("No local mihomo binary at ~/.config/clashbarx/core/mihomo")
+        // v1.5 件L L2.3d：内核来源经测试基建取无特权副本（CLASHBARX_TEST_MIHOMO 可覆盖），
+        // 不读生产二进制。
+        let kernelHome = RealCoreKernelSource.kernelURL()
+        guard let kernelHome else {
+            throw XCTSkip(
+                "No unprivileged mihomo binary (set CLASHBARX_TEST_MIHOMO or provide \(RealCoreKernelSource.defaultUnprivilegedPath))")
         }
 
         // 回环模拟上游与回显源（端口从 18600 起；均只绑 127.0.0.1，见 M-2/M-3）。
@@ -133,6 +135,7 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         options.connectTimeout = 8
         options.preflightConfigTest = true
         // 主核不受影响：托管配置文件的 mtime 在整轮前后不变（只读元数据，不读内容）。
+        // 无特权副本形态下无托管配置（路径不指向生产目录），该断言仅在文件存在时执行。
         let managedConfig = kernelHome.deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("config/ClashBar.yaml")
@@ -207,7 +210,7 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         XCTAssertEqual(
             (try? FileManager.default.attributesOfItem(atPath: managedConfig.path))?[.modificationDate] as? Date,
             managedConfigDate,
-            "the managed core config must stay untouched")
+            "the managed core config must stay untouched (when present)")
 
         // 7) 异常退出（kill -9）：无残留进程与监听。
         kill(pid, SIGKILL)
