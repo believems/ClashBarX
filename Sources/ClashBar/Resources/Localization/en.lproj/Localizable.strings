@@ -223,6 +223,8 @@
 "ui.proxy.system_proxy_stall_reinstall_helper" = "Reinstall Helper";
 "ui.proxy.system_proxy_stall_notifier.title" = "Core stopped";
 "ui.proxy.system_proxy_stall_notifier.body" = "The system proxy still points to this Mac; networking is blocked. Click for actions.";
+"ui.menubar.proxy_stall_warning" = "BLOCKED";
+"log.system_proxy.stall_release_not_owned" = "System proxy is no longer managed by this app; nothing to release";
 "ui.settings.auto_start_core" = "Auto Start Core";
 "ui.settings.close_connections_on_proxy_switch" = "Close Connections on Proxy Switch";
 "ui.settings.close_connections_on_proxy_switch.help" = "After switching nodes, drop connections still routed via the old node";

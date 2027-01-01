@@ -531,6 +531,12 @@ final class AppViewModel: ObservableObject {
     }
 
     var menuBarSpeedLines: MenuBarSpeedLines {
+        // 件M I1 复审 5：停摆期速度恒为零、无信息量——速度文字位（speedOnly 与
+        // iconAndSpeed 共用）换为简短警示文案，恢复后速度文字自动回来；远程
+        // 目标不换（本机警示不出）。
+        if self.systemProxyStallNotice != nil, !self.isRemoteTarget {
+            return MenuBarSpeedLines(up: self.tr("ui.menubar.proxy_stall_warning"), down: "")
+        }
         guard self.isRuntimeRunning else { return .zero }
 
         let up = self.compactMenuBarRate(max(0, self.traffic.up))

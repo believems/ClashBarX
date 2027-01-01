@@ -225,6 +225,8 @@
 "ui.proxy.system_proxy_stall_reinstall_helper" = "重新安装助手";
 "ui.proxy.system_proxy_stall_notifier.title" = "内核已停止";
 "ui.proxy.system_proxy_stall_notifier.body" = "系统代理仍指向本机，网络已阻断。点击查看处置入口。";
+"ui.menubar.proxy_stall_warning" = "代理阻断";
+"log.system_proxy.stall_release_not_owned" = "系统代理已非本应用管理，无需处置";
 "ui.settings.auto_start_core" = "内核自启";
 "ui.settings.close_connections_on_proxy_switch" = "切换节点时断开旧连接";
 "ui.settings.close_connections_on_proxy_switch.help" = "切换到新节点后，断开仍经旧节点的连接";

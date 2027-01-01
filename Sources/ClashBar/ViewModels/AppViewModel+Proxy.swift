@@ -81,7 +81,7 @@ extension AppViewModel {
 
     /// 件N：安装事务未确认（已回滚／回滚失败）时中止开关流程，旧 Helper 保持可用，
     /// 提示信息分别指明回滚结果与保留的备份目录。
-    private func abortSystemProxyToggleAfterInstallOutcome(_ outcome: HelperInstallOutcome) async {
+    func abortSystemProxyToggleAfterInstallOutcome(_ outcome: HelperInstallOutcome) async {
         let message: String
         let failureReason: String
         switch outcome {
@@ -93,7 +93,7 @@ extension AppViewModel {
             message = tr("log.system_proxy.helper_install_rollback_failed_no_backup", reason)
             failureReason = reason
         case let .rollbackFailed(reason, backupDirectory):
-            message = tr("log.system_proxy.helper_install_rollback_failed", reason, backupDirectory)
+            message = tr("log.system_proxy.helper_install_rollback_failed", backupDirectory, reason)
             failureReason = "\(reason) (backup: \(backupDirectory))"
         case .confirmed:
             return

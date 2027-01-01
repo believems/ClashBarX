@@ -385,7 +385,7 @@ extension AppViewModel {
             if enabled {
                 await self.reconcileOwnershipAfterUnconfirmedWrite(host: host, ports: ports)
             } else {
-                await self.reconcileOwnershipAfterUnconfirmedRelease(host: host, ports: ports)
+                await self.reconcileOwnershipAfterUnconfirmedRelease()
             }
             throw error
         }
@@ -422,7 +422,7 @@ extension AppViewModel {
     /// 仍是本库条目（含部分匹配）则恢复内存所有权并保留凭据（释放失败由调用
     /// 侧提示）；已非本库目标则删凭据；读不回或无凭据可依则凭据保留、内存
     /// 所有权放下（归属未确认）。
-    private func reconcileOwnershipAfterUnconfirmedRelease(host: String, ports: SystemProxyPorts) async {
+    private func reconcileOwnershipAfterUnconfirmedRelease() async {
         guard let target = self.systemProxyExpectedTarget,
               let snapshot = try? self.systemProxyService.readSnapshot()
         else {
@@ -730,7 +730,7 @@ extension AppViewModel {
     /// 内存守护熔断）；当前内核操作的收尾本身（coreActionState）不是自动恢复
     /// 信号，三个收尾点都在其中被调用，不纳入挡位。
     private func shouldHandleSystemProxyStall(finishingRecoveryTask: Bool) -> Bool {
-        guard !self.isRemoteTarget, !self.processManager.isRunning else { return false }
+        guard !self.isRemoteOnly, !self.isRemoteTarget, !self.processManager.isRunning else { return false }
         if !finishingRecoveryTask, self.coreCrashRecoveryTask != nil { return false }
         if self.shouldResumeCoreAfterNetworkRecovery { return false }
         if self.isCoreUpgradeInFlight { return false }
@@ -759,9 +759,10 @@ extension AppViewModel {
             if released {
                 self.systemProxyStallNotice = successNotice
             } else {
-                // C1：早退（系统已非本库目标）不得谎称「已关闭直连」——按释放
-                // 失败档处置，交 M5 入口核对。
-                self.systemProxyStallNotice = .releaseFailed(host: target.host, port: target.ports.primaryPort ?? 0)
+                // 复审 4：早退＝释放时发现系统代理已非本应用设置——凭据已删、
+                // 无物可释，清停摆横幅并记日志，不走释放失败档。
+                self.systemProxyStallNotice = nil
+                self.appendLog(level: "info", message: self.tr("log.system_proxy.stall_release_not_owned"))
             }
         } catch {
             self.systemProxyStallNotice = .releaseFailed(host: target.host, port: target.ports.primaryPort ?? 0)
