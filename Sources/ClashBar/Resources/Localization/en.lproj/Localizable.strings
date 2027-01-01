@@ -778,6 +778,7 @@
 "log.region_lock.change_deferred_to_core_start" = "Lock-change intent saved: the core is not running, the new target will be loaded and verified on next launch.";
 "app.region_lock.protection_unconfirmed_notice_title" = "AI exit region lock";
 "app.region_lock.protection_unconfirmed_notice_body" = "Protection unconfirmed (%@): controller unreachable or the product cannot be verified; alarming continues — retry or stop verification manually.";
+"log.region_lock.group_lookup_unavailable" = "Group \"%@\" selection lookup failed (transport error); cleanup for this group was skipped (prefer missing a close over mistaking a live one).";
 
 "app.memoryguard.restarted" = "Kernel memory exceeded the %d MB threshold; memory guard restarted the kernel.";
 "app.memoryguard.gc_triggered" = "Kernel memory exceeded the threshold; core garbage collection was triggered first (debug log level).";

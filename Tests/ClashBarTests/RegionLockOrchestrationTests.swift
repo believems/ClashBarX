@@ -190,6 +190,10 @@ final class RegionLockOrchestrationTests: XCTestCase {
         var groupSelections: [String: String] = [:]
         /// 全部组的选择保持快照值（模拟「产物变化但选择未变」——清连应全部跳过）。
         var selectionsUnchanged = false
+        /// 全组回查结果覆盖（次要1：.unavailable＝传输错误全跳过；.missing＝组不存在）。
+        var groupSelectionLookup: RegionLockGroupSelectionLookup?
+        /// 通知事件顺序（重要2：发送与撤下同队列串行）：「post:<标题>」／「retract」。
+        var noticeTrace: [String] = []
         var now = Date()
         /// 偏离场景推进时钟用。
         var clockAdvance: TimeInterval = 0
@@ -256,11 +260,19 @@ final class RegionLockOrchestrationTests: XCTestCase {
                 closeDriftConnections: { [weak self] nodeNames in
                     self?.driftCleanupNodeNames.append(nodeNames)
                 },
+                postRegionLockNotice: { [weak self] title, _ in
+                    self?.noticeTrace.append("post:\(title)")
+                },
+                retractRegionLockNotice: { [weak self] in
+                    self?.noticeTrace.append("retract")
+                },
                 groupSelection: { [weak self] group in
                     // 缺省模拟「选择已被撤销」（now ≠ 快照 revoked）；selectionsUnchanged
-                    // 或 groupSelections 覆盖可模拟选择未变。
-                    if self?.selectionsUnchanged == true { return "revoked-\(group)" }
-                    return self?.groupSelections[group] ?? "changed-\(group)"
+                    // 或 groupSelections 覆盖可模拟选择未变；groupSelectionLookup
+                    // 覆盖整组回查结果（传输错误／组不存在）。
+                    if let lookup = self?.groupSelectionLookup { return lookup }
+                    if self?.selectionsUnchanged == true { return .selection("revoked-\(group)") }
+                    return .selection(self?.groupSelections[group] ?? "changed-\(group)")
                 },
                 now: { [weak self] in self?.currentNow() ?? Date() })
         }
@@ -952,16 +964,25 @@ final class RegionLockOrchestrationTests: XCTestCase {
     }
 
     /// I1-2：收窄方向（偏离撤销）提交失败 → 先提交「仅锁定组 REJECT」的最小拒绝产物。
+    /// 钉在仅提示档（notifyOnly）以聚焦兜底本身；重测档位由次要2 专项用例覆盖。
     func testDriftRevocationSubmitFailureFallsBackToRejectProduct() async throws {
-        let (model, _) = try self.preparedModel()
+        let (model, configID) = try self.preparedModel()
         let recorder = Recorder()
         model.regionLockEffectsOverride = recorder.effects(for: model)
         await self.enableUntilLocked(model, recorder: recorder)
+        var policy = try XCTUnwrap(model.regionLockPolicyStore.policy(configID: configID))
+        policy.driftAction = .notifyOnly
+        model.regionLockPolicyStore.replacePolicy(configID: configID, policy)
 
-        // 第一笔（收窄轮）失败，第二笔（拒绝产物）成功。
+        // 第一笔（收窄轮）失败，第二笔（拒绝产物）成功；混合偏离（US-B 落别国、
+        // US-A 仍合格）＝次要3 的「尚有合格成员但提交失败」场景。
         recorder.submitOutcomes = [.failed(reason: "kernel rejected")]
         recorder.probeHandlerQueue = [{ request in
-            Recorder.deviatedResult(for: request, measured: "JP", at: recorder.currentNow())
+            Recorder.mixedResult(
+                for: request,
+                deviatedNodeNames: ["US-B"],
+                measured: "JP",
+                at: recorder.currentNow())
         }]
         await model.regionLockRequestManualProbe()
         await self.waitUntil("拒绝产物兜底应完成") {
@@ -975,6 +996,8 @@ final class RegionLockOrchestrationTests: XCTestCase {
         XCTAssertEqual(model.regionLockState.phase, .blocked)
         XCTAssertTrue(
             model.errorLogs.contains { $0.message.contains("log.region_lock.reject_product_applied") })
+        // 次要3：偏离撤销轮「尚有合格成员但提交失败」走兜底后按偏离显示，非选项失效。
+        XCTAssertEqual(model.regionLockState.blockedReason, .deviated)
     }
 
     /// I1-3：拒绝产物也提交失败 → 保护未确认。
@@ -1089,6 +1112,305 @@ final class RegionLockOrchestrationTests: XCTestCase {
         XCTAssertEqual(model.regionLockState.lockedOption, "美国AI", "运行态回到策略实际状态")
         XCTAssertTrue(
             model.errorLogs.contains { $0.message.contains("log.region_lock.policy_write_failed") })
+    }
+
+    // MARK: - 复评修复（重要1／重要2／次要1～3）
+
+    /// 重要1a：仅策略文件写盘失败（预置同名目录）而产物目录可写——writePolicy 失败后
+    /// 本轮后续意图立即中止（不合成、不提交、不探测），已排队的用户事件不被丢弃。
+    func testPolicyWriteFailureSkipsRemainingIntentsAndQueuesPendingEvent() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        // 策略文件路径预置为同名目录：只让策略写盘失败（启用路径不经 removePolicy）。
+        let policyPath = self.directories.stateDirectoryURL
+            .appendingPathComponent("region-lock-policy.json")
+        try FileManager.default.createDirectory(at: policyPath, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: policyPath) }
+
+        var effects = recorder.effects(for: model)
+        let baseNow = effects.now
+        var nowCalls = 0
+        effects.now = {
+            nowCalls += 1
+            if nowCalls == 2 {
+                // 写盘失败回填的世界快照时刻：模拟用户恰在此间提交新的启用意愿——
+                // 应进待处理队列随后被消化，而不是随失败被静默丢弃。
+                model.regionLockPendingEvents.append(.enable(group: "国外AI", option: "美国AI", country: "US"))
+            }
+            return baseNow()
+        }
+        await model.regionLockHandle(.enable(group: "国外AI", option: "美国AI", country: "US"), effects: effects)
+
+        XCTAssertTrue(recorder.submittedLaunches.isEmpty, "写盘失败不提交")
+        XCTAssertTrue(recorder.probeRequests.isEmpty, "写盘失败不探测")
+        XCTAssertEqual(
+            model.errorLogs.filter { $0.message.contains("log.region_lock.policy_write_failed") }.count,
+            2, "排队的用户事件未被丢弃（第二次启用照常处理，再次写盘失败再告警）")
+        XCTAssertEqual(model.regionLockState.phase, .idle)
+    }
+
+    /// 重要1b：解除失败的「恢复写盘」也失败——策略已删但运行产物仍是受限版
+    /// （:331 失败保留原状态）：相位与作用域字段原样保留，不置 idle。
+    func testUnlockRestoreWriteFailureKeepsPhase() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        // 登记「已确认运行产物」＝受限版：解除失败时它仍在运行（world.runningNote）。
+        let confirmedLaunch = try XCTUnwrap(recorder.submittedLaunches.last)
+        model.recordRunningLaunch(
+            launch: confirmedLaunch,
+            sourcePath: model.configService.selectedConfig?.path,
+            content: nil)
+
+        let stateDirectory = self.directories.stateDirectoryURL
+        var effects = recorder.effects(for: model)
+        recorder.submitOutcomes = [.failed(reason: "kernel rejected")]
+        let baseSubmit = effects.submit
+        effects.submit = { launch in
+            let outcome = await baseSubmit(launch)
+            if case .failed = outcome {
+                // 提交失败后置只读（产物本轮已写完）：只让「恢复写盘」失败。
+                try? FileManager.default.setAttributes(
+                    [.posixPermissions: 0o555], ofItemAtPath: stateDirectory.path)
+            }
+            return outcome
+        }
+        defer {
+            try? FileManager.default.setAttributes(
+                [.posixPermissions: 0o755], ofItemAtPath: stateDirectory.path)
+        }
+        await model.regionLockHandle(.disable, effects: effects)
+
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID), "策略已删（removePolicy 先于失败）")
+        XCTAssertEqual(model.regionLockState.phase, .locked, "运行产物仍受限，相位保留不置 idle")
+        XCTAssertEqual(model.regionLockState.lockedOption, "美国AI", "作用域字段保留")
+        XCTAssertTrue(model.errorLogs.contains { $0.message.contains("log.region_lock.policy_write_failed") })
+    }
+
+    /// 重要2：改锁恢复（离开保护未确认）→ 撤下持续告警通知。
+    func testChangeLockRecoveryRetractsProtectionNotice() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        // 入「保护未确认」：扩充轮提交失联（admissionUpdate→controllerUnreachable）。
+        recorder.runningContentOverride = { "stale-running-content" }
+        recorder.submitOutcomes = [.unreachable(reason: "controller gone")]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("应进入保护未确认") {
+            model.regionLockState.phase == .protectionUnconfirmed
+        }
+        XCTAssertEqual(recorder.noticeTrace.filter { $0.hasPrefix("post:") }.count, 1, "进入即发通知")
+
+        // 改锁成功（提交恢复）→ 离开保护未确认 → 撤下通知。
+        recorder.submitOutcomes = []
+        await model.changeRegionLock(option: "日本AI", country: "jp")
+        await self.waitUntil("改锁应完成") { model.regionLockState.phase != .protectionUnconfirmed }
+        XCTAssertEqual(recorder.noticeTrace.last, "retract", "离开保护未确认应撤下告警通知")
+        XCTAssertEqual(recorder.noticeTrace.filter { $0 == "retract" }.count, 1)
+    }
+
+    /// 重要2：手动重试（重发探测）离开保护未确认 → 撤下通知。
+    func testManualRetryRetractsProtectionNotice() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        recorder.runningContentOverride = { "stale-running-content" }
+        recorder.submitOutcomes = [.unreachable(reason: "controller gone")]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("应进入保护未确认") {
+            model.regionLockState.phase == .protectionUnconfirmed
+        }
+
+        recorder.submitOutcomes = []
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("重试应恢复锁定") { model.regionLockState.phase == .locked }
+        XCTAssertEqual(recorder.noticeTrace.last, "retract", "手动重试离开保护未确认应撤下通知")
+    }
+
+    /// 重要2：内核重启（coreReady 核对推导恢复锁定）离开保护未确认 → 撤下通知。
+    func testCoreReadyRetractsProtectionNotice() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        recorder.runningContentOverride = { "stale-running-content" }
+        recorder.submitOutcomes = [.unreachable(reason: "controller gone")]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("应进入保护未确认") {
+            model.regionLockState.phase == .protectionUnconfirmed
+        }
+
+        recorder.submitOutcomes = []
+        await model.regionLockHandle(.coreReady, effects: recorder.effects(for: model))
+        await self.waitUntil("coreReady 应恢复锁定") { model.regionLockState.phase == .locked }
+        XCTAssertEqual(recorder.noticeTrace.last, "retract", "内核重启核对恢复应撤下通知")
+    }
+
+    /// 重要2：解除（applyUnrestricted 成功回 idle）离开保护未确认 → 撤下通知。
+    func testDisableRetractsProtectionNotice() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        recorder.runningContentOverride = { "stale-running-content" }
+        recorder.submitOutcomes = [.unreachable(reason: "controller gone")]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("应进入保护未确认") {
+            model.regionLockState.phase == .protectionUnconfirmed
+        }
+
+        recorder.submitOutcomes = []
+        await model.disableRegionLock()
+        await self.waitUntil("解除应完成") { model.regionLockState.phase == .idle }
+        XCTAssertEqual(recorder.noticeTrace.last, "retract", "解除离开保护未确认应撤下通知")
+    }
+
+    /// 重要2：离开又进入——撤下先于新发（同队列串行），最终保留新通知。
+    func testLeaveAndReenterProtectionKeepsNewNotice() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        recorder.runningContentOverride = { "stale-running-content" }
+        recorder.submitOutcomes = [.unreachable(reason: "controller gone")]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("应进入保护未确认") {
+            model.regionLockState.phase == .protectionUnconfirmed
+        }
+
+        recorder.submitOutcomes = []
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("重试应恢复锁定") { model.regionLockState.phase == .locked }
+
+        recorder.submitOutcomes = [.unreachable(reason: "controller gone again")]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("应再次进入保护未确认") {
+            model.regionLockState.phase == .protectionUnconfirmed
+        }
+
+        let posts = recorder.noticeTrace.filter { $0.hasPrefix("post:") }
+        XCTAssertEqual(posts.count, 2, "两次进入各发一次")
+        XCTAssertEqual(recorder.noticeTrace.filter { $0 == "retract" }.count, 1, "一次离开撤下一次")
+        XCTAssertEqual(recorder.noticeTrace.first, posts.first, "首次进入先发")
+        XCTAssertEqual(recorder.noticeTrace[1], "retract", "恢复时撤下先于再次进入的新发")
+        XCTAssertEqual(recorder.noticeTrace.last, posts.last, "最终保留新通知")
+    }
+
+    /// 次要1：组选择回查传输错误 → 跳过该 scope（宁可漏关不误关），不清连。
+    func testGroupSelectionTransportErrorSkipsCleanup() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        let performedCount = recorder.performedCleanups.count
+
+        recorder.groupSelectionLookup = .unavailable
+        recorder.probeHandlerQueue = [{ request in
+            Recorder.mixedResult(
+                for: request,
+                deviatedNodeNames: ["US-B"],
+                measured: "JP",
+                at: recorder.currentNow())
+        }]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("偏离处置应完成") { model.regionLockState.phase == .locked }
+        XCTAssertEqual(recorder.performedCleanups.count, performedCount, "传输错误跳过清理，不误关活连接")
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.message.contains("log.region_lock.group_lookup_unavailable") },
+            "跳过应可观测（记日志）")
+    }
+
+    /// 次要1：组已不存在（明确 404）→ 按已撤销处理，照常清连。
+    func testGroupSelectionMissingTreatedAsRevoked() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        let performedCount = recorder.performedCleanups.count
+
+        recorder.groupSelectionLookup = .missing
+        recorder.probeHandlerQueue = [{ request in
+            Recorder.mixedResult(
+                for: request,
+                deviatedNodeNames: ["US-B"],
+                measured: "JP",
+                at: recorder.currentNow())
+        }]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("偏离处置应完成") { model.regionLockState.phase == .locked }
+        XCTAssertGreaterThan(recorder.performedCleanups.count, performedCount, "组消失按已撤销执行清连")
+    }
+
+    /// 次要2：兜底成功不吞 D14 重测——偏离撤销轮提交失败走拒绝产物后仍排重测（默认档）。
+    func testRejectProductStillSchedulesDriftRecheck() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        recorder.submitOutcomes = [.failed(reason: "kernel rejected")]
+        recorder.probeHandlerQueue = [{ request in
+            Recorder.deviatedResult(for: request, measured: "JP", at: recorder.currentNow())
+        }]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("拒绝产物兜底应完成") {
+            model.errorLogs.contains { $0.message.contains("log.region_lock.reject_product_applied") }
+        }
+        await self.waitUntil("兜底成功后排偏离重测") { recorder.probeRequests.count >= 3 }
+        await self.waitUntil("重测合格应恢复锁定") { model.regionLockState.phase == .locked }
+    }
+
+    /// 次要2：仅提示档（notifyOnly）兜底成功后不排重测，保持阻断。
+    func testRejectProductNotifyOnlySkipsDriftRecheck() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        var policy = try XCTUnwrap(model.regionLockPolicyStore.policy(configID: configID))
+        policy.driftAction = .notifyOnly
+        model.regionLockPolicyStore.replacePolicy(configID: configID, policy)
+
+        recorder.submitOutcomes = [.failed(reason: "kernel rejected")]
+        recorder.probeHandlerQueue = [{ request in
+            Recorder.deviatedResult(for: request, measured: "JP", at: recorder.currentNow())
+        }]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("拒绝产物兜底应完成") {
+            model.errorLogs.contains { $0.message.contains("log.region_lock.reject_product_applied") }
+        }
+        XCTAssertEqual(recorder.probeRequests.count, 2, "仅提示档不排重测：只有启用与手动两轮")
+        XCTAssertEqual(model.regionLockState.phase, .blocked)
+    }
+
+    /// 次要2：提示＋重测并保持阻断档——兜底后排重测，重测通过仍保持阻断待手工确认。
+    func testRejectProductRecheckAndBlockStaysBlocked() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        var policy = try XCTUnwrap(model.regionLockPolicyStore.policy(configID: configID))
+        policy.driftAction = .notifyRecheckAndBlock
+        model.regionLockPolicyStore.replacePolicy(configID: configID, policy)
+
+        recorder.submitOutcomes = [.failed(reason: "kernel rejected")]
+        recorder.probeHandlerQueue = [{ request in
+            Recorder.deviatedResult(for: request, measured: "JP", at: recorder.currentNow())
+        }]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("拒绝产物兜底应完成") {
+            model.errorLogs.contains { $0.message.contains("log.region_lock.reject_product_applied") }
+        }
+        await self.waitUntil("兜底成功后排偏离重测") { recorder.probeRequests.count >= 3 }
+        XCTAssertEqual(model.regionLockState.phase, .blocked, "保持阻断至手工确认")
+        XCTAssertTrue(model.regionLockState.driftPendingConfirmation, "重测通过待手工确认")
     }
 
     // MARK: - 候选发现与数据表

@@ -171,6 +171,15 @@ enum RegionLockReadbackEffectOutcome: Equatable, Sendable {
     case unreachable(reason: String)
 }
 
+/// 组当前选择回查结果（件F「仅当选择确已被撤销」过滤的查询口径）：
+/// missing＝组已不存在（控制器明确 404，按已撤销处理）；selection＝组在、当前选择如值；
+/// unavailable＝传输错误（跳过该 scope 不清理，宁可漏关不误关——瞬时失败不动活连接）。
+enum RegionLockGroupSelectionLookup: Equatable, Sendable {
+    case missing
+    case selection(String)
+    case unavailable
+}
+
 /// 编排副作用闭包集合（全部 @MainActor；全局 actor 隔离的结构体隐式 Sendable）。
 /// 生产默认由 regionLockLiveEffects() 装配；测试注入替身即可脱离网络与内核驱动全流程。
 @MainActor
@@ -191,8 +200,13 @@ struct RegionLockEffects {
     var performCleanup: @MainActor ([FailoverForcedCleanupScope]) async -> Void
     /// 偏离节点连接清理（按 chains 精确；经本机上下文客户端）。
     var closeDriftConnections: @MainActor ([String]) async -> Void
-    /// 查询组当前选择（清连前重查「选择是否已被撤销」；组不存在／查询失败为 nil）。
-    var groupSelection: @MainActor (String) async -> String?
+    /// 保护未确认通知发送（顺序执行：与撤下同在编排队列串行，先离开的撤下先于
+    /// 后续任何新发——「离开又进入」时最终保留新通知，不竞态）。
+    var postRegionLockNotice: @MainActor (_ title: String, _ body: String) async -> Void
+    /// 保护未确认通知撤下（离开该相位时执行）。
+    var retractRegionLockNotice: @MainActor () async -> Void
+    /// 查询组当前选择（清连前重查「选择是否已被撤销」，区分组不存在与传输错误）。
+    var groupSelection: @MainActor (String) async -> RegionLockGroupSelectionLookup
     /// 时钟注入。
     var now: @MainActor () -> Date
 }
@@ -337,8 +351,10 @@ extension AppViewModel {
             for intent in intents {
                 let followUps = await self.executeRegionLockIntent(intent, effects: effects)
                 if followUps.contains(.policyWriteFailed) {
-                    // M4：意愿落盘失败——拒绝推进，丢弃本轮后续意图，只消化失败回填。
-                    queue.removeAll()
+                    // M4（重要1）：意愿落盘失败——立即中止本轮后续意图（不合成、不提交、
+                    // 不探测）；已排队的用户事件不丢弃（随后照常消化），仅追加失败回填。
+                    queue.append(.policyWriteFailed)
+                    break
                 }
                 queue.append(contentsOf: followUps)
             }
@@ -381,9 +397,9 @@ extension AppViewModel {
         case .applyRestricted, .applyUnrestricted, .applyRejectProduct:
             return await self.executeRegionLockApplyIntent(intent, effects: effects)
         case .retractProtectionNotice:
-            Task {
-                await ProxyGuardNotifier.retractRegionLockNotice()
-            }
+            // 重要2：撤下与发送同在编排队列串行执行（不走 Task 脱离主循环）——
+            // 「离开又进入」时撤下先于新发，最终保留新通知，不竞态。
+            await effects.retractRegionLockNotice()
             return []
         case .cancelActiveProbe:
             self.regionLockProbeTask?.cancel()
@@ -411,9 +427,8 @@ extension AppViewModel {
         case let .notifyUser(titleKey, bodyKey, arguments):
             let title = L10n.t(titleKey, language: self.uiLanguage)
             let body = L10n.t(bodyKey, language: self.uiLanguage, args: arguments)
-            Task {
-                await ProxyGuardNotifier.postRegionLockNotice(title: title, body: body)
-            }
+            // 重要2：发送与撤下同队列串行（顺序可测、可复现）。
+            await effects.postRegionLockNotice(title, body)
             return []
         case let .scheduleCheck(at: date):
             self.scheduleRegionLockCheck(at: date)
@@ -637,23 +652,31 @@ extension AppViewModel {
         }
     }
 
-    /// 件F 清理的「仅当选择已被撤销」过滤（C1）：逐 scope 重查组当前选择——
+    /// 件F 清理的「仅当选择已被撤销」过滤（C1＋次要1）：逐 scope 重查组当前选择——
     /// 组仍存在且 now 仍是快照的 revokedSelection（选择没被撤销）时跳过；组消失
-    /// 或选择已换（真撤销）才交给件F 执行。
+    /// （明确 404，真撤销含换名）或选择已换才交给件F 执行；传输错误跳过该 scope
+    /// （宁可漏关不误关，瞬时失败不动活连接）并记日志。
     private func regionLockCleanupIfRevoked(
         _ scopes: [FailoverForcedCleanupScope], effects: RegionLockEffects) async
     {
         guard !scopes.isEmpty else { return }
         var revoked: [FailoverForcedCleanupScope] = []
         for scope in scopes {
-            guard let now = await effects.groupSelection(scope.group) else {
-                // 组已消失（真撤销，含换名）；查询失败按可能已撤销处理（件F 内部会再
-                // 以 chains 证据核对，宁可漏关不误关的兜底仍在）。
+            switch await effects.groupSelection(scope.group) {
+            case .missing:
+                // 组已消失（真撤销，含换名）。
                 revoked.append(scope)
-                continue
-            }
-            if now != scope.revokedSelection {
-                revoked.append(scope)
+            case let .selection(now):
+                if now != scope.revokedSelection {
+                    revoked.append(scope)
+                }
+            case .unavailable:
+                self.appendLog(
+                    level: "warning",
+                    message: L10n.t(
+                        "log.region_lock.group_lookup_unavailable",
+                        language: self.uiLanguage,
+                        args: [scope.group]))
             }
         }
         guard !revoked.isEmpty else { return }
@@ -987,14 +1010,25 @@ extension AppViewModel {
             closeDriftConnections: { [weak self] nodeNames in
                 await self?.regionLockCleanupDriftConnections(nodeNames: nodeNames)
             },
+            postRegionLockNotice: { title, body in
+                await ProxyGuardNotifier.postRegionLockNotice(title: title, body: body)
+            },
+            retractRegionLockNotice: {
+                await ProxyGuardNotifier.retractRegionLockNotice()
+            },
             groupSelection: { [weak self] group in
-                guard let self else { return nil }
+                guard let self else { return .unavailable }
                 do {
                     let client = try self.regionLockLocalControllerClient()
                     let detail: ProxyGroup = try await client.request(.proxyDetail(name: group))
-                    return detail.now
+                    // now 缺失按已撤销处理（与旧口径一致：不等于快照即清）。
+                    return .selection(detail.now ?? "")
+                } catch let error as APIError {
+                    // 明确 404＝组不在列表（按已撤销处理）；其余按传输错误跳过。
+                    if case let .statusCode(code, _) = error, code == 404 { return .missing }
+                    return .unavailable
                 } catch {
-                    return nil
+                    return .unavailable
                 }
             },
             now: { Date() })

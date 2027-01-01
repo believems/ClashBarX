@@ -778,6 +778,7 @@
 "log.region_lock.change_deferred_to_core_start" = "改锁意愿已保存：内核未运行，下次启动即按新目标载入并核验。";
 "app.region_lock.protection_unconfirmed_notice_title" = "AI 出口地区锁定";
 "app.region_lock.protection_unconfirmed_notice_body" = "保护未确认（%@）：控制器失联或产物无法验证，持续告警中，可重试或手动停止核验。";
+"log.region_lock.group_lookup_unavailable" = "组「%@」当前选择回查失败（传输错误），跳过该组清理（宁可漏关不误关）。";
 
 "app.memoryguard.restarted" = "内核内存超过 %d MB 阈值，内存守护已自动重启内核。";
 "app.memoryguard.gc_triggered" = "内核内存超过阈值，已先触发内核垃圾回收（debug 日志级别）。";

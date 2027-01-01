@@ -232,7 +232,8 @@ enum RegionLockCoordinator {
         runtime: inout RegionLockRuntimeState,
         world: RegionLockWorld) -> [RegionLockIntent]
     {
-        switch event {
+        let phaseBefore = runtime.phase
+        var intents = switch event {
         case let .enable(group, option, country):
             self.handleEnable(
                 request: RegionLockTargetRequest(group: group, option: option, country: country),
@@ -283,6 +284,13 @@ enum RegionLockCoordinator {
         case .policyWriteFailed:
             self.handlePolicyWriteFailed(runtime: &runtime, world: world)
         }
+        // 重要2：统一出口对比「进入前／离开后相位」——凡离开「保护未确认」即撤下
+        // 持续告警通知（改锁成功、手动重试、内核重启核对、解除、落盘失败恢复等
+        // 全部离开路径都在此覆盖，替代散落在 applySettled 局部的判定）。
+        if phaseBefore == .protectionUnconfirmed, runtime.phase != .protectionUnconfirmed {
+            intents.append(.retractProtectionNotice)
+        }
+        return intents
     }
 
     // MARK: 启用
@@ -567,8 +575,7 @@ enum RegionLockCoordinator {
         guard outcome.result != .superseded else {
             return [RegionLockNotice(level: "info", key: "log.region_lock.apply_superseded").intent]
         }
-        let wasUnconfirmed = runtime.phase == .protectionUnconfirmed
-        let intents: [RegionLockIntent] = switch reason {
+        return switch reason {
         case .enablement:
             self.handleEnablementApplySettled(
                 outcome: outcome,
@@ -601,11 +608,6 @@ enum RegionLockCoordinator {
                 runtime: &runtime,
                 world: world)
         }
-        // I4：离开「保护未确认」时撤下已发的持续告警通知。
-        if wasUnconfirmed, runtime.phase != .protectionUnconfirmed {
-            return intents + [.retractProtectionNotice]
-        }
-        return intents
     }
 
     private static func handleEnablementApplySettled(
@@ -739,13 +741,28 @@ enum RegionLockCoordinator {
                     inlineProviderName: "",
                     storeSelectedDisabled: true),
                 hasDriftHistory: !runtime.drifts.isEmpty)
-            control.pendingDriftRecheck = false
-            return [
+            var intents: [RegionLockIntent] = [
                 RegionLockNotice(
                     level: "warning",
                     key: "log.region_lock.reject_product_applied",
                     arguments: [world.policy?.group ?? ""]).intent,
             ]
+            if control.pendingDriftRecheck {
+                // 次要2：兜底成功不吞 D14 重测——仍按偏离档位排重测（仅提示档除外），
+                // 口径与 handleAdmissionApplySettled 的重测一致（纠偏重试不递归触发自身）。
+                control.pendingDriftRecheck = false
+                if let policy = world.policy, policy.enabled, policy.driftAction != .notifyOnly {
+                    if policy.driftAction == .notifyRecheckAndBlock {
+                        control.awaitingDriftConfirmation = true
+                    }
+                    intents.append(contentsOf: self.beginProbe(
+                        control: &control,
+                        runtime: &runtime,
+                        world: world,
+                        reason: .driftRecheck))
+                }
+            }
+            return intents
         case .submitFailed, .readbackInconsistent, .controllerUnreachable, .productUnavailable:
             runtime.phase = .protectionUnconfirmed
             return self.protectionUnconfirmedIntents(outcome.result)
@@ -763,10 +780,14 @@ enum RegionLockCoordinator {
             runtime.syncPolicyFields(policy)
             runtime.hints = self.hints(from: world.runningNote)
             self.derivePhaseAfterApply(runtime: &runtime, world: world, note: world.runningNote)
-        } else {
+        } else if world.runningNote == nil {
+            // 无策略且运行产物已非受限（或无产物）：确已回到未启用态，才回 idle 清残留。
             runtime.phase = .idle
             runtime.resetScopedFields()
         }
+        // 其余（无策略但受限产物仍在运行——解除失败的「恢复写盘」也失败）：按 :331
+        // 「失败时保留原状态」，相位与作用域字段原样保留，如实反映运行产物仍是受限版，
+        // 不置 idle；待解除真正成功（策略已删且产物已回退）时才走上面的 idle。
         return [RegionLockNotice(
             level: "warning",
             key: "log.region_lock.policy_write_failed",
@@ -1008,11 +1029,14 @@ enum RegionLockCoordinator {
         note: RegionRestrictionNote,
         hasDriftHistory: Bool) -> RegionLockBlockedReason
     {
+        // 次要3：有偏离历史优先按偏离呈现——偏离撤销轮「尚有合格成员但提交失败」走
+        // 兜底后仍应显示偏离（而非选项失效）。冷启动的偏离因无运行历史，在落账快照
+        // 里显示为「不可用」（unavailable）属近似值——快照无法回溯此前是否合格。
+        if hasDriftHistory { return .deviated }
         if world.evidence.qualified > 0 {
             // 有合格成员却仍拒绝：锁定组不可判定或选项失效（builder 拒绝原因）。
             return .optionInvalid
         }
-        if hasDriftHistory { return .deviated }
         if world.evidence.unavailable > 0 { return .unavailable }
         if world.evidence.unknown > 0 { return .unknown }
         if world.evidence.hasEvidence { return .unavailable }
