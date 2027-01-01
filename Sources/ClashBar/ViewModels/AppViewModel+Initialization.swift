@@ -127,6 +127,8 @@ extension AppViewModel {
 
         self.startConfigDirectoryMonitoringIfNeeded()
         self.startRuleOverrideMonitoringIfNeeded()
+        // v1.5 件C：内核目录变化（手工放入／替换）后刷新识别结果。
+        self.startCoreDirectoryMonitoring()
         if self.autoStartCore, !self.shouldDeferAutoStartForMissingManagedCore() {
             self.autoStartTask = Task { [weak self] in
                 // v1.5 件B B4：自动启动之前先对账（未提交优先恢复旧状态；无法判定时

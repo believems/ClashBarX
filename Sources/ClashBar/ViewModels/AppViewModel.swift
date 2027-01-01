@@ -352,8 +352,10 @@ final class AppViewModel: ObservableObject {
     var hasScheduledTerminationReply = false
     /// 通道节流状态（按通道＋架构；合并在途查询；代次丢弃旧响应）。
     var coreReleaseCheckThrottleState = CoreReleaseCheckThrottle()
-    /// 后台节流检查任务（打开面板触发，失败静默）。
-    var coreReleaseCheckTask: Task<Void, Never>?
+    /// 内核目录 vnode 监视源（目录变化后刷新识别结果，件C）。
+    var coreDirectoryWatchSource: DispatchSourceFileSystemObject?
+    /// 目录变化后的识别刷新去抖任务。
+    var managedCoreAvailabilityRefreshTask: Task<Void, Never>?
     /// 件A 下载服务（复用，不另写下载器）。
     var coreInstallationService = CoreInstallationService()
     /// 用户请求通道与生效通道分开：失败、取消、回滚不写新通道（只改请求值）。
@@ -383,8 +385,7 @@ final class AppViewModel: ObservableObject {
         self.cancelDeferredEditableSettingsOverlaySync()
     }
 
-    /// 内核目录监控本体（flowke T10）未整合；保留 API 钩子供测试与后续整合。
-    func startCoreDirectoryMonitoring() {}
+    // 内核目录监控本体（flowke T10）未整合；保留 API 钩子供测试与后续整合。
 
     var runtimeVisualStatus: RuntimeVisualStatus {
         let normalized = self.statusText.lowercased()

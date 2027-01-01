@@ -437,6 +437,8 @@ extension AppViewModel {
         self.stopConfigDirectoryMonitoring()
         self.ruleOverrideStore.wakeRecoveryTask?.cancel()
         self.cancelDeferredEditableSettingsOverlaySync()
+        self.managedCoreAvailabilityRefreshTask?.cancel()
+        self.managedCoreAvailabilityRefreshTask = nil
         self.cancelProviderRefresh(reason: "quit requested")
         self.cancelPolling()
         self.stopRemoteConfigAutoUpdateTask()

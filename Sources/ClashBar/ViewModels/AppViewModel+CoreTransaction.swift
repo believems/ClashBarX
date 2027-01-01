@@ -33,11 +33,6 @@ extension AppViewModel {
             || self.coreTransactionWriteLockHeld
     }
 
-    /// B1 行 1：本地确实缺核（托管文件不存在；包内补位在启动链才发生，此处先按磁盘现状识别）。
-    var isLocalCoreMissing: Bool {
-        !FileManager.default.fileExists(atPath: self.workingDirectoryManager.managedMihomoBinaryURL.path)
-    }
-
     // MARK: - Managed core availability（件C）
 
     /// 识别托管内核可用性：不依赖默认 false 的 isMihomoCoreAvailable，也不只判文件存在
@@ -72,6 +67,37 @@ extension AppViewModel {
         return await Task.detached(priority: .utility) {
             service.fileFacts(at: url)
         }.value
+    }
+
+    /// v1.5 件C：内核目录变化（手工放入／替换文件）后刷新识别结果。轻量 vnode 监视
+    /// ＋去抖：只做识别刷新，不触发任何自动安装或启动（T10 钩子自此接入）。
+    func startCoreDirectoryMonitoring() {
+        guard self.coreDirectoryWatchSource == nil else { return }
+        let coreDirectory = self.workingDirectoryManager.coreDirectoryURL
+        try? FileManager.default.createDirectory(at: coreDirectory, withIntermediateDirectories: true)
+        let descriptor = open(coreDirectory.path, O_EVTONLY)
+        guard descriptor >= 0 else { return }
+        let source = DispatchSource.makeFileSystemObjectSource(
+            fileDescriptor: descriptor, eventMask: [.write], queue: .main)
+        source.setEventHandler { [weak self] in
+            MainActor.assumeIsolated {
+                self?.scheduleManagedCoreAvailabilityRefresh()
+            }
+        }
+        source.setCancelHandler {
+            close(descriptor)
+        }
+        source.resume()
+        self.coreDirectoryWatchSource = source
+    }
+
+    private func scheduleManagedCoreAvailabilityRefresh() {
+        self.managedCoreAvailabilityRefreshTask?.cancel()
+        self.managedCoreAvailabilityRefreshTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard !Task.isCancelled else { return }
+            await self?.refreshManagedCoreAvailability()
+        }
     }
 
     // MARK: - Entry points
