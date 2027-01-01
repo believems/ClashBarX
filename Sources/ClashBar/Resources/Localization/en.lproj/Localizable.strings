@@ -399,6 +399,10 @@
 "log.config.empty" = "Config file is empty; launch cancelled";
 "log.config.apply_failed" = "Failed to apply config %@: %@";
 "log.config.recovery_failed" = "Config recovery failed: %@";
+"log.config.reload_unverified" = "Config reload outcome unknown (treated as unconfirmed): %@";
+"log.config.reload_deferred" = "Core upgrade in progress; the pending config reload will rerun after it finishes";
+"log.config.restore_source_fallback" = "No confirmed running product recorded; recovery submits the source file (conservative fallback)";
+"log.config.working_directory_mismatch" = "Config submit working directory differs from launch (%@ != %@); dropped as stale";
 "log.config.rejected_copy" = "Rejected edit archived to: %@";
 "log.config.import.cancelled" = "Import cancelled: %@";
 "log.config.import.invalid_filename" = "Invalid config file name: %@";

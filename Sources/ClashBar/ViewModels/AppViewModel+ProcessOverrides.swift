@@ -258,18 +258,29 @@ extension AppViewModel {
                     self.processBook = pending.book
                     self.processSession?.draft = pending.book
                 } else {
-                    guard let candidateFile = candidate.file else { throw ProcessIssue.unverified }
+                    // T01（0.2 进程规则保存行）：规则有变化时用尚未提交的 draft 账本走
+                    // 完整合成链生成最终产物，经统一提交点按内容提交；校验用原配置的
+                    // 工作目录（0.7.3），不从产物位置推算。
+                    let draftLaunch = try self.prepareDraftProcessLaunchConfig(
+                        configPath: path,
+                        draft: session.draft,
+                        dynamic: dynamic,
+                        route: route)
                     try await self.processManager.validateConfigAsync(
-                        configPath: candidateFile.path,
-                        workingDirectory: nil)
+                        configPath: draftLaunch.launch.path,
+                        workingDirectory: draftLaunch.launch.workingDirectory
+                            ?? MihomoProcessManager.resolveWorkingDirectoryURL(configPath: path))
                     try check()
                     let client = try self.clientOrThrow()
                     try await ProcessTransaction.run {
                         // 运行核吃合成产物：生成文件不在 -d 之内，按内容推送而不是路径。
-                        try await client.requestNoResponse(
-                            .putConfigs(force: false, path: "", payload: candidate.yaml))
+                        _ = try await self.submitCoreLaunchConfig(
+                            draftLaunch.launch,
+                            client: client,
+                            sourceConfigPath: path,
+                            content: draftLaunch.content)
                         ProcessTransaction.observe?(.config)
-                        try await self.confirmProcessRules(candidate.yaml)
+                        try await self.confirmProcessRules(draftLaunch.content)
                     } commit: {
                         ProcessTransaction.observe?(.commit)
                         try check()
@@ -278,8 +289,7 @@ extension AppViewModel {
                         self.processSession?.draft = pending.book
                     } recover: {
                         ProcessTransaction.observe?(.rollback)
-                        try await client.requestNoResponse(
-                            .putConfigs(force: false, path: "", payload: yaml))
+                        try await self.recoverProcessSaveToConfirmedLaunch(client: client, sourceYAML: yaml)
                         ProcessTransaction.observe?(.restored)
                     }
                 }
@@ -296,6 +306,53 @@ extension AppViewModel {
             self.reportProcessSaveFailure(error, route: transactionRoute)
             return false
         }
+    }
+
+    /// T01（0.2 进程规则保存行）：用尚未提交的 draft 账本走完整合成链生成最终产物。
+    /// 链序与 prepareCoreLaunchConfig 一致（订阅合并 → 规则覆写 → 进程覆写 → 企业代理 → 件B2）；
+    /// 进程环节之前的各环复用 prepareCoreLaunchConfig(skipProcessOverrides: true) 的产物，
+    /// 其后的企业代理与 B2 只改 proxies／providers／dns／proxy-groups 节，与进程覆写
+    /// 只改的 rules／find-process-mode 节不相交，先后等价——draft 合并叠加其上，
+    /// PROCESS-* 规则仍保持最高序位（D2）。产物写独占文件名并即刻捕获内容，
+    /// 校验等待期间不被并发重载的同名产物覆盖（0.7.3 冻结输入）。
+    func prepareDraftProcessLaunchConfig(
+        configPath: String,
+        draft: ProcessBook,
+        dynamic: Set<ProcessTarget>,
+        route: ProcessRoute?) throws -> (launch: CoreLaunchConfig, content: String)
+    {
+        let base = try self.prepareCoreLaunchConfig(configPath: configPath, skipProcessOverrides: true)
+        let source = try String(contentsOfFile: base.path, encoding: .utf8)
+        let merged = try ProcessSource(source).merge(draft, dynamic: dynamic)
+        guard !merged.rules.isEmpty, merged.yaml != source else {
+            // 进入此路径的前提是规则确有变化；合并结果无变化说明用户意图丢失，宁可拒绝。
+            throw ProcessIssue.unverified
+        }
+        let active = draft.enabled && draft.records.contains(where: \.enabled)
+        let payload = try route?.payload(merged.yaml, ordinary: !active) ?? merged.yaml
+
+        let stateDirectory = self.workingDirectoryManager.stateDirectoryURL
+            .appendingPathComponent("runtime", isDirectory: true)
+        let directory = try self.workingDirectoryManager.normalizeAndValidateWithinRoot(stateDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let name = "runtime-process-\(UUID().uuidString)-\(URL(fileURLWithPath: base.path).lastPathComponent)"
+        let target = try self.workingDirectoryManager.normalizeAndValidateWithinRoot(
+            directory.appendingPathComponent(name, isDirectory: false))
+        try Data(payload.utf8).write(to: target, options: .atomic)
+
+        var derived = base
+        derived.path = target.path
+        derived.isProcessOverridden = true
+        return (derived, payload)
+    }
+
+    /// T01：进程保存失败回退——经统一提交点重推最近一次确认的运行产物；
+    /// 不可得（尚未接入或归属不符）时保持现有保守行为（推原订阅 YAML）并记录原因，
+    /// 不把未经确认的内容当作旧产物。
+    private func recoverProcessSaveToConfirmedLaunch(client: MihomoAPIService, sourceYAML: String) async throws {
+        if try await self.submitConfirmedRunningLaunch() { return }
+        self.appendLog(level: "warning", message: self.tr("log.config.restore_source_fallback"))
+        try await client.requestNoResponse(.putConfigs(force: false, path: "", payload: sourceYAML))
     }
 
     private func invalidateProcessSnapshot(live: ProcessReadback, route: ProcessRoute) {

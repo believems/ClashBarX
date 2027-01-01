@@ -1,0 +1,76 @@
+import Foundation
+
+/// v1.5 T01（CORE_UPGRADE_SPEC 0.2/0.7.4）：当前运行所用启动配置的确认记录。
+/// 统一提交点提交成功且生效核对通过后写入；进程规则保存与导入恢复的回退
+/// 用它作为「已确认的旧运行产物」，不把原订阅 YAML 当成旧产物。
+/// content 为提交时的产物内容（生成物按内容提交；按路径提交的记录为 nil），
+/// 回退重推按记录内容提交，不依赖产物文件仍保持原样。
+struct RunningLaunchConfig {
+    let launch: CoreLaunchConfig
+    let sourcePath: String
+    let content: String?
+}
+
+/// AppViewModel 上的存储载体：Swift 扩展不能加存储属性，由本体持有引用，
+/// 读写辅助集中在本文件。
+@MainActor
+final class RunningLaunchStore {
+    var confirmed: RunningLaunchConfig?
+}
+
+@MainActor
+extension AppViewModel {
+    /// 最近一次确认通过的运行启动配置（可能属于旧源配置，用前先核归属）。
+    var runningLaunch: RunningLaunchConfig? {
+        self.runningLaunchRecord.confirmed
+    }
+
+    /// 当前源配置对应的已确认运行产物；记录缺失或归属不符（已换配置）时为 nil，
+    /// 调用方须保持保守回退，不得把未经确认的内容当作旧产物。
+    var confirmedRunningLaunchForCurrentSource: RunningLaunchConfig? {
+        guard let confirmed = self.runningLaunch,
+              let selectedPath = self.configService.selectedConfig?.path,
+              ConfigCommitIdentity.canonicalPath(confirmed.sourcePath)
+              == ConfigCommitIdentity.canonicalPath(selectedPath)
+        else { return nil }
+        return confirmed
+    }
+
+    /// 统一提交点确认成功后记录（由 submitCoreLaunchConfig 调用；启动链的写入
+    /// 接入点由协调席安排，见任务回报）。
+    func recordRunningLaunch(launch: CoreLaunchConfig, sourcePath: String?, content: String?) {
+        guard let sourcePath else { return }
+        var resolved = launch
+        if resolved.workingDirectory == nil {
+            resolved.workingDirectory = MihomoProcessManager.resolveWorkingDirectoryURL(configPath: sourcePath)
+        }
+        self.runningLaunchRecord.confirmed = RunningLaunchConfig(
+            launch: resolved,
+            sourcePath: sourcePath,
+            content: content)
+    }
+
+    /// 停核或启动失败收尾时作废运行记录。
+    func clearRunningLaunch() {
+        self.runningLaunchRecord.confirmed = nil
+    }
+
+    /// T01（0.2 恢复行）：经统一提交点重推最近一次确认的运行产物（按记录内容提交）。
+    /// 返回 false 表示无可用的确认记录（尚未接入或归属不符），调用方保持既有
+    /// 保守行为并记录原因；重推结果不明（超时等）抛错交由上层按失败恢复处理。
+    @discardableResult
+    func submitConfirmedRunningLaunch() async throws -> Bool {
+        guard let confirmed = self.confirmedRunningLaunchForCurrentSource else { return false }
+        switch try await self.submitCoreLaunchConfig(
+            confirmed.launch,
+            client: self.clientOrThrow(),
+            sourceConfigPath: confirmed.sourcePath,
+            content: confirmed.content)
+        {
+        case .applied:
+            return true
+        case let .unverified(reason):
+            throw ConfigReloadFailure(reason: reason)
+        }
+    }
+}

@@ -529,6 +529,14 @@ final class AppViewModel: ObservableObject {
     @Published var isExitRegionChecking = false
     @Published var exitRegionNotice: String?
 
+    /// —— v1.5 T01（CORE_UPGRADE_SPEC §6.8/0.2/0.7）：配置提交收口 ——
+    /// 统一提交点操作序号（0.7.1）：每次本地提交递增，旧序号的在途请求视为过期。
+    var configSubmitSequence = 0
+    /// 当前运行所用的启动配置记录（类型与读写辅助见 AppViewModel+RunningLaunch.swift）。
+    let runningLaunchRecord = RunningLaunchStore()
+    /// 升级事务在途时被拦下的重载待办：只记一次，事务收尾由 flushPendingConfigReloadIfNeeded 重算。
+    var pendingConfigReloadAfterUpgrade = false
+
     var mediumFrequencyTask: Task<Void, Never>?
     var lowFrequencyTask: Task<Void, Never>?
     let streamCoordinator = StreamCoordinator()
