@@ -347,6 +347,10 @@ extension AppViewModel {
     {
         // 远程机器重载自己的配置（RemoteCoreAction），绝不传本机产物。
         guard !self.isRemoteTarget else { throw CancellationError() }
+        // 件L L1：本地提交会使内核侧选择复位（重载／重启／切配置），提交开始前
+        // 重建选择会话基线——旧基线与新快照的差异不得被识别为外部改选。
+        // 重载经此入口；重启／切配置经 clearProxyPresentation（Polling）同口径。
+        self.noteProxySelectionSessionChanged()
         let resolvedSourcePath = sourceConfigPath ?? self.configService.selectedConfig?.path
         self.configSubmitSequence += 1
         let identity = self.captureConfigCommitIdentity(client: client, sourceConfigPath: resolvedSourcePath)
@@ -622,6 +626,12 @@ extension AppViewModel {
             let client = try? self.clientOrThrow(),
             !self.isRemoteTarget, self.processManager.isRunning, !self.isCoreActionProcessing
         else { return }
+        // 件C 统一互斥（0.2 自动事件按配置身份合并）：唤醒恢复并入待办，
+        // 由升级收尾重算（合成链按当时覆写内容重新生成）。
+        if self.isCoreUpgradeInFlight {
+            self.deferConfigReloadDuringUpgradeTransaction()
+            return
+        }
 
         let coreStatus = self.processManager.status
         var settingsPatch: [String: JSONValue]?
@@ -685,24 +695,28 @@ extension AppViewModel {
         }
 
         guard shouldRestoreSettings, let settingsPatch else { return }
-        for attempt in 1...3 {
-            guard isSameLocalCore() else { return }
-            do {
-                try await client.requestNoResponse(.patchConfigs(body: settingsPatch))
-                return
-            } catch {
+        // 提交成功后恢复重载前的运行时设置（整轮重试；独立嵌套函数控制主函数复杂度）。
+        func restoreSettingsPatch() async {
+            for attempt in 1...3 {
                 guard isSameLocalCore() else { return }
-                guard attempt < 3, MihomoAPIService.shouldRetry(error: error) else {
-                    self.appendLog(
-                        level: "error",
-                        message: self.tr(
-                            "log.action.failed",
-                            self.tr("log.action_name.reload_config"),
-                            error.localizedDescription))
+                do {
+                    try await client.requestNoResponse(.patchConfigs(body: settingsPatch))
                     return
+                } catch {
+                    guard isSameLocalCore() else { return }
+                    guard attempt < 3, MihomoAPIService.shouldRetry(error: error) else {
+                        self.appendLog(
+                            level: "error",
+                            message: self.tr(
+                                "log.action.failed",
+                                self.tr("log.action_name.reload_config"),
+                                error.localizedDescription))
+                        return
+                    }
+                    guard await (try? Task.sleep(for: .seconds(1))) != nil else { return }
                 }
-                guard await (try? Task.sleep(for: .seconds(1))) != nil else { return }
             }
         }
+        await restoreSettingsPatch()
     }
 }

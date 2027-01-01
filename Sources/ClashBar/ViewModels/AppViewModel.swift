@@ -332,6 +332,9 @@ final class AppViewModel: ObservableObject {
     @Published var manualSelectionFirstCheckPrompt: ManualSelectionFirstCheckPrompt?
     /// v1.5 评审 S1：手选账本写入降级（磁盘未落盘、内存保护仍生效）的持续提示。
     @Published var manualSelectionPersistenceDegraded = false
+    /// 评审 M11：非模态弹窗呈现探针（按类别标识回调；生产为 nil，无行为变化，
+    /// 测试直接注入记录呈现次数）。
+    var nonModalAlertPresentedHandler: (@MainActor (String) -> Void)?
     /// 守护上一次失败探测关联到的链上分组（nil＝链路未知）。
     var proxyGuardLastChainEvidence: [String]?
 
@@ -396,6 +399,9 @@ final class AppViewModel: ObservableObject {
     @Published var managedCoreAvailability: ManagedCoreAvailability = .checking
     /// 本地写事务互斥标志（B3 步 1：首个 await 前占用；查询提示本身不占写锁）。
     var coreTransactionWriteLockHeld = false
+    /// 件B 事务内部选择恢复的凭证令牌（事务作用域内非 nil；凭证构造面收在
+    /// AppViewModel+CoreTransaction，见 CoreTransactionAuthority）。
+    var coreTransactionAuthorityToken: UUID?
     /// 当前事务任务（退出协调取消可取消段并等待收尾／等待安全点）。
     var coreTransactionTask: Task<Void, Never>?
     /// 退出协调只回复一次的标记（applicationShouldTerminate 重入保护）。

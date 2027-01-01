@@ -7,6 +7,18 @@ import ProxyHelperShared
 // 候选试跑 → 独立授权 → 进入切换 → 只交换一次 → 验收后提交），B4 分阶段失败与退出。
 // 状态机与阶段判定在 Services（CoreUpgradeService／CoreTransactionRecord）可单测。
 
+/// 件B 事务内部选择恢复的权限凭证：构造面收在本文件（fileprivate init），
+/// 事务编排作用域内生成并持有；performProxySelection 核对凭证令牌与当前在途
+/// 事务一致才放行升级互斥下的恢复改选。普通调用方不传凭证（默认拒绝），
+/// 凭证不匹配同样拒绝——不是可被滥用的开关，事务结束即失效。
+struct CoreTransactionAuthority: Equatable, Sendable {
+    let token: UUID
+
+    fileprivate init() {
+        self.token = UUID()
+    }
+}
+
 @MainActor
 extension AppViewModel {
     // MARK: - Derived state
@@ -110,6 +122,9 @@ extension AppViewModel {
             await self?.runLocalCoreTransaction(trigger: trigger)
         }
         await self.coreTransactionTask?.value
+        // T01/件C：写锁已释放（事务收尾 defer 先于本行执行），重算被拦下的重载待办——
+        // 只重算仍有效的最新请求，失败收尾同样重算（用户不必再手动重载一次）。
+        await self.flushPendingConfigReloadIfNeeded()
     }
 
     /// 首次缺核引导的一键安装（D3）：入口与升级共用事务编排（首装模式）。
@@ -221,6 +236,13 @@ extension AppViewModel {
 
     // MARK: - Transaction orchestration（B3）
 
+    /// 事务内部选择恢复凭证的生成面：构造收在本文件（fileprivate init），
+    /// 仅事务编排与测试装配调用；生成的凭证须与本模型当前在途事务令牌一致
+    /// 才在 performProxySelection 放行。
+    func makeCoreTransactionAuthority() -> CoreTransactionAuthority {
+        CoreTransactionAuthority()
+    }
+
     private enum LocalCoreTransactionMode: Equatable {
         case firstInstall
         case stoppedCoreUpdate
@@ -253,13 +275,19 @@ extension AppViewModel {
         let expectedSystemProxyEnabled: Bool
         /// B3 步 7：停核前的策略组选择快照（新核就绪后比对恢复，不写任何手选账本）。
         let selectionSnapshot: [String: String]
+        /// 事务内部选择恢复的权限凭证（旧核恢复链的快照恢复同走统一入口）。
+        let authority: CoreTransactionAuthority
     }
 
     private func runLocalCoreTransaction(trigger: CoreUpgradeTrigger) async {
         // B3 步 1：在首个 await 前占用件C 的本地事务（写锁）。
         self.coreTransactionWriteLockHeld = true
+        // 事务内部选择恢复的权限凭证：事务作用域内生成，收尾失效（见 defer）。
+        let authority = CoreTransactionAuthority()
+        self.coreTransactionAuthorityToken = authority.token
         defer {
             self.coreTransactionWriteLockHeld = false
+            self.coreTransactionAuthorityToken = nil
             self.coreTransactionTask = nil
             // 件G（评审 I3）：事务收尾失效待对账缓存（件G 抑制轮询下次重新读盘一次）。
             self.pendingCoreTransactionRecordCached = nil
@@ -341,12 +369,8 @@ extension AppViewModel {
             phase = .switching
 
             if mode == .firstInstall {
-                // D3：同卷目标不存在才落位；并发放入文件则中止并重新识别，绝不覆盖或交换。
-                _ = try service.installExclusively(from: staged.stagedBinary, to: managedURL)
-                record.phase = .committed
-                record.outcome = .committed
-                try self.coreTransactionRecordStore.save(record)
-                try self.commitTransaction(mode: mode, record: record)
+                try await self.installFirstCoreExclusivelyAndCommit(
+                    staged: staged, record: record)
                 await self.refreshManagedCoreAvailability()
                 return
             }
@@ -355,14 +379,8 @@ extension AppViewModel {
                 // 已停核更新：交换后保持原停核状态（不启动、不宣称可运行）。
                 try service.swapFiles(at: staged.stagedBinary, with: managedURL)
                 swapSucceeded = true
-                record.phase = .swapped
-                try self.coreTransactionRecordStore.save(record)
-                try self.verifySwappedFiles(
-                    service: service, managedURL: managedURL, stagedBinary: staged.stagedBinary, record: record)
-                record.phase = .committed
-                record.outcome = .committed
-                try self.coreTransactionRecordStore.save(record)
-                try self.commitTransaction(mode: mode, record: record)
+                try await self.verifySwappedAndCommitTransaction(
+                    service: service, staged: staged, record: record, managedURL: managedURL)
                 await self.refreshManagedCoreAvailability()
                 return
             }
@@ -407,7 +425,8 @@ extension AppViewModel {
                     autoTestGroupLatencies: false))
 
             // B3 步 7：选择快照比对恢复（停核前取的新鲜快照；恢复不写任何手选账本）。
-            await self.restoreProxySelectionSnapshotIfDrifted(snapshot: selectionSnapshot)
+            await self.restoreProxySelectionSnapshotIfDrifted(
+                snapshot: selectionSnapshot, authority: authority)
 
             // I2：关键状态恢复读回判定——新核 TUN／系统代理恢复失败则回滚，
             // 不把异步恢复任务排队当成成功；升级导致的 TUN 失败不写进持久设置。
@@ -438,7 +457,8 @@ extension AppViewModel {
                 settingsOverlay: settingsOverlay,
                 expectedTunEnabled: expectedTunEnabled,
                 expectedSystemProxyEnabled: expectedSystemProxyEnabled,
-                selectionSnapshot: selectionSnapshot)
+                selectionSnapshot: selectionSnapshot,
+                authority: authority)
             await self.recoverFromTransactionFailure(service: service, context: context, error: error)
         }
     }
@@ -526,6 +546,40 @@ extension AppViewModel {
             launchProduct: launchProduct)
     }
 
+    /// B1 行 2（已停核更新）：交换后核对两边身份再提交——保持原停核状态
+    /// （不启动、不宣称可运行）；提交成功后由调用方刷新可用性。
+    private func verifySwappedAndCommitTransaction(
+        service: CoreUpgradeService,
+        staged: StagedCoreCandidate,
+        record: CoreTransactionRecord,
+        managedURL: URL) async throws
+    {
+        var applied = record
+        applied.phase = .swapped
+        try self.coreTransactionRecordStore.save(applied)
+        try self.verifySwappedFiles(
+            service: service, managedURL: managedURL, stagedBinary: staged.stagedBinary, record: applied)
+        applied.phase = .committed
+        applied.outcome = .committed
+        try self.coreTransactionRecordStore.save(applied)
+        try self.commitTransaction(mode: .stoppedCoreUpdate, record: applied)
+    }
+
+    /// D3（B1 行 1 首装）：同卷目标不存在才落位——并发放入文件则中止并重新识别，
+    /// 绝不覆盖或交换；落位与记录提交成功后由调用方刷新可用性。
+    private func installFirstCoreExclusivelyAndCommit(
+        staged: StagedCoreCandidate,
+        record: CoreTransactionRecord) async throws
+    {
+        let managedURL = URL(fileURLWithPath: record.managedPath)
+        _ = try self.upgradeFileService.installExclusively(from: staged.stagedBinary, to: managedURL)
+        var committed = record
+        committed.phase = .committed
+        committed.outcome = .committed
+        try self.coreTransactionRecordStore.save(committed)
+        try self.commitTransaction(mode: .firstInstall, record: committed)
+    }
+
     private func makeTransactionRecord(
         staged: StagedCoreCandidate,
         mode: LocalCoreTransactionMode,
@@ -572,7 +626,12 @@ extension AppViewModel {
 
     /// B3 步 7：新核就绪后比对选择快照——不一致且目标仍在组内时恢复并记日志，
     /// 恢复失败告警。恢复是运行态操作，不新建或覆盖任何手选记录。
-    private func restoreProxySelectionSnapshotIfDrifted(snapshot: [String: String]) async {
+    /// 改经统一选择写入口（origin＝.recovery：不写账本、推进基线，外部改选识别
+    /// 不误判本次写入）；写锁持有期内以事务凭证放行（普通入口在升级互斥下拒绝）。
+    private func restoreProxySelectionSnapshotIfDrifted(
+        snapshot: [String: String],
+        authority: CoreTransactionAuthority) async
+    {
         guard !snapshot.isEmpty, let client = self.apiClient else { return }
         do {
             let list: ProxyGroupsResponse = try await client.request(.proxies)
@@ -581,10 +640,20 @@ extension AppViewModel {
                       group.all.contains(expected)
                 else { continue }
                 do {
-                    try await client.requestNoResponse(.switchProxy(name: group.name, target: expected))
-                    self.appendLog(
-                        level: "info",
-                        message: tr("log.core_upgrade.selection_restored", group.name, expected))
+                    let result = try await self.performProxySelection(
+                        group: group.name,
+                        target: expected,
+                        origin: .recovery,
+                        transactionAuthority: authority)
+                    if case .confirmed = result {
+                        self.appendLog(
+                            level: "info",
+                            message: tr("log.core_upgrade.selection_restored", group.name, expected))
+                    } else {
+                        self.appendLog(
+                            level: "warning",
+                            message: tr("log.core_upgrade.selection_restore_failed", group.name, expected))
+                    }
                 } catch {
                     self.appendLog(
                         level: "warning",
@@ -1064,7 +1133,8 @@ extension AppViewModel {
                     refreshSystemProxyBeforeOverlay: false,
                     refreshSystemProxyAfterBootstrap: true,
                     autoTestGroupLatencies: false))
-            await self.restoreProxySelectionSnapshotIfDrifted(snapshot: context.selectionSnapshot)
+            await self.restoreProxySelectionSnapshotIfDrifted(
+                snapshot: context.selectionSnapshot, authority: context.authority)
             let verification = await self.verifyRestoredCoreFeatures(
                 expectedTunEnabled: context.expectedTunEnabled,
                 expectedSystemProxyEnabled: context.expectedSystemProxyEnabled)

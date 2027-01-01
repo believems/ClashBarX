@@ -102,6 +102,13 @@ extension AppViewModel {
         self.recordConfigWrite(to: file)
         guard reload, let previous else { return }
 
+        // 件C 统一互斥（0.2 自动事件按配置身份合并）：导入/订阅更新写盘照常，
+        // 重载并入待办由升级收尾重算（不丢用户编辑、不与升级并发回写）。
+        if self.isCoreUpgradeInFlight {
+            self.deferConfigReloadDuringUpgradeTransaction()
+            return
+        }
+
         self.settingsUpdateGeneration += 1
         let settings = self.currentEditableSettingsSnapshot()
         var accepted = false
@@ -131,23 +138,29 @@ extension AppViewModel {
             self.recordConfigWrite(to: file)
             var needsRestart = wasRunning && !self.processManager.isRunning
             if !needsRestart, accepted || error is URLError {
-                do {
-                    // T01（0.2 恢复行）：恢复改推「之前已确认的运行产物」（统一提交点、
-                    // 按记录内容提交），不再把原订阅字节当作运行产物；记录不可得时
-                    // 保持既有保守行为（按路径提交恢复后的源文件）并记录原因。
-                    if try await !(self.submitConfirmedRunningLaunch()) {
+                if self.isCoreUpgradeInFlight {
+                    // 件C 统一互斥：恢复重推与设置恢复同样并入待办（升级收尾重算时
+                    // 走完整重载链，含设置恢复），不与升级并发回写。
+                    self.deferConfigReloadDuringUpgradeTransaction()
+                } else {
+                    do {
+                        // T01（0.2 恢复行）：恢复改推「之前已确认的运行产物」（统一提交点、
+                        // 按记录内容提交），不再把原订阅字节当作运行产物；记录不可得时
+                        // 保持既有保守行为（按路径提交恢复后的源文件）并记录原因。
+                        if try await !(self.submitConfirmedRunningLaunch()) {
+                            self.appendLog(
+                                level: "warning",
+                                message: self.tr("log.config.restore_source_fallback"))
+                            try await self.clientOrThrow().requestNoResponse(
+                                .putConfigs(force: false, path: file.path, payload: nil))
+                        }
+                        try await self.restoreCoreSettingsAfterUpdate(settings, target: .local)
+                    } catch {
+                        needsRestart = wasRunning
                         self.appendLog(
-                            level: "warning",
-                            message: self.tr("log.config.restore_source_fallback"))
-                        try await self.clientOrThrow().requestNoResponse(
-                            .putConfigs(force: false, path: file.path, payload: nil))
+                            level: "error",
+                            message: self.tr("log.config.recovery_failed", self.coreErrorMessage(error)))
                     }
-                    try await self.restoreCoreSettingsAfterUpdate(settings, target: .local)
-                } catch {
-                    needsRestart = wasRunning
-                    self.appendLog(
-                        level: "error",
-                        message: self.tr("log.config.recovery_failed", self.coreErrorMessage(error)))
                 }
             }
             if needsRestart, !Task.isCancelled, !self.showsDashboard {
