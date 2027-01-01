@@ -8,13 +8,13 @@ import Yams
 // 与企业代理设置；先求原成员集合（准入交集由受限产物合成承接），不覆盖 filter。
 // 检测环、重复名称、内置策略、未解析引用与不支持的写法，无法证明安全的分支归「不可判定」。
 
-/// 节点身份：按「配置＋提供者＋本次有效节点内容」生成的不可逆本地标记（SHA-256 截断），
+/// 节点身份：按「配置＋提供者＋本次有效节点内容」生成的不可逆本地标记（SHA-256 截断 128 位），
 /// 供准入账本绑定；只有名字、延迟或 updatedAt 不足以证明身份——同名换内容必须得到不同标记。
 enum RegionNodeIdentity {
     static func mark(configID: String, provider: String?, node: [String: Any]) -> String {
         let input = "\(configID)|\(provider ?? "-")|\(Self.canonicalDescription(of: node))"
         let digest = SHA256.hash(data: Data(input.utf8))
-        return digest.prefix(8).map { String(format: "%02x", $0) }.joined()
+        return digest.prefix(16).map { String(format: "%02x", $0) }.joined()
     }
 
     /// 内容规范化描述：映射键排序（键序不影响身份）、序列保序、标量分型书写。

@@ -10,6 +10,9 @@ final class RegionLockPolicyStoreTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        MainActor.assumeIsolated {
+            RegionLockPolicyStore.resetDamageDiagnostics()
+        }
         self.home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     }
 
@@ -164,7 +167,8 @@ final class RegionLockPolicyStoreTests: XCTestCase {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
-        let state = RegionAdmissionLedger.StateFile(schemaVersion: 1, records: entries)
+        let state = RegionAdmissionLedger.StateFile(
+            schemaVersion: RegionAdmissionLedger.currentSchemaVersion, records: entries)
         try encoder.encode(state).write(to: fileURL, options: .atomic)
     }
 
@@ -191,7 +195,8 @@ final class RegionLockPolicyStoreTests: XCTestCase {
         ])
 
         let result = RegionAdmissionLedger.load(
-            stateDirectory: directories.stateDirectoryURL, configID: configID, expectedCountry: "US")
+            stateDirectory: directories.stateDirectoryURL, configID: configID, expectedCountry: "US",
+            policyFingerprint: nil)
         guard case let .loaded(view) = result else {
             return XCTFail("应加载出准入视图，实际 \(result)")
         }
@@ -202,7 +207,8 @@ final class RegionLockPolicyStoreTests: XCTestCase {
     func testAdmissionLedgerNoRecords() throws {
         let directories = try self.makeDirectories()
         let result = RegionAdmissionLedger.load(
-            stateDirectory: directories.stateDirectoryURL, configID: "/tmp/a.yaml", expectedCountry: "US")
+            stateDirectory: directories.stateDirectoryURL, configID: "/tmp/a.yaml", expectedCountry: "US",
+            policyFingerprint: nil)
         guard case .noRecords = result else {
             return XCTFail("无账本文件应为 noRecords（首次启用／冷启动），实际 \(result)")
         }
@@ -214,11 +220,81 @@ final class RegionLockPolicyStoreTests: XCTestCase {
         try "[1,2".data(using: .utf8)?.write(to: fileURL)
 
         let result = RegionAdmissionLedger.load(
-            stateDirectory: directories.stateDirectoryURL, configID: "/tmp/a.yaml", expectedCountry: "US")
+            stateDirectory: directories.stateDirectoryURL, configID: "/tmp/a.yaml", expectedCountry: "US",
+            policyFingerprint: nil)
         guard case let .damaged(reason) = result else {
             return XCTFail("损坏账本应报告 damaged，实际 \(result)")
         }
         XCTAssertFalse(reason.isEmpty)
+    }
+
+    // MARK: - I5：准入账本按策略指纹过滤
+
+    private func fingerprintEntry(
+        _ identity: String, fingerprint: String?, scope: String = "/tmp/a.yaml") -> RegionAdmissionEntry
+    {
+        RegionAdmissionEntry(
+            scope: scope, identity: identity, country: "US", evidence: "verified",
+            policyFingerprint: fingerprint, validUntil: Date().addingTimeInterval(3600))
+    }
+
+    func testAdmissionLedgerFiltersByPolicyFingerprint() throws {
+        let directories = try self.makeDirectories()
+        let configID = "/tmp/a.yaml"
+        let policy = RegionLockPolicyRecord.defaults()
+        let fingerprint = policy.judgmentFingerprint
+        XCTAssertFalse(fingerprint.isEmpty, "判定口径指纹非空")
+        XCTAssertEqual(
+            RegionLockPolicyRecord.defaults().judgmentFingerprint, fingerprint,
+            "同策略内容指纹稳定")
+        var changed = policy
+        changed.probeIPv6 = !policy.probeIPv6
+        XCTAssertNotEqual(changed.judgmentFingerprint, fingerprint, "判定口径字段变化指纹变化")
+
+        try self.writeAdmissionFile(directories, entries: [
+            self.fingerprintEntry("mark-1", fingerprint: fingerprint),
+            self.fingerprintEntry("mark-2", fingerprint: "deadbeef"),
+            self.fingerprintEntry("mark-3", fingerprint: nil),
+        ])
+
+        let filtered = RegionAdmissionLedger.load(
+            stateDirectory: directories.stateDirectoryURL, configID: configID, expectedCountry: "US",
+            policyFingerprint: fingerprint)
+        guard case let .loaded(view) = filtered else {
+            return XCTFail("应加载出准入视图，实际 \(filtered)")
+        }
+        XCTAssertEqual(view.qualifiedIdentities, ["mark-1"], "仅指纹相符的记录合格；不符或缺字段按需重新验证")
+        XCTAssertTrue(view.hasEvidence)
+
+        let unfiltered = RegionAdmissionLedger.load(
+            stateDirectory: directories.stateDirectoryURL, configID: configID, expectedCountry: "US",
+            policyFingerprint: nil)
+        guard case let .loaded(unfilteredView) = unfiltered else {
+            return XCTFail("nil 指纹不过滤（向后兼容），实际 \(unfiltered)")
+        }
+        XCTAssertEqual(unfilteredView.qualifiedIdentities, ["mark-1", "mark-2", "mark-3"])
+    }
+
+    // MARK: - M3：损坏诊断跨实例只发一次
+
+    func testDamageDiagnosticEmittedOnceAcrossInstances() throws {
+        let directories = try self.makeDirectories()
+        let fileURL = directories.stateDirectoryURL.appendingPathComponent("region-lock-policy.json")
+        try "{bad".data(using: .utf8)?.write(to: fileURL)
+
+        var diagnostics: [String] = []
+        for _ in 0..<3 {
+            let store = RegionLockPolicyStore(stateDirectory: directories.stateDirectoryURL)
+            store.onDiagnostic = { diagnostics.append($0) }
+            XCTAssertNil(store.policy(configID: "/tmp/a.yaml"))
+        }
+        XCTAssertEqual(diagnostics.count, 1, "同进程内跨实例只诊断一次")
+
+        RegionLockPolicyStore.resetDamageDiagnostics()
+        let store = RegionLockPolicyStore(stateDirectory: directories.stateDirectoryURL)
+        store.onDiagnostic = { diagnostics.append($0) }
+        _ = store.policy(configID: "/tmp/a.yaml")
+        XCTAssertEqual(diagnostics.count, 2, "复位后新故障可再次诊断")
     }
 }
 

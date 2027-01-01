@@ -6,6 +6,9 @@ import Foundation
 /// 派生一律值复制，上游标志与 -d 工作目录原样跟随；映射说明随 CoreLaunchConfig 带出。
 @MainActor
 extension AppViewModel {
+    /// M3：账本损伤告警每进程只落一次（跨实例／跨重启收敛，不刷屏）。
+    private static var didLogAdmissionDamage = false
+
     func applyRegionLockPolicyIfNeeded(
         _ launch: CoreLaunchConfig, sourceConfigPath: String) throws -> CoreLaunchConfig
     {
@@ -34,7 +37,8 @@ extension AppViewModel {
         switch RegionAdmissionLedger.load(
             stateDirectory: self.workingDirectoryManager.stateDirectoryURL,
             configID: configID,
-            expectedCountry: policy.country)
+            expectedCountry: policy.country,
+            policyFingerprint: policy.judgmentFingerprint)
         {
         case let .loaded(view):
             admission = RegionAdmissionInput(
@@ -42,9 +46,12 @@ extension AppViewModel {
         case .noRecords:
             admission = RegionAdmissionInput(qualifiedIdentities: [], hasEvidence: false)
         case let .damaged(reason):
-            self.appendLog(
-                level: "warning",
-                message: self.tr("log.region_lock.admission_state_unreadable", reason))
+            if !Self.didLogAdmissionDamage {
+                Self.didLogAdmissionDamage = true
+                self.appendLog(
+                    level: "warning",
+                    message: self.tr("log.region_lock.admission_state_unreadable", reason))
+            }
             admission = RegionAdmissionInput(qualifiedIdentities: [], hasEvidence: false)
         }
 
@@ -81,13 +88,13 @@ extension AppViewModel {
     }
 }
 
-enum RegionLockApplicationError: Error, CustomStringConvertible {
+enum RegionLockApplicationError: LocalizedError {
     case productUnreadable(String)
 
-    var description: String {
+    var errorDescription: String? {
         switch self {
         case let .productUnreadable(path):
-            "无法读取待改写的运行产物：\(path)"
+            "Failed to read the launch config product for region-lock rewrite: \(path)"
         }
     }
 }

@@ -358,12 +358,16 @@ final class RegionRestrictedConfigBuilderTests: XCTestCase {
             admission: self.admission(["US-A"], from: self.makeCatalog(self.baseYAML))))
     }
 
-    func testLockedOptionNotInGroupThrows() throws {
+    func testLockedOptionNotInGroupProducesRejectProduct() throws {
         try self.writeProvider()
-        XCTAssertThrowsError(try self.build(
+        let result = try self.build(
             self.baseYAML,
             policy: self.makePolicy(option: "德国AI"),
-            admission: self.admission(["US-A"], from: self.makeCatalog(self.baseYAML))))
+            admission: self.admission(["US-A"], from: self.makeCatalog(self.baseYAML)))
+
+        XCTAssertEqual(self.groups(result.yaml)["国外AI"]?["proxies"] as? [String] ?? [], ["REJECT"])
+        XCTAssertTrue(result.note.rejected, "选项失效不再阻断整个启动，受保护路径走拒绝产物")
+        XCTAssertTrue(result.note.rejectReason?.contains("已不在") ?? false, "拒绝原因区分选项失效")
     }
 
     // MARK: - 明确直连与内置策略剔除
@@ -403,8 +407,10 @@ final class RegionRestrictedConfigBuilderTests: XCTestCase {
 
     func testSharedRegionPoolGetsIndependentBranchAndRenamedCopy() throws {
         try self.writeProvider()
+        // 关闭同国收窄，隔离验证共享池换名机制本身。
         let result = try self.build(
             self.baseYAML,
+            policy: self.makePolicy(alignGeneralExit: false),
             admission: self.admission(["US-A", "US-B"], from: self.makeCatalog(self.baseYAML)))
 
         let product = self.groups(result.yaml)
@@ -685,18 +691,26 @@ final class RegionRestrictedConfigBuilderTests: XCTestCase {
 
     // MARK: - 通用组（D20）两态
 
-    func testGeneralGroupDefaultKeptAndNoted() throws {
+    func testGeneralGroupNarrowedWhenSameCountryNodesExist() throws {
         try self.writeProvider()
         let result = try self.build(
             self.baseYAML,
             admission: self.admission(["US-A", "US-B"], from: self.makeCatalog(self.baseYAML)))
 
-        let general = self.groups(result.yaml)["代理连接"] ?? [:]
-        XCTAssertEqual(general["type"] as? String, "select", "默认保留原选择与路径")
+        let product = self.groups(result.yaml)
+        XCTAssertNil(product["代理连接"], "D20 前半句：有同国合格节点时原组名整组换名收窄")
+        let status = result.note.generalGroups.first { $0.group == "代理连接" }
+        XCTAssertEqual(status?.sameCountryPathAvailable, true)
+        XCTAssertEqual(status?.narrowed, true)
+        let branchName = status?.narrowedBranchName ?? ""
+        XCTAssertFalse(branchName.isEmpty)
+        XCTAssertNotNil(product[branchName], "收窄分支存在于产物")
         XCTAssertTrue(
-            result.note.generalGroups
-                .contains { $0.group == "代理连接" && $0.sameCountryPathAvailable == true && $0.blocked == false },
-            "同国可达入说明")
+            result.note.readback.contains { $0.group == branchName },
+            "收窄分支给出 all／now 读回期望")
+        // 规则目标改写到收窄分支名。
+        let rules = try (XCTUnwrap(Yams.load(yaml: result.yaml) as? [String: Any]))["rules"] as? [String] ?? []
+        XCTAssertTrue(rules.contains { $0 == "MATCH,\(branchName)" }, "引用整组改写到收窄分支")
     }
 
     func testGeneralGroupBlockedWhenEmptyAndBlockingEnabled() throws {
@@ -792,7 +806,10 @@ final class RegionRestrictedConfigBuilderTests: XCTestCase {
         try self.writeProvider()
         let yaml = self.baseYAML.replacingOccurrences(
             of: "rules:\n", with: "rules:\n  - DOMAIN-SUFFIX,internal.example,DIRECT\n")
-        let result = try self.build(yaml, admission: self.admission(["US-A"], from: self.makeCatalog(yaml)))
+        let result = try self.build(
+            yaml,
+            policy: self.makePolicy(alignGeneralExit: false),
+            admission: self.admission(["US-A"], from: self.makeCatalog(yaml)))
 
         let originalRoot = try XCTUnwrap(Yams.load(yaml: yaml) as? [String: Any])
         let productRoot = try XCTUnwrap(Yams.load(yaml: result.yaml) as? [String: Any])
@@ -858,6 +875,387 @@ final class RegionRestrictedConfigBuilderTests: XCTestCase {
         }
         XCTAssertTrue(rewritten, "指向被换名地区分支的规则目标同步改写")
         XCTAssertEqual(productRules.first, "RULE-SET,ai,国外AI")
+    }
+
+    // MARK: - 缓存注入免疫（C1/I2/I3）
+
+    func testStoreSelectedDisabledAndOtherProfileFieldsPreserved() throws {
+        try self.writeProvider()
+        let yaml = self.baseYAML.replacingOccurrences(
+            of: "rules:\n",
+            with: "profile:\n  store-fake-ip: true\nrules:\n")
+        let result = try self.build(yaml, admission: self.admission(["US-A"], from: self.makeCatalog(yaml)))
+
+        let root = try XCTUnwrap(Yams.load(yaml: result.yaml) as? [String: Any])
+        let profile = try XCTUnwrap(root["profile"] as? [String: Any])
+        XCTAssertEqual(profile["store-selected"] as? Bool, false, "受限产物一律关闭选择缓存（§0.6 免疫手段）")
+        XCTAssertEqual(profile["store-fake-ip"] as? Bool, true, "其他 profile 字段原样保留")
+        XCTAssertEqual(result.note.storeSelectedDisabled, true, "映射说明记录缓存已关闭")
+    }
+
+    func testLockedGroupUndeterminableProducesRejectProduct() throws {
+        // 混合形态：锁定组自身 use 了远程提供者（成员集合不可证明），即使选项组可判定。
+        let yaml = """
+        proxy-providers:
+          sub:
+            type: file
+            path: sub.yaml
+          remote:
+            type: http
+            url: https://example.invalid/p
+        proxy-groups:
+          - name: 国外AI
+            type: select
+            proxies: [美国AI]
+            use: [remote]
+          - name: 美国AI
+            type: fallback
+            use: [sub]
+            filter: "US"
+        rules:
+          - MATCH,国外AI
+        """
+        try self.writeProvider()
+        let result = try self.build(yaml, admission: self.admission(["US-A"], from: self.makeCatalog(yaml)))
+
+        XCTAssertEqual(self.groups(result.yaml)["国外AI"]?["proxies"] as? [String] ?? [], ["REJECT"])
+        XCTAssertTrue(result.note.rejected, "锁定组不可判定 → 拒绝产物，不阻断其余业务")
+        XCTAssertTrue(result.note.rejectReason?.contains("不可判定") ?? false)
+        XCTAssertEqual(self.groups(result.yaml)["美国AI"]?["type"] as? String, "fallback", "非受保护路径照常")
+    }
+
+    func testLockedOptionIsStaticNodeBuildsBranch() throws {
+        // I2：锁定到具体静态节点——产物内该节点内容冻结且缓存已关闭，不再被可解析性检查误拒。
+        let yaml = """
+        proxies:
+          - {name: 直连静态, type: socks5, server: 127.0.0.1, port: 1080}
+        proxy-groups:
+          - name: 国外AI
+            type: select
+            proxies: [直连静态, 美国AI]
+          - name: 美国AI
+            type: fallback
+            use: [sub]
+            filter: "US"
+        proxy-providers:
+          sub:
+            type: file
+            path: sub.yaml
+        rules:
+          - MATCH,国外AI
+        """
+        try self.writeProvider()
+        let catalog = self.makeCatalog(yaml)
+        let result = try self.build(
+            yaml,
+            policy: self.makePolicy(option: "直连静态"),
+            admission: self.admission(["直连静态"], from: catalog))
+
+        let product = self.groups(result.yaml)
+        let branchName = (product["国外AI"]?["proxies"] as? [String])?.first ?? ""
+        XCTAssertFalse(branchName.isEmpty, "锁定到具体静态节点可构建受限分支")
+        XCTAssertEqual(product[branchName]?["proxies"] as? [String] ?? [], ["直连静态"], "静态节点经显式名引用")
+        let nodes = try (XCTUnwrap(Yams.load(yaml: result.yaml) as? [String: Any]))["proxies"] as? [[String: Any]] ?? []
+        XCTAssertEqual(
+            (nodes.first { $0["name"] as? String == "直连静态" } ?? [:])["server"] as? String ?? "",
+            "127.0.0.1",
+            "静态节点原样保留")
+        XCTAssertNil(product["美国AI"], "其余地区分支仍按共享规则处置")
+    }
+
+    func testProviderLeafMemberClassifiedResolvableViaProvider() throws {
+        // I3：锁定组直接 use 提供者——叶子名经保留提供者仍可解析，不得谎报 removed。
+        let yaml = """
+        proxy-providers:
+          sub:
+            type: file
+            path: sub.yaml
+        proxy-groups:
+          - name: 国外AI
+            type: select
+            use: [sub]
+            filter: "US|JP"
+            proxies: [美国AI]
+          - name: 美国AI
+            type: fallback
+            use: [sub]
+            filter: "US"
+        rules:
+          - MATCH,国外AI
+        """
+        try self.writeProvider()
+        let result = try self.build(yaml, admission: self.admission(["US-A", "US-B"], from: self.makeCatalog(yaml)))
+
+        let leafReplacements = result.note.replacements.filter { $0.kind == "resolvableViaProvider" }
+        XCTAssertFalse(leafReplacements.isEmpty, "提供者叶子名归类为「经保留提供者仍可解析」")
+        XCTAssertTrue(leafReplacements.contains { $0.originalGroup == "US-A" })
+        XCTAssertTrue(
+            leafReplacements.allSatisfy { replacement in
+                replacement.reasons.contains { $0.contains("选择缓存") }
+            },
+            "原因说明注入由关闭选择缓存封住")
+        XCTAssertFalse(
+            result.note.replacements.contains { $0.kind == "removed" && $0.originalGroup == "US-A" },
+            "不再谎报 removed")
+        // 提供者照常保留（供发现更新），产物校验通过（build 未抛错）。
+        XCTAssertNotNil(self.providers(result.yaml)["sub"])
+    }
+
+    // MARK: - 规则选项段剥离（I1）
+
+    func testRuleRewritePreservesNoResolveSuffix() throws {
+        try self.writeProvider()
+        let yaml = self.baseYAML.replacingOccurrences(
+            of: "  - MATCH,代理连接\n",
+            with: "  - DOMAIN,neo.ai,日本AI,no-resolve\n")
+            .replacingOccurrences(
+                of: "      - name: 代理连接\n        type: select\n        proxies: [美国AI, 日本AI, DIRECT]\n",
+                with: "      - name: 代理连接\n        type: select\n        proxies: [日本AI]\n")
+        let result = try self.build(
+            yaml,
+            policy: self.makePolicy(alignGeneralExit: false),
+            admission: self.admission(["US-A"], from: self.makeCatalog(yaml)))
+
+        let rules = try (XCTUnwrap(Yams.load(yaml: result.yaml) as? [String: Any]))["rules"] as? [String] ?? []
+        let rewritten = rules.first { $0.hasPrefix("DOMAIN,neo.ai,") } ?? ""
+        XCTAssertTrue(
+            rewritten.hasSuffix(",no-resolve") && rewritten != "DOMAIN,neo.ai,日本AI,no-resolve",
+            "目标段按真实目标换名，no-resolve 选项段保留")
+    }
+
+    func testGeneralGroupEnumerationIncludesNoResolveTargets() throws {
+        try self.writeProvider()
+        let yaml = self.generalGroupYAML().replacingOccurrences(
+            of: "  - MATCH,日本代理\n", with: "  - MATCH,日本代理,no-resolve\n")
+        let result = try self.build(yaml, admission: self.admission(["US-A"], from: self.makeCatalog(yaml)))
+
+        XCTAssertTrue(
+            result.note.generalGroups.contains { $0.group == "日本代理" && $0.sameCountryPathAvailable == false },
+            "带 no-resolve 的规则目标仍进入通用组枚举（目标＝日本代理，不是 no-resolve）")
+    }
+
+    func testSnifferAIRulesetWithNoResolveRule() throws {
+        try self.writeProvider()
+        let yaml = self.baseYAML.replacingOccurrences(
+            of: "  - RULE-SET,ai,国外AI\n", with: "  - RULE-SET,ai,国外AI,no-resolve\n")
+        let result = try self.build(yaml, admission: self.admission(["US-A"], from: self.makeCatalog(yaml)))
+
+        XCTAssertEqual(
+            Set(result.note.sniffer.removedReferences), ["rule-set:ai"],
+            "带 no-resolve 的 AI 规则集引用仍被识别并移除")
+    }
+
+    // MARK: - 保留字段与核对（M6/M7）
+
+    func testStickyDisabledPreservesStrategyAndIdleTimeout() throws {
+        let yaml = """
+        proxy-providers:
+          sub:
+            type: file
+            path: sub.yaml
+        proxy-groups:
+          - name: 美国池
+            type: load-balance
+            use: [sub]
+            filter: "US"
+            strategy: round-robin
+            idle-timeout: 30
+            expected-status: "204"
+          - name: 国外AI
+            type: select
+            proxies: [美国池]
+        rules:
+          - MATCH,国外AI
+        """
+        try self.writeProvider()
+        let result = try self.build(
+            yaml,
+            policy: self.makePolicy(option: "美国池", sticky: false),
+            admission: self.admission(["US-A", "US-B"], from: self.makeCatalog(yaml)))
+
+        let product = self.groups(result.yaml)
+        let branch = product[(product["国外AI"]?["proxies"] as? [String])?.first ?? ""] ?? [:]
+        XCTAssertEqual(branch["type"] as? String, "load-balance", "粘性关闭维持原类型")
+        XCTAssertEqual(branch["strategy"] as? String, "round-robin", "load-balance 语义字段不丢")
+        XCTAssertEqual(branch["idle-timeout"] as? Int, 30)
+        XCTAssertEqual(branch["expected-status"] as? String, "204")
+    }
+
+    func testRenamedStaticNodeDialerProxySurvivesVerify() throws {
+        // M7：静态节点的 dialer-proxy 指向被换名的组，核对按映射比较，不误报失败。
+        let yaml = """
+        proxies:
+          - {name: 拨号节点, type: socks5, server: 127.0.0.1, port: 1080, dialer-proxy: 日本AI}
+        proxy-providers:
+          sub:
+            type: file
+            path: sub.yaml
+        proxy-groups:
+          - name: 国外AI
+            type: select
+            proxies: [美国AI, 日本AI]
+          - name: 美国AI
+            type: fallback
+            use: [sub]
+            filter: "US"
+          - name: 日本AI
+            type: fallback
+            use: [sub]
+            filter: "JP"
+          - name: 代理连接
+            type: select
+            proxies: [日本AI]
+        rules:
+          - MATCH,国外AI
+          - MATCH,代理连接
+        """
+        try self.writeProvider()
+        let result = try self.build(
+            yaml,
+            policy: self.makePolicy(alignGeneralExit: false),
+            admission: self.admission(["US-A"], from: self.makeCatalog(yaml)))
+
+        let nodes = try (XCTUnwrap(Yams.load(yaml: result.yaml) as? [String: Any]))["proxies"] as? [[String: Any]] ?? []
+        let dialerNode = nodes.first { $0["name"] as? String == "拨号节点" } ?? [:]
+        XCTAssertTrue(
+            (dialerNode["dialer-proxy"] as? String ?? "")
+                .contains("日本AI") && dialerNode["dialer-proxy"] as? String != "日本AI",
+            "静态节点 dialer-proxy 同步换名")
+    }
+
+    // MARK: - 手选保留（I4）
+
+    func testManualSelectionWithinLockSubtreePreservedAsDefaultSelected() throws {
+        try self.writeProvider()
+        let result = try self.build(
+            self.baseYAML,
+            admission: self.admission(["US-A", "US-B"], from: self.makeCatalog(self.baseYAML)),
+            manualSelections: ["美国AI": "US-A"])
+
+        let product = self.groups(result.yaml)
+        let branchName = (product["国外AI"]?["proxies"] as? [String])?.first ?? ""
+        let branch = product[branchName] ?? [:]
+        XCTAssertEqual(branch["type"] as? String, "select", "锁定子树内有合格手选目标时分支保持 select")
+        XCTAssertEqual(branch["default-selected"] as? String, "US-A", "手选作为启动偏好保留")
+        XCTAssertNil(branch["fixed"], "不设手动固定（D22）")
+        let inlinePayload = (self
+            .providers(result.yaml)[result.note.inlineProviderName]?["payload"] as? [[String: Any]]) ?? []
+        XCTAssertEqual(
+            inlinePayload.map { $0["name"] as? String ?? "" }, ["US-A", "US-B"],
+            "成员仍为全部合格节点，锁定国家内可切换")
+    }
+
+    // MARK: - D20 通用组同国收窄
+
+    func testGeneralGroupNarrowedWithinManualSubgroupTarget() throws {
+        try self.writeProvider()
+        let result = try self.build(
+            self.baseYAML,
+            admission: self.admission(["US-A", "US-B"], from: self.makeCatalog(self.baseYAML)),
+            manualSelections: ["代理连接": "美国AI"])
+
+        let product = self.groups(result.yaml)
+        XCTAssertNil(product["代理连接"], "手选域收窄同样整组换名")
+        let status = result.note.generalGroups.first { $0.group == "代理连接" }
+        XCTAssertEqual(status?.narrowed, true)
+        XCTAssertEqual(status?.manualTarget, "美国AI")
+        let branchName = status?.narrowedBranchName ?? ""
+        let branch = product[branchName] ?? [:]
+        XCTAssertEqual(branch["type"] as? String, "select", "收窄分支沿用被换名组（代理连接）的类型")
+        XCTAssertEqual((branch["proxies"] as? [String] ?? []).count, 0, "手选域=子组：分支成员来自该子树的合格节点")
+        XCTAssertNotNil(branch["use"] as? [String], "叶子经 inline 快照承载")
+        let payload = (self.providers(result.yaml)[result.note.inlineProviderName]?["payload"] as? [[String: Any]]) ??
+            []
+        XCTAssertEqual(Set(payload.map { $0["name"] as? String ?? "" }), ["US-A", "US-B"], "只在手选目标内取合格节点")
+    }
+
+    func testGeneralGroupManualLeafTargetTwoStates() throws {
+        let yaml = """
+        proxies:
+          - {name: 直连静态, type: socks5, server: 127.0.0.1, port: 1080}
+        proxy-providers:
+          sub:
+            type: file
+            path: sub.yaml
+        proxy-groups:
+          - name: 国外AI
+            type: select
+            proxies: [美国AI]
+          - name: 美国AI
+            type: fallback
+            use: [sub]
+            filter: "US"
+          - name: 代理连接
+            type: select
+            proxies: [美国AI, 直连静态]
+        rules:
+          - MATCH,国外AI
+          - MATCH,代理连接
+        """
+        try self.writeProvider()
+
+        // 手选目标＝叶子节点且合格：收窄分支只含该叶子。
+        let qualified = try self.build(
+            yaml,
+            admission: self.admission(["US-A", "直连静态"], from: self.makeCatalog(yaml)),
+            manualSelections: ["代理连接": "直连静态"])
+        let narrowedStatus = qualified.note.generalGroups.first { $0.group == "代理连接" }
+        XCTAssertEqual(narrowedStatus?.narrowed, true)
+        let narrowedBranch = self.groups(qualified.yaml)[narrowedStatus?.narrowedBranchName ?? ""] ?? [:]
+        XCTAssertEqual(narrowedBranch["proxies"] as? [String] ?? [], ["直连静态"], "叶子合格则保留为唯一成员")
+
+        // 手选目标＝叶子节点但不合格：保留原路径＋提醒。
+        let unqualified = try self.build(
+            yaml,
+            admission: self.admission(["US-A"], from: self.makeCatalog(yaml)),
+            manualSelections: ["代理连接": "直连静态"])
+        let keptStatus = unqualified.note.generalGroups.first { $0.group == "代理连接" }
+        XCTAssertEqual(keptStatus?.narrowed, false, "目标不合格不收窄")
+        XCTAssertEqual(keptStatus?.sameCountryPathAvailable, false)
+        let keptMembers = self.groups(unqualified.yaml)["代理连接"]?["proxies"] as? [String] ?? []
+        XCTAssertEqual(keptMembers.count, 2, "手选目标未准入：维持原路径")
+        XCTAssertTrue(keptMembers.contains("直连静态"))
+        XCTAssertTrue(keptMembers.contains { $0.contains("美国AI") && $0 != "美国AI" }, "指向换名副本")
+    }
+
+    func testGeneralGroupNotNarrowdWithoutEvidence() throws {
+        try self.writeProvider()
+        let result = try self.build(
+            self.baseYAML,
+            policy: self.makePolicy(),
+            admission: self.admission([], from: self.makeCatalog(self.baseYAML), hasEvidence: false))
+
+        let status = result.note.generalGroups.first { $0.group == "代理连接" }
+        XCTAssertEqual(status?.narrowed, false, "无证据不改写")
+        XCTAssertNotNil(self.groups(result.yaml)["代理连接"], "通用组原条目保留")
+    }
+
+    func testExcludedGeneralGroupNotNarrowed() throws {
+        try self.writeProvider()
+        let result = try self.build(
+            self.baseYAML,
+            policy: self.makePolicy(excluded: ["代理连接"]),
+            admission: self.admission(["US-A", "US-B"], from: self.makeCatalog(self.baseYAML)))
+
+        let status = result.note.generalGroups.first { $0.group == "代理连接" }
+        XCTAssertEqual(status?.excluded, true)
+        XCTAssertEqual(status?.narrowed, false, "排除名单里的组不收窄")
+        XCTAssertNotNil(self.groups(result.yaml)["代理连接"], "排除组原条目保留")
+    }
+
+    func testGeneralGroupNarrowingKeepsNonTargetSections() throws {
+        try self.writeProvider()
+        let yaml = self.baseYAML.replacingOccurrences(
+            of: "rules:\n", with: "dns:\n  enable: true\nrules:\n")
+        let result = try self.build(yaml, admission: self.admission(["US-A"], from: self.makeCatalog(yaml)))
+
+        let originalRoot = try XCTUnwrap(Yams.load(yaml: yaml) as? [String: Any])
+        let productRoot = try XCTUnwrap(Yams.load(yaml: result.yaml) as? [String: Any])
+        XCTAssertTrue(
+            self.semanticEqual(productRoot["dns"], originalRoot["dns"]),
+            "收窄不改写非目标段（核对全程执行）")
+        XCTAssertTrue(
+            self.semanticEqual(productRoot["rule-providers"], originalRoot["rule-providers"]))
     }
 }
 

@@ -35,6 +35,9 @@ struct RegionRestrictionNote: Codable, Equatable, Sendable {
         let sameCountryPathAvailable: Bool?
         let blocked: Bool
         let excluded: Bool
+        /// D20 前半句：已收窄到准入集合（原组名整组换名）。
+        let narrowed: Bool
+        let narrowedBranchName: String?
     }
 
     struct ManualConflict: Codable, Equatable, Sendable {
@@ -71,6 +74,8 @@ struct RegionRestrictionNote: Codable, Equatable, Sendable {
     let sniffer: SnifferRewrite
     let readback: [ReadbackExpectation]
     let inlineProviderName: String
+    /// C1：受限产物已关闭内核选择缓存（profile.store-selected=false）。
+    let storeSelectedDisabled: Bool
 }
 
 /// 合成结果：受限运行产物与映射说明。
@@ -82,25 +87,22 @@ struct RegionRestrictedConfigResult {
 /// 受限运行产物合成器（纯逻辑）。语义树（Yams.load 展开锚点与合并键）上改写，
 /// 非目标段逐段语义核对，不能安全表达时抛错拒绝变更。
 enum RegionRestrictedConfigBuilder {
-    enum BuildError: Error, Equatable, CustomStringConvertible {
+    enum BuildError: Error, Equatable, LocalizedError {
         case unparseable
         case lockedGroupMissing(String)
         case lockedGroupNotSelector(String)
-        case lockedOptionInvalid(String)
         case verificationFailed(String)
 
-        var description: String {
+        var errorDescription: String? {
             switch self {
             case .unparseable:
-                "配置不可语义解析"
+                "Cannot semantically parse the configuration."
             case let .lockedGroupMissing(name):
-                "锁定分组「\(name)」不在有效配置内"
+                "Locked group \(name) is not present in the effective configuration."
             case let .lockedGroupNotSelector(name):
-                "锁定分组「\(name)」不是 select 组"
-            case let .lockedOptionInvalid(name):
-                "锁定地区「\(name)」不是锁定分组的可锁定成员"
+                "Locked group \(name) is not a select group."
             case let .verificationFailed(reason):
-                "受限产物核对失败：\(reason)"
+                "Restricted product verification failed: \(reason)"
             }
         }
     }
@@ -108,10 +110,14 @@ enum RegionRestrictedConfigBuilder {
     /// 大容差（§0.6 实测：该容差下仅按失效切换，健康时留用符合 D15）。
     static let largeTolerance = 65535
 
-    /// 受限分支从原组保留的有效参数（健康检查与展示字段；成员来源键一律重建）。
+    /// 受限分支从原组保留的有效参数（健康检查、负载策略与展示字段；成员来源键一律重建，
+    /// filter 由准入精确匹配重建、不保留原值——保留原 filter 会重新引入未核验成员路径）。
+    /// strategy 仅在分支仍为 load-balance 时保留（类型转换后为无效字段）。
     static let preservedFieldKeys: [String] = [
         "url", "interval", "timeout", "lazy", "disable-udp", "hidden", "icon",
+        "strategy", "idle-timeout", "expected-status",
     ]
+    static let loadBalanceOnlyFieldKeys: Set<String> = ["strategy"]
 
     /// 组成员来源键（受限分支与锁定组重写时移除，不保留可引入未核验成员的路径）。
     static let membershipFieldKeys: Set<String> = [
@@ -140,7 +146,7 @@ enum RegionRestrictedConfigBuilder {
             admission.qualifiedIdentities.sorted().joined(separator: ","),
         ].joined(separator: "|")
         return SHA256.hash(data: Data(identity.utf8))
-            .prefix(4).map { String(format: "%02x", $0) }.joined()
+            .prefix(16).map { String(format: "%02x", $0) }.joined()
     }
 
     static func build(
@@ -157,7 +163,14 @@ enum RegionRestrictedConfigBuilder {
             catalog: catalog,
             manualSelections: manualSelections)
         let composer = Self.makeComposer(inputs: inputs)
-        let outcome = composer.composeOption(inputs.optionMember)
+        // C2：锁定组不可判定或选项失效 → 拒绝产物（受保护路径阻断、其余业务照常）。
+        let outcome: RestrictionComposer.Outcome = if let lockRejection = inputs.lockRejection {
+            .undeterminable([lockRejection])
+        } else if let optionMember = inputs.optionMember {
+            composer.composeOption(optionMember)
+        } else {
+            .undeterminable(["锁定选项已不在锁定分组内"])
+        }
 
         var draft = RestrictionDraft(
             root: inputs.originalRoot,
@@ -165,11 +178,19 @@ enum RegionRestrictedConfigBuilder {
             nodeList: inputs.originalRoot["proxies"] as? [[String: Any]] ?? [])
         draft.applyOutcome(outcome, composer: composer, inputs: inputs)
         draft.rewriteLockedGroup(inputs: inputs)
-        draft.replaceOriginalMembers(inputs: inputs, composer: composer)
+        if !draft.rejected {
+            // C2：拒绝产物只重写锁定组为显式 REJECT，原成员保持原样（其余路径照常）；
+            // 成员换名／移除只在成功产物执行（§0.6 免疫对拒绝产物由锁定组单成员＋缓存关闭承载）。
+            draft.replaceOriginalMembers(inputs: inputs, composer: composer)
+        }
+        // D20 收窄发生在引用统一换名之前：收窄并入 renameMap，引用一并改写。
+        Self.evaluateGeneralGroups(&draft, inputs: inputs, composer: composer)
+        // 收窄在 applyOutcome 之后仍会追加读回／冲突，此处统一并入。
+        draft.mergeComposerReport(composer)
         draft.appendBranches(composer: composer)
         draft.applyRenames(originalRoot: inputs.originalRoot)
         draft.addInlineProvider(composer: composer)
-        Self.evaluateGeneralGroups(&draft, inputs: inputs)
+        draft.disableStoreSelected()
         let snifferRewrite = Self.rewriteSniffer(
             root: &draft.root, originalRoot: inputs.originalRoot, lockedGroup: inputs.policy.group)
 
@@ -177,8 +198,11 @@ enum RegionRestrictedConfigBuilder {
             original: inputs.originalRoot,
             product: draft.root,
             renameMap: draft.renameMap,
+            catalog: inputs.catalog,
             lockedGroup: inputs.policy.group,
-            lockedMembers: inputs.lockedMemberNames,
+            lockedMembers: draft.rejected ? [] : inputs.lockedMemberNames,
+            optionStaticNodeName: inputs.optionStaticNodeName,
+            narrowedOriginals: draft.narrowedOriginals,
             branchName: draft.branchName,
             inlineProviderName: composer.inlineProviderName,
             inlinePayloadCount: composer.inlinePayloads.count))
@@ -199,7 +223,8 @@ enum RegionRestrictedConfigBuilder {
             conflicts: draft.conflicts,
             sniffer: snifferRewrite,
             readback: draft.readback,
-            inlineProviderName: composer.inlineProviderName)
+            inlineProviderName: composer.inlineProviderName,
+            storeSelectedDisabled: true)
         return RegionRestrictedConfigResult(yaml: output, note: note)
     }
 
@@ -219,10 +244,17 @@ enum RegionRestrictedConfigBuilder {
         guard RegionCandidateResolver.normalizedGroupType(lockedInfo.type) == "select" else {
             throw BuildError.lockedGroupNotSelector(policy.group)
         }
-        guard let optionMember = lockedInfo.members.first(where: { $0.displayName == policy.option }),
-              Self.isLockableMember(optionMember)
-        else {
-            throw BuildError.lockedOptionInvalid(policy.option)
+        var lockRejection: String?
+        var optionMember: RegionMemberRef?
+        if !lockedInfo.isDeterminable {
+            // C2：含 http 提供者等混合形态——成员集合不可证明，受保护路径走拒绝产物。
+            lockRejection = "锁定分组成员不可判定：\(lockedInfo.undeterminableReasons.joined(separator: "；"))"
+        } else if let member = lockedInfo.members.first(where: { $0.displayName == policy.option }),
+                  Self.isLockableMember(member)
+        {
+            optionMember = member
+        } else {
+            lockRejection = "锁定选项「\(policy.option)」已不在锁定分组内"
         }
         var groupEntries: [String: [String: Any]] = [:]
         for entry in originalRoot["proxy-groups"] as? [[String: Any]] ?? [] {
@@ -238,6 +270,7 @@ enum RegionRestrictedConfigBuilder {
             originalRoot: originalRoot,
             lockedInfo: lockedInfo,
             optionMember: optionMember,
+            lockRejection: lockRejection,
             fingerprint: Self.fingerprint(policy: policy, admission: admission),
             groupEntries: groupEntries,
             staticNodeNames: staticNodeNames,
@@ -267,9 +300,12 @@ enum RegionRestrictedConfigBuilder {
             usedNames: &usedNames)
     }
 
-    /// 通用组（D20）：逐组计算同国可达（受手选约束时只在目标内计算），默认保留原配置，
-    /// 空池阻断开启且确证无同国路径时生成拒绝路径；排除的组不改写。
-    private static func evaluateGeneralGroups(_ draft: inout RestrictionDraft, inputs: ValidatedInputs) {
+    /// 通用组（D20）：有同国合格节点时收窄到准入集合（原组名整组换名、复用受限分支递归）；
+    /// 确证无同国节点时默认保留原路径并提醒，空池阻断开启则生成拒绝路径；
+    /// 无证据不改写；排除的组不改写。收窄不得触碰 AI 受限分支与 inline 快照提供者。
+    private static func evaluateGeneralGroups(
+        _ draft: inout RestrictionDraft, inputs: ValidatedInputs, composer: RestrictionComposer)
+    {
         guard inputs.policy.alignGeneralExit else { return }
         let targets = Self.ruleTargets(root: inputs.originalRoot)
         let excluded = Set(inputs.policy.generalExcludedGroups)
@@ -285,7 +321,9 @@ enum RegionRestrictedConfigBuilder {
                     manualTarget: manualTarget,
                     sameCountryPathAvailable: nil,
                     blocked: false,
-                    excluded: true))
+                    excluded: true,
+                    narrowed: false,
+                    narrowedBranchName: nil))
                 continue
             }
             let domain = manualTarget ?? target
@@ -293,6 +331,32 @@ enum RegionRestrictedConfigBuilder {
                 of: domain,
                 catalog: inputs.catalog,
                 admission: inputs.admission)
+            if availability == true {
+                // D20 前半句：收窄到准入集合（手选域时只在该目标内取成员）。
+                switch composer.composeGeneralGroup(target: target, domain: domain) {
+                case let .built(branchName, _):
+                    draft.replaceGeneralGroupWithBranch(original: target, branchName: branchName)
+                    draft.generalStatuses.append(.init(
+                        group: target,
+                        manualTarget: manualTarget,
+                        sameCountryPathAvailable: true,
+                        blocked: false,
+                        excluded: false,
+                        narrowed: true,
+                        narrowedBranchName: branchName))
+                case .empty, .undeterminable:
+                    // 收窄落空（叶子不合格或同名歧义等）：保留原路径＋提醒。
+                    draft.generalStatuses.append(.init(
+                        group: target,
+                        manualTarget: manualTarget,
+                        sameCountryPathAvailable: true,
+                        blocked: false,
+                        excluded: false,
+                        narrowed: false,
+                        narrowedBranchName: nil))
+                }
+                continue
+            }
             let blocked = inputs.policy.generalBlockWhenEmpty && availability == false
             if blocked {
                 draft.blockGeneralGroup(target)
@@ -302,7 +366,9 @@ enum RegionRestrictedConfigBuilder {
                 manualTarget: manualTarget,
                 sameCountryPathAvailable: availability,
                 blocked: blocked,
-                excluded: false))
+                excluded: false,
+                narrowed: false,
+                narrowedBranchName: nil))
         }
     }
 
@@ -378,10 +444,26 @@ enum RegionRestrictedConfigBuilder {
         return false
     }
 
+    /// 规则尾部选项段（口径同 ProcessSource 的 options 白名单）。
+    static let ruleOptionSuffixes: Set<String> = ["no-resolve", "src", "tcp", "udp"]
+
     static func ruleTarget(of rule: String) -> String? {
-        guard let separator = rule.lastIndex(of: ",") else { return nil }
-        let target = String(rule[rule.index(after: separator)...])
-        return target.isEmpty ? nil : target
+        let segments = Self.ruleSegments(of: rule)
+        guard let target = segments.last else { return nil }
+        let trimmed = target.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// 去除尾部选项段后的规则段列表（TYPE,PAYLOAD,…,TARGET）。
+    private static func ruleSegments(of rule: String) -> [String] {
+        var segments = rule.components(separatedBy: ",")
+        while segments.count > 2,
+              let last = segments.last,
+              Self.ruleOptionSuffixes.contains(last.trimmingCharacters(in: .whitespaces))
+        {
+            segments.removeLast()
+        }
+        return segments
     }
 
     static func ruleType(of rule: String) -> String {
@@ -389,12 +471,17 @@ enum RegionRestrictedConfigBuilder {
         return String(rule[..<separator])
     }
 
-    /// 规则引用换名：仅改写最后一个顶层逗号后的目标段（SUB-RULE 的段是子规则名，不会命中换名表）。
+    /// 规则引用换名：改写真实目标段，尾部选项段（no-resolve 等）原样保留
+    /// （SUB-RULE 的段是子规则名，不会命中换名表）。
     static func rewrittenRule(_ rule: String, renames: [String: String]) -> String {
-        guard let separator = rule.lastIndex(of: ","), let target = ruleTarget(of: rule),
-              let renamed = renames[target]
+        let segments = Self.ruleSegments(of: rule)
+        guard let target = segments.last?.trimmingCharacters(in: .whitespaces),
+              let renamed = renames[target], !segments.isEmpty
         else { return rule }
-        return String(rule[...separator]) + renamed
+        let suffixes = rule.components(separatedBy: ",")
+            .dropFirst(segments.count)
+            .map { String($0) }
+        return (segments.dropLast() + [renamed] + suffixes).joined(separator: ",")
     }
 
     static func renamedReferenceEntry(
@@ -578,8 +665,13 @@ enum RegionRestrictedConfigBuilder {
         let original: [String: Any]
         let product: [String: Any]
         let renameMap: [String: String]
+        let catalog: RegionCandidateCatalog
         let lockedGroup: String
         let lockedMembers: Set<String>
+        /// I2：锁定选项自身的静态节点名（内容冻结＋缓存关闭，豁免可解析性检查）。
+        let optionStaticNodeName: String?
+        /// D20：整组换名走原名的通用组。
+        let narrowedOriginals: Set<String>
         let branchName: String?
         let inlineProviderName: String
         let inlinePayloadCount: Int
@@ -587,6 +679,7 @@ enum RegionRestrictedConfigBuilder {
 
     private static func verify(_ context: VerificationContext) -> String? {
         if let failure = verifyNonTargetSections(context) { return failure }
+        if let failure = Self.verifyStoreSelected(context) { return failure }
         if let failure = Self.verifyRulesAndListeners(context) { return failure }
         if let failure = Self.verifyStaticNodes(context) { return failure }
         if let failure = Self.verifyProviders(context) { return failure }
@@ -594,10 +687,28 @@ enum RegionRestrictedConfigBuilder {
         return Self.verifyLockedShape(context)
     }
 
-    /// 非目标段（锚点合并展开后的语义等价）。
+    /// C1：受限产物必须关闭选择缓存（§0.6 实测免疫手段），其余 profile 字段原样保留。
+    private static func verifyStoreSelected(_ context: VerificationContext) -> String? {
+        guard let profile = context.product["profile"] as? [String: Any],
+              profile["store-selected"] as? Bool == false
+        else {
+            return "受限产物未关闭选择缓存（profile.store-selected 应为 false）"
+        }
+        let originalProfile = context.original["profile"] as? [String: Any] ?? [:]
+        for (key, value) in originalProfile where key != "store-selected" {
+            guard Self.semanticEqual(profile[key], value) else {
+                return "profile 字段「\(key)」被改写"
+            }
+        }
+        return nil
+    }
+
+    /// 非目标段（锚点合并展开后的语义等价；profile 的 store-selected 为有意变更，
+    /// 由 verifyStoreSelected 单独断言）。
     private static func verifyNonTargetSections(_ context: VerificationContext) -> String? {
         let targetKeys: Set = [
             "proxy-groups", "proxy-providers", "proxies", "rules", "sub-rules", "listeners", "sniffer",
+            "profile",
         ]
         for key in context.original.keys where !targetKeys.contains(key) {
             guard Self.semanticEqual(context.original[key], context.product[key]) else {
@@ -652,6 +763,12 @@ enum RegionRestrictedConfigBuilder {
             if let kept = productNodes[productKey] {
                 var expected = entry
                 if productKey != name { expected["name"] = productKey }
+                // M7：改名静态节点的拨号依赖同步映射，避免核对误报。
+                if let dialer = expected["dialer-proxy"] as? String,
+                   let renamed = context.renameMap[dialer]
+                {
+                    expected["dialer-proxy"] = renamed
+                }
                 guard Self.semanticEqual(expected, kept) else {
                     return "静态节点「\(name)」内容被改写"
                 }
@@ -693,7 +810,9 @@ enum RegionRestrictedConfigBuilder {
         return nil
     }
 
-    /// 组：无重名、成员与拨号依赖可解析、锁定组原成员名不再可解析（缓存注入免疫）。
+    /// 组：无重名、成员与拨号依赖可解析（合成改动的条目）、锁定组原成员名不再可解析（缓存注入免疫）。
+    /// 原样保留的原始条目不背书原始输入自身的可解析性（那是内核校验的职责）；被移除名的
+    /// 引用必然伴随条目改写，未改写的条目不会因此悬空。
     private static func verifyGroupReferences(_ context: VerificationContext) -> String? {
         let productGroups = context.product["proxy-groups"] as? [[String: Any]] ?? []
         var groupNames: Set<String> = []
@@ -701,11 +820,21 @@ enum RegionRestrictedConfigBuilder {
             guard let name = entry["name"] as? String else { return "组条目缺少 name" }
             guard groupNames.insert(name).inserted else { return "组重名「\(name)」" }
         }
+        let originalGroups = Dictionary(
+            (context.original["proxy-groups"] as? [[String: Any]] ?? []).compactMap { entry -> (
+                String,
+                [String: Any])? in
+                guard let name = entry["name"] as? String else { return nil }
+                return (name, entry)
+            }, uniquingKeysWith: { first, _ in first })
         let staticNames = Set(Self.staticNodeIndex(context.product).keys)
         let providerNames = Set((context.product["proxy-providers"] as? [String: [String: Any]] ?? [:]).keys)
         let builtinNames = RegionCandidateResolver.builtinPolicyNames
         for entry in productGroups {
             let entryName = entry["name"] as? String ?? ""
+            if let original = originalGroups[entryName], Self.semanticEqual(entry, original) {
+                continue
+            }
             for member in entry["proxies"] as? [String] ?? [] {
                 guard groupNames.contains(member) || staticNames.contains(member) || builtinNames.contains(member)
                 else {
@@ -724,20 +853,30 @@ enum RegionRestrictedConfigBuilder {
                 }
             }
         }
+        let originalNodes = Self.staticNodeIndex(context.original)
         for entry in Self.staticNodeIndex(context.product).values {
             guard let dialer = entry["dialer-proxy"] as? String else { continue }
+            if let name = entry["name"] as? String, let original = originalNodes[name],
+               Self.semanticEqual(entry, original)
+            {
+                continue
+            }
             guard groupNames.contains(dialer) || staticNames.contains(dialer) || builtinNames.contains(dialer) else {
                 let entryName = entry["name"] as? String ?? ""
                 return "节点「\(entryName)」拨号依赖「\(dialer)」不可解析"
             }
         }
-        for name in context.lockedMembers {
-            let stillResolvable = groupNames.contains(name)
-                || staticNames.contains(name)
-                || providerNames.contains(name)
-            if stillResolvable {
-                return "锁定组原成员名「\(name)」仍可被缓存解析"
+        // I2：锁定选项自身的静态节点名豁免（产物内内容冻结且缓存已关闭）。
+        // I3：提供者内节点名经保留提供者仍可解析——注入由 store-selected=false 封住
+        // （verifyStoreSelected 已独立断言），组名与静态节点名维持硬检查。
+        let providerNodeNames = Set(context.catalog.nodes.keys)
+        for name in context.lockedMembers.union(context.narrowedOriginals)
+            where name != context.optionStaticNodeName
+        {
+            if groupNames.contains(name) || staticNames.contains(name) || providerNames.contains(name) {
+                return "原成员名「\(name)」仍可被缓存解析"
             }
+            if providerNodeNames.contains(name) { continue }
         }
         return nil
     }
@@ -816,13 +955,23 @@ private struct ValidatedInputs {
     let manualSelections: [String: String]
     let originalRoot: [String: Any]
     let lockedInfo: RegionGroupResolution
-    let optionMember: RegionMemberRef
+    let optionMember: RegionMemberRef?
+    /// C2：锁定组不可判定或选项失效的拒绝原因（nil＝正常合成受限分支）。
+    let lockRejection: String?
     let fingerprint: String
     let groupEntries: [String: [String: Any]]
     let staticNodeNames: Set<String>
     let taintedNames: Set<String>
     let memberNames: [String]
     var lockedMemberNames: Set<String> { Set(self.memberNames) }
+
+    /// I2：锁定选项本身是静态节点时的名字（产物内内容冻结＋缓存已关闭，豁免可解析性检查）。
+    var optionStaticNodeName: String? {
+        guard case let .node(name, _) = self.optionMember,
+              (self.catalog.nodes[name] ?? []).contains(where: { $0.provider == nil })
+        else { return nil }
+        return name
+    }
 }
 
 // MARK: - Restriction draft
@@ -837,16 +986,17 @@ private struct RestrictionDraft {
     var readback: [RegionRestrictionNote.ReadbackExpectation] = []
     var conflicts: [RegionRestrictionNote.ManualConflict] = []
     var generalStatuses: [RegionRestrictionNote.GeneralGroupStatus] = []
+    /// D20：被收窄换名走原名的通用组（核对时不得仍可解析）。
+    var narrowedOriginals: Set<String> = []
     var rejected = false
     var rejectReason: String?
     var branchName: String?
 
     /// 受限分支结果落到草稿（含锁定组手选与拟锁目标矛盾的冲突报告）。
+    /// 读回／冲突不在此时整体拷贝：D20 收窄在之后仍会向 composer 追加（见 mergeComposerReport）。
     mutating func applyOutcome(
         _ outcome: RestrictionComposer.Outcome, composer: RestrictionComposer, inputs: ValidatedInputs)
     {
-        self.readback = composer.readback
-        self.conflicts = composer.conflicts
         switch outcome {
         case let .built(name, reasons):
             self.branchName = name
@@ -909,6 +1059,18 @@ private struct RestrictionDraft {
             + (inputs.groupEntries[policy.option] != nil ? [policy.option] : []))
             .filter { !RegionCandidateResolver.builtinPolicyNames.contains($0) }
         for name in siblingNames where self.renameMap[name] == nil {
+            // I3：名字经保留提供者仍可解析（L 直接 use／include-all* 的叶子）——不换名、
+            // 不移除（提供者内容不动，且该名常为准入成员），注入由关闭选择缓存封住。
+            let providerResolvable = (inputs.catalog.nodes[name] ?? []).contains { $0.provider != nil }
+            if providerResolvable {
+                self.replacements.append(.init(
+                    kind: "resolvableViaProvider",
+                    originalGroup: name,
+                    branchName: nil,
+                    admittedCount: 0,
+                    reasons: ["经保留提供者仍可解析；注入由关闭选择缓存封住"]))
+                continue
+            }
             let hasConsumers = RegionRestrictedConfigBuilder.hasNonLockedReferences(
                 to: name, root: inputs.originalRoot, lockedGroup: policy.group)
             if hasConsumers {
@@ -951,6 +1113,13 @@ private struct RestrictionDraft {
 
     mutating func appendBranches(composer: RestrictionComposer) {
         self.groupList.append(contentsOf: composer.branchEntries)
+    }
+
+    /// 合成器累计的读回期望与冲突报告并入草稿（applyOutcome 不再整体拷贝，
+    /// 以容纳 D20 收窄在其后追加的条目）。
+    mutating func mergeComposerReport(_ composer: RestrictionComposer) {
+        self.readback.insert(contentsOf: composer.readback, at: 0)
+        self.conflicts.insert(contentsOf: composer.conflicts, at: 0)
     }
 
     /// 引用换名：组、节点（dialer-proxy）、规则、子规则与监听的引用统一映射。
@@ -998,8 +1167,9 @@ private struct RestrictionDraft {
     }
 
     /// 空池阻断：通用组改为单成员 REJECT（生成拒绝路径，不另选）。
+    /// 作用于 groupList（引用统一换名之前的权威列表，随后由 applyRenames 落回 root）。
     mutating func blockGeneralGroup(_ target: String) {
-        self.root["proxy-groups"] = (self.root["proxy-groups"] as? [[String: Any]] ?? []).map { entry in
+        self.groupList = self.groupList.map { entry in
             guard entry["name"] as? String == target else { return entry }
             var next = entry
             for key in RegionRestrictedConfigBuilder.membershipFieldKeys {
@@ -1011,6 +1181,20 @@ private struct RestrictionDraft {
             return next
         }
         self.readback.append(.init(group: target, expectedAll: ["REJECT"], expectedNow: "REJECT"))
+    }
+
+    /// D20 收窄落地：原组名整组换名（组条目移除、引用并入统一改写），原名不再可解析。
+    mutating func replaceGeneralGroupWithBranch(original: String, branchName: String) {
+        self.groupList.removeAll { $0["name"] as? String == original }
+        self.renameMap[original] = branchName
+        self.narrowedOriginals.insert(original)
+    }
+
+    /// C1：受限产物一律关闭选择缓存（§0.6 实测免疫手段），其他 profile 字段原样保留。
+    mutating func disableStoreSelected() {
+        var profile = self.root["profile"] as? [String: Any] ?? [:]
+        profile["store-selected"] = false
+        self.root["profile"] = profile
     }
 }
 
@@ -1118,28 +1302,68 @@ private final class RestrictionComposer {
 
     // MARK: Group recursion
 
-    private func composeGroup(_ name: String) -> Outcome {
+    /// 分支成员清单（子分支、静态叶子、提供者叶子；合成过程中的值分组，避免参数散传）。
+    private struct BranchMembers {
+        var subBranchNames: [String] = []
+        var staticLeafNames: [String] = []
+        var providerLeafNames: [String] = []
+
+        var isEmpty: Bool {
+            self.subBranchNames.isEmpty && self.staticLeafNames.isEmpty && self.providerLeafNames.isEmpty
+        }
+
+        var expectedAll: [String] {
+            self.subBranchNames + self.staticLeafNames + self.providerLeafNames
+        }
+    }
+
+    /// 通用出口收窄入口（D20）：domain 为组 → 沿该子树递归（分支形态沿用被替换的原组）；
+    /// domain 为叶子 → 恰有一个合格候选时收窄为单成员分支，歧义或无合格则落空（保留原路径）。
+    func composeGeneralGroup(target: String, domain: String) -> Outcome {
+        if self.catalog.groups[domain] != nil {
+            return self.composeGroup(domain, branchOriginal: target)
+        }
+        let candidates = self.catalog.nodes[domain] ?? []
+        let qualified = candidates.filter { self.admission.qualifiedIdentities.contains($0.identity) }
+        guard qualified.count == 1, let candidate = qualified.first else {
+            return .empty(candidates.count > 1 ? ["「\(domain)」同名候选歧义，收窄落空"] : [])
+        }
+        if candidate.provider != nil { self.registerInlinePayload(candidate) }
+        let branchName = self.claimBranchName(original: target)
+        var members = BranchMembers()
+        if candidate.provider == nil {
+            members.staticLeafNames = [domain]
+        } else {
+            members.providerLeafNames = [domain]
+        }
+        let entry = self.makeBranchEntry(
+            branchName: branchName,
+            typeSourceName: target,
+            members: members,
+            preservedManualTarget: nil)
+        self.branchEntries.append(entry)
+        self.readback.append(.init(
+            group: branchName,
+            expectedAll: [domain],
+            expectedNow: (entry["type"] as? String) == "select" ? domain : nil))
+        return .built(name: branchName, reasons: [])
+    }
+
+    private func composeGroup(_ name: String, branchOriginal: String? = nil) -> Outcome {
         guard let info = self.catalog.groups[name] else {
             return .undeterminable(["组「\(name)」不在候选目录"])
         }
         guard info.isDeterminable else {
             return .undeterminable(info.undeterminableReasons)
         }
-        var providerLeafNames: [String] = []
-        var staticLeafNames: [String] = []
-        var subBranchNames: [String] = []
+        var members = BranchMembers()
         var subBranchOriginals: [String] = []
         var reasons: [String] = []
 
         for member in info.members {
             switch member {
             case let .node(nodeName, identity):
-                self.admitLeaf(
-                    nodeName: nodeName,
-                    identity: identity,
-                    providerLeafNames: &providerLeafNames,
-                    staticLeafNames: &staticLeafNames,
-                    reasons: &reasons)
+                self.admitLeaf(nodeName: nodeName, identity: identity, members: &members, reasons: &reasons)
             case let .group(subName):
                 switch self.composeGroup(subName) {
                 case let .undeterminable(memberReasons):
@@ -1147,7 +1371,7 @@ private final class RestrictionComposer {
                 case .empty:
                     break
                 case let .built(branchName, _):
-                    subBranchNames.append(branchName)
+                    members.subBranchNames.append(branchName)
                     subBranchOriginals.append(subName)
                 }
             case let .builtin(builtinName):
@@ -1157,92 +1381,103 @@ private final class RestrictionComposer {
             }
         }
 
-        if subBranchNames.isEmpty && providerLeafNames.isEmpty && staticLeafNames.isEmpty {
+        if members.isEmpty {
             return .empty(reasons)
         }
 
-        // 该组已有手选且目标未保留在受限分支内：冲突只报告。
-        if let manualTarget = self.manualSelections[name],
-           !staticLeafNames.contains(manualTarget),
-           !providerLeafNames.contains(manualTarget),
-           !subBranchOriginals.contains(manualTarget)
-        {
-            self.conflicts.append(.init(
-                group: name,
-                manualTarget: manualTarget,
-                lockedTarget: self.policy.option,
-                reason: "targetRemovedByRestriction"))
+        // I4：该组已有手选且目标保留在受限分支内 → 手选作分支启动偏好（成员仍为全部合格，不设 fixed）；
+        // 目标被剔除 → 冲突只报告不阻断。
+        var preservedManualTarget: String?
+        if let manualTarget = self.manualSelections[name] {
+            if let index = subBranchOriginals.firstIndex(of: manualTarget) {
+                preservedManualTarget = members.subBranchNames[index]
+            } else if members.staticLeafNames.contains(manualTarget) || members.providerLeafNames
+                .contains(manualTarget)
+            {
+                preservedManualTarget = manualTarget
+            } else {
+                self.conflicts.append(.init(
+                    group: name,
+                    manualTarget: manualTarget,
+                    lockedTarget: self.policy.option,
+                    reason: "targetRemovedByRestriction"))
+            }
         }
 
-        let branchName = self.claimBranchName(original: name)
+        let branchName = self.claimBranchName(original: branchOriginal ?? name)
         let entry = self.makeBranchEntry(
             branchName: branchName,
-            originalName: name,
-            subBranchNames: subBranchNames,
-            staticLeafNames: staticLeafNames,
-            providerLeafNames: providerLeafNames)
+            typeSourceName: branchOriginal ?? name,
+            members: members,
+            preservedManualTarget: preservedManualTarget)
         self.branchEntries.append(entry)
-        let expectedAll = subBranchNames + staticLeafNames + providerLeafNames
+        let expectedAll = members.expectedAll
         self.readback.append(.init(
             group: branchName,
             expectedAll: expectedAll,
-            expectedNow: (entry["type"] as? String) == "select" ? expectedAll.first : nil))
+            expectedNow: (entry["default-selected"] as? String)
+                ?? ((entry["type"] as? String) == "select" ? expectedAll.first : nil)))
         return .built(name: branchName, reasons: reasons)
     }
 
     /// 叶子准入：静态合格节点显式名引用，提供者合格节点进快照，同名歧义剔除。
     private func admitLeaf(
-        nodeName: String,
-        identity: String,
-        providerLeafNames: inout [String],
-        staticLeafNames: inout [String],
-        reasons: inout [String])
+        nodeName: String, identity: String, members: inout BranchMembers, reasons: inout [String])
     {
         guard let candidate = self.nodesByIdentity[identity],
               self.admission.qualifiedIdentities.contains(identity)
         else { return }
         if candidate.provider == nil {
-            if !staticLeafNames.contains(nodeName) { staticLeafNames.append(nodeName) }
+            if !members.staticLeafNames.contains(nodeName) { members.staticLeafNames.append(nodeName) }
         } else if self.taintedNames.contains(nodeName) {
             reasons.append("同名快照歧义，剔除「\(nodeName)」")
-        } else if !providerLeafNames.contains(nodeName) {
-            providerLeafNames.append(nodeName)
+        } else if !members.providerLeafNames.contains(nodeName) {
+            members.providerLeafNames.append(nodeName)
             self.registerInlinePayload(candidate)
         }
     }
 
-    /// 受限分支条目：粘性转 url-test＋大容差（自动池），保留健康检查参数；成员来源一律重建。
+    /// 受限分支条目：合格手选保留为启动偏好（I4，select＋default-selected，不设 fixed）；粘性转
+    /// url-test＋大容差（自动池）；类型与参数沿用 typeSourceName（D20 收窄时＝被换名的原组），
+    /// strategy 仅在分支仍为 load-balance 时保留（M6，类型转换后为无效字段）；成员来源一律重建。
     private func makeBranchEntry(
         branchName: String,
-        originalName: String,
-        subBranchNames: [String],
-        staticLeafNames: [String],
-        providerLeafNames: [String]) -> [String: Any]
+        typeSourceName: String,
+        members: BranchMembers,
+        preservedManualTarget: String?) -> [String: Any]
     {
         var entry: [String: Any] = [
             "name": branchName,
             "empty-fallback": "REJECT",
         ]
-        let originalEntry = self.groupEntries[originalName] ?? [:]
-        let originalType = originalEntry["type"] as? String ?? "select"
+        let sourceEntry = self.groupEntries[typeSourceName] ?? [:]
+        let originalType = sourceEntry["type"] as? String ?? "select"
         let normalized = RegionCandidateResolver.normalizedGroupType(originalType)
         let isAutoPool = ["urltest", "fallback", "loadbalance", "smart"].contains(normalized)
-        if self.policy.sticky, isAutoPool {
+        if let preservedManualTarget {
+            entry["type"] = "select"
+            entry["default-selected"] = preservedManualTarget
+        } else if self.policy.sticky, isAutoPool {
             entry["type"] = "url-test"
             entry["tolerance"] = RegionRestrictedConfigBuilder.largeTolerance
         } else {
             entry["type"] = originalType
         }
-        for key in RegionRestrictedConfigBuilder.preservedFieldKeys where originalEntry[key] != nil {
-            entry[key] = originalEntry[key]
+        let branchNormalized = RegionCandidateResolver.normalizedGroupType(
+            entry["type"] as? String ?? "select")
+        for key in RegionRestrictedConfigBuilder.preservedFieldKeys where sourceEntry[key] != nil {
+            if RegionRestrictedConfigBuilder.loadBalanceOnlyFieldKeys.contains(key),
+               branchNormalized != "loadbalance"
+            { continue }
+            entry[key] = sourceEntry[key]
         }
-        let explicitNames = subBranchNames + staticLeafNames
+        let explicitNames = members.subBranchNames + members.staticLeafNames
         if !explicitNames.isEmpty {
             entry["proxies"] = explicitNames
         }
-        if !providerLeafNames.isEmpty {
+        if !members.providerLeafNames.isEmpty {
             entry["use"] = [self.inlineProviderName]
-            entry["filter"] = Self.exactMatchPattern(providerLeafNames)
+            entry["filter"] = Self.exactMatchPattern(members.providerLeafNames)
         }
         return entry
     }

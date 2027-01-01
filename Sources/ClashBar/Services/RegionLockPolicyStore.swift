@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 // v1.5 件L L2.1（CORE_UPGRADE_SPEC 件L 配置项表）：地区锁定策略记录的存储层。
@@ -53,14 +54,24 @@ struct RegionLockPolicyRecord: Codable, Equatable, Sendable {
 
     init() {}
 
+    /// I5 判定口径指纹：覆盖会改变合格判定结论的策略项（是否校验 IPv6 出口、目标国家），
+    /// 供准入账本区分陈旧结论；值为 SHA-256 十六进制，纯值拼接故稳定且与键序无关。
+    /// 件L2.2 写入侧按同一命名（记录字段 policyFingerprint）落账。
+    var judgmentFingerprint: String {
+        let input = "probeIPv6=\(self.probeIPv6)|country=\(self.country)"
+        return SHA256.hash(data: Data(input.utf8))
+            .map { String(format: "%02x", $0) }.joined()
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         // 损坏容错：缺键按默认值解码（缺失 enabled 按未启用方向收敛），schema 不符视为损坏。
-        let schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion)
-        guard schemaVersion == RegionLockPolicyRecord.currentSchemaVersion else {
+        guard let schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion),
+              schemaVersion == RegionLockPolicyRecord.currentSchemaVersion
+        else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        self.schemaVersion = schemaVersion ?? RegionLockPolicyRecord.currentSchemaVersion
+        self.schemaVersion = schemaVersion
         self.enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
         self.group = try container.decodeIfPresent(String.self, forKey: .group) ?? ""
         self.option = try container.decodeIfPresent(String.self, forKey: .option) ?? ""
@@ -106,6 +117,14 @@ final class RegionLockPolicyStore {
 
     /// 损坏文件可查询：损坏≠已锁定，调用方按未启用处理并提示诊断。
     private(set) var isStateDamaged = false
+
+    /// M3：损坏诊断跨实例只发一次（链尾每次合成都会新建 store 读盘）。
+    private static var didEmitDamageDiagnostic = false
+
+    /// 测试复位：允许新一轮损坏诊断。
+    static func resetDamageDiagnostics() {
+        self.didEmitDamageDiagnostic = false
+    }
 
     init(stateDirectory: URL, fileManager: FileManager = .default) {
         self.fileURL = stateDirectory.appendingPathComponent("region-lock-policy.json", isDirectory: false)
@@ -161,11 +180,12 @@ final class RegionLockPolicyStore {
     // MARK: - Persistence
 
     private func flushLoadDiagnosticIfNeeded() {
-        if let reason = self.pendingLoadDiagnostic {
-            self.pendingLoadDiagnostic = nil
-            self.isStateDamaged = true
-            self.diagnoseOnce(reason)
-        }
+        guard let reason = self.pendingLoadDiagnostic else { return }
+        self.pendingLoadDiagnostic = nil
+        self.isStateDamaged = true
+        guard !Self.didEmitDamageDiagnostic else { return }
+        Self.didEmitDamageDiagnostic = true
+        self.diagnoseOnce(reason)
     }
 
     private static func loadPolicies(from url: URL) -> LoadResult {
@@ -208,6 +228,9 @@ struct RegionAdmissionEntry: Codable, Equatable, Sendable {
     let identity: String
     let country: String?
     var evidence: String?
+    /// I5：核验时的策略判定口径指纹（RegionLockPolicyRecord.judgmentFingerprint，十六进制）；
+    /// 读取侧按当前指纹过滤，缺失或不符＝需重新验证（件L2.2 写入侧落账）。
+    var policyFingerprint: String?
     var sampledAt: Date?
     var validUntil: Date?
     var portHint: Int?
@@ -217,6 +240,7 @@ struct RegionAdmissionEntry: Codable, Equatable, Sendable {
         identity: String,
         country: String?,
         evidence: String?,
+        policyFingerprint: String? = nil,
         sampledAt: Date? = nil,
         validUntil: Date? = nil,
         portHint: Int? = nil)
@@ -225,6 +249,7 @@ struct RegionAdmissionEntry: Codable, Equatable, Sendable {
         self.identity = identity
         self.country = country
         self.evidence = evidence
+        self.policyFingerprint = policyFingerprint
         self.sampledAt = sampledAt
         self.validUntil = validUntil
         self.portHint = portHint
@@ -247,6 +272,9 @@ enum RegionAdmissionLoadResult: Equatable, Sendable {
 }
 
 enum RegionAdmissionLedger {
+    /// M2：账本自身 schema 版本（不与策略记录共用）。
+    static let currentSchemaVersion = 1
+
     struct StateFile: Codable {
         let schemaVersion: Int
         let records: [RegionAdmissionEntry]
@@ -255,7 +283,11 @@ enum RegionAdmissionLedger {
     /// 读取本配置、期望国家的合格准入视图；有效期无法判定的记录不沿用（设计稿 L2.2：
     /// 系统时钟倒退或有效期无法判定则要求重新验证）。
     static func load(
-        stateDirectory: URL, configID: String, expectedCountry: String, now: Date = Date()) -> RegionAdmissionLoadResult
+        stateDirectory: URL,
+        configID: String,
+        expectedCountry: String,
+        policyFingerprint: String? = nil,
+        now: Date = Date()) -> RegionAdmissionLoadResult
     {
         let fileURL = stateDirectory.appendingPathComponent("region-admission.json", isDirectory: false)
         guard let data = try? Data(contentsOf: fileURL) else { return .noRecords }
@@ -263,14 +295,15 @@ enum RegionAdmissionLedger {
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .iso8601
             let state = try decoder.decode(StateFile.self, from: data)
-            guard state.schemaVersion == RegionLockPolicyRecord.currentSchemaVersion else {
+            guard state.schemaVersion == RegionAdmissionLedger.currentSchemaVersion else {
                 throw CocoaError(.fileReadCorruptFile)
             }
             let scoped = state.records.filter { $0.scope == configID }
             guard !scoped.isEmpty else { return .noRecords }
             let qualified = scoped.filter { entry in
                 guard entry.evidence == "verified", entry.country == expectedCountry,
-                      let validUntil = entry.validUntil, validUntil > now
+                      let validUntil = entry.validUntil, validUntil > now,
+                      policyFingerprint == nil || entry.policyFingerprint == policyFingerprint
                 else { return false }
                 return true
             }

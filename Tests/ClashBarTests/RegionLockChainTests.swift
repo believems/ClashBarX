@@ -132,16 +132,23 @@ final class RegionLockChainTests: XCTestCase {
         self.configURL.resolvingSymlinksInPath().standardizedFileURL.path
     }
 
-    private func writePolicy(
-        group: String = "国外AI", option: String = "美国AI", country: String = "US") throws
+    private func makePolicy(
+        group: String = "国外AI", option: String = "美国AI", country: String = "US") -> RegionLockPolicyRecord
     {
-        let store = RegionLockPolicyStore(stateDirectory: self.directories.stateDirectoryURL)
         var policy = RegionLockPolicyRecord.defaults()
         policy.enabled = true
         policy.group = group
         policy.option = option
         policy.country = country
-        XCTAssertTrue(store.replacePolicy(configID: self.configID, policy))
+        return policy
+    }
+
+    private func writePolicy(
+        group: String = "国外AI", option: String = "美国AI", country: String = "US") throws
+    {
+        let store = RegionLockPolicyStore(stateDirectory: self.directories.stateDirectoryURL)
+        XCTAssertTrue(store.replacePolicy(configID: self.configID, self.makePolicy(
+            group: group, option: option, country: country)))
     }
 
     /// 以节点名取身份标记写准入账本（L2.2 写入侧的替身）。
@@ -156,12 +163,14 @@ final class RegionLockChainTests: XCTestCase {
                 marks.insert(identity)
             }
         }
+        let fingerprint = self.makePolicy().judgmentFingerprint
         let entries = marks.map {
             RegionAdmissionEntry(
                 scope: self.configID,
                 identity: $0,
                 country: "US",
                 evidence: "verified",
+                policyFingerprint: fingerprint,
                 validUntil: Date().addingTimeInterval(3600))
         }
         let encoder = JSONEncoder()
@@ -222,6 +231,8 @@ final class RegionLockChainTests: XCTestCase {
 
         let product = try String(contentsOfFile: launch.path, encoding: .utf8)
         let root = try XCTUnwrap(Yams.load(yaml: product) as? [String: Any])
+        let profile = try XCTUnwrap(root["profile"] as? [String: Any])
+        XCTAssertEqual(profile["store-selected"] as? Bool, false, "受限产物关闭内核选择缓存")
         let groups: [String: [String: Any]] = (root["proxy-groups"] as? [[String: Any]] ?? [])
             .reduce(into: [:]) { map, entry in
                 if let name = entry["name"] as? String { map[name] = entry }
