@@ -191,6 +191,8 @@ struct RegionLockEffects {
     var performCleanup: @MainActor ([FailoverForcedCleanupScope]) async -> Void
     /// 偏离节点连接清理（按 chains 精确；经本机上下文客户端）。
     var closeDriftConnections: @MainActor ([String]) async -> Void
+    /// 查询组当前选择（清连前重查「选择是否已被撤销」；组不存在／查询失败为 nil）。
+    var groupSelection: @MainActor (String) async -> String?
     /// 时钟注入。
     var now: @MainActor () -> Date
 }
@@ -312,7 +314,15 @@ extension AppViewModel {
         self.regionLockProcessing = true
         defer { self.regionLockProcessing = false }
         var queue = [event]
-        while !queue.isEmpty {
+        // 不变量（M1）：回填事件要么在本循环内被消化，要么以新的 handle 调用进入；
+        // 退出条件同时覆盖队列与待处理回填——处理中异步追加的回填不遗留。
+        while !queue.isEmpty || !self.regionLockPendingEvents.isEmpty {
+            if queue.isEmpty {
+                while let pending = self.regionLockPendingEvents.first {
+                    self.regionLockPendingEvents.removeFirst()
+                    queue.append(pending)
+                }
+            }
             let current = queue.removeFirst()
             while let pending = self.regionLockPendingEvents.first {
                 self.regionLockPendingEvents.removeFirst()
@@ -325,7 +335,12 @@ extension AppViewModel {
                 runtime: &self.regionLockState,
                 world: world)
             for intent in intents {
-                await queue.append(contentsOf: self.executeRegionLockIntent(intent, effects: effects))
+                let followUps = await self.executeRegionLockIntent(intent, effects: effects)
+                if followUps.contains(.policyWriteFailed) {
+                    // M4：意愿落盘失败——拒绝推进，丢弃本轮后续意图，只消化失败回填。
+                    queue.removeAll()
+                }
+                queue.append(contentsOf: followUps)
             }
         }
     }
@@ -355,19 +370,21 @@ extension AppViewModel {
         case let .writePolicy(record):
             guard let configID = self.manualSelectionConfigID else { return [] }
             if !self.regionLockPolicyStore.replacePolicy(configID: configID, record) {
-                self.appendLog(
-                    level: "warning",
-                    message: self.tr("log.region_lock.policy_state_unreadable", "write failed"))
+                // M4：意愿落盘失败——回填状态机并由其拒绝推进（持久化失败不静默续跑）。
+                return [.policyWriteFailed]
             }
             return []
         case .removePolicy:
             guard let configID = self.manualSelectionConfigID else { return [] }
             self.regionLockPolicyStore.removePolicy(configID: configID)
             return []
-        case let .applyRestricted(reason):
-            return await self.regionLockApplyRestricted(reason: reason, effects: effects)
-        case .applyUnrestricted:
-            return await self.regionLockApplyUnrestricted(effects: effects)
+        case .applyRestricted, .applyUnrestricted, .applyRejectProduct:
+            return await self.executeRegionLockApplyIntent(intent, effects: effects)
+        case .retractProtectionNotice:
+            Task {
+                await ProxyGuardNotifier.retractRegionLockNotice()
+            }
+            return []
         case .cancelActiveProbe:
             self.regionLockProbeTask?.cancel()
             self.regionLockProbeTask = nil
@@ -416,9 +433,27 @@ extension AppViewModel {
 
     // MARK: 产物应用（合成 → 比对 → 提交 → 读回 → 件F 清连）
 
+    /// 产物类意图的分派（拆出以控制 executeRegionLockIntent 的圈复杂度）。
+    private func executeRegionLockApplyIntent(
+        _ intent: RegionLockIntent, effects: RegionLockEffects) async -> [RegionLockEvent]
+    {
+        switch intent {
+        case let .applyRestricted(reason):
+            await self.regionLockApplyRestricted(reason: reason, effects: effects)
+        case .applyUnrestricted:
+            await self.regionLockApplyUnrestricted(effects: effects)
+        case .applyRejectProduct:
+            await self.regionLockApplyMinimalRejectProduct(effects: effects)
+        default:
+            []
+        }
+    }
+
     /// 受限产物应用：经 prepareCoreLaunchConfig 重合成；产物与当前运行产物逐字相同
-    /// 则不重载、只读回（:327「只有有效产物变化才重载」）；不同才提交（统一提交点，
-    /// 0.7 身份与代次核对）→ 读回核对 note.readback → 件F 强制清连（锁定范围）。
+    /// 则不重载、只读回（:327「只有有效产物变化才重载」），也不做件F 快照与清理
+    /// （C1：产物未变＝选择未被撤销，清连只会误伤活连接）；不同才快照旧路径（提交前
+    /// 取旧选择与连接 ID）→ 提交（统一提交点，0.7 身份与代次核对）→ 读回核对
+    /// note.readback → 件F 强制清连（仅清「选择确已被撤销」的范围）。
     private func regionLockApplyRestricted(
         reason: RegionLockApplyReason, effects: RegionLockEffects) async -> [RegionLockEvent]
     {
@@ -428,37 +463,152 @@ extension AppViewModel {
         } catch {
             return [.applySettled(
                 reason: reason,
-                outcome: RegionLockApplyOutcome(result: .submitFailed(reason: error.localizedDescription)))]
+                outcome: RegionLockApplyOutcome(result: .productUnavailable(reason: error.localizedDescription)))]
         }
         guard launch.isRegionLocked, let note = launch.regionLockMapping else {
             // 策略启用但链尾未产出受限产物（配置缺失或链首被跳过）：不能安装保护。
             return [.applySettled(
                 reason: reason,
                 outcome: RegionLockApplyOutcome(
-                    result: .submitFailed(reason: self.tr("log.region_lock.product_not_generated"))))]
+                    result: .productUnavailable(reason: self.tr("log.region_lock.product_not_generated"))))]
         }
+        return await self.regionLockSubmitAndVerify(
+            launch: launch,
+            note: note,
+            reason: reason,
+            effects: effects)
+    }
+
+    /// 解除产物应用：按最新未受限输入重合成并立即重载（不等下一次偶然重载）；
+    /// 读回确认 L 专属分支消失（锁定组恢复原始成员）。
+    private func regionLockApplyUnrestricted(effects: RegionLockEffects) async -> [RegionLockEvent] {
+        let launch: CoreLaunchConfig
+        do {
+            launch = try effects.synthesize()
+        } catch {
+            return [.applySettled(
+                reason: .unlock,
+                outcome: RegionLockApplyOutcome(result: .productUnavailable(reason: error.localizedDescription)))]
+        }
+        guard !launch.isRegionLocked else {
+            // 策略已删但产物仍受限：无法确认解除。
+            return [.applySettled(
+                reason: .unlock,
+                outcome: RegionLockApplyOutcome(
+                    result: .productUnavailable(reason: self.tr("log.region_lock.product_not_generated"))))]
+        }
+        // 读回核对：锁定组恢复原始成员（L 专属分支消失）；now 不核对（手选回放属 L2.3b）。
+        let previousNote = self.confirmedRunningLaunchForCurrentSource?.launch.regionLockMapping
+        let expectations: [RegionRestrictionNote.ReadbackExpectation] = if let previousNote,
+                                                                           !previousNote.originalOptions.isEmpty
+        {
+            [RegionRestrictionNote.ReadbackExpectation(
+                group: previousNote.lockedGroup,
+                expectedAll: previousNote.originalOptions,
+                expectedNow: nil)]
+        } else {
+            []
+        }
+        return await self.regionLockSubmitAndVerify(
+            launch: launch,
+            note: nil,
+            reason: .unlock,
+            effects: effects,
+            readbackExpectations: expectations)
+    }
+
+    /// 收窄方向技术失败后的最小拒绝产物（I1，:343「先对受保护路径提交并验证拒绝
+    /// 产物」）：空准入合成——锁定组显式 REJECT、其余业务照常；不经完整合成链
+    /// （收窄场景下完整链产物本身无法产出或提交失败，此兜底直接从上游产物构建）。
+    private func regionLockApplyMinimalRejectProduct(effects: RegionLockEffects) async -> [RegionLockEvent] {
+        guard let configID = self.manualSelectionConfigID,
+              let policy = self.regionLockPolicyStore.policy(configID: configID),
+              policy.enabled, !policy.group.isEmpty,
+              let configPath = self.configService.selectedConfig?.path
+        else {
+            return [.applySettled(
+                reason: .rejectProduct,
+                outcome: RegionLockApplyOutcome(
+                    result: .productUnavailable(reason: self.tr("log.region_lock.product_not_generated"))))]
+        }
+        do {
+            let launch = try self.prepareCoreLaunchConfigUpToRegionLock(configPath: configPath)
+            guard let content = try? String(contentsOfFile: launch.path, encoding: .utf8) else {
+                return [.applySettled(
+                    reason: .rejectProduct,
+                    outcome: RegionLockApplyOutcome(
+                        result: .productUnavailable(reason: self.tr(
+                            "log.region_lock.product_unreadable",
+                            launch.path))))]
+            }
+            let workingDirectory = launch.workingDirectory
+                ?? MihomoProcessManager.resolveWorkingDirectoryURL(configPath: configPath)
+            let providers = RegionProviderContentLoader.load(yaml: content, workingDirectory: workingDirectory)
+            let catalog = RegionCandidateResolver.resolve(configID: configID, yaml: content, providers: providers)
+            let manualSelections = self.manualSelectionStore.records(configID: configID)
+                .filter { $0.value.origin == .user }
+                .mapValues { $0.target }
+            let result = try RegionRestrictedConfigBuilder.build(
+                yaml: content,
+                policy: policy,
+                admission: RegionAdmissionInput(qualifiedIdentities: [], hasEvidence: true),
+                catalog: catalog,
+                manualSelections: manualSelections)
+            let target = try self.writeRegionLockedProduct(result.yaml, forOriginal: launch.path)
+            var derived = launch
+            derived.path = target.path
+            derived.isRegionLocked = true
+            derived.regionLockMapping = result.note
+            return await self.regionLockSubmitAndVerify(
+                launch: derived,
+                note: result.note,
+                reason: .rejectProduct,
+                effects: effects)
+        } catch {
+            return [.applySettled(
+                reason: .rejectProduct,
+                outcome: RegionLockApplyOutcome(result: .productUnavailable(reason: error.localizedDescription)))]
+        }
+    }
+
+    /// 提交并读回核对（受限／解除／最小拒绝产物共用后半段）：
+    /// - 产物与当前运行产物逐字相同 → 只读回，不做件F 快照与清理（C1）；
+    /// - 不同 → 提交前快照旧路径（件F scope：旧选择＋旧连接 ID）→ 提交 → 读回；
+    /// - 件F 清理只对「选择确已被撤销」的 scope 执行：重查组当前选择，组仍在且
+    ///   now 仍是快照的 revokedSelection（＝选择没被撤销）则跳过——宁可漏关不误关
+    ///   （提交失败／超时未换产物时同样跳过，与件F 既有故障切换语义一致，不改件F 本体）。
+    private func regionLockSubmitAndVerify(
+        launch: CoreLaunchConfig,
+        note: RegionRestrictionNote?,
+        reason: RegionLockApplyReason,
+        effects: RegionLockEffects,
+        readbackExpectations: [RegionRestrictionNote.ReadbackExpectation]? = nil) async -> [RegionLockEvent]
+    {
         guard let content = try? String(contentsOfFile: launch.path, encoding: .utf8) else {
             return [.applySettled(
                 reason: reason,
                 outcome: RegionLockApplyOutcome(
-                    result: .submitFailed(reason: self.tr("log.region_lock.product_unreadable", launch.path))))]
+                    result: .productUnavailable(reason: self.tr("log.region_lock.product_unreadable", launch.path))))]
         }
+        let expectations = readbackExpectations ?? note?.readback ?? []
         let running = effects.runningProductContent()
         let previousNote = self.confirmedRunningLaunchForCurrentSource?.launch.regionLockMapping
-        let scopes = await effects.prepareCleanupScopes(
-            Self.regionLockCleanupGroups(current: note, previous: previousNote))
+        var scopes: [FailoverForcedCleanupScope] = []
         var didSubmit = false
         if running == nil || running != content {
+            // 快照只在确要提交时做（产物相同轮次零件F 调用，C1）。
+            scopes = await effects.prepareCleanupScopes(
+                Self.regionLockCleanupGroups(current: note, previous: previousNote))
             switch await effects.submit(launch) {
             case .submitted:
                 didSubmit = true
             case let .failed(failure):
-                await effects.performCleanup(scopes)
+                await self.regionLockCleanupIfRevoked(scopes, effects: effects)
                 return [.applySettled(
                     reason: reason,
                     outcome: RegionLockApplyOutcome(result: .submitFailed(reason: failure)))]
             case let .unreachable(failure):
-                await effects.performCleanup(scopes)
+                await self.regionLockCleanupIfRevoked(scopes, effects: effects)
                 return [.applySettled(
                     reason: reason,
                     outcome: RegionLockApplyOutcome(result: .controllerUnreachable(reason: failure)))]
@@ -466,12 +616,12 @@ extension AppViewModel {
                 return [.applySettled(reason: reason, outcome: RegionLockApplyOutcome(result: .superseded))]
             }
         }
-        let readback = await effects.readback(note.readback)
-        await effects.performCleanup(scopes)
+        let readback = await effects.readback(expectations)
+        await self.regionLockCleanupIfRevoked(scopes, effects: effects)
         if didSubmit {
             self.appendLog(
                 level: "info",
-                message: self.tr("log.region_lock.product_reloaded", note.lockedGroup))
+                message: self.tr("log.region_lock.product_reloaded", note?.lockedGroup ?? ""))
         }
         switch readback {
         case .consistent:
@@ -487,79 +637,27 @@ extension AppViewModel {
         }
     }
 
-    /// 解除产物应用：按最新未受限输入重合成并立即重载（不等下一次偶然重载）；
-    /// 读回确认 L 专属分支消失（锁定组恢复原始成员）。
-    private func regionLockApplyUnrestricted(effects: RegionLockEffects) async -> [RegionLockEvent] {
-        let launch: CoreLaunchConfig
-        do {
-            launch = try effects.synthesize()
-        } catch {
-            return [.applySettled(
-                reason: .unlock,
-                outcome: RegionLockApplyOutcome(result: .submitFailed(reason: error.localizedDescription)))]
-        }
-        guard !launch.isRegionLocked else {
-            // 策略已删但产物仍受限：无法确认解除。
-            return [.applySettled(
-                reason: .unlock,
-                outcome: RegionLockApplyOutcome(
-                    result: .submitFailed(reason: self.tr("log.region_lock.product_not_generated"))))]
-        }
-        guard let content = try? String(contentsOfFile: launch.path, encoding: .utf8) else {
-            return [.applySettled(
-                reason: .unlock,
-                outcome: RegionLockApplyOutcome(
-                    result: .submitFailed(reason: self.tr("log.region_lock.product_unreadable", launch.path))))]
-        }
-        let running = effects.runningProductContent()
-        let previousNote = self.confirmedRunningLaunchForCurrentSource?.launch.regionLockMapping
-        let scopes = await effects.prepareCleanupScopes(
-            Self.regionLockCleanupGroups(current: nil, previous: previousNote))
-        if running == nil || running != content {
-            switch await effects.submit(launch) {
-            case .submitted:
-                break
-            case let .failed(failure):
-                await effects.performCleanup(scopes)
-                return [.applySettled(
-                    reason: .unlock,
-                    outcome: RegionLockApplyOutcome(result: .submitFailed(reason: failure)))]
-            case let .unreachable(failure):
-                await effects.performCleanup(scopes)
-                return [.applySettled(
-                    reason: .unlock,
-                    outcome: RegionLockApplyOutcome(result: .controllerUnreachable(reason: failure)))]
-            case .superseded:
-                return [.applySettled(reason: .unlock, outcome: RegionLockApplyOutcome(result: .superseded))]
+    /// 件F 清理的「仅当选择已被撤销」过滤（C1）：逐 scope 重查组当前选择——
+    /// 组仍存在且 now 仍是快照的 revokedSelection（选择没被撤销）时跳过；组消失
+    /// 或选择已换（真撤销）才交给件F 执行。
+    private func regionLockCleanupIfRevoked(
+        _ scopes: [FailoverForcedCleanupScope], effects: RegionLockEffects) async
+    {
+        guard !scopes.isEmpty else { return }
+        var revoked: [FailoverForcedCleanupScope] = []
+        for scope in scopes {
+            guard let now = await effects.groupSelection(scope.group) else {
+                // 组已消失（真撤销，含换名）；查询失败按可能已撤销处理（件F 内部会再
+                // 以 chains 证据核对，宁可漏关不误关的兜底仍在）。
+                revoked.append(scope)
+                continue
+            }
+            if now != scope.revokedSelection {
+                revoked.append(scope)
             }
         }
-        // 读回核对：锁定组恢复原始成员（L 专属分支消失）；now 不核对（手选回放属 L2.3b）。
-        let expectations: [RegionRestrictionNote.ReadbackExpectation] = if let previousNote,
-                                                                           !previousNote.originalOptions.isEmpty
-        {
-            [RegionRestrictionNote.ReadbackExpectation(
-                group: previousNote.lockedGroup,
-                expectedAll: previousNote.originalOptions,
-                expectedNow: nil)]
-        } else {
-            []
-        }
-        let readback = await effects.readback(expectations)
-        await effects.performCleanup(scopes)
-        switch readback {
-        case .consistent:
-            return [.applySettled(
-                reason: .unlock,
-                outcome: RegionLockApplyOutcome(result: .applied, note: nil))]
-        case let .inconsistent(detail):
-            return [.applySettled(
-                reason: .unlock,
-                outcome: RegionLockApplyOutcome(result: .readbackInconsistent(detail: detail)))]
-        case let .unreachable(failure):
-            return [.applySettled(
-                reason: .unlock,
-                outcome: RegionLockApplyOutcome(result: .controllerUnreachable(reason: failure)))]
-        }
+        guard !revoked.isEmpty else { return }
+        await effects.performCleanup(revoked)
     }
 
     /// 件F 清理范围：锁定组＋受限分支（当前与上一次的 replacements／D20 收窄分支）。
@@ -646,10 +744,23 @@ extension AppViewModel {
         return []
     }
 
-    /// 探测进度回投（生产效果内经 AsyncStream 转回主线程）。
+    /// 探测进度回投（生产效果内经 AsyncStream 转回主线程）。M2：@Published 不逐节点
+    /// 发布（高频数据纪律）——只在终值（completed == total）、新轮（total 变化）或
+    /// 距上次发布推进 ≥25 个节点时发布。
     func regionLockNoteProbeProgress(completed: Int, total: Int) {
+        guard total > 0 else { return }
+        if let current = self.regionLockState.progress,
+           current.total == total,
+           completed != total,
+           completed - current.completed < Self.regionLockProgressPublishStride
+        {
+            return
+        }
         self.regionLockState.progress = RegionLockProgress(completed: completed, total: total)
     }
+
+    /// 进度发布步长（M2 节流）。
+    static let regionLockProgressPublishStride = 25
 
     // MARK: 周期排程
 
@@ -709,7 +820,9 @@ extension AppViewModel {
                 case .qualified:
                     evidence.previouslyQualifiedIdentities.insert(record.identity)
                 case .unqualified:
-                    evidence.deviated += 1
+                    // I3：不合格计为不可用；「此前合格的身份落到别国」的偏离由
+                    // runtime.drifts（settle 时刻以落账前快照判定）承载。
+                    evidence.unavailable += 1
                     if let country = record.country {
                         evidence.measuredCountries.insert(country.uppercased())
                     }
@@ -873,6 +986,16 @@ extension AppViewModel {
             },
             closeDriftConnections: { [weak self] nodeNames in
                 await self?.regionLockCleanupDriftConnections(nodeNames: nodeNames)
+            },
+            groupSelection: { [weak self] group in
+                guard let self else { return nil }
+                do {
+                    let client = try self.regionLockLocalControllerClient()
+                    let detail: ProxyGroup = try await client.request(.proxyDetail(name: group))
+                    return detail.now
+                } catch {
+                    return nil
+                }
             },
             now: { Date() })
     }

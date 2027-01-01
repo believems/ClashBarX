@@ -61,6 +61,13 @@ enum ProxyGuardNotifier {
         await self.post(identifier: self.regionLockIdentifier, title: title, body: body)
     }
 
+    /// v1.5 件L L2.3a：撤下地区锁定通知（状态恢复后清掉「保护未确认」持续告警）。
+    static func retractRegionLockNotice() async {
+        guard self.hasNotificationCenter else { return }
+        UNUserNotificationCenter.current().removeDeliveredNotifications(
+            withIdentifiers: [self.regionLockIdentifier])
+    }
+
     static func postMemoryGuardTripped(title: String, body: String) async {
         await self.post(identifier: self.memoryGuardTrippedIdentifier, title: title, body: body)
     }

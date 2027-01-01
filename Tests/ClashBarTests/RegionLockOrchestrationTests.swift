@@ -186,6 +186,10 @@ final class RegionLockOrchestrationTests: XCTestCase {
         var cleanupScopeGroups: [[String]] = []
         var performedCleanups: [[FailoverForcedCleanupScope]] = []
         var driftCleanupNodeNames: [[String]] = []
+        /// 组名 → 当前选择（groupSelection 替身返回值；缺省＝已换选择）。
+        var groupSelections: [String: String] = [:]
+        /// 全部组的选择保持快照值（模拟「产物变化但选择未变」——清连应全部跳过）。
+        var selectionsUnchanged = false
         var now = Date()
         /// 偏离场景推进时钟用。
         var clockAdvance: TimeInterval = 0
@@ -238,13 +242,25 @@ final class RegionLockOrchestrationTests: XCTestCase {
                 },
                 prepareCleanupScopes: { [weak self] groups in
                     self?.cleanupScopeGroups.append(groups)
-                    return []
+                    // 真实形态的 scope（旧选择快照），供「仅当选择已被撤销」过滤与断言。
+                    return groups.map { group in
+                        FailoverForcedCleanupScope(
+                            group: group,
+                            revokedSelection: "revoked-\(group)",
+                            savedConnectionIDs: [])
+                    }
                 },
                 performCleanup: { [weak self] scopes in
                     self?.performedCleanups.append(scopes)
                 },
                 closeDriftConnections: { [weak self] nodeNames in
                     self?.driftCleanupNodeNames.append(nodeNames)
+                },
+                groupSelection: { [weak self] group in
+                    // 缺省模拟「选择已被撤销」（now ≠ 快照 revoked）；selectionsUnchanged
+                    // 或 groupSelections 覆盖可模拟选择未变。
+                    if self?.selectionsUnchanged == true { return "revoked-\(group)" }
+                    return self?.groupSelections[group] ?? "changed-\(group)"
                 },
                 now: { [weak self] in self?.currentNow() ?? Date() })
         }
@@ -433,6 +449,8 @@ final class RegionLockOrchestrationTests: XCTestCase {
         XCTAssertEqual(submittedCount, 2)
 
         // 第二轮核验（手动）：同证据 → 产物逐字相同 → 不重载、只读回。
+        let scopeCount = recorder.cleanupScopeGroups.count
+        let performedCount = recorder.performedCleanups.count
         await model.regionLockRequestManualProbe()
         await self.waitUntil("第二轮核验应完成") {
             recorder.probeRequests.count == 2
@@ -441,6 +459,8 @@ final class RegionLockOrchestrationTests: XCTestCase {
             recorder.readbackExpectations.count > readbackCount
         }
         XCTAssertEqual(recorder.submittedLaunches.count, submittedCount, "产物相同不得重载")
+        XCTAssertEqual(recorder.cleanupScopeGroups.count, scopeCount, "产物相同轮次不做件F 快照")
+        XCTAssertEqual(recorder.performedCleanups.count, performedCount, "产物相同轮次不执行件F 清连")
         XCTAssertEqual(model.regionLockState.phase, .locked)
     }
 
@@ -473,6 +493,9 @@ final class RegionLockOrchestrationTests: XCTestCase {
         XCTAssertGreaterThan(recorder.submittedLaunches.count, submittedCount)
         XCTAssertGreaterThan(recorder.cleanupScopeGroups.count, scopeCount)
         XCTAssertTrue(recorder.cleanupScopeGroups.last?.contains("国外AI") ?? false)
+        // 选择确已被撤销（now ≠ 快照 revoked）→ 清连执行且 scope 非空。
+        XCTAssertGreaterThan(recorder.performedCleanups.count, cleanupCount)
+        XCTAssertFalse(recorder.performedCleanups.last?.isEmpty ?? true, "选择已换时清连 scope 不为空")
         // 偏离连接清理按节点名（chains 精确判定由生产实现承载，替身只记录入参）。
         XCTAssertEqual(recorder.driftCleanupNodeNames, [["US-B"]])
         // US-A 仍合格 → locked；偏离记录在状态里（期望与实测分列）。
@@ -870,6 +893,202 @@ final class RegionLockOrchestrationTests: XCTestCase {
         recorder.clockAdvance = 7 * 3600
         await model.regionLockHandle(.wake, effects: recorder.effects(for: model))
         await self.waitUntil("到期唤醒应触发核验") { recorder.probeRequests.count == 2 }
+    }
+
+    // MARK: - 评审修复（C1／I1～I5／M2／M4）
+
+    /// C1：产物变化但组选择仍是快照值（未被撤销）→ 件F 清连全部跳过。
+    func testCleanupSkippedWhenSelectionStillRevokedSnapshot() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        let scopeCount = recorder.cleanupScopeGroups.count
+
+        // 模拟「重载提交成功但内核选择仍是快照旧值」（如提交实际未生效）。
+        let performedCount = recorder.performedCleanups.count
+        recorder.selectionsUnchanged = true
+        recorder.probeHandlerQueue = [{ request in
+            Recorder.mixedResult(
+                for: request,
+                deviatedNodeNames: ["US-B"],
+                measured: "JP",
+                at: recorder.currentNow())
+        }]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("偏离重载应发生") {
+            recorder.cleanupScopeGroups.count > scopeCount
+        }
+        await self.waitUntil("偏离处置应完成") { model.regionLockState.phase == .locked }
+        // 快照做了，但清连因「选择未被撤销」全部跳过（一次 perform 都不执行）。
+        XCTAssertEqual(
+            recorder.performedCleanups.count,
+            performedCount,
+            "选择未变时不得清连（宁可漏关不误关）")
+    }
+
+    /// I1-1：扩充方向（admissionUpdate 无撤销）提交失败 → 保持 locked＋告警。
+    func testAdmissionExpandSubmitFailureKeepsLocked() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        let submitCount = recorder.submittedLaunches.count
+
+        // 强制扩充轮真实提交（运行产物内容与合成产物不同），提交失败。
+        recorder.runningContentOverride = { "stale-running-content" }
+        recorder.submitOutcomes = [.failed(reason: "kernel rejected")]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("扩充轮提交失败应回填") {
+            recorder.probeRequests.count == 2
+        }
+        await self.waitUntil("失败告警应记录") {
+            model.errorLogs.contains { $0.message.contains("log.region_lock.expand_apply_failed") }
+        }
+        XCTAssertEqual(model.regionLockState.phase, .locked, "扩充方向旧产物仍安全，保持锁定")
+        // 不触发拒绝产物兜底（无收窄）。
+        XCTAssertEqual(recorder.submittedLaunches.count, submitCount + 1, "只有扩充轮那一笔提交")
+        XCTAssertTrue(model.regionAdmissionStore.records(configID: configID, group: "国外AI").count > 0)
+    }
+
+    /// I1-2：收窄方向（偏离撤销）提交失败 → 先提交「仅锁定组 REJECT」的最小拒绝产物。
+    func testDriftRevocationSubmitFailureFallsBackToRejectProduct() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        // 第一笔（收窄轮）失败，第二笔（拒绝产物）成功。
+        recorder.submitOutcomes = [.failed(reason: "kernel rejected")]
+        recorder.probeHandlerQueue = [{ request in
+            Recorder.deviatedResult(for: request, measured: "JP", at: recorder.currentNow())
+        }]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("拒绝产物兜底应完成") {
+            recorder.readbackExpectations.count >= 3
+        }
+        // 第二笔提交的产物＝最小拒绝产物：锁定组 REJECT 读回期望。
+        let rejectReadback = recorder.readbackExpectations.last ?? []
+        XCTAssertTrue(rejectReadback.contains {
+            $0.group == "国外AI" && $0.expectedAll == ["REJECT"] && $0.expectedNow == "REJECT"
+        }, "兜底产物应为仅锁定组 REJECT 的最小拒绝产物")
+        XCTAssertEqual(model.regionLockState.phase, .blocked)
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.message.contains("log.region_lock.reject_product_applied") })
+    }
+
+    /// I1-3：拒绝产物也提交失败 → 保护未确认。
+    func testRejectProductFailureGivesProtectionUnconfirmed() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        // 强制两轮都真实提交（运行产物内容与合成产物不同）。
+        recorder.runningContentOverride = { "stale-running-content" }
+        recorder.submitOutcomes = [.failed(reason: "kernel rejected"), .failed(reason: "kernel rejected")]
+        recorder.probeHandlerQueue = [{ request in
+            Recorder.deviatedResult(for: request, measured: "JP", at: recorder.currentNow())
+        }]
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("拒绝产物失败应进入保护未确认") {
+            model.regionLockState.phase == .protectionUnconfirmed
+        }
+        XCTAssertEqual(model.regionLockState.phase, .protectionUnconfirmed)
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.message.contains("log.region_lock.protection_unconfirmed") })
+    }
+
+    /// I2：v4 同国、v6 异国 → 实测国家取异国证据。
+    func testMeasuredCountryPrefersDeviatedFamily() {
+        let outcome = RegionNodeProbeOutcome(
+            nodeName: "US-A",
+            identity: "id",
+            status: .unqualified,
+            ipv4Only: false,
+            ipv4Evidence: RegionNodeFamilyEvidence(family: .ipv4, state: .sameCountry(country: "US")),
+            ipv6Evidence: RegionNodeFamilyEvidence(family: .ipv6, state: .differentCountry(country: "JP")),
+            sampledAt: Date(),
+            port: nil)
+        XCTAssertEqual(RegionLockCoordinator.measuredCountry(of: outcome), "JP")
+    }
+
+    /// I3：首启全员异国（此前无合格）→ blocked(.unavailable)，不是偏离。
+    func testFirstEnableAllDeviatedCountsAsUnavailable() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        recorder.probeHandlerQueue = [{ request in
+            Recorder.deviatedResult(for: request, measured: "JP", at: recorder.currentNow())
+        }]
+        await model.enableRegionLock(group: "国外AI", option: "美国AI", country: "US")
+        await self.waitUntil("首启全员异国应完成") {
+            model.regionLockState.phase == .blocked
+        }
+        XCTAssertEqual(model.regionLockState.blockedReason, .unavailable, "首启即异国＝不可用，非偏离")
+        XCTAssertTrue(model.regionLockState.drifts.isEmpty, "此前无合格身份，不记偏离")
+    }
+
+    /// I5：停核时改锁只写新意愿，不提交；下次启动生效。
+    func testChangeLockWithCoreNotRunningPersistsIntentOnly() async throws {
+        let (model, configID) = try self.preparedModel(coreRunning: false)
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国AI"
+        policy.country = "US"
+        model.regionLockPolicyStore.replacePolicy(configID: configID, policy)
+
+        await model.changeRegionLock(option: "日本AI", country: "jp")
+        let updated = try XCTUnwrap(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertEqual(updated.option, "日本AI")
+        XCTAssertEqual(updated.country, "JP")
+        XCTAssertTrue(recorder.submittedLaunches.isEmpty, "内核未运行不提交")
+        XCTAssertEqual(recorder.probeRequests.count, 0, "内核未运行不探测")
+        XCTAssertEqual(model.regionLockState.phase, .pendingVerification)
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.message.contains("log.region_lock.change_deferred_to_core_start") })
+    }
+
+    /// M2：探测进度节流——中间值不逐节点发布，终值与新轮发布。
+    func testProbeProgressPublishesThrottled() throws {
+        let (model, _) = try self.preparedModel()
+        model.regionLockNoteProbeProgress(completed: 1, total: 100)
+        XCTAssertEqual(model.regionLockState.progress?.completed, 1, "首个进度发布")
+        model.regionLockNoteProbeProgress(completed: 5, total: 100)
+        XCTAssertEqual(model.regionLockState.progress?.completed, 1, "中间进度节流不发布")
+        model.regionLockNoteProbeProgress(completed: 26, total: 100)
+        XCTAssertEqual(model.regionLockState.progress?.completed, 26, "跨步长发布")
+        model.regionLockNoteProbeProgress(completed: 100, total: 100)
+        XCTAssertEqual(model.regionLockState.progress?.completed, 100, "终值发布")
+        model.regionLockNoteProbeProgress(completed: 2, total: 50)
+        XCTAssertEqual(model.regionLockState.progress?.completed, 2, "新轮（total 变化）发布")
+    }
+
+    /// M4：意愿落盘失败（state 目录只读）→ 拒绝推进，运行态回到策略实际状态。
+    func testPolicyWriteFailureRejectsProgress() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        let submitCount = recorder.submittedLaunches.count
+        let stateDirectory = self.directories.stateDirectoryURL
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o555], ofItemAtPath: stateDirectory.path)
+        defer {
+            try? FileManager.default.setAttributes(
+                [.posixPermissions: 0o755], ofItemAtPath: stateDirectory.path)
+        }
+
+        await model.changeRegionLock(option: "日本AI", country: "jp")
+        XCTAssertEqual(recorder.submittedLaunches.count, submitCount, "写策略失败即拒绝推进后续意图")
+        let policy = try XCTUnwrap(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertEqual(policy.option, "美国AI", "策略保持实际状态（未写成新意愿）")
+        XCTAssertEqual(model.regionLockState.lockedOption, "美国AI", "运行态回到策略实际状态")
+        XCTAssertTrue(
+            model.errorLogs.contains { $0.message.contains("log.region_lock.policy_write_failed") })
     }
 
     // MARK: - 候选发现与数据表

@@ -42,6 +42,8 @@ enum RegionLockEvent: Equatable, Sendable {
     case applySettled(reason: RegionLockApplyReason, outcome: RegionLockApplyOutcome)
     /// 副作用回填：一轮探测完成。
     case probeSettled(generation: Int, result: RegionExitProbeRunResult)
+    /// 副作用回填：意愿落盘失败（执行层拒绝推进后续意图）。
+    case policyWriteFailed
 }
 
 /// 启用／改锁的目标三元组（组、选项、国家；国家大写归一化由状态机执行）。
@@ -60,6 +62,8 @@ enum RegionLockApplyReason: Equatable, Sendable {
     case lockChangeRestore
     case unlock
     case recheckRestore
+    /// 收窄方向技术失败后的最小拒绝产物提交（仅锁定组 REJECT，:343）。
+    case rejectProduct
 }
 
 /// 产物应用结果。
@@ -67,8 +71,10 @@ struct RegionLockApplyOutcome: Equatable, Sendable {
     enum Result: Equatable, Sendable {
         /// 提交成功（或产物与运行产物逐字相同未提交）且读回一致。
         case applied
-        /// 提交失败（非失联；含合成失败）。
+        /// 提交失败（非失联）。
         case submitFailed(reason: String)
+        /// 合成失败（受限产物未生成／不可读）：无法证明旧产物仍安全。
+        case productUnavailable(reason: String)
         /// 控制器失联，无法验证。
         case controllerUnreachable(reason: String)
         /// 读回与期望不一致。
@@ -117,12 +123,16 @@ enum RegionLockIntent: Equatable, Sendable {
     case removePolicy
     case applyRestricted(reason: RegionLockApplyReason)
     case applyUnrestricted
+    /// 收窄方向技术失败后的最小拒绝产物提交（先对受保护路径提交并验证拒绝产物）。
+    case applyRejectProduct
     case cancelActiveProbe
     case startProbe(reason: RegionLockProbeReason)
     case recordAdmissions([RegionAdmissionEntry])
     case cleanupDriftConnections(nodeNames: [String])
     case notice(RegionLockNotice)
     case notifyUser(titleKey: String, bodyKey: String, arguments: [String])
+    /// 清除「保护未确认」已发通知（状态恢复后撤下告警）。
+    case retractProtectionNotice
     case scheduleCheck(at: Date)
     case cancelScheduledCheck
     case invalidateAdmissionScope
@@ -183,8 +193,9 @@ struct RegionLockWorld: Equatable, Sendable {
     struct Evidence: Equatable, Sendable {
         /// 当前有效（未到期、指纹相符）的合格记录数。
         var qualified = 0
-        /// 实测异国（不合格）记录数。
-        var deviated = 0
+        /// 不合格的记录数（首启即异国＝不可用；「此前合格落别国」的偏离由
+        /// runtime.drifts 承载——落账后的世界快照已无法区分此前是否合格）。
+        var unavailable = 0
         /// 未知记录数。
         var unknown = 0
         var hasEvidence = false
@@ -269,6 +280,8 @@ enum RegionLockCoordinator {
                 control: &control,
                 runtime: &runtime,
                 world: world)
+        case .policyWriteFailed:
+            self.handlePolicyWriteFailed(runtime: &runtime, world: world)
         }
     }
 
@@ -317,15 +330,18 @@ enum RegionLockCoordinator {
         var intents: [RegionLockIntent] = [.cancelActiveProbe, .cancelScheduledCheck, .removePolicy]
         if world.isRemoteTarget {
             // 预览远程：不触发本机重载（:332）；策略已删，切回本地时再重合成解除。
+            // idle 不残留作用域字段（组／选项／国家／证据全部清空）。
             control.pendingRestorePolicy = nil
-            runtime = RegionLockRuntimeState(policy: policy, phase: .idle)
+            runtime.phase = .idle
+            runtime.resetScopedFields()
             intents.append(RegionLockNotice(key: "log.region_lock.disable_deferred_until_local").intent)
             return intents
         }
         guard world.isCoreRunning else {
-            // 停核：持久化意愿（策略已删），下次启动生效（:331）。
+            // 停核：持久化意愿（策略已删），下次启动生效（:331）；idle 不残留作用域字段。
             control.pendingRestorePolicy = nil
-            runtime = RegionLockRuntimeState(policy: policy, phase: .idle)
+            runtime.phase = .idle
+            runtime.resetScopedFields()
             intents.append(RegionLockNotice(key: "log.region_lock.disable_deferred_to_next_start").intent)
             return intents
         }
@@ -361,12 +377,6 @@ enum RegionLockCoordinator {
         if let rejection {
             return [rejection.intent]
         }
-        // 改锁前不先发切换请求；全程不对锁定组发任何改选请求。
-        control.pendingRestorePolicy = policy
-        control.probeGenerationSequence += 1
-        control.activeProbe = nil
-        control.pendingDriftRecheck = false
-        control.awaitingDriftConfirmation = false
         var record = policy
         record.option = option
         record.country = country.uppercased()
@@ -377,7 +387,26 @@ enum RegionLockCoordinator {
         runtime.driftPendingConfirmation = false
         runtime.blockedReason = nil
         runtime.progress = nil
+        runtime.lastVerifiedAt = nil
+        runtime.nextRecheckAt = nil
         runtime.phase = .pendingVerification
+        // 作废在途探测（停核／运行两路都要：旧回包不得覆盖新目标）。
+        control.probeGenerationSequence += 1
+        control.activeProbe = nil
+        control.pendingDriftRecheck = false
+        control.awaitingDriftConfirmation = false
+        // 停核：只写新意愿，不提交（与启用同口径）；下次启动 launch 链按新意愿带上
+        // 受限／拒绝产物，coreReady 再核验。
+        guard world.isCoreRunning else {
+            return [
+                .cancelActiveProbe,
+                .cancelScheduledCheck,
+                .writePolicy(record),
+                RegionLockNotice(key: "log.region_lock.change_deferred_to_core_start").intent,
+            ]
+        }
+        // 改锁前不先发切换请求；全程不对锁定组发任何改选请求。
+        control.pendingRestorePolicy = policy
         return [
             .cancelActiveProbe,
             .cancelScheduledCheck,
@@ -538,33 +567,45 @@ enum RegionLockCoordinator {
         guard outcome.result != .superseded else {
             return [RegionLockNotice(level: "info", key: "log.region_lock.apply_superseded").intent]
         }
-        switch reason {
+        let wasUnconfirmed = runtime.phase == .protectionUnconfirmed
+        let intents: [RegionLockIntent] = switch reason {
         case .enablement:
-            return self.handleEnablementApplySettled(
+            self.handleEnablementApplySettled(
                 outcome: outcome,
                 control: &control,
                 runtime: &runtime,
                 world: world)
         case .admissionUpdate, .driftRevocation, .recheckRestore, .lockChangeRestore:
-            return self.handleAdmissionApplySettled(
+            self.handleAdmissionApplySettled(
                 reason: reason,
                 outcome: outcome,
                 control: &control,
                 runtime: &runtime,
                 world: world)
         case .lockChange:
-            return self.handleLockChangeApplySettled(
+            self.handleLockChangeApplySettled(
                 outcome: outcome,
                 control: &control,
                 runtime: &runtime,
                 world: world)
         case .unlock:
-            return self.handleUnlockApplySettled(
+            self.handleUnlockApplySettled(
+                outcome: outcome,
+                control: &control,
+                runtime: &runtime,
+                world: world)
+        case .rejectProduct:
+            self.handleRejectProductApplySettled(
                 outcome: outcome,
                 control: &control,
                 runtime: &runtime,
                 world: world)
         }
+        // I4：离开「保护未确认」时撤下已发的持续告警通知。
+        if wasUnconfirmed, runtime.phase != .protectionUnconfirmed {
+            return intents + [.retractProtectionNotice]
+        }
+        return intents
     }
 
     private static func handleEnablementApplySettled(
@@ -584,7 +625,7 @@ enum RegionLockCoordinator {
                     .append(.scheduleCheck(at: world.now.addingTimeInterval(Double(policy.probeIntervalHours) * 3600)))
             }
             return intents
-        case .submitFailed, .readbackInconsistent:
+        case .submitFailed, .readbackInconsistent, .productUnavailable:
             // 首次启用不成功明确撤销（:283）；不显示已锁定。
             runtime.phase = .applyFailed
             runtime.blockedReason = nil
@@ -597,7 +638,7 @@ enum RegionLockCoordinator {
             ]
         case .controllerUnreachable:
             runtime.phase = .protectionUnconfirmed
-            return [self.protectionUnconfirmedNotice(outcome.result)]
+            return self.protectionUnconfirmedIntents(outcome.result)
         case .superseded:
             return []
         }
@@ -640,15 +681,96 @@ enum RegionLockCoordinator {
             return intents
         case .readbackInconsistent, .controllerUnreachable:
             runtime.phase = .protectionUnconfirmed
-            return [self.protectionUnconfirmedNotice(outcome.result)]
+            return self.protectionUnconfirmedIntents(outcome.result)
         case .submitFailed:
-            // 新策略无法应用时不切换（:343）：旧产物是否仍安全无法证明，按保护未确认
-            // 处理并持续告警，不假报已拦截。
-            runtime.phase = .protectionUnconfirmed
-            return [self.protectionUnconfirmedNotice(outcome.result)]
+            if reason == .admissionUpdate {
+                // I1 扩充方向（本轮无撤销，成员只增或不变）：旧产物仍安全，不切换，
+                // 仅告警（新策略无法应用时不切换，:343）；相位按当前证据恢复推导
+                // （探测期是待核验，落定后回到锁定／阻断的实际态）。
+                self.derivePhaseAfterApply(runtime: &runtime, world: world, note: world.runningNote)
+                return [RegionLockNotice(
+                    level: "warning",
+                    key: "log.region_lock.expand_apply_failed",
+                    arguments: [self.reasonText(outcome.result)]).intent]
+            }
+            // I1 收窄方向（driftRevocation／lockChangeRestore）：旧产物不再安全——先对
+            // 受保护路径提交并验证「仅锁定组 REJECT」的最小拒绝产物（:343）；拒绝产物
+            // 也无法提交／验证时才保护未确认（该提交的回填走 rejectProduct 分支）。
+            return [.applyRejectProduct]
+        case .productUnavailable:
+            // 合成失败（产物未生成／不可读）：无法证明旧产物仍安全，同收窄方向先提交
+            // 拒绝产物兜底。
+            return [.applyRejectProduct]
         case .superseded:
             return []
         }
+    }
+
+    /// 最小拒绝产物提交的回填：拒绝产物已提交并读回验证 → 受保护路径显式阻断；
+    /// 无法提交／验证 → 保护未确认（持续告警，:343）。
+    private static func handleRejectProductApplySettled(
+        outcome: RegionLockApplyOutcome,
+        control: inout RegionLockControlState,
+        runtime: inout RegionLockRuntimeState,
+        world: RegionLockWorld) -> [RegionLockIntent]
+    {
+        switch outcome.result {
+        case .applied:
+            runtime.hints = self.hints(from: outcome.note)
+            runtime.phase = .blocked
+            runtime.blockedReason = self.classifyBlocked(
+                world: world,
+                note: outcome.note ?? RegionRestrictionNote(
+                    lockedGroup: "",
+                    lockedOption: "",
+                    lockedCountry: "",
+                    rejected: true,
+                    rejectReason: nil,
+                    originalOptions: [],
+                    replacements: [],
+                    generalGroups: [],
+                    conflicts: [],
+                    sniffer: .init(
+                        performed: false,
+                        skippedReason: nil,
+                        removedReferences: [],
+                        unresolvableRemaining: []),
+                    readback: [],
+                    inlineProviderName: "",
+                    storeSelectedDisabled: true),
+                hasDriftHistory: !runtime.drifts.isEmpty)
+            control.pendingDriftRecheck = false
+            return [
+                RegionLockNotice(
+                    level: "warning",
+                    key: "log.region_lock.reject_product_applied",
+                    arguments: [world.policy?.group ?? ""]).intent,
+            ]
+        case .submitFailed, .readbackInconsistent, .controllerUnreachable, .productUnavailable:
+            runtime.phase = .protectionUnconfirmed
+            return self.protectionUnconfirmedIntents(outcome.result)
+        case .superseded:
+            return []
+        }
+    }
+
+    /// 意愿落盘失败（M4）：拒绝推进，运行态回到策略实际状态并告警。
+    private static func handlePolicyWriteFailed(
+        runtime: inout RegionLockRuntimeState,
+        world: RegionLockWorld) -> [RegionLockIntent]
+    {
+        if let policy = world.policy, policy.enabled, !policy.group.isEmpty {
+            runtime.syncPolicyFields(policy)
+            runtime.hints = self.hints(from: world.runningNote)
+            self.derivePhaseAfterApply(runtime: &runtime, world: world, note: world.runningNote)
+        } else {
+            runtime.phase = .idle
+            runtime.resetScopedFields()
+        }
+        return [RegionLockNotice(
+            level: "warning",
+            key: "log.region_lock.policy_write_failed",
+            arguments: [world.policy?.group ?? ""]).intent]
     }
 
     private static func handleLockChangeApplySettled(
@@ -668,11 +790,11 @@ enum RegionLockCoordinator {
                     .append(.scheduleCheck(at: world.now.addingTimeInterval(Double(policy.probeIntervalHours) * 3600)))
             }
             return intents
-        case .submitFailed, .readbackInconsistent:
+        case .submitFailed, .readbackInconsistent, .productUnavailable:
             // 技术提交失败：恢复仍有效的旧锁（恢复旧策略并重合成提交）。
             guard let old = control.pendingRestorePolicy else {
                 runtime.phase = .protectionUnconfirmed
-                return [self.protectionUnconfirmedNotice(outcome.result)]
+                return self.protectionUnconfirmedIntents(outcome.result)
             }
             control.pendingRestorePolicy = nil
             runtime.lockedOption = old.option
@@ -687,9 +809,13 @@ enum RegionLockCoordinator {
                     arguments: [Self.reasonText(outcome.result)]).intent,
             ]
         case .controllerUnreachable:
-            // 失联：保留新意愿（改锁失败保留原意愿，:283），状态如实为保护未确认。
+            // 失联（无法验证任何产物）：按 :283「意愿与生效结果分离——先把待处理意愿
+            // 写入可恢复记录」的口径，保留新的待处理意愿（策略已写盘，重试入口与下次
+            // 冷启动都按新意愿恢复），运行态如实为保护未确认。〔裁决点定档：改锁失败
+            // 的「保留原意愿」取保留新的待处理意愿；技术提交失败（有明确失败证据）则
+            // 走上面的恢复旧锁路径。〕
             runtime.phase = .protectionUnconfirmed
-            return [self.protectionUnconfirmedNotice(outcome.result)]
+            return self.protectionUnconfirmedIntents(outcome.result)
         case .superseded:
             return []
         }
@@ -710,7 +836,7 @@ enum RegionLockCoordinator {
                 .cancelScheduledCheck,
                 RegionLockNotice(key: "log.region_lock.disabled").intent,
             ]
-        case .submitFailed, .readbackInconsistent, .controllerUnreachable:
+        case .submitFailed, .readbackInconsistent, .controllerUnreachable, .productUnavailable:
             // 失败时保留原状态（:331）：恢复策略意愿、相位原样不动（运行产物仍是
             // 受限版），如实提示。
             var intents: [RegionLockIntent] = []
@@ -864,7 +990,8 @@ enum RegionLockCoordinator {
         runtime.measuredCountries.formUnion(world.evidence.measuredCountries)
         if let note, note.rejected {
             runtime.phase = .blocked
-            runtime.blockedReason = self.classifyBlocked(world: world, note: note)
+            runtime.blockedReason = self.classifyBlocked(
+                world: world, note: note, hasDriftHistory: !runtime.drifts.isEmpty)
             return
         }
         if world.evidence.qualified > 0 {
@@ -878,13 +1005,15 @@ enum RegionLockCoordinator {
 
     private static func classifyBlocked(
         world: RegionLockWorld,
-        note: RegionRestrictionNote) -> RegionLockBlockedReason
+        note: RegionRestrictionNote,
+        hasDriftHistory: Bool) -> RegionLockBlockedReason
     {
         if world.evidence.qualified > 0 {
             // 有合格成员却仍拒绝：锁定组不可判定或选项失效（builder 拒绝原因）。
             return .optionInvalid
         }
-        if world.evidence.deviated > 0 { return .deviated }
+        if hasDriftHistory { return .deviated }
+        if world.evidence.unavailable > 0 { return .unavailable }
         if world.evidence.unknown > 0 { return .unknown }
         if world.evidence.hasEvidence { return .unavailable }
         return .unverified
@@ -919,37 +1048,50 @@ enum RegionLockCoordinator {
         return hints
     }
 
-    private static func measuredCountry(of outcome: RegionNodeProbeOutcome) -> String? {
+    /// 实测国家（I2）：双族不一致时优先取异国证据（合格判定按最严族算不合格，
+    /// 实测国也按异国报告，避免「期望 US 实测 US」的自相矛盾文案）；其次同国；全
+    /// 未知为 nil（不写成不合格）。
+    static func measuredCountry(of outcome: RegionNodeProbeOutcome) -> String? {
+        var sameCountry: String?
         for evidence in [outcome.ipv4Evidence, outcome.ipv6Evidence] {
             guard let evidence else { continue }
             switch evidence.state {
-            case let .sameCountry(country):
-                return country.uppercased()
             case let .differentCountry(country):
                 return country.uppercased()
+            case let .sameCountry(country):
+                sameCountry = country.uppercased()
             case .unknown:
                 continue
             }
         }
-        return nil
+        return sameCountry
     }
 
     private static func reasonText(_ result: RegionLockApplyOutcome.Result) -> String {
         switch result {
         case .applied:
             ""
-        case let .submitFailed(reason), let .controllerUnreachable(reason), let .readbackInconsistent(reason):
+        case let .submitFailed(reason), let .productUnavailable(reason),
+             let .controllerUnreachable(reason), let .readbackInconsistent(reason):
             reason
         case .superseded:
             ""
         }
     }
 
-    private static func protectionUnconfirmedNotice(_ result: RegionLockApplyOutcome.Result) -> RegionLockIntent {
-        RegionLockNotice(
-            level: "warning",
-            key: "log.region_lock.protection_unconfirmed",
-            arguments: [self.reasonText(result)]).intent
+    /// 「保护未确认」持续告警（:343）：日志＋系统通知（同标识符相互替换，不堆叠）；
+    /// 状态恢复后由 retractProtectionNotice 撤下。
+    private static func protectionUnconfirmedIntents(_ result: RegionLockApplyOutcome.Result) -> [RegionLockIntent] {
+        [
+            RegionLockNotice(
+                level: "warning",
+                key: "log.region_lock.protection_unconfirmed",
+                arguments: [self.reasonText(result)]).intent,
+            .notifyUser(
+                titleKey: "app.region_lock.protection_unconfirmed_notice_title",
+                bodyKey: "app.region_lock.protection_unconfirmed_notice_body",
+                arguments: [self.reasonText(result)]),
+        ]
     }
 
     private static func driftNoticeIntents(_ findings: [RegionLockDriftFinding]) -> [RegionLockIntent] {

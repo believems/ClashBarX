@@ -772,6 +772,12 @@
 "app.region_lock.drift_notice_body" = "发现异国出口（期望 %@，实测 %@），已撤销准入并清理连接。";
 "app.region_lock.recheck_notice_title" = "AI 出口地区锁定";
 "app.region_lock.recheck_notice_body" = "仅手动核验模式：旧准入已失效撤销，请手动发起重测。";
+"log.region_lock.expand_apply_failed" = "准入扩充产物提交失败，保持当前锁定状态（旧产物仍安全）：%@";
+"log.region_lock.reject_product_applied" = "收窄方向提交失败，已对锁定分组「%@」提交并验证拒绝产物。";
+"log.region_lock.policy_write_failed" = "地区锁定意愿写入失败，本次操作未推进（分组「%@」保持策略实际状态）。";
+"log.region_lock.change_deferred_to_core_start" = "改锁意愿已保存：内核未运行，下次启动即按新目标载入并核验。";
+"app.region_lock.protection_unconfirmed_notice_title" = "AI 出口地区锁定";
+"app.region_lock.protection_unconfirmed_notice_body" = "保护未确认（%@）：控制器失联或产物无法验证，持续告警中，可重试或手动停止核验。";
 
 "app.memoryguard.restarted" = "内核内存超过 %d MB 阈值，内存守护已自动重启内核。";
 "app.memoryguard.gc_triggered" = "内核内存超过阈值，已先触发内核垃圾回收（debug 日志级别）。";

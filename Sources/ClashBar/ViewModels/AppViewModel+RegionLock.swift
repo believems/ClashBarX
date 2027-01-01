@@ -61,7 +61,7 @@ extension AppViewModel {
     }
 
     /// 受限产物落 state/runtime/（与既有运行时产物同目录，文件名以 runtime-regionlock- 区分）。
-    private func writeRegionLockedProduct(_ yaml: String, forOriginal path: String) throws -> URL {
+    func writeRegionLockedProduct(_ yaml: String, forOriginal path: String) throws -> URL {
         let stateDirectory = self.workingDirectoryManager.stateDirectoryURL
             .appendingPathComponent("runtime", isDirectory: true)
         let directory = try self.workingDirectoryManager.normalizeAndValidateWithinRoot(stateDirectory)
