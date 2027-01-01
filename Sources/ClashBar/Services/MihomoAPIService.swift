@@ -421,7 +421,8 @@ final class MihomoAPIService: MihomoAPITransporting, @unchecked Sendable {
         else {
             throw APIError.invalidURL
         }
-        components.path = endpoint.path
+        // Endpoint.path 的动态段已编码，按已编码形态写入，否则会被再编码一次（% → %25）。
+        components.percentEncodedPath = endpoint.path
         if !endpoint.queryItems.isEmpty {
             components.queryItems = endpoint.queryItems
         }

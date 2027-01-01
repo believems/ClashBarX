@@ -107,12 +107,20 @@ struct RemoteMachineManagerView: TranslatingView {
                     self.localMachineRow
 
                     ForEach(self.store.machines) { machine in
+                        let isActive = self.store.activeTarget == .remote(machine)
                         RemoteMachineRowView(
                             machine: machine,
                             store: self.store,
                             onEdit: { self.editorMode = .edit(machine) },
                             editAccessibilityLabel: self.tr("ui.machine.edit"),
                             deleteAccessibilityLabel: self.tr("ui.action.delete"),
+                            // 删掉正在连接的那台要先把会话切走，切不动（核心操作进行中等）时不允许删。
+                            canDelete: !isActive || self.appViewModel.canSwitchMachine,
+                            onDelete: {
+                                Task { @MainActor in
+                                    await self.appViewModel.removeRemoteMachine(machine)
+                                }
+                            },
                             onSwitchTarget: self.onSwitchTarget,
                             dismiss: self.dismiss)
                     }
@@ -189,6 +197,8 @@ private struct RemoteMachineRowView: View {
     let onEdit: () -> Void
     let editAccessibilityLabel: String
     let deleteAccessibilityLabel: String
+    let canDelete: Bool
+    let onDelete: () -> Void
     let onSwitchTarget: (MachineTarget) -> Void
     let dismiss: DismissAction
 
@@ -257,8 +267,9 @@ private struct RemoteMachineRowView: View {
                     hovered: self.isHoveringDelete,
                     destructive: true)
                 {
-                    self.store.removeMachine(id: self.machine.id)
+                    self.onDelete()
                 }
+                .disabled(!self.canDelete)
                 .onHover { self.isHoveringDelete = $0 }
             }
         }

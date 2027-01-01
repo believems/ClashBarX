@@ -534,7 +534,7 @@ extension AppViewModel {
         if let externalUIName = externalUIName?.trimmedNonEmpty {
             path += "/\(self.encodedURLPathComponent(externalUIName))"
         }
-        components.path = path
+        components.percentEncodedPath = path
         components.query = nil
         components.fragment = nil
         return components.string ?? "\(self.normalizedControllerAddress(controller))\(path)"

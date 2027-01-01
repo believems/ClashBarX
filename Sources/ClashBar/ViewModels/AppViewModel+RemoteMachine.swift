@@ -273,4 +273,21 @@ extension AppViewModel {
         await self.applySSIDStrategyForCurrentSSIDIfNeeded()
         if !self.showsDashboard { self.startPolling() }
     }
+
+    /// 件J J1：删除远程机。删的是正在连接的那台时先让会话离开它再删记录——
+    /// 预览模式切回本地；纯远程仪表盘模式没有本地可切，改接列表里的下一台（没有则清空）。
+    func removeRemoteMachine(_ machine: RemoteMachine) async {
+        guard self.remoteMachineStore.machines.contains(where: { $0.id == machine.id }) else { return }
+        let isActive = self.remoteMachineStore.activeTarget == .remote(machine)
+        if isActive, !self.isRemoteOnly {
+            // 切回本地与其他核心操作互斥；切不动时不能删，否则会话仍连着已不存在的机器。
+            guard self.canSwitchMachine else { return }
+            await self.switchToMachineTarget(.local)
+            guard self.remoteMachineStore.activeTarget.isLocal else { return }
+        }
+        self.remoteMachineStore.removeMachine(id: machine.id)
+        if isActive, self.isRemoteOnly {
+            self.activateRemoteDashboard(self.remoteMachineStore.dashboardMachine)
+        }
+    }
 }
