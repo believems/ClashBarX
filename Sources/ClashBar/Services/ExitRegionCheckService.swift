@@ -429,6 +429,7 @@ enum ExitRegionCheckService {
     }
 
     /// 一条检测请求的统一入口：同主机串行＋起止时间记录＋「已拒绝」跳过。
+    /// 起止时间在串行门获准后、紧贴请求发起前后记录（I-3：排队等待不计入时间窗）。
     private static func gatedFetch(
         _ fetcher: any ExitRegionFetching,
         context: ExitCheckRequestContext,
@@ -445,19 +446,24 @@ enum ExitRegionCheckService {
                 sourcePort: nil))
             return nil
         }
-        let startedAt = Date()
-        let response = try? await context.gate.perform(host) {
-            try await fetcher.fetch(request, redirectLimit: ExitRegionCheckConfig.redirectLimit)
+        let started = try? await context.gate.perform(host) { () async throws -> (
+            response: ExitRegionFetchResponse,
+            startedAt: Date) in
+            // 排队获准后先响应取消（M5），再开时间窗发请求。
+            try Task.checkCancellation()
+            let startedAt = Date()
+            let response = try await fetcher.fetch(request, redirectLimit: ExitRegionCheckConfig.redirectLimit)
+            return (response: response, startedAt: startedAt)
         }
         let endedAt = Date()
         context.recorder.append(
             ExitCheckRequestRecord(
                 siteKey: siteKey,
                 host: host,
-                startedAt: startedAt,
+                startedAt: started?.startedAt ?? endedAt,
                 endedAt: endedAt,
                 sourcePort: nil))
-        return response
+        return started?.response
     }
 
     // MARK: 判定（纯函数，供单测直测）
@@ -692,19 +698,30 @@ enum ExitRegionCheckService {
                     }
 
                     let request = ExitCheckSiteRequest(url: url, proxyPort: proxyPort)
-                    let startedAt = Date()
-                    let outcome = await gate.perform(host) {
-                        await prober.probe(request) { evidence in
-                            guard let routeCrossChecker else { return }
-                            await chainsBox.set(siteKey: urlString, chains: routeCrossChecker(evidence))
+                    let started: (outcome: ExitCheckSiteProbeOutcome, startedAt: Date)?
+                    do {
+                        started = try await gate.perform(host) {
+                            () async throws -> (outcome: ExitCheckSiteProbeOutcome, startedAt: Date) in
+                            // 排队获准后先响应取消（M5），再开时间窗探测（I-3 同款口径）。
+                            try Task.checkCancellation()
+                            let startedAt = Date()
+                            let outcome = await prober.probe(request) { evidence in
+                                guard let routeCrossChecker else { return }
+                                await chainsBox.set(siteKey: urlString, chains: routeCrossChecker(evidence))
+                            }
+                            return (outcome: outcome, startedAt: startedAt)
                         }
+                    } catch {
+                        started = nil
                     }
+                    let outcome = started?.outcome
+                        ?? ExitCheckSiteProbeOutcome(kind: .failed, body: nil, sourcePort: nil)
                     let endedAt = Date()
                     recorder.append(
                         ExitCheckRequestRecord(
                             siteKey: urlString,
                             host: host,
-                            startedAt: startedAt,
+                            startedAt: started?.startedAt ?? endedAt,
                             endedAt: endedAt,
                             sourcePort: outcome.sourcePort))
                     let ip: String? = outcome.body.flatMap { ExitCheckSiteResponseParser.ip(from: $0) }

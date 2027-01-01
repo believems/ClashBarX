@@ -4,6 +4,7 @@ import Foundation
 extension AppViewModel {
     /// 出口与 AI 地区检测入口（R9：仅用户点击触发，不做后台定时探测）。
     /// 端口口径与「本地代理端口显示」一致：混合端口 → 端口设置；无端口整项未知。
+    /// 件O M5：检测可中断——取消后不发布残缺报告、停掉短时订阅并复位状态。
     func runExitRegionCheck() async {
         switch ExitRegionCheckEntry.resolveAction(
             hasLocalPort: self.mixedProxyPort != nil,
@@ -22,12 +23,17 @@ extension AppViewModel {
             self.exitRegionNotice = nil
             self.exitRegionRouteStale = false
 
-            let fetcher = self.exitRegionFetcherFactory(port)
             let tailer = self.makeExitRegionLogTailer()
             tailer?.start()
+            // 收尾保证路径：无论正常结束、失败还是取消，都停订阅、复位状态与任务句柄。
+            defer {
+                tailer?.stop()
+                self.isExitRegionChecking = false
+                self.exitRegionCheckTask = nil
+            }
 
             var report = await ExitRegionCheckService.run(
-                fetcher: fetcher,
+                fetcher: self.exitRegionFetcherFactory(port),
                 customSites: self.exitCheckSiteStore.siteURLStrings,
                 siteProber: self.exitCheckSiteProber,
                 proxyPort: port,
@@ -35,20 +41,23 @@ extension AppViewModel {
                 routeCrossChecker: self.makeExitRegionRouteCrossChecker())
 
             // 匹配行投递早于请求收尾（实测 0.2–4.3ms），收尾前留一小段驻留再停订阅。
-            if let tailer {
+            // 无订阅通道时同样执行关联（已请求记录归「未知」、跳过记录归「已拒绝」）。
+            if tailer != nil {
                 try? await Task.sleep(nanoseconds: 200_000_000)
-                let lines = tailer.stop()
-                report.routePaths = ExitRouteCorrelator.resolve(records: report.requestRecords, lines: lines)
+            }
+            let lines = tailer?.stop() ?? []
+            report.routePaths = ExitRouteCorrelator.resolve(records: report.requestRecords, lines: lines)
+
+            if Task.isCancelled {
+                // 取消：保留上一次报告，不发布残缺结果。
+                self.exitRegionNotice = self.tr("ui.exit_region.stopped")
+                return
             }
 
             self.updateRejectedExitCheckHosts(from: report)
             self.logExitRegionRouteDisagreementsIfNeeded(from: report)
-            self.exitRegionCheckBaseline = (
-                configSubmitSequence: self.configSubmitSequence,
-                selectionSessionGeneration: self.proxySelectionSessionGeneration)
 
             self.exitRegionReport = report
-            self.isExitRegionChecking = false
             // 日志只记事件：不写跳转地址（Gemini 跳转地址可能携带出口 IP）。
             self.appendLog(level: "info", message: self.tr("log.exit_region.checked"))
         }
@@ -57,7 +66,7 @@ extension AppViewModel {
     /// 检测请求入口（件O O3：首次点击先过隐私确认，确认后才发请求）。
     func requestExitRegionCheck() {
         guard !self.exitCheckSiteStore.isPrivacyAcknowledged else {
-            Task { await self.runExitRegionCheck() }
+            self.startExitRegionCheckTask()
             return
         }
         self.isExitRegionPrivacySheetVisible = true
@@ -67,11 +76,21 @@ extension AppViewModel {
     func confirmExitRegionPrivacyAndRunCheck() {
         self.exitCheckSiteStore.acknowledgePrivacy()
         self.isExitRegionPrivacySheetVisible = false
-        Task { await self.runExitRegionCheck() }
+        self.startExitRegionCheckTask()
     }
 
     func cancelExitRegionPrivacyPrompt() {
         self.isExitRegionPrivacySheetVisible = false
+    }
+
+    /// 停止进行中的检测（M5）：取消传播到取数与自持连接探测；收尾由 runExitRegionCheck
+    /// 的 defer 保证（停订阅、复位状态、不发布残缺报告）。
+    func cancelExitRegionCheck() {
+        self.exitRegionCheckTask?.cancel()
+    }
+
+    private func startExitRegionCheckTask() {
+        self.exitRegionCheckTask = Task { await self.runExitRegionCheck() }
     }
 
     /// 隐私说明列出的站点域名（内置＋自定义，去重保序）。
@@ -117,7 +136,7 @@ extension AppViewModel {
     // MARK: - 短时日志订阅与交叉印证
 
     /// 检测期间的短时 `/logs?level=info` 订阅（独立于日志页订阅；控制器不可用时返回
-    /// nil——路径识别全部归「未知」，检测本身照常进行）。
+    /// nil——路径识别按无匹配行口径归「未知」，检测本身照常进行）。
     private func makeExitRegionLogTailer() -> ExitRegionLogTailer? {
         if let override = self.exitRegionLogTailerOverride { return override() }
         guard let client = self.apiClient else { return nil }

@@ -225,6 +225,65 @@ final class ExitRegionCheckFlowTests: XCTestCase {
         let claudeRecord = model.exitRegionReport?.requestRecords.first { $0.host == "claude.ai" }
         XCTAssertNil(claudeRecord?.startedAt, "跳过站点应登记为未发起请求")
     }
+
+    // MARK: - I-2 无订阅通道
+
+    /// 日志订阅不可用：已请求站点归「未知」、跳过站点归「已拒绝」，与正常路径统一。
+    func testTailerUnavailableResolvesUnknownWithoutGuessing() async throws {
+        try self.makeEnvironment()
+        self.routeSuccessIP()
+        self.fetcher.fail(host: "claude.ai")
+        let store = ExitCheckSiteStore(defaults: self.suiteDefaults())
+        store.acknowledgePrivacy()
+        let model = self.makeModel(store: store)
+        model.exitRegionLogTailerOverride = nil
+        model.rejectedExitCheckHosts = ["claude.ai"]
+
+        model.requestExitRegionCheck()
+        await self.waitFor { model.exitRegionReport != nil && !model.isExitRegionChecking }
+
+        XCTAssertEqual(model.exitRegionReport?.routePaths["chatgpt.com"], .unknown, "已请求但无匹配行必须归「未知」")
+        XCTAssertEqual(model.exitRegionReport?.routePaths["claude.ai"], .rejected, "跳过站点归「已拒绝」")
+    }
+
+    // MARK: - M5 检测可中断
+
+    /// 检测中取消：状态复位、短时订阅被停、上一次报告保留并提示「检测已停止」。
+    func testCancelDuringCheckResetsStateAndKeepsLastReport() async throws {
+        try self.makeEnvironment()
+        self.fetcher.holdNanoseconds = 3_000_000_000
+        let store = ExitCheckSiteStore(defaults: self.suiteDefaults())
+        store.acknowledgePrivacy()
+        let model = self.makeModel(store: store)
+        let tailerBox = TailerBox()
+        let logStream: OnDemandExitLogStream = self.logStream
+        model.exitRegionLogTailerOverride = {
+            let tailer = ExitRegionLogTailer(makeStream: { logStream }, timeout: 60)
+            tailerBox.set(tailer)
+            return tailer
+        }
+        let previousReport = ExitRegionCheckReport(
+            exitInfo: ExitRegionCheckReport.ExitInfo(ip: "198.51.100.9"),
+            chatgpt: .available(region: "US"),
+            claude: .unknown,
+            gemini: .unknown,
+            checkedAt: Date(timeIntervalSince1970: 123))
+        model.exitRegionReport = previousReport
+
+        model.requestExitRegionCheck()
+        await self.waitFor { model.isExitRegionChecking }
+        XCTAssertTrue(tailerBox.value?.isRunning ?? false, "检测中短时订阅应在运行")
+
+        model.cancelExitRegionCheck()
+        await self.waitFor { !model.isExitRegionChecking }
+
+        XCTAssertNil(model.exitRegionCheckTask, "取消后任务句柄应复位")
+        XCTAssertFalse(tailerBox.value?.isRunning ?? true, "取消后短时订阅必须被停")
+        XCTAssertEqual(model.exitRegionReport?.checkedAt, previousReport.checkedAt, "取消后保留上一次报告")
+        XCTAssertEqual(model.exitRegionReport?.exitInfo.ip, "198.51.100.9")
+        XCTAssertEqual(model.exitRegionNotice, model.tr("ui.exit_region.stopped"))
+        XCTAssertEqual(model.exitRegionReport?.customSiteResults, previousReport.customSiteResults)
+    }
 }
 
 // MARK: - 替身
@@ -246,6 +305,8 @@ private final class FlowScriptedFetcher: ExitRegionFetching, @unchecked Sendable
     private var requested: [String] = []
     /// 指定主机请求时的回调（驱动日志行按需投递），锁外调用。
     var onHostFetch: (@Sendable (String) async -> Void)?
+    /// 每次请求的驻留时长（M5 取消验证用；取消经 Task.sleep 传播为 CancellationError）。
+    var holdNanoseconds: UInt64 = 0
 
     func route(host: String, body: Data) {
         self.lock.lock()
@@ -270,6 +331,9 @@ private final class FlowScriptedFetcher: ExitRegionFetching, @unchecked Sendable
         let (shouldFail, body): (Bool, Data?) = self.lock.withLock {
             self.requested.append(host)
             return (self.failures.contains(host), self.responses[host])
+        }
+        if self.holdNanoseconds > 0 {
+            try await Task.sleep(nanoseconds: self.holdNanoseconds)
         }
         if let onHostFetch {
             await onHostFetch(host)
@@ -312,5 +376,23 @@ private final class OnDemandExitLogStream: ExitRegionLogStreaming {
             try await Task.sleep(nanoseconds: 2_000_000)
         }
         throw CancellationError()
+    }
+}
+
+/// 流程测试中持有短时订阅实例的盒子。
+private final class TailerBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: ExitRegionLogTailer?
+
+    var value: ExitRegionLogTailer? {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.stored
+    }
+
+    func set(_ tailer: ExitRegionLogTailer) {
+        self.lock.lock()
+        self.stored = tailer
+        self.lock.unlock()
     }
 }

@@ -162,6 +162,37 @@ final class ExitRegionPathIdentificationTests: XCTestCase {
         XCTAssertEqual(fetcher.requestedHosts.filter { $0 == "ip-api.com" }.count, 1)
     }
 
+    /// I-3：时间窗起点贴请求而非排队——同主机先行长请求（300ms）排队后，
+    /// 自定义站点记录的 startedAt 不早于先行请求释放前 50ms。
+    func testWindowStartExcludesQueueWait() async throws {
+        let fetcher = PathScriptedFetcher(tracker: HostConcurrencyTracker())
+        fetcher.route(
+            host: "ip-api.com",
+            body: Data(#"{"status":"success","query":"203.0.113.7"}"#.utf8))
+        fetcher.setDelay(host: "ip-api.com", nanoseconds: 300_000_000)
+        let prober = PathScriptedSiteProber()
+        prober.route(
+            host: "ip-api.com",
+            outcome: ExitCheckSiteProbeOutcome(
+                kind: .responded(statusCode: 200),
+                body: Data("198.51.100.9".utf8),
+                sourcePort: 55555))
+
+        let report = await ExitRegionCheckService.run(
+            fetcher: fetcher,
+            customSites: ["https://ip-api.com/custom"],
+            siteProber: prober,
+            proxyPort: 7890)
+
+        let record = try XCTUnwrap(report.requestRecords.first { $0.siteKey == "https://ip-api.com/custom" })
+        let enter = try XCTUnwrap(fetcher.enterTimestamp(for: "ip-api.com"))
+        let exit = try XCTUnwrap(fetcher.exitTimestamp(for: "ip-api.com"))
+        XCTAssertGreaterThanOrEqual(exit.timeIntervalSince(enter), 0.25, "先行请求应至少占用 250ms 形成排队")
+        XCTAssertGreaterThanOrEqual(
+            record.startedAt?.timeIntervalSince(exit) ?? -1, -0.05,
+            "排队后的时间窗起点不得早于占用释放前 50ms")
+    }
+
     /// 关联回填后报告的 routePaths 驱动复制文本中的路径行。
     func testCopyableTextIncludesRouteRows() {
         var report = ExitRegionCheckReport(
@@ -200,10 +231,33 @@ private final class PathScriptedFetcher: ExitRegionFetching, @unchecked Sendable
     private let tracker: HostConcurrencyTracker?
     /// 每次请求注入的延时（串行化验证用）。
     private let perRequestDelay: UInt64
+    /// 按主机覆盖延时（I-3 排队验证用：长占用同一主机的先行请求）。
+    private var perHostDelay: [String: UInt64] = [:]
+    /// 请求实际发起／返回的时刻（I-3：窗口起点应贴请求而非排队）。
+    private var enterTimestamps: [String: Date] = [:]
+    private var exitTimestamps: [String: Date] = [:]
 
     init(tracker: HostConcurrencyTracker? = nil, perRequestDelayNanoseconds: UInt64 = 50_000_000) {
         self.tracker = tracker
         self.perRequestDelay = perRequestDelayNanoseconds
+    }
+
+    func setDelay(host: String, nanoseconds: UInt64) {
+        self.lock.lock()
+        self.perHostDelay[host] = nanoseconds
+        self.lock.unlock()
+    }
+
+    func enterTimestamp(for host: String) -> Date? {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.enterTimestamps[host]
+    }
+
+    func exitTimestamp(for host: String) -> Date? {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.exitTimestamps[host]
     }
 
     func route(host: String, body: Data) {
@@ -226,16 +280,18 @@ private final class PathScriptedFetcher: ExitRegionFetching, @unchecked Sendable
 
     func fetch(_ request: URLRequest, redirectLimit: Int) async throws -> ExitRegionFetchResponse {
         guard let host = request.url?.host else { throw URLError(.badURL) }
-        let shouldFail: Bool
-        let body: Data?
-        (shouldFail, body) = self.lock.withLock {
+        let (shouldFail, body, delay): (Bool, Data?, UInt64) = self.lock.withLock {
             self.requested.append(host)
-            return (self.failures.contains(host), self.responses[host])
+            self.enterTimestamps[host] = Date()
+            return (self.failures.contains(host), self.responses[host], self.perHostDelay[host] ?? self.perRequestDelay)
         }
 
         self.tracker?.enter(host: host)
         defer { self.tracker?.exit(host: host) }
-        try? await Task.sleep(nanoseconds: self.perRequestDelay)
+        try? await Task.sleep(nanoseconds: delay)
+        self.lock.withLock {
+            self.exitTimestamps[host] = Date()
+        }
 
         if shouldFail { throw URLError(.notConnectedToInternet) }
         guard let body else { throw URLError(.notConnectedToInternet) }

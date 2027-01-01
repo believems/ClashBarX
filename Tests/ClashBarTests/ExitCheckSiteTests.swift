@@ -123,6 +123,26 @@ final class ExitCheckSiteTests: XCTestCase {
         XCTAssertFalse(IPLiteralValidator.isLiteral("203.0.113.7:80"))
     }
 
+    // MARK: - CONNECT 目标形态（M4 同族）
+
+    func testConnectTargetFormatter() {
+        XCTAssertEqual(ConnectTargetFormatter.target("::1", port: 443), "[::1]:443")
+        XCTAssertEqual(ConnectTargetFormatter.target("2001:db8::1", port: 8443), "[2001:db8::1]:8443")
+        XCTAssertEqual(ConnectTargetFormatter.target("example.com", port: 443), "example.com:443")
+        XCTAssertEqual(ConnectTargetFormatter.target("203.0.113.7", port: 80), "203.0.113.7:80")
+        XCTAssertEqual(ConnectTargetFormatter.hostField("::1"), "[::1]")
+        XCTAssertEqual(ConnectTargetFormatter.hostField("example.com"), "example.com")
+        XCTAssertEqual(ConnectTargetFormatter.hostField("203.0.113.7"), "203.0.113.7")
+    }
+
+    func testIPv6LiteralValidation() {
+        XCTAssertTrue(IPLiteralValidator.isIPv6Literal("::1"))
+        XCTAssertTrue(IPLiteralValidator.isIPv6Literal("2001:db8::1"))
+        XCTAssertFalse(IPLiteralValidator.isIPv6Literal("203.0.113.7"), "IPv4 不是 IPv6 字面量")
+        XCTAssertFalse(IPLiteralValidator.isIPv6Literal("example.com"))
+        XCTAssertFalse(IPLiteralValidator.isIPv6Literal(""))
+    }
+
     // MARK: - 存储
 
     /// 增删排序持久化到 clashbar.exitcheck.sites（字符串数组）。

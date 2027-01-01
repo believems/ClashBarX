@@ -85,11 +85,12 @@ struct NWConnectionExitCheckSiteProber: ExitCheckSiteProbing {
         let queue = DispatchQueue(label: "com.clashbarx.exit-site-probe")
         let parameters = NWParameters(tls: nil, tcp: Self.makeTCPParameters())
         let framerOptions = NWProtocolFramer.Options(definition: ConnectTunnelFramer.definition)
-        framerOptions[ConnectTunnelFramer.targetOptionKey] = "\(targetHost):\(targetPort)"
+        framerOptions[ConnectTunnelFramer.targetOptionKey] = ConnectTargetFormatter.target(targetHost, port: targetPort)
         framerOptions[ConnectTunnelFramer.stateOptionKey] = state
         parameters.defaultProtocolStack.applicationProtocols.insert(framerOptions, at: 0)
         if request.useTLS {
             let tlsOptions = NWProtocolTLS.Options()
+            // SNI 服务器名保持不带括号的主机形态。
             sec_protocol_options_set_tls_server_name(tlsOptions.securityProtocolOptions, targetHost)
             parameters.defaultProtocolStack.applicationProtocols.insert(tlsOptions, at: 0)
         }
@@ -103,7 +104,10 @@ struct NWConnectionExitCheckSiteProber: ExitCheckSiteProbing {
             switch connectionState {
             case .ready:
                 state.noteLocalEndpoint(connection.currentPath?.localEndpoint)
-                session.beginFetch(connection: connection, targetHost: targetHost, url: request.url)
+                session.beginFetch(
+                    connection: connection,
+                    targetHost: ConnectTargetFormatter.hostField(targetHost),
+                    url: request.url)
             case .waiting, .preparing, .setup:
                 state.noteLocalEndpoint(connection.currentPath?.localEndpoint)
             case .failed, .cancelled:
@@ -321,18 +325,23 @@ private final class ExitSiteFetchSession: @unchecked Sendable {
     }
 
     func awaitOutcome() async -> ExitCheckSiteProbeOutcome {
-        await withCheckedContinuation { (continuation: CheckedContinuation<ExitCheckSiteProbeOutcome, Never>) in
-            let pending = self.lock.withLock {
-                () -> (ExitCheckSiteProbeOutcome, CheckedContinuation<ExitCheckSiteProbeOutcome, Never>)? in
-                if let outcome = self.outcome {
-                    return (outcome, continuation)
+        // 取消即收尾（M5）：onCancel 同步完成结果，探测器的 defer 随后断连并撤看门狗。
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<ExitCheckSiteProbeOutcome, Never>) in
+                let pending = self.lock.withLock {
+                    () -> (ExitCheckSiteProbeOutcome, CheckedContinuation<ExitCheckSiteProbeOutcome, Never>)? in
+                    if let outcome = self.outcome {
+                        return (outcome, continuation)
+                    }
+                    self.continuation = continuation
+                    return nil
                 }
-                self.continuation = continuation
-                return nil
+                if let (outcome, continuation) = pending {
+                    continuation.resume(returning: outcome)
+                }
             }
-            if let (outcome, continuation) = pending {
-                continuation.resume(returning: outcome)
-            }
+        } onCancel: {
+            self.completeWithoutResponse()
         }
     }
 

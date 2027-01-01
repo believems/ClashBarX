@@ -789,8 +789,10 @@
 "ui.exit_region.route.rejected" = "Rejected";
 "ui.exit_region.route.proxied" = "Via proxy · ";
 "ui.exit_region.route.stale" = "Configuration changed; run the check again.";
-"ui.exit_region.no_proxy_hint" = "No proxy is active; this is this Mac's real exit.";
+"ui.exit_region.no_proxy_hint" = "System proxy and TUN are both off, so other apps on this Mac bypass the core; the results below reflect only the check requests as routed by the core's rules.";
 "ui.exit_region.action.view_connections" = "View Connections";
+"ui.exit_region.action.stop" = "Stop";
+"ui.exit_region.stopped" = "The check was stopped.";
 "ui.exit_region.privacy.title" = "Before You Check";
 "ui.exit_region.privacy.body" = "The check queries the sites below for this Mac's exit IP and region (including the ChatGPT, Claude and Gemini availability endpoints); those sites will see your exit IP. The check only runs on demand and never runs in the background.";
 "ui.exit_region.privacy.domains_title" = "Sites to be queried";
@@ -802,7 +804,7 @@
 "ui.exit_region.sites.empty" = "No custom sites yet.";
 "ui.exit_region.sites.placeholder" = "https://example.com/ip";
 "ui.exit_region.sites.add" = "Add";
-"ui.exit_region.sites.limit_hint" = "Up to 10 custom sites, checked in list order.";
+"ui.exit_region.sites.limit_hint" = "Up to 10 custom sites, shown in list order.";
 "ui.exit_region.sites.action.move_up" = "Move Up";
 "ui.exit_region.sites.action.move_down" = "Move Down";
 "ui.exit_region.sites.action.remove" = "Remove";

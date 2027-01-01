@@ -36,18 +36,23 @@ struct ExitRegionSectionView: TranslatingView {
 
             Spacer(minLength: 0)
 
+            // 检测中按钮转为「停止」（M5）：取消传播到取数与自持连接探测，远程目标仍禁用。
             Button {
-                self.appViewModel.requestExitRegionCheck()
+                if self.appViewModel.isExitRegionChecking {
+                    self.appViewModel.cancelExitRegionCheck()
+                } else {
+                    self.appViewModel.requestExitRegionCheck()
+                }
             } label: {
                 Label(
                     self.appViewModel.isExitRegionChecking
-                        ? self.tr("ui.exit_region.action.check_running")
+                        ? self.tr("ui.exit_region.action.stop")
                         : self.tr("ui.exit_region.action.check"),
-                    systemImage: "globe")
+                    systemImage: self.appViewModel.isExitRegionChecking ? "stop.fill" : "globe")
             }
             .appBorderedButtonStyle()
             .controlSize(.small)
-            .disabled(self.appViewModel.isRemoteTarget || self.appViewModel.isExitRegionChecking)
+            .disabled(self.appViewModel.isRemoteTarget)
         }
     }
 
@@ -173,12 +178,14 @@ struct ExitRegionSectionView: TranslatingView {
 
             self.routeTag(route)
 
+            // 值文本优先于路径标注（M7）：空间不足时截断标注、不截断值。
             Text(value)
                 .font(.app(size: T.FontSize.body, weight: .regular))
                 .foregroundStyle(nativePrimaryLabel)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .monospaced(monospaced)
+                .layoutPriority(1)
         }
     }
 
@@ -197,6 +204,7 @@ struct ExitRegionSectionView: TranslatingView {
                 .foregroundStyle(self.statusColor(status))
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .layoutPriority(1)
         }
     }
 

@@ -221,6 +221,28 @@ final class KernelRouteLogTests: XCTestCase {
         XCTAssertEqual(resolved["example.com"], .direct)
     }
 
+    /// IPv6 字面量目标（M4）：内核日志行 `[::1]:443` 形态解析出的主机与 URL.host（不带
+    /// 方括号）一致，自定义 IPv6 站点可按主机＋时间窗（或源端口）关联。
+    func testCorrelatesIPv6LiteralTargetHost() throws {
+        let line = try XCTUnwrap(
+            KernelRouteMatchLine.parse("[TCP] 127.0.0.1:51000 --> [::1]:443 match Match using DIRECT"))
+        XCTAssertEqual(line.targetHost, "::1")
+        XCTAssertEqual(line.targetPort, 443)
+
+        let lines = [TimestampedKernelRouteLine(
+            receivedAt: Date(timeIntervalSince1970: 100),
+            line: line)]
+        let record = ExitCheckRequestRecord(
+            siteKey: "https://[::1]/ip",
+            host: "::1",
+            startedAt: Date(timeIntervalSince1970: 99.9),
+            endedAt: Date(timeIntervalSince1970: 100.5),
+            sourcePort: 51000)
+        XCTAssertEqual(
+            ExitRouteCorrelator.resolve(records: [record], lines: lines)["https://[::1]/ip"],
+            .direct)
+    }
+
     // MARK: - 连接记录交叉印证（辅助证据）
 
     /// chains 与日志路径不一致时报告分歧（以日志为准由调用方处理）。

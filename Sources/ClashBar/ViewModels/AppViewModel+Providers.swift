@@ -27,7 +27,7 @@ extension AppViewModel {
         do {
             let summary: ProviderSummary = try await self.clientOrThrow().request(.ruleProviders)
             let names = summary.providers.keys.sorted()
-            _ = await self.updateProvidersSequential(
+            let result = await self.updateProvidersSequential(
                 names: names,
                 operation: { name in
                     try await self.clientOrThrow().requestNoResponse(.updateRuleProvider(name: name))
@@ -35,6 +35,10 @@ extension AppViewModel {
                 onError: { name, error in
                     tr("log.providers.rule_update_failed", name, error.localizedDescription)
                 })
+            // v1.5 件O I-4：任一规则订阅更新成功即可能改变站点路由（失败不触发）。
+            if !names.isEmpty, result.failed < names.count {
+                self.noteExitRegionRouteInvalidation()
+            }
         } catch {
             appendLog(level: "error", message: tr("log.providers.fetch_rule_failed", error.localizedDescription))
         }
@@ -69,7 +73,7 @@ extension AppViewModel {
             isProxyProvidersRefreshing = false
         }
 
-        _ = await self.updateProvidersSequential(
+        let result = await self.updateProvidersSequential(
             names: names,
             operation: { name in
                 defer { self.providerUpdating.remove(name) }
@@ -80,6 +84,10 @@ extension AppViewModel {
             onError: { name, error in
                 tr("log.providers.proxy_update_failed", name, error.localizedDescription)
             })
+        // v1.5 件O I-4：任一代理订阅更新成功即可能改变组内节点与 url-test 选择（失败不触发）。
+        if result.failed < names.count {
+            self.noteExitRegionRouteInvalidation()
+        }
 
         await self.refreshProvidersAndRules()
     }
@@ -238,6 +246,11 @@ extension AppViewModel {
             guard checkpoint() else { return }
         }
 
+        // v1.5 件O I-4：任一订阅更新成功即可能改变路由／组内节点（全部失败不触发）。
+        if total > 0, failed < total {
+            self.noteExitRegionRouteInvalidation()
+        }
+
         let resultPhase: ProviderRefreshPhase = failed == 0 ? .succeeded : .failed
         let resultMessage = failed == 0
             ? tr("app.provider_refresh.updated")
@@ -353,12 +366,17 @@ extension AppViewModel {
         refreshProxyGroups: Bool = false,
         operation: @escaping () async throws -> Void) async
     {
-        await runNoResponseAction(actionName) {
+        // v1.5 件O I-4：订阅内容更新成功即可能改变站点路由／组内节点，出口检测
+        // 路径标注过期（失败不触发）。返回值此前被忽略。
+        let updated = await runNoResponseAction(actionName) {
             try await operation()
             if refreshProxyGroups {
                 await self.refreshProxyGroups()
             }
             await self.refreshProvidersAndRules()
+        }
+        if updated {
+            self.noteExitRegionRouteInvalidation()
         }
     }
 }

@@ -10,4 +10,22 @@ enum IPLiteralValidator {
             inet_pton(AF_INET, pointer, &ipv4) == 1 || inet_pton(AF_INET6, pointer, &ipv6) == 1
         }
     }
+
+    /// IPv6 字面量（URL.host 对 IPv6 返回不带方括号的 `::1` 形态）。
+    static func isIPv6Literal(_ text: String) -> Bool {
+        var ipv6 = in6_addr()
+        return text.withCString { inet_pton(AF_INET6, $0, &ipv6) == 1 }
+    }
+}
+
+/// CONNECT 目标与 Host 头的主机形态：IPv6 字面量加方括号（`[::1]:443`），
+/// 其余（域名／IPv4）原样。SNI 服务器名始终用不带括号的主机。
+enum ConnectTargetFormatter {
+    static func hostField(_ host: String) -> String {
+        IPLiteralValidator.isIPv6Literal(host) ? "[\(host)]" : host
+    }
+
+    static func target(_ host: String, port: Int) -> String {
+        "\(self.hostField(host)):\(port)"
+    }
 }

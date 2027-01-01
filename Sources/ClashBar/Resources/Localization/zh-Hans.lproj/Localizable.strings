@@ -789,8 +789,10 @@
 "ui.exit_region.route.rejected" = "已拒绝";
 "ui.exit_region.route.proxied" = "经代理 · ";
 "ui.exit_region.route.stale" = "配置已变化，建议重新检测。";
-"ui.exit_region.no_proxy_hint" = "当前未经过代理，显示的是本机真实出口。";
+"ui.exit_region.no_proxy_hint" = "系统代理与 TUN 均未开启，本机其他应用不经内核；以下结果仅反映检测请求经内核规则路由后的出口。";
 "ui.exit_region.action.view_connections" = "查看连接页";
+"ui.exit_region.action.stop" = "停止";
+"ui.exit_region.stopped" = "检测已停止。";
 "ui.exit_region.privacy.title" = "检测前须知";
 "ui.exit_region.privacy.body" = "检测将向以下站点查询本机出口 IP 与地区（含 ChatGPT、Claude、Gemini 的可用性端点），这些站点会看到你的出口 IP。检测只在点击时发起，不会后台自动运行。";
 "ui.exit_region.privacy.domains_title" = "将要查询的站点";
@@ -802,7 +804,7 @@
 "ui.exit_region.sites.empty" = "暂无自定义站点。";
 "ui.exit_region.sites.placeholder" = "https://example.com/ip";
 "ui.exit_region.sites.add" = "添加";
-"ui.exit_region.sites.limit_hint" = "自定义站点最多 10 个，按列表顺序检测。";
+"ui.exit_region.sites.limit_hint" = "自定义站点最多 10 个，按列表顺序显示。";
 "ui.exit_region.sites.action.move_up" = "上移";
 "ui.exit_region.sites.action.move_down" = "下移";
 "ui.exit_region.sites.action.remove" = "移除";

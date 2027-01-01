@@ -97,6 +97,50 @@ final class ExitCheckSiteProberTests: XCTestCase {
         XCTAssertTrue(evidenceBox.sawEvidence)
     }
 
+    /// IPv6 字面量主机（M4）：CONNECT 目标与 Host 头加方括号（`[::1]:443`）。
+    func testProberBracketsIPv6LiteralConnectTargetAndHost() async throws {
+        let proxy = try MockExitSiteProxy(mode: .body("203.0.113.7"))
+        let proxyPort = try await proxy.start()
+        defer { proxy.stop() }
+
+        let request = try ExitCheckSiteRequest(
+            url: XCTUnwrap(URL(string: "https://[::1]/ip")),
+            proxyPort: proxyPort,
+            timeout: 3,
+            useTLS: false)
+        let outcome = await self.probe(
+            proxy: proxy, request: request, evidenceBox: self.makeEvidenceBox())
+
+        XCTAssertEqual(outcome.kind, .responded(statusCode: 200))
+        XCTAssertEqual(proxy.observedTargets, ["[::1]:443"], "CONNECT 目标应对 IPv6 字面量加方括号")
+        XCTAssertEqual(proxy.observedHostHeaders, ["[::1]"], "Host 头应对 IPv6 字面量加方括号")
+    }
+
+    /// 取消后探测器应立即返回（M5）：挂起不回应答的隧道，取消经 cancellation handler 收尾。
+    func testProberReturnsPromptlyAfterCancellation() async throws {
+        let proxy = try MockExitSiteProxy(mode: .hang)
+        let proxyPort = try await proxy.start()
+        defer { proxy.stop() }
+
+        let request = try ExitCheckSiteRequest(
+            url: XCTUnwrap(URL(string: "https://echo.test/ip")),
+            proxyPort: proxyPort,
+            timeout: 3,
+            useTLS: false)
+        let prober = NWConnectionExitCheckSiteProber()
+        let task = Task {
+            await prober.probe(request) { _ in }
+        }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        task.cancel()
+        let started = Date()
+        let outcome = await task.value
+
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1.0, "取消后应立即返回，而非等看门狗")
+        XCTAssertEqual(outcome.kind, .failed)
+        XCTAssertNotNil(outcome.sourcePort, "取消前隧道已建立，源端口证据保留")
+    }
+
     /// 应答体按 16KB 截断（读取上限，超出即停）。
     func testProberCapsBodyAtLimit() async throws {
         let oversized = String(repeating: "x", count: ExitCheckSiteResponseParser.maximumBodyBytes + 4096)
@@ -142,6 +186,8 @@ private final class MockExitSiteProxy: @unchecked Sendable {
         case redirect
         case rejectConnect
         case closeAfterConnect
+        /// CONNECT 建立后对 GET 不应答也不断开（M5 取消验证：探测只能经取消收尾）。
+        case hang
     }
 
     private let mode: Mode
@@ -149,6 +195,7 @@ private final class MockExitSiteProxy: @unchecked Sendable {
     private let listener: NWListener
     private let lock = NSLock()
     private var targets: [String] = []
+    private var hostHeaders: [String] = []
     private var getRequests = 0
     private var didResume = false
 
@@ -200,6 +247,12 @@ private final class MockExitSiteProxy: @unchecked Sendable {
         self.lock.lock()
         defer { self.lock.unlock() }
         return self.getRequests
+    }
+
+    var observedHostHeaders: [String] {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.hostHeaders
     }
 
     private func handle(connection: NWConnection) {
@@ -268,6 +321,10 @@ private final class MockExitSiteProxy: @unchecked Sendable {
             }
             self.lock.lock()
             self.getRequests += 1
+            for line in text.components(separatedBy: "\r\n") where line.lowercased().hasPrefix("host:") {
+                self.hostHeaders.append(
+                    line.split(separator: ":", maxSplits: 1)[safe: 1]?.trimmingCharacters(in: .whitespaces) ?? "")
+            }
             self.lock.unlock()
             switch self.mode {
             case let .body(body):
@@ -279,6 +336,9 @@ private final class MockExitSiteProxy: @unchecked Sendable {
             case .closeAfterConnect, .rejectConnect:
                 // REJECT 形态：隧道 200 后对 GET 不回任何应答即断开。
                 connection.cancel()
+            case .hang:
+                // 挂起：不应答也不断开，等对端取消。
+                self.readGetRequest(connection: connection)
             }
         }
     }

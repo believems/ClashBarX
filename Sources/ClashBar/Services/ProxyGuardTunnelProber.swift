@@ -123,7 +123,9 @@ struct NWConnectionTunnelProber: TunnelProbing {
 
         let parameters = NWParameters(tls: nil, tcp: Self.makeTCPParameters())
         let framerOptions = NWProtocolFramer.Options(definition: ConnectTunnelFramer.definition)
-        framerOptions[ConnectTunnelFramer.targetOptionKey] = "\(request.targetHost):\(request.targetPort)"
+        framerOptions[ConnectTunnelFramer.targetOptionKey] = ConnectTargetFormatter.target(
+            request.targetHost,
+            port: request.targetPort)
         framerOptions[ConnectTunnelFramer.stateOptionKey] = state
         parameters.defaultProtocolStack.applicationProtocols.insert(framerOptions, at: 0)
         if request.useTLS {
@@ -344,7 +346,9 @@ final class TunnelProbeState: @unchecked Sendable {
         self.lock.unlock()
 
         let request = self.request
-        let headData = Self.headRequestData(host: request.targetHost, path: request.headPath)
+        let headData = Self.headRequestData(
+            host: ConnectTargetFormatter.hostField(request.targetHost),
+            path: request.headPath)
         connection.send(
             content: headData,
             contentContext: .defaultMessage,

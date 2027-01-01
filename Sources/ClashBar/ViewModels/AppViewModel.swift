@@ -623,8 +623,8 @@ final class AppViewModel: ObservableObject {
     @Published var exitRegionRouteStale = false
     /// 判「已拒绝」的站点主机：后续检测跳过请求（新配置变化时清空）。
     var rejectedExitCheckHosts: Set<String> = []
-    /// 检测完成时的（配置提交代次，选择会话代次）基线：变化即置 stale 提示。
-    var exitRegionCheckBaseline: (configSubmitSequence: Int, selectionSessionGeneration: Int)?
+    /// 检测任务句柄（M5：停止按钮取消用；收尾时由 runExitRegionCheck 清空）。
+    var exitRegionCheckTask: Task<Void, Never>?
     /// 检测站点与隐私确认标记（O2/O3）。
     let exitCheckSiteStore: ExitCheckSiteStore
     /// 自定义站点探测器与取数器工厂（测试注入替身）。
