@@ -348,8 +348,9 @@ struct RegionNodeProber {
         } catch let error as ExitRegionFetchError {
             return .failed(error == .redirectLimitExceeded ? .redirectAnomaly : .noResponse)
         } catch {
-            if let urlError = error as? URLError, urlError.code == .timedOut {
-                return .failed(.timedOut)
+            if let urlError = error as? URLError {
+                if urlError.code == .timedOut { return .failed(.timedOut) }
+                if urlError.code == .cancelled { return .failed(.cancelled) }
             }
             return .failed(.noResponse)
         }
@@ -427,8 +428,9 @@ struct RegionNodeProber {
         } catch let error as ExitRegionFetchError {
             return .failed(error == .redirectLimitExceeded ? .redirectAnomaly : .noResponse)
         } catch {
-            if let urlError = error as? URLError, urlError.code == .timedOut {
-                return .failed(.timedOut)
+            if let urlError = error as? URLError {
+                if urlError.code == .timedOut { return .failed(.timedOut) }
+                if urlError.code == .cancelled { return .failed(.cancelled) }
             }
             return .failed(.noResponse)
         }
@@ -458,13 +460,28 @@ struct RegionNodeProber {
         return .country(code)
     }
 
-    static func retryAfterSeconds(from headers: [String: String]) -> TimeInterval? {
+    /// Retry-After 指示：秒数或 HTTP-date（RFC 7231 IMF-fixdate，相对 now 折算；
+    /// 过去时间折为 0＝立即重试）。
+    static func retryAfterSeconds(from headers: [String: String], now: Date = Date()) -> TimeInterval? {
         for (key, value) in headers where key.lowercased() == "retry-after" {
-            if let seconds = TimeInterval(value.trimmingCharacters(in: .whitespaces)) {
-                return seconds
+            let text = value.trimmingCharacters(in: .whitespaces)
+            if let seconds = TimeInterval(text) {
+                return max(0, seconds)
             }
+            if let date = Self.httpDate(text) {
+                return max(0, date.timeIntervalSince(now))
+            }
+            return nil
         }
         return nil
+    }
+
+    private static func httpDate(_ text: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "GMT")
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
+        return formatter.date(from: text)
     }
 
     private func fetch(_ request: URLRequest) async throws -> ExitRegionFetchResponse {
@@ -581,7 +598,8 @@ struct RegionExitProbeRunner: Sendable {
                     host: "127.0.0.1",
                     port: entry.port,
                     username: entry.credential.username,
-                    password: entry.credential.password))
+                    password: entry.credential.password),
+                rejectInsecureRedirects: true)
         }
     }
 
@@ -679,33 +697,8 @@ struct RegionExitProbeRunner: Sendable {
         rateBudget: RegionProbeRateBudget,
         onOutcome: @escaping @Sendable (RegionNodeProbeOutcome) -> Void) async
     {
-        if !session.isDialEnvironmentEquivalent {
-            // 拨号环境与主核等价性不可证：结果未知，不替换生产路径。
-            for report in session.nodeReports {
-                if case let .ready(entry) = report.state {
-                    onOutcome(RegionNodeProber.unknownOutcome(
-                        entry: entry,
-                        reason: .environmentUnequivalent,
-                        ipv6Enabled: self.options.ipv6Enabled,
-                        port: entry.port))
-                } else {
-                    onOutcome(RegionNodeProber.unknownOutcome(
-                        entry: RegionProbeNodeEntry(
-                            nodeName: report.node.name,
-                            identity: report.node.identity,
-                            groupName: "",
-                            listenerName: "",
-                            port: 0,
-                            credential: RegionProbeCredential(username: "", password: "")),
-                        reason: Self.reason(for: report.state),
-                        ipv6Enabled: self.options.ipv6Enabled,
-                        port: nil))
-                }
-            }
-            return
-        }
-
-        // 非就绪节点（不可判定／端口耗尽／冲突／启动失败）同样有结果：绝不缺报。
+        // 非就绪节点（不可判定／端口耗尽／冲突／启动失败／等价性不可证）同样有结果：
+        // 绝不缺报（等价性不可证的节点由会话记 environmentUnequivalent，不发请求）。
         for report in session.nodeReports {
             if case .ready = report.state { continue }
             onOutcome(RegionNodeProber.unknownOutcome(

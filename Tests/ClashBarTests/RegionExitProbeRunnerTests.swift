@@ -163,6 +163,59 @@ final class RegionExitProbeRunnerTests: XCTestCase {
         XCTAssertNil(RegionNodeProber.retryAfterSeconds(from: ["Retry-After": "soon"]))
     }
 
+    /// Retry-After 的 HTTP-date 形态（相对 now 折算；过去时间折为 0）。
+    func testRetryAfterHTTPDateParsing() throws {
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2027-01-01T12:00:00Z"))
+        XCTAssertEqual(
+            RegionNodeProber.retryAfterSeconds(
+                from: ["Retry-After": "Fri, 01 Jan 2027 12:00:07 GMT"],
+                now: now),
+            7)
+        XCTAssertEqual(
+            RegionNodeProber.retryAfterSeconds(
+                from: ["Retry-After": "Fri, 01 Jan 2027 11:59:50 GMT"],
+                now: now),
+            0, "过去时间＝立即重试")
+        XCTAssertNil(
+            RegionNodeProber.retryAfterSeconds(
+                from: ["Retry-After": "not-a-date"],
+                now: now))
+    }
+
+    /// M-5：探测取数器拒绝跳向明文——rejectInsecureRedirects 开启时跳 http 即
+    /// insecureRedirect；关闭时维持件E 既有跟随行为。
+    func testFetcherRejectsInsecureRedirectWhenEnabled() async throws {
+        let configuration = URLSessionFactory.makeEphemeralConfiguration(options: .init(
+            timeoutIntervalForRequest: 2,
+            timeoutIntervalForResource: 4))
+        configuration.protocolClasses = [InsecureRedirectStubProtocol.self]
+        do {
+            _ = try await URLSessionExitRegionFetcher(
+                configuration: configuration,
+                rejectInsecureRedirects: true)
+                .fetch(URLRequest(url: XCTUnwrap(URL(string: "https://redirect.test/"))), redirectLimit: 2)
+            XCTFail("expected insecureRedirect")
+        } catch let error as ExitRegionFetchError {
+            XCTAssertEqual(error, .insecureRedirect)
+        }
+        // 开关关闭（件E 既有行为）：跟随跳转到明文目标。
+        let followed = try await URLSessionExitRegionFetcher(
+            configuration: configuration)
+            .fetch(URLRequest(url: XCTUnwrap(URL(string: "https://redirect.test/"))), redirectLimit: 2)
+        XCTAssertEqual(followed.statusCode, 200)
+        XCTAssertEqual(followed.finalURL.absoluteString, "http://insecure.example/")
+    }
+
+    /// 生产取数器取消归因：URLError.cancelled → .cancelled（M-11）。
+    func testProberCancelledURLErrorMapsToCancelled() async {
+        self.stub.cancel(url: "https://ipv4.icanhazip.com")
+        let outcome = await self.probe(ipv6Enabled: true)
+        XCTAssertEqual(outcome.status, .unknown)
+        if case .unknown(.cancelled) = outcome.ipv4Evidence?.state {} else {
+            XCTFail("expected cancelled, got \(String(describing: outcome.ipv4Evidence))")
+        }
+    }
+
     // MARK: - 单节点核验（替身取数器）
 
     /// 双栈同国：v4 与 v6 分别请求各自的专用回显（不得把双栈服务一次响应当两族证明）。
@@ -333,11 +386,15 @@ final class RegionExitProbeRunnerTests: XCTestCase {
             dependencies: harness.dependencies,
             options: options)
         let nodes = harness.nodes
+        // M-12：用栅栏驱动取消时序——首个探测请求挂起等 release，主侧确认在途后取消。
+        let gate = RequestGate()
+        self.stub.attachGate(gate)
         let task = Task { () -> RegionExitProbeRunResult in
             await runner.run(nodes: nodes)
         }
-        try? await Task.sleep(for: .milliseconds(400))
+        await gate.awaitArrived()
         task.cancel()
+        gate.release()
         let result = await task.value
         XCTAssertFalse(result.didComplete)
         XCTAssertEqual(result.interruption, .cancelled)
@@ -358,7 +415,8 @@ final class RegionExitProbeRunnerTests: XCTestCase {
     func testRunnerProbeTimeoutMarksUnknown() async {
         let harness = RegionProbeHarness(nodeNames: ["NodeA"], fixedCredential: self.fixedCredential)
         self.routeQualifiedPath()
-        self.stub.delay = 3
+        // 看门狗 0.3 秒对 30 秒延迟：唯一结局是超时取消（可休眠原语，取消即返回）。
+        self.stub.delay = 30
         var options = RegionExitProbeRunOptions()
         options.probeTimeout = 0.3
         options.ipv6Enabled = false
@@ -492,6 +550,23 @@ final class StubNodeFetcher: ExitRegionFetching, @unchecked Sendable {
         self.lock.withLock { _ = self.failures.insert(url) }
     }
 
+    /// 抛 URLError(.cancelled) 的 URL（M-11 归因测试）。
+    func cancel(url: String) {
+        self.lock.withLock { _ = self.cancelled.insert(url) }
+    }
+
+    /// 门闩（M-12）：首个请求挂起等 release（started 用于确定性取消时序）。
+    func attachGate(_ gate: RequestGate) {
+        self.lock.withLock {
+            self.gate = gate
+            self.gateRemaining = 1
+        }
+    }
+
+    private var cancelled: Set<String> = []
+    private var gate: RequestGate?
+    private var gateRemaining = 0
+
     var requestedURLs: [String] {
         self.lock.withLock { self.requested }
     }
@@ -508,11 +583,17 @@ final class StubNodeFetcher: ExitRegionFetching, @unchecked Sendable {
         guard let key = request.url?.absoluteString else { throw URLError(.badURL) }
         self.beginRequest()
         defer { self.endRequest() }
+        if let gate = self.lock.withLock({ self.gate }), self.lock.withLock({ self.gateRemaining }) > 0 {
+            self.lock.withLock { self.gateRemaining -= 1 }
+            await gate.arrived()
+            await gate.awaitRelease()
+        }
         if self.delay > 0 {
             try await Task.sleep(for: .seconds(self.delay))
         }
         return try self.lock.withLock {
             self.requested.append(key)
+            if self.cancelled.contains(key) { throw URLError(.cancelled) }
             if self.failures.contains(key) { throw URLError(.notConnectedToInternet) }
             if var sequence = self.sequences[key], !sequence.isEmpty {
                 let response = sequence.removeFirst()
@@ -553,4 +634,90 @@ final class RegionProbeProgressRecorder: @unchecked Sendable {
     var last: Snapshot? {
         self.lock.withLock { self.latest }
     }
+}
+
+/// 请求门闩（M-12）：取数器替身在首个请求处挂起，主侧确认在途后取消再放行。
+final class RequestGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var arrivedWaiters: [CheckedContinuation<Void, Never>] = []
+    private var releaseWaiters: [CheckedContinuation<Void, Never>] = []
+    private var didArrive = false
+    private var didRelease = false
+
+    /// 取数器侧：报告已到达挂起点。
+    func arrived() async {
+        let waiters: [CheckedContinuation<Void, Never>] = self.lock.withLock {
+            self.didArrive = true
+            let pending = self.arrivedWaiters
+            self.arrivedWaiters = []
+            return pending
+        }
+        waiters.forEach { $0.resume() }
+    }
+
+    /// 主侧：等到取数器到达挂起点。
+    func awaitArrived() async {
+        let resumeNow = self.lock.withLock { self.didArrive }
+        if resumeNow { return }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let resumeNow = self.lock.withLock {
+                if self.didArrive { return true }
+                self.arrivedWaiters.append(continuation)
+                return false
+            }
+            if resumeNow { continuation.resume() }
+        }
+    }
+
+    /// 取数器侧：挂起等 release。
+    func awaitRelease() async {
+        let resumeNow = self.lock.withLock { self.didRelease }
+        if resumeNow { return }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let resumeNow = self.lock.withLock {
+                if self.didRelease { return true }
+                self.releaseWaiters.append(continuation)
+                return false
+            }
+            if resumeNow { continuation.resume() }
+        }
+    }
+
+    /// 主侧：放行。
+    func release() {
+        let waiters: [CheckedContinuation<Void, Never>] = self.lock.withLock {
+            self.didRelease = true
+            let pending = self.releaseWaiters
+            self.releaseWaiters = []
+            return pending
+        }
+        waiters.forEach { $0.resume() }
+    }
+}
+
+/// 302 跳向明文目标的桩协议：https://redirect.test/ → http://insecure.example/（200）。
+final class InsecureRedirectStubProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let client = self.client, let url = self.request.url else { return }
+        if url.absoluteString == "https://redirect.test/" {
+            let next = URL(string: "http://insecure.example/")!
+            let response = HTTPURLResponse(
+                url: url, statusCode: 302, httpVersion: "HTTP/1.1",
+                headerFields: ["Location": next.absoluteString])!
+            client.urlProtocol(self, wasRedirectedTo: URLRequest(url: next), redirectResponse: response)
+            client.urlProtocolDidFinishLoading(self)
+            return
+        }
+        let response = HTTPURLResponse(
+            url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+            headerFields: ["Content-Length": "2"])!
+        client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client.urlProtocol(self, didLoad: Data("ok".utf8))
+        client.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }
