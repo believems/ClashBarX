@@ -207,7 +207,10 @@ final class ManualSelectionStore {
         case let .failed(reason):
             self.cachedRecords = [:]
             self.pendingLoadDiagnostic = reason
-            self.isLedgerCorrupted = true
+            // 复审观察 2：置位也经统一回调出口（与 onPersistenceHealthChanged 的
+            // setPersistenceDegraded 对称——翻转必回调；构造期回调未挂时无效果，
+            // 装配方经初值读取同步，运行期翻转有回调）。
+            self.setLedgerCorrupted(true)
         }
     }
 
@@ -384,16 +387,21 @@ final class ManualSelectionStore {
             if self.isPersistenceDegraded {
                 self.setPersistenceDegraded(false)
             }
-            if self.isLedgerCorrupted {
-                self.isLedgerCorrupted = false
-                self.onLedgerCorruptedChanged?(false)
-            }
+            self.setLedgerCorrupted(false)
             self.didEmitDiagnostic = false
         } catch {
             // 磁盘写入失败：内存保护保留，降级状态可查询，同一持续性故障只告警一次。
             self.setPersistenceDegraded(true)
             self.diagnoseOnce("\(error)")
         }
+    }
+
+    /// 损坏态翻转的统一出口（复审观察 2：置位与复位都回调，装配方先读初值
+    /// 再挂回调——构造期置位经初值同步、运行期翻转经回调通知）。
+    private func setLedgerCorrupted(_ corrupted: Bool) {
+        guard self.isLedgerCorrupted != corrupted else { return }
+        self.isLedgerCorrupted = corrupted
+        self.onLedgerCorruptedChanged?(corrupted)
     }
 
     private func setPersistenceDegraded(_ degraded: Bool) {

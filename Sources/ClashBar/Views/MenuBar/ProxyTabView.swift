@@ -367,9 +367,11 @@ struct ProxyTabView: TranslatingView {
             // v1.5 评审 S1：手选账本写入降级的持续提示（内存保护仍在，磁盘未落盘）。
             if self.appViewModel.manualSelectionPersistenceDegraded {
                 self.manualSelectionPersistenceBanner()
-            } else if self.appViewModel.manualSelectionLedgerCorrupted {
-                // 评审 I4：账本损坏单独提示（旧手选未加载——写入降级文案的
-                // 「当前会话保护仍在」对损坏场景是错误陈述）。
+            }
+            // 评审 I4/复审观察 3：账本损坏单独提示（旧手选未加载——写入降级文案的
+            // 「当前会话保护仍在」对损坏场景是错误陈述）。与写入降级可并存
+            // （损坏未修复期间再次写入失败），两条独立呈现、空态零占位。
+            if self.appViewModel.manualSelectionLedgerCorrupted {
                 self.manualLedgerCorruptedBanner()
             }
             self.proxyQuickRows
