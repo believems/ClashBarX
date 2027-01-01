@@ -682,12 +682,22 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
         let outcome = self.lock.withLock { () -> (
             handled: Bool,
             intentional: Bool,
+            neverPublishedRunning: Bool,
             report: ManagedCoreTerminationReport?) in
             guard let current = process, current === terminatedProcess else {
-                return (false, false, nil)
+                return (false, false, false, nil)
             }
 
             let intentional = self.intentionalStop
+            // 启动即退出（run() 前后瞬间死亡、从未发布过 running）：只清理状态，
+            // 不走退出上报——start() 抛 MihomoProcessLaunchError 是调用方的唯一
+            // 通知（件G D8：启动抛错由恢复任务消费结果，不依赖再收到退出回调），
+            // 双通道通知会让用户同时看到启动失败与「内核已退出」两个提示。
+            // 须在改写 status 之前读：发布过 running 的进程退出走正常上报路径。
+            let neverPublishedRunning: Bool = {
+                if case .running = self.status { return false }
+                return true
+            }()
             self.intentionalStop = false
             self.process = nil
             self.status = .stopped
@@ -699,13 +709,15 @@ final class MihomoProcessManager: MihomoControlling, @unchecked Sendable {
                 launchGeneration: self.launchGeneration)
             self.activeStartTime = nil
             self.releasePipeHandlesLocked()
-            return (true, intentional, report)
+            return (true, intentional, neverPublishedRunning, report)
         }
 
         guard outcome.handled, let report = outcome.report else { return }
 
         if outcome.intentional {
             self.onLog?("[mihomo stopped] exit=\(code)")
+        } else if outcome.neverPublishedRunning {
+            self.onLog?("[mihomo terminated before running] pid=\(report.pid) exit=\(code)")
         } else {
             self.onLog?("[mihomo terminated] pid=\(report.pid) exit=\(code)")
             self.onTermination?(report)

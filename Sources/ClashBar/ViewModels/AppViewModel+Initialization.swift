@@ -89,6 +89,10 @@ extension AppViewModel {
         let persistedSystemProxyExceptions = loadPersistedSystemProxyExceptions() ?? Self.defaultSystemProxyExceptions
         self.replaceSystemProxyExceptionsDraft(with: persistedSystemProxyExceptions)
         self.lastSavedSystemProxyExceptions = self.normalizedSystemProxyExceptionValues(persistedSystemProxyExceptions)
+        // 本库登记过的系统代理目标（重启后内存所有权为空时，停核/退出清理按它
+        // 识别「仍是本库条目」的残留，不误清用户手动设置的他方代理）。
+        self.systemProxyExpectedTarget = self.decodeFromDefaults(
+            SystemProxyTarget.self, key: self.systemProxyTargetKey)
 
         self.startupRefreshTask = Task { [weak self] in
             guard let self else { return }

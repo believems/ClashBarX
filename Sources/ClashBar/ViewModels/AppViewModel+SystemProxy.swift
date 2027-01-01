@@ -30,6 +30,11 @@ extension AppViewModel {
         self.encodeToDefaults(target, key: self.systemProxyTargetKey)
     }
 
+    func forgetSystemProxyTarget() {
+        self.systemProxyExpectedTarget = nil
+        self.defaults.removeObject(forKey: self.systemProxyTargetKey)
+    }
+
     func startSystemProxyMonitoring() {
         guard self.systemProxyMonitorTask == nil else { return }
         self.systemProxyMonitor.start { [weak self] in self?.scheduleSystemProxyStatusRefresh() }
@@ -241,10 +246,11 @@ extension AppViewModel {
     }
 
     func systemProxyWriteStillCurrent(_ stamp: SystemProxyWriteStamp) -> Bool {
+        // 远程目标不下此拒绝：远程核运行时恢复系统代理是受支持的形态
+        // （isSystemProxyUsingRemoteCore）；「远程期间不写」由各调用侧 guard 承担。
         !Task.isCancelled
             && stamp.client === self.apiClient
             && stamp.controller == self.controller
-            && !self.isRemoteTarget
             && self.canUseController
     }
 
@@ -264,9 +270,17 @@ extension AppViewModel {
         }
         self.managedSystemProxy = enabled ? (host, ports) : nil
         try await self.systemProxyService.apply(enabled: enabled, host: host, ports: ports)
+        if enabled {
+            self.rememberSystemProxyTarget(host: host, ports: ports)
+        } else {
+            self.forgetSystemProxyTarget()
+        }
     }
 
     /// v1.4.0 件D A8：仅释放本应用设置的系统代理，返回释放前是否处于开启态。
+    /// 比对口径是 host＋ports 完全一致——系统代理设置没有所有权元数据，他方
+    /// 「恰好同主机同端口」的代理无法与本库条目区分，会被当作本库的释放；这是
+    /// 该口径的固有近似（同主机同端口意味着两条代理实际等价，误清不改变行为）。
     func releaseManagedSystemProxy() async throws -> Bool {
         guard let target = self.managedSystemProxy,
               try await self.isSystemProxyConfigured(host: target.host, ports: target.ports)
@@ -371,16 +385,21 @@ extension AppViewModel {
             let stamp = try SystemProxyWriteStamp(client: self.clientOrThrow(), controller: self.controller)
             let target = try await resolveSystemProxyTargetFromRuntimeConfig()
             let isConfigured = try await isSystemProxyConfigured(host: target.host, ports: target.ports)
-            if !isConfigured {
+            if isConfigured {
+                // 重启后所有权为空但系统代理仍是本应用条目的正常路径：重新认领
+                // 内存所有权（不写系统），否则后续端口同步会因无所有权被跳过。
+                self.managedSystemProxy = (host: target.host, ports: target.ports)
+                self.rememberSystemProxyTarget(host: target.host, ports: target.ports)
+            } else if try await self.readSystemProxyEnabledState() {
+                // 系统已有他方代理（用户手动设置的第三方代理）：跳过修复写入，
+                // 不覆盖用户自己的设置。
+                appendLog(level: "info", message: tr("log.system_proxy.restore_skipped_conflict"))
+            } else {
                 try await self.applySystemProxy(
                     enabled: true, host: target.host, ports: target.ports, stamp: stamp)
                 appendLog(
                     level: "info",
                     message: tr("log.system_proxy.startup_repaired", target.host, target.ports.primaryPort ?? 0))
-            } else {
-                // 重启后所有权为空但系统代理仍是本应用条目的正常路径：重新认领
-                // 内存所有权（不写系统），否则后续端口同步会因无所有权被跳过。
-                self.managedSystemProxy = (host: target.host, ports: target.ports)
             }
             try await self.applyCurrentSystemProxyExceptionsIfNeeded()
             self.clearSystemProxyOpenFailureHint()

@@ -462,7 +462,16 @@ extension AppViewModel {
         self.shutdownProxyGuard()
         // v1.4.0 件I C6/D4（BOSS 2026-12-26 拍对齐上游）：退出清理结果落 key——
         // 清理成功才在下次启动恢复代理；失败不恢复，残留由启动检测接管。
-        let cleared = self.systemProxyService.clearBlocking(timeout: 2.0)
+        // 仅在有开启意愿且系统代理仍是本库目标（含内存所有权已丢失的残留）时
+        // 清理；他方代理（用户手动设置）不动，也不写「下次启动恢复」为真。
+        let shouldClearSystemProxy =
+            self.hasSystemProxyOpenIntent && self.systemProxyStillMatchesExpectedTarget()
+        let cleared = shouldClearSystemProxy
+            ? self.systemProxyService.clearBlocking(timeout: 2.0)
+            : false
+        if cleared {
+            self.forgetSystemProxyTarget()
+        }
         self.defaults.set(cleared, forKey: self.systemProxyEnabledOnQuitKey)
         if processManager.isRunning {
             self.processManager.stopImmediately()
@@ -846,6 +855,13 @@ extension AppViewModel {
         self.isProxySyncing = true
         defer { self.isProxySyncing = false }
 
+        // 仅清除仍是本库目标的系统代理：与记录的目标比对一致（含内存所有权已
+        // 丢失的本库残留）才清；他方代理（用户手动设置的第三方代理）不动。
+        guard self.systemProxyStillMatchesExpectedTarget() else {
+            self.appendLog(level: "info", message: self.tr("log.system_proxy.stop_clear_skipped"))
+            return
+        }
+
         do {
             try await self.applySystemProxy(enabled: false, host: self.controllerHost(), ports: .disabled)
             self.isSystemProxyEnabled = false
@@ -926,13 +942,20 @@ extension AppViewModel {
                 let isAlreadyConfigured = try await self.isSystemProxyConfigured(
                     host: target.host,
                     ports: target.ports)
-                if !isAlreadyConfigured {
-                    try await self.applySystemProxy(
-                        enabled: true, host: target.host, ports: target.ports, stamp: stamp)
-                } else {
+                if isAlreadyConfigured {
                     // 所有权认领（同启动一致性检查）：条目仍是本应用的，重启后
                     // 重新登记内存所有权，不写系统。
                     self.managedSystemProxy = (host: target.host, ports: target.ports)
+                    self.rememberSystemProxyTarget(host: target.host, ports: target.ports)
+                } else if try await self.readSystemProxyEnabledState() {
+                    // 系统已有他方代理（用户手动设置的第三方代理）：跳过恢复写入，
+                    // 不覆盖用户自己的设置；观察态按系统实际（有代理生效）置为开启。
+                    self.appendLog(
+                        level: "info",
+                        message: self.tr("log.system_proxy.restore_skipped_conflict"))
+                } else {
+                    try await self.applySystemProxy(
+                        enabled: true, host: target.host, ports: target.ports, stamp: stamp)
                 }
                 self.isSystemProxyEnabled = true
                 self.clearSystemProxyOpenFailureHint()

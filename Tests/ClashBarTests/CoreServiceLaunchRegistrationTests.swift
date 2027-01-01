@@ -60,24 +60,30 @@ final class CoreServiceLaunchRegistrationTests: XCTestCase {
             thrown = error
         }
 
-        // 退出可能早于或晚于 run() 返回，两种交错都合法，但结果必须一致：
-        // 退出恰好上报一次、状态清理、不残留运行态。
+        // 退出可能早于或晚于 run() 返回，两种交错都合法，但通知必须恰好走一条
+        // 通道：回调早于发布核对 → start() 抛 MihomoProcessLaunchError 且不触发
+        // 退出上报（启动抛错是唯一通知方，件G D8）；已发布 running 后死亡 →
+        // 恰好一次正常退出上报。两条通道并存＝用户会看到两个提示。
         let deadline = ContinuousClock.now + .seconds(5)
-        while fixture.manager.status != .stopped || recorder.count == 0 {
+        while fixture.manager.status != .stopped
+            || (thrown == nil && recorder.count == 0)
+        {
             if ContinuousClock.now >= deadline { break }
             usleep(50000)
         }
 
-        XCTAssertEqual(recorder.count, 1, "启动即退出的进程必须恰好产生一次退出上报")
-        XCTAssertEqual(recorder.all.first?.exitCode, 42)
-        XCTAssertGreaterThan(recorder.all.first?.pid ?? 0, 0)
-        XCTAssertEqual(fixture.manager.status, .stopped, "启动即退出后状态不得停在 running/starting")
-        XCTAssertFalse(fixture.manager.isRunning)
         if let thrown {
             XCTAssertTrue(
                 thrown is MihomoProcessLaunchError,
                 "启动即退出按启动失败抛给调用方，实际: \(thrown)")
+            XCTAssertEqual(recorder.count, 0, "启动抛错是唯一通知方：不得再触发退出上报（双通知）")
+        } else {
+            XCTAssertEqual(recorder.count, 1, "已发布 running 后的退出必须恰好上报一次")
+            XCTAssertEqual(recorder.all.first?.exitCode, 42)
+            XCTAssertGreaterThan(recorder.all.first?.pid ?? 0, 0)
         }
+        XCTAssertEqual(fixture.manager.status, .stopped, "启动即退出后状态不得停在 running/starting")
+        XCTAssertFalse(fixture.manager.isRunning)
     }
 
     func testNormalStartPublishesRunningStatusWithPid() throws {
@@ -137,12 +143,13 @@ final class CoreServiceLaunchRegistrationTests: XCTestCase {
     func testStopImmediatelyDrainsQueuedStartWithoutLeavingResidualProcess() async throws {
         let fixture = try self.makeFixture(script: "#!/bin/sh\n/bin/sleep 30\n")
         defer { fixture.manager.stopImmediately(); try? FileManager.default.removeItem(at: fixture.home) }
-        // 注入独立队列：先排一个占位慢块，使启动块确定处于「已排队未执行」状态。
+        // 注入独立队列：先排一个占位慢块，使启动块确定处于「已排队未执行」状态
+        // （800ms 余量覆盖全量测试并发负载下的 Task 入队延迟）。
         let queue = DispatchQueue(label: "test.clashbar.mihomo-process.operations")
         let queuedManager = MihomoProcessManager(
             workingDirectoryManager: WorkingDirectoryManager(homeDirectory: fixture.home),
             lifecycleQueue: queue)
-        queue.async { usleep(300_000) }
+        queue.async { usleep(800_000) }
 
         let startTask = Task { () -> CoreLifecycleStatus? in
             try? await queuedManager.startAsync(
