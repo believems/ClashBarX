@@ -348,6 +348,13 @@ extension AppViewModel {
                 control: &self.regionLockControl,
                 runtime: &self.regionLockState,
                 world: world)
+            // v1.5 件L L2.3c2：手动探测事件被消化但未发起探测（在途探测／远程／未启用
+            // 等被状态机拒绝）时丢弃未消费的身份过滤器——不得泄漏进后续探测轮。
+            if current == .manualProbeRequested,
+               !intents.contains(where: { if case .startProbe = $0 { true } else { false } })
+            {
+                self.regionLockProbeIdentityFilter = nil
+            }
             for (index, intent) in intents.enumerated() {
                 let followUps = await self.executeRegionLockIntent(intent, effects: effects)
                 if followUps.contains(.policyWriteFailed) {
@@ -807,6 +814,10 @@ extension AppViewModel {
     private func regionLockStartProbe(
         reason: RegionLockProbeReason, effects: RegionLockEffects) async -> [RegionLockEvent]
     {
+        // v1.5 件L L2.3c2：身份过滤器只作用于本轮探测——进入即消费（含守卫早退路径），
+        // 不得遗留到后续周期／启动轮。nil＝整组（既有行为不变）。
+        let identityFilter = self.regionLockProbeIdentityFilter
+        self.regionLockProbeIdentityFilter = nil
         guard let configID = self.manualSelectionConfigID,
               let policy = self.regionLockPolicyStore.policy(configID: configID),
               policy.enabled, !policy.group.isEmpty,
@@ -822,7 +833,8 @@ extension AppViewModel {
         let targets = RegionLockProbeTargetCollector.collect(
             option: policy.option,
             catalog: catalog,
-            portHints: self.regionAdmissionStore.portHints(configID: configID, group: policy.group))
+            portHints: self.regionAdmissionStore.portHints(configID: configID, group: policy.group),
+            identities: identityFilter)
         let environment = self.regionLockProbeEnvironmentSummary()
         let request = RegionLockProbeRequest(
             nodes: targets,

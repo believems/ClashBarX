@@ -929,7 +929,8 @@ enum RegionLockCoordinator {
                     sampledAt: outcome.sampledAt,
                     recheckIntervalHours: policy.probeIntervalHours),
                 portHint: outcome.port,
-                policyFingerprint: policy.judgmentFingerprint))
+                policyFingerprint: policy.judgmentFingerprint,
+                unknownReason: Self.unknownReasonRawValue(of: outcome)))
             if outcome.status == .unqualified,
                world.evidence.previouslyQualifiedIdentities.contains(outcome.identity)
             {
@@ -1099,6 +1100,16 @@ enum RegionLockCoordinator {
             }
         }
         return sameCountry
+    }
+
+    /// 未知原因落账值（v1.5 件L L2.3c2）：仅状态为 unknown 时取首个未知证据的原因
+    /// rawValue（v4 优先）；合格／不合格／不适用不落原因（判定本身不变，只加字段）。
+    static func unknownReasonRawValue(of outcome: RegionNodeProbeOutcome) -> String? {
+        guard outcome.status == .unknown else { return nil }
+        for evidence in [outcome.ipv4Evidence, outcome.ipv6Evidence] {
+            if case let .unknown(reason)? = evidence?.state { return reason.rawValue }
+        }
+        return nil
     }
 
     private static func reasonText(_ result: RegionLockApplyOutcome.Result) -> String {

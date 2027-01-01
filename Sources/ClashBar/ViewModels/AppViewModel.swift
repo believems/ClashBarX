@@ -881,6 +881,13 @@ final class AppViewModel: ObservableObject {
     /// 延后清连任务句柄（测试可 await 收束）。 // v1.5 件L 协同修正
     var regionLockDeferredCleanupTask: Task<Void, Never>?
 
+    /// —— v1.5 件L L2.3c2：链路图视图（逻辑见 AppViewModel+RegionLockLinkGraph.swift）——
+    /// 链路图 sheet 呈现标记（入口按钮由 L2.3c1 接线；present/dismiss 见链路图扩展）。 // v1.5 件L L2.3c2
+    @Published var isRegionLockLinkGraphSheetVisible = false
+    /// 单节点重测的身份过滤器（nil＝整组）：只作用于下一轮发起的手动探测，发起即消费、
+    /// 被拒绝即清，不泄漏进周期／启动轮。 // v1.5 件L L2.3c2
+    var regionLockProbeIdentityFilter: Set<String>?
+
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager
         self.coreOrphanCleaner = dependencies.coreOrphanCleaner
