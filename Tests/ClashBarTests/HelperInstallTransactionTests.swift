@@ -537,7 +537,7 @@ final class HelperInstallTransactionTests: XCTestCase {
         XCTAssertEqual(try self.fileData(confirmation.receiptPath), Data(confirmation.nonce.utf8))
     }
 
-    /// 评审 C1：预算自标记出现起算（8 秒＜脚本 10 秒回执窗口）——标记后探针耗时
+    /// 评审 C1：预算自标记出现起算（8 秒＜脚本回执窗口）——标记后探针耗时
     /// 超过预算即不再写回执（脚本此时已按 N4 回滚，不写虚假确认）。
     func testVerifierStopsWritingReceiptAfterPostMarkerBudget() async throws {
         let confirmation = try self.makeVerifierConfirmation()
@@ -546,7 +546,7 @@ final class HelperInstallTransactionTests: XCTestCase {
         let clock = TestClockBox(instant: ContinuousClock.now)
         let installer = ConfirmedHelperInstaller(
             probe: {
-                clock.instant = clock.instant + .seconds(9)
+                clock.advance(by: .seconds(9))
                 return true
             },
             authorizationPrompt: nil,
@@ -558,9 +558,13 @@ final class HelperInstallTransactionTests: XCTestCase {
         XCTAssertFalse(
             FileManager.default.fileExists(atPath: confirmation.receiptPath),
             "no receipt may be written after the script has already rolled back")
+        // 两个常量的先后关系锁在同一表达式：脚本回执窗口取自真实默认值
+        // （receiptWaitHalfSeconds 每档 0.5 秒），改脚本窗口而预算没跟上即红。
+        let scriptReceiptWindowSeconds = HelperInstallScriptOptions(
+            sourceBinaryPath: "", sourcePlistPath: "").receiptWaitHalfSeconds / 2
         XCTAssertLessThan(
-            ConfirmedHelperInstaller.postMarkerBudgetSeconds, 10,
-            "budget must stay inside the script's 10-second receipt window")
+            ConfirmedHelperInstaller.postMarkerBudgetSeconds, scriptReceiptWindowSeconds,
+            "budget must stay inside the script's receipt window")
     }
 
     /// 评审补条 3：ping 回包 message 携带 helperVersion，比对一致才算确认
@@ -935,10 +939,20 @@ final class HelperInstallTransactionTests: XCTestCase {
 }
 
 /// 评审 C1：可拨动的注入时钟盒，供核对预算语义单测。
+/// `@unchecked Sendable` 的正当性＝`instant` 的全部读写都经 `lock`（对齐 LockedFlag）。
 private final class TestClockBox: @unchecked Sendable {
-    var instant: ContinuousClock.Instant
+    private let lock = NSLock()
+    private var stored: ContinuousClock.Instant
+
+    var instant: ContinuousClock.Instant {
+        self.lock.withLock { self.stored }
+    }
+
+    func advance(by duration: Duration) {
+        self.lock.withLock { self.stored = self.stored + duration }
+    }
 
     init(instant: ContinuousClock.Instant) {
-        self.instant = instant
+        self.stored = instant
     }
 }
