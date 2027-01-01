@@ -133,6 +133,13 @@
 "ui.section.proxy_providers" = "代理提供者";
 "ui.section.proxy_groups" = "代理组";
 "ui.proxy.active_group_help" = "当前生效节点所在的分组";
+"ui.proxy.region_lock_first_check" = "当前 AI 分组选择是 %@，是否保留？";
+"ui.proxy.region_lock_first_check_keep" = "保留";
+"ui.proxy.region_lock_first_check_change" = "改选";
+"ui.proxy.region_lock_unavailable" = "不可用·已保持";
+"ui.proxy.target_missing" = "手选目标已移除";
+"ui.proxy.keep_selection" = "保持此选择";
+"ui.proxy.release_selection" = "取消保持";
 "ui.section.basic_settings" = "基础设置";
 "ui.section.proxy_ports" = "代理端口";
 "ui.section.system_proxy_exceptions" = "代理绕过";
@@ -590,6 +597,10 @@
 "ui.settings.proxy_guard_probe_ok" = "网络连通正常";
 "ui.settings.proxy_guard_probe_failed" = "探测失败（连续第 %d 次）";
 "ui.settings.proxy_guard_disabled_hint" = "开启后自动检测连通性，故障时切换组内节点并自愈订阅";
+"ui.settings.proxy_guard_respect_manual" = "手动选择恒定";
+"ui.settings.proxy_guard_respect_manual.help" = "手动选过的分组在节点不可用时只提示、不自动切换";
+"ui.settings.proxy_guard_failure_threshold" = "连续失败次数";
+"ui.settings.proxy_guard_dialerror_threshold" = "拨号错误阈值";
 "ui.action.proxy_guard_check_now" = "立即检查一次";
 "app.proxyguard.started" = "代理守护已开启，每 %d 秒探测一次。";
 "app.proxyguard.probe_failed" = "代理探测失败（%d/%d 次）。";
@@ -605,6 +616,21 @@
 "app.proxyguard.notifier.recovered.body.no_switch" = "中断约 %d 分钟，链路已恢复。";
 "app.proxyguard.notifier.failed.title" = "代理自动恢复未成功";
 "app.proxyguard.notifier.failed.body" = "已连续重试 %d 轮仍未恢复，请手动处理。";
+"app.proxyguard.switch_failed" = "自动切换分组「%1$@」到「%2$@」失败：%3$@";
+"app.proxyguard.manual_kept" = "「%1$@」的手动选择「%2$@」当前不可用，已保持不切换。";
+"app.proxyguard.chain_unknown" = "无法确认探测链路，本轮未自动改选。";
+"app.proxyguard.notifier.manual_kept.title" = "有手动选择的分组当前不可用";
+"app.proxyguard.notifier.manual_kept.body" = "已按你的选择保持，未自动切换：%@。";
+"app.proxyguard.notifier.chain_unknown.title" = "无法确认代理探测链路";
+"app.proxyguard.notifier.chain_unknown.body" = "本轮未自动改选，稍后将重试。";
+"app.manual_selection.external_detected" = "检测到外部改选：分组「%1$@」当前为「%2$@」，已按手动选择保护。";
+"app.manual_selection.external_reset" = "外部改选回到默认项：分组「%@」的推断记录已清除。";
+"app.manual_selection.diverged" = "内核未接受分组「%1$@」的选择「%2$@」（目标不可用等），已保留原意图。";
+"app.manual_selection.busy" = "内核升级进行中，请稍后再试。";
+"app.manual_selection.in_flight" = "该分组已有切换在进行中。";
+"app.manual_selection.remote_target" = "远程目标的手选不入本机账本。";
+"app.manual_selection.stale_controller" = "切换期间目标已变化，结果不明。";
+"log.manual_selection.state_unreadable" = "手选账本状态读写失败：%@";
 
 "app.memoryguard.restarted" = "内核内存超过 %d MB 阈值，内存守护已自动重启内核。";
 "app.memoryguard.gc_triggered" = "内核内存超过阈值，已先触发内核垃圾回收（debug 日志级别）。";

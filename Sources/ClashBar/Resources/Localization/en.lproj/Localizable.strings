@@ -131,6 +131,13 @@
 "ui.section.proxy_providers" = "Proxy Providers";
 "ui.section.proxy_groups" = "Proxy Groups";
 "ui.proxy.active_group_help" = "Group containing the active exit node";
+"ui.proxy.region_lock_first_check" = "Current AI selection: %@. Keep it?";
+"ui.proxy.region_lock_first_check_keep" = "Keep";
+"ui.proxy.region_lock_first_check_change" = "Change";
+"ui.proxy.region_lock_unavailable" = "Unavailable, kept";
+"ui.proxy.target_missing" = "Selected target removed";
+"ui.proxy.keep_selection" = "Keep this selection";
+"ui.proxy.release_selection" = "Release selection";
 "ui.section.basic_settings" = "Basic Settings";
 "ui.section.proxy_ports" = "Proxy Ports";
 "ui.section.system_proxy_exceptions" = "Proxy Bypass";
@@ -590,6 +597,10 @@
 "ui.settings.proxy_guard_probe_ok" = "Network is reachable";
 "ui.settings.proxy_guard_probe_failed" = "Probe failed (%d consecutive)";
 "ui.settings.proxy_guard_disabled_hint" = "When enabled, probes connectivity and recovers via in-group switch and subscription healing";
+"ui.settings.proxy_guard_respect_manual" = "Keep manual selections";
+"ui.settings.proxy_guard_respect_manual.help" = "Groups you picked are never auto-switched; you get a notice instead";
+"ui.settings.proxy_guard_failure_threshold" = "Consecutive failures";
+"ui.settings.proxy_guard_dialerror_threshold" = "Dial error threshold";
 "ui.action.proxy_guard_check_now" = "Check now";
 "app.proxyguard.started" = "Proxy guard enabled; probing every %d seconds.";
 "app.proxyguard.probe_failed" = "Proxy probe failed (%d/%d).";
@@ -605,6 +616,21 @@
 "app.proxyguard.notifier.recovered.body.no_switch" = "Outage ~%d min; connectivity restored.";
 "app.proxyguard.notifier.failed.title" = "Automatic proxy recovery failed";
 "app.proxyguard.notifier.failed.body" = "Still unreachable after %d retry rounds; manual action needed.";
+"app.proxyguard.switch_failed" = "Failed to auto-switch group \"%1$@\" to \"%2$@\": %3$@";
+"app.proxyguard.manual_kept" = "Manual selection \"%2$@\" in \"%1$@\" is unavailable; kept as is.";
+"app.proxyguard.chain_unknown" = "Probe route unknown; automatic switching skipped.";
+"app.proxyguard.notifier.manual_kept.title" = "A manually selected group is unavailable";
+"app.proxyguard.notifier.manual_kept.body" = "Kept your selection, nothing was switched: %@.";
+"app.proxyguard.notifier.chain_unknown.title" = "Probe route unknown";
+"app.proxyguard.notifier.chain_unknown.body" = "Automatic switching was skipped this round; it will retry.";
+"app.manual_selection.external_detected" = "External selection change detected: group \"%1$@\" is now \"%2$@\"; protected as a manual selection.";
+"app.manual_selection.external_reset" = "External selection change returned to the default item; inferred record for \"%@\" cleared.";
+"app.manual_selection.diverged" = "The core kept a different selection for group \"%1$@\" (requested \"%2$@\"; target unavailable); original intent kept.";
+"app.manual_selection.busy" = "A core upgrade is in progress; try again later.";
+"app.manual_selection.in_flight" = "A switch is already in progress for this group.";
+"app.manual_selection.remote_target" = "Selections on a remote target are not recorded locally.";
+"app.manual_selection.stale_controller" = "The target changed during the switch; outcome unknown.";
+"log.manual_selection.state_unreadable" = "Manual selection ledger read/write failed: %@";
 
 "app.memoryguard.restarted" = "Kernel memory exceeded the %d MB threshold; memory guard restarted the kernel.";
 "app.memoryguard.gc_triggered" = "Kernel memory exceeded the threshold; core garbage collection was triggered first (debug log level).";

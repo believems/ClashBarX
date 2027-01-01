@@ -305,6 +305,33 @@ final class AppViewModel: ObservableObject {
 
     /// —— 自动代理守护（组内切换 + 订阅自愈 + CLI --proxy-guard 触发）——
     @AppStorage("clashbar.proxyguard.enabled") var proxyGuardEnabled: Bool = false
+    /// v1.5 件L L1（D11）：手动选择恒定——守护对手选组只提示不切换，默认开。
+    @AppStorage("clashbar.proxyguard.respect_manual") var proxyGuardRespectManual: Bool = true
+    /// v1.5 件L L1（D19）：守护阈值设置项，只接受正整数，越界不生效（默认同现值）。
+    @AppStorage("clashbar.proxyguard.failure.threshold") var proxyGuardFailureThresholdSetting: Int = 3
+    @AppStorage("clashbar.proxyguard.dialerror.threshold") var proxyGuardDialErrorThresholdSetting: Int = 8
+
+    /// v1.5 件L L1：手选账本与统一选择写入口（AppViewModel+ProxySelection）。
+    let manualSelectionStore: ManualSelectionStore
+    /// v1.5 件L L1：守护隧道探测（CONNECT + 同连接 TLS + HEAD，可注入测试替身）。
+    let tunnelProber: any TunnelProbing
+    /// 选择会话代次：切机、重启后递增，旧代在途登记不作数。
+    var proxySelectionSessionGeneration = 0
+    /// 外部改选识别基线（组名 → now/成员），按代只消费一次。
+    var manualSelectionBaseline: [String: ManualSelectionGroupBaseline]?
+    /// 选中配置的 default-selected 缓存（组名 → 声明值）。
+    var manualSelectionDefaultSelectedMap: [String: String] = [:]
+    var manualSelectionDefaultsSourcePath: String?
+    var manualSelectionDefaultsSourceSignature: ConfigFileSignature?
+    var manualSelectionLastConsumedFetchToken = 0
+    /// /proxies 取数令牌（取数时递增）：乱序响应与延迟 provider 补全的去重依据。
+    var proxyGroupsFetchTokenSequence = 0
+    /// 「改选」被按下的候选核对组（本会话内不再弹提示条，确认前仍暂停自动改选）。
+    var manualSelectionDismissedFirstChecks: Set<String> = []
+    /// 代理页首次迁移核对提示条（候选 AI 分组首次出现且无组记录时显示）。
+    @Published var manualSelectionFirstCheckPrompt: ManualSelectionFirstCheckPrompt?
+    /// 守护上一次失败探测关联到的链上分组（nil＝链路未知）。
+    var proxyGuardLastChainEvidence: [String]?
 
     /// —— 内核内存守护（MEMORY_GUARD_SPEC r3，IL3QHI）：阈值五档 0=关/500/1024/2048/5120 MB ——
     @AppStorage("clashbar.memoryguard.thresholdmb") var memoryGuardThresholdMB: Int = 0
@@ -330,6 +357,10 @@ final class AppViewModel: ObservableObject {
     var proxyGuardRecoveryRetryCount = 0
     var proxyGuardDialErrorTimestamps: [Date] = []
     var proxyGuardLastDialErrorTriggerAt: Date?
+    // —— v1.5 件L L1：同一故障的「已保持」/「链路未知」去重（恢复成功时复位）——
+    var proxyGuardManualKeptNotifiedGroups: Set<String> = []
+    var proxyGuardManualKeptNoticeFingerprint: String?
+    var proxyGuardChainUnknownNoticeFingerprint: String?
 
     // —— 守护探测的 UI 反馈（手动「立即检查」与周期探测共用）——
     @Published var isProxyGuardProbing = false
@@ -673,6 +704,9 @@ final class AppViewModel: ObservableObject {
         self.tunPermissionService = dependencies.tunPermissionService
         self.launchAtLoginService = dependencies.launchAtLoginService
         self.workingDirectoryManager = dependencies.workingDirectoryManager
+        self.tunnelProber = dependencies.tunnelProber
+        self.manualSelectionStore = ManualSelectionStore(
+            stateDirectory: dependencies.workingDirectoryManager.stateDirectoryURL)
         self.coreCapabilityStore = CoreCapabilityStore(
             workingDirectoryManager: dependencies.workingDirectoryManager)
         self.processStorage = ProcessStorage(
@@ -690,6 +724,10 @@ final class AppViewModel: ObservableObject {
         self.coreCapabilityStore.onDiagnostic = { [weak self] reason in
             guard let self else { return }
             self.appendLog(level: "warning", message: self.tr("log.core_capability.state_unreadable", reason))
+        }
+        self.manualSelectionStore.onDiagnostic = { [weak self] reason in
+            guard let self else { return }
+            self.appendLog(level: "warning", message: self.tr("log.manual_selection.state_unreadable", reason))
         }
         self.uiLanguage = loadPersistedUILanguage()
         self.appearanceMode = loadPersistedAppearanceMode()

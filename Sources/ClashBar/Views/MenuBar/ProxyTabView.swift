@@ -360,6 +360,10 @@ struct ProxyTabView: TranslatingView {
             if self.showTrafficOverview {
                 self.trafficOverview
             }
+            // v1.5 件L L1：候选 AI 分组首次出现的核对提示条（保留／改选；忽略不算确认）。
+            if let prompt = self.appViewModel.manualSelectionFirstCheckPrompt {
+                self.manualSelectionFirstCheckBar(prompt)
+            }
             self.proxyQuickRows
             if !self.proxyStore.sortedProxyProviderNames.isEmpty {
                 proxyProvidersSection
@@ -367,6 +371,43 @@ struct ProxyTabView: TranslatingView {
             proxyGroupsSection
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// 首次迁移核对：确认前该组暂停自动改选，不把曾被守护误切的结果静默固化。
+    func manualSelectionFirstCheckBar(_ prompt: ManualSelectionFirstCheckPrompt) -> some View {
+        HStack(alignment: .center, spacing: T.space4) {
+            Image(systemName: "questionmark.circle")
+                .font(.system(size: T.FontSize.callout, weight: .regular))
+                .foregroundStyle(nativeWarning.opacity(T.Opacity.solid))
+
+            Text(self.tr("ui.proxy.region_lock_first_check", prompt.currentSelection))
+                .font(.app(size: T.FontSize.caption, weight: .regular))
+                .foregroundStyle(nativePrimaryLabel)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button {
+                self.appViewModel.confirmManualSelectionFirstCheck(keep: true)
+            } label: {
+                Text(self.tr("ui.proxy.region_lock_first_check_keep"))
+                    .frame(minWidth: 36, alignment: .center)
+            }
+            .appBorderedButtonStyle()
+            .controlSize(.small)
+
+            Button {
+                self.appViewModel.confirmManualSelectionFirstCheck(keep: false)
+            } label: {
+                Text(self.tr("ui.proxy.region_lock_first_check_change"))
+                    .frame(minWidth: 36, alignment: .center)
+            }
+            .appBorderedButtonStyle()
+            .controlSize(.small)
+        }
+        .padding(.horizontal, T.space6)
+        .padding(.vertical, T.space4)
+        .groupedSection()
     }
 
     func cornerMetric(

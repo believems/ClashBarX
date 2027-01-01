@@ -158,24 +158,36 @@ extension AppViewModel {
     func switchProxy(group: String, target: String) async {
         let controllerAtStart = self.controller
         let previous = self.proxyGroups.first { $0.name == group }?.now
-        let switched = await runNoResponseAction(tr("log.action_name.switch_proxy", group, target)) {
-            do {
-                try await self.clientOrThrow().requestNoResponse(.switchProxy(name: group, target: target))
-            } catch let error as URLError where error.code == .timedOut {
-                // A timeout does not mean the core rejected the switch; it may have applied it
-                // after a slow re-test. Go by the group's actual selection instead.
-                await self.refreshProxyGroups()
-                guard self.proxyGroups.first(where: { $0.name == group })?.now == target else { throw error }
-                return
+        let actionName = tr("log.action_name.switch_proxy", group, target)
+        var divergedActual: String?
+
+        // v1.5 件L L1：交互反馈保留在包装层，写入走统一核心操作（在途登记、读回确认、
+        // 手选记账；升级事务进行中返回忙而不静默丢弃）。
+        do {
+            let result = try await self.performProxySelection(group: group, target: target, origin: .user)
+            switch result {
+            case .confirmed:
+                appendLog(level: "info", message: tr("log.action.success", actionName))
+            case let .diverged(actual):
+                divergedActual = actual
+                appendLog(level: "warning", message: tr("app.manual_selection.diverged", group, actual))
             }
-            await self.refreshProxyGroups()
+        } catch let error as ProxySelectionError {
+            appendLog(level: "error", message: tr("log.action.failed", actionName, self.proxySelectionErrorText(error)))
+            return
+        } catch {
+            appendLog(level: "error", message: tr("log.action.failed", actionName, error.localizedDescription))
+            return
         }
-        guard switched, self.closeConnectionsOnProxySwitch else { return }
+
+        // 核心操作的读回是核验用直连请求；界面组状态仍经正常刷新链更新。
+        await self.refreshProxyGroups()
+        guard self.closeConnectionsOnProxySwitch else { return }
 
         // Close against what the core actually selected: url-test and fallback groups can keep their
         // current node when the requested one is dead. If the refreshed selection still equals the
         // pre-switch one, either nothing changed or the refresh failed; skipping is safe both ways.
-        let selection = self.proxyGroups.first { $0.name == group }?.now ?? target
+        let selection = self.proxyGroups.first { $0.name == group }?.now ?? divergedActual ?? target
         guard selection == target || selection != previous else { return }
 
         await self.closeConnections(through: group, notOn: selection, controller: controllerAtStart)
@@ -187,6 +199,19 @@ extension AppViewModel {
               self.proxyGroups.first(where: { $0.name == group })?.now == selection
         else { return }
         await self.closeConnections(through: group, notOn: selection, controller: controllerAtStart)
+    }
+
+    private func proxySelectionErrorText(_ error: ProxySelectionError) -> String {
+        switch error {
+        case .busy:
+            tr("app.manual_selection.busy")
+        case .inFlight:
+            tr("app.manual_selection.in_flight")
+        case .remoteTarget:
+            tr("app.manual_selection.remote_target")
+        case .staleController:
+            tr("app.manual_selection.stale_controller")
+        }
     }
 
     private static let proxySwitchFollowUpSweepDelayNanoseconds: UInt64 = 2_000_000_000

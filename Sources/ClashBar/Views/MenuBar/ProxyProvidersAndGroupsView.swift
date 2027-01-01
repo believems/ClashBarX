@@ -281,15 +281,23 @@ extension ProxyTabView {
                         self.proxyGroupLeadingIcon(iconURL)
                     }
 
-                    Text(group.name)
-                        .font(.app(size: T.FontSize.body, weight: .medium))
-                        .foregroundStyle(isActiveGroup ? nativePositive : nativePrimaryLabel)
-                        .help(activeHelpText ?? "")
-                        .accessibilityHint(isActiveGroup ? tr("ui.proxy.active_group_help") : "")
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .minimumScaleFactor(T.minimumScale)
-                        .frame(width: columns.name, alignment: .leading)
+                    HStack(spacing: T.space2) {
+                        Text(group.name)
+                            .font(.app(size: T.FontSize.body, weight: .medium))
+                            .foregroundStyle(isActiveGroup ? nativePositive : nativePrimaryLabel)
+                            .help(activeHelpText ?? "")
+                            .accessibilityHint(isActiveGroup ? tr("ui.proxy.active_group_help") : "")
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .minimumScaleFactor(T.minimumScale)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                        // v1.5 件L L1：被保持且不可用／目标已移除的徽标。
+                        if let manualBadge = appViewModel.manualSelectionBadge(for: group) {
+                            self.manualSelectionBadgeView(manualBadge)
+                        }
+                    }
+                    .frame(width: columns.name, alignment: .leading)
 
                     Text(currentNode)
                         .font(.app(size: T.FontSize.caption, weight: .regular))
@@ -338,6 +346,18 @@ extension ProxyTabView {
             .padding(.trailing, T.space1)
             .padding(.vertical, rowVerticalPadding)
             .background(nativeHoverRowBackground(isHovered))
+            // v1.5 件L L1（D10）：组行右键「保持此选择／取消保持」。
+            .contextMenu {
+                if appViewModel.isManualGroupKept(group.name) {
+                    Button(tr("ui.proxy.release_selection")) {
+                        appViewModel.releaseManualSelection(group: group.name)
+                    }
+                } else if group.now?.trimmedNonEmpty != nil {
+                    Button(tr("ui.proxy.keep_selection")) {
+                        appViewModel.keepManualSelection(group: group.name)
+                    }
+                }
+            }
         } content: { dismiss in
             let nodes = sortGroupNodesByLatency
                 ? self.sortedGroupNodes(group)
@@ -434,6 +454,38 @@ extension ProxyTabView {
                 width: T.rowLeadingIcon,
                 height: T.rowLeadingIcon,
                 alignment: .center)
+    }
+
+    /// v1.5 件L L1：手选保护徽标——「不可用·已保持」与「手选目标已移除」。
+    func manualSelectionBadgeView(_ badge: AppViewModel.ManualSelectionBadge) -> some View {
+        let text: String = switch badge {
+        case .unavailableKept: tr("ui.proxy.region_lock_unavailable")
+        case .targetMissing: tr("ui.proxy.target_missing")
+        }
+        let symbol = switch badge {
+        case .unavailableKept: "exclamationmark.circle"
+        case .targetMissing: "questionmark.circle"
+        }
+        let tint: Color = switch badge {
+        case .unavailableKept: nativeWarning.opacity(T.Opacity.solid)
+        case .targetMissing: nativeWarning.opacity(T.Opacity.solid)
+        }
+
+        return HStack(spacing: T.space1) {
+            Image(systemName: symbol)
+                .font(.system(size: T.FontSize.caption - 2, weight: .semibold))
+                .foregroundStyle(tint)
+            Text(text)
+                .font(.app(size: T.FontSize.caption - 1, weight: .medium))
+                .foregroundStyle(tint)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .padding(.horizontal, T.space2)
+        .padding(.vertical, T.space1)
+        .background(nativeBadgeCapsule())
+        .help(text)
+        .accessibilityLabel(text)
     }
 
     func proxyGroupIconURL(_ group: ProxyGroup) -> URL? {

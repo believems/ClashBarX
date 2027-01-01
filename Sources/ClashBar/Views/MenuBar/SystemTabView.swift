@@ -116,44 +116,6 @@ struct SystemTabView: TranslatingView {
         .menuRowPadding(vertical: T.space4)
     }
 
-    func settingsMenuRow(
-        _ title: String,
-        symbol: String,
-        valueText: String,
-        controlWidth: CGFloat? = nil,
-        popoverWidth: CGFloat? = nil,
-        help: String? = nil,
-        @ViewBuilder options: @escaping (_ dismiss: @escaping () -> Void) -> some View) -> some View
-    {
-        let resolvedControlWidth = controlWidth ?? self.settingsMenuControlWidth
-
-        return HStack(spacing: T.space8) {
-            self.settingsRowLabel(symbol: symbol, title: title)
-                .layoutPriority(1)
-            Spacer(minLength: 0)
-            AttachedPopoverMenu(width: popoverWidth ?? resolvedControlWidth) { _ in
-                HStack(spacing: T.space2) {
-                    Text(valueText)
-                        .foregroundStyle(nativeSecondaryLabel)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    Image(systemName: "chevron.right")
-                        .font(.app(size: T.FontSize.caption, weight: .semibold))
-                        .foregroundStyle(nativeTertiaryLabel)
-                }
-                .font(.app(size: T.FontSize.caption, weight: .medium))
-                .frame(maxWidth: .infinity, alignment: .trailing)
-            } content: { dismiss in
-                options(dismiss)
-            }
-            .frame(width: resolvedControlWidth, alignment: .trailing)
-            .appBorderedButtonStyle()
-            .controlSize(.small)
-        }
-        .settingsHelp(help)
-        .menuRowPadding(vertical: T.space4)
-    }
-
     private func settingsSelectionRow(
         _ configuration: SettingsSelectionRowConfiguration<some Hashable>) -> some View
     {
@@ -173,32 +135,6 @@ struct SystemTabView: TranslatingView {
                 }
             }
         }
-    }
-
-    func settingsPortFieldRow(
-        _ title: String,
-        symbol: String,
-        text: Binding<String>,
-        help: String? = nil) -> some View
-    {
-        HStack(spacing: T.space8) {
-            self.settingsRowLabel(symbol: symbol, title: title)
-                .layoutPriority(1)
-
-            Spacer(minLength: 0)
-
-            TextField(self.tr("ui.placeholder.port"), text: text)
-                .multilineTextAlignment(.trailing)
-                .appTextField()
-                .frame(width: self.settingsPortFieldWidth, alignment: .trailing)
-                .onChange(of: text.wrappedValue) { _ in
-                    self.appViewModel.scheduleProxyPortsAutoSaveIfNeeded()
-                }
-                .onSubmit {
-                    Task { await self.appViewModel.applyProxyPorts(autoSaved: true) }
-                }
-        }
-        .settingsHelp(help)
     }
 
     func systemProxyExceptionBinding(id: EditableSystemProxyException.ID) -> Binding<String> {
@@ -658,6 +594,25 @@ struct SystemTabView: TranslatingView {
                                 symbol: "timer",
                                 text: self.proxyGuardIntervalText,
                                 help: self.tr("ui.settings.proxy_guard_interval.help"))
+
+                            // v1.5 件L L1（D11）：手动选择恒定——手选组在节点不可用时只提示、不自动切换。
+                            self.settingsToggleRow(
+                                self.tr("ui.settings.proxy_guard_respect_manual"),
+                                symbol: "hand.raised.fill",
+                                isOn: self.$appViewModel.proxyGuardRespectManual,
+                                help: self.tr("ui.settings.proxy_guard_respect_manual.help"))
+
+                            // v1.5 件L L1（D19）：守护阈值设置项（判定与文案共用）。
+                            self.settingsPortFieldRow(
+                                self.tr("ui.settings.proxy_guard_failure_threshold"),
+                                symbol: "exclamationmark.triangle",
+                                text: self.proxyGuardFailureThresholdText)
+
+                            self.settingsPortFieldRow(
+                                self.tr("ui.settings.proxy_guard_dialerror_threshold"),
+                                symbol: "wifi.exclamationmark",
+                                text: self.proxyGuardDialErrorThresholdText)
+
                             Button {
                                 Task { await self.appViewModel.proxyGuardProbe() }
                             } label: {
@@ -1049,5 +1004,103 @@ extension SystemTabView {
                 self.appViewModel.stopMemoryGuard()
             }
         }
+    }
+}
+
+// MARK: - 通用设置行组件（放扩展以控制结构体主体长度）
+
+extension SystemTabView {
+    func settingsMenuRow(
+        _ title: String,
+        symbol: String,
+        valueText: String,
+        controlWidth: CGFloat? = nil,
+        popoverWidth: CGFloat? = nil,
+        help: String? = nil,
+        @ViewBuilder options: @escaping (_ dismiss: @escaping () -> Void) -> some View) -> some View
+    {
+        let resolvedControlWidth = controlWidth ?? self.settingsMenuControlWidth
+
+        return HStack(spacing: T.space8) {
+            self.settingsRowLabel(symbol: symbol, title: title)
+                .layoutPriority(1)
+            Spacer(minLength: 0)
+            AttachedPopoverMenu(width: popoverWidth ?? resolvedControlWidth) { _ in
+                HStack(spacing: T.space2) {
+                    Text(valueText)
+                        .foregroundStyle(nativeSecondaryLabel)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Image(systemName: "chevron.right")
+                        .font(.app(size: T.FontSize.caption, weight: .semibold))
+                        .foregroundStyle(nativeTertiaryLabel)
+                }
+                .font(.app(size: T.FontSize.caption, weight: .medium))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            } content: { dismiss in
+                options(dismiss)
+            }
+            .frame(width: resolvedControlWidth, alignment: .trailing)
+            .appBorderedButtonStyle()
+            .controlSize(.small)
+        }
+        .settingsHelp(help)
+        .menuRowPadding(vertical: T.space4)
+    }
+
+    func settingsPortFieldRow(
+        _ title: String,
+        symbol: String,
+        text: Binding<String>,
+        help: String? = nil) -> some View
+    {
+        HStack(spacing: T.space8) {
+            self.settingsRowLabel(symbol: symbol, title: title)
+                .layoutPriority(1)
+
+            Spacer(minLength: 0)
+
+            TextField(self.tr("ui.placeholder.port"), text: text)
+                .multilineTextAlignment(.trailing)
+                .appTextField()
+                .frame(width: self.settingsPortFieldWidth, alignment: .trailing)
+                .onChange(of: text.wrappedValue) { _ in
+                    self.appViewModel.scheduleProxyPortsAutoSaveIfNeeded()
+                }
+                .onSubmit {
+                    Task { await self.appViewModel.applyProxyPorts(autoSaved: true) }
+                }
+        }
+        .settingsHelp(help)
+    }
+}
+
+// MARK: - v1.5 件L D19 守护阈值输入（放扩展以控制结构体主体长度）
+
+extension SystemTabView {
+    /// 连续失败次数阈值，只接受正整数，越界不生效（显示上次有效值）。
+    private var proxyGuardFailureThresholdText: Binding<String> {
+        Binding(
+            get: { String(self.appViewModel.effectiveProxyGuardFailureThreshold) },
+            set: { text in
+                guard let value = ProxyGuardThresholdValidator.parse(text),
+                      value != self.appViewModel.proxyGuardFailureThresholdSetting
+                else { return }
+                self.appViewModel.proxyGuardFailureThresholdSetting = value
+                self.appViewModel.applyProxyGuardThresholdsChanged()
+            })
+    }
+
+    /// 拨号错误阈值，只接受正整数，越界不生效。
+    private var proxyGuardDialErrorThresholdText: Binding<String> {
+        Binding(
+            get: { String(self.appViewModel.effectiveProxyGuardDialErrorThreshold) },
+            set: { text in
+                guard let value = ProxyGuardThresholdValidator.parse(text),
+                      value != self.appViewModel.proxyGuardDialErrorThresholdSetting
+                else { return }
+                self.appViewModel.proxyGuardDialErrorThresholdSetting = value
+                self.appViewModel.applyProxyGuardThresholdsChanged()
+            })
     }
 }

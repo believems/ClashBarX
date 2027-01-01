@@ -10,6 +10,8 @@ enum ProxyGuardNotifier {
     private static let exhaustedIdentifier = "clashbarx.proxyguard.exhausted"
     private static let memoryGuardRestartedIdentifier = "clashbarx.memoryguard.restarted"
     private static let memoryGuardTrippedIdentifier = "clashbarx.memoryguard.tripped"
+    private static let manualKeptIdentifier = "clashbarx.proxyguard.manual-kept"
+    private static let chainUnknownIdentifier = "clashbarx.proxyguard.chain-unknown"
 
     static func requestAuthorizationIfNeeded() async {
         guard self.hasNotificationCenter else { return }
@@ -30,6 +32,16 @@ enum ProxyGuardNotifier {
 
     static func postMemoryGuardRestarted(title: String, body: String) async {
         await self.post(identifier: self.memoryGuardRestartedIdentifier, title: title, body: body)
+    }
+
+    /// v1.5 件L L1：「已保持」（手选组不可用，未自动切换）通知。
+    static func postManualKept(title: String, body: String) async {
+        await self.post(identifier: self.manualKeptIdentifier, title: title, body: body)
+    }
+
+    /// v1.5 件L L1：「链路未知」（无法确认探测链路，本轮未自动改选）通知。
+    static func postChainUnknown(title: String, body: String) async {
+        await self.post(identifier: self.chainUnknownIdentifier, title: title, body: body)
     }
 
     static func postMemoryGuardTripped(title: String, body: String) async {

@@ -16,6 +16,8 @@ struct AppDependencies {
     let proxyGroupIconCache: ProxyGroupIconCache
     let clashbarLogStore: AppLogStore
     let mihomoLogStore: AppLogStore
+    /// v1.5 件L L1：守护隧道探测器（CONNECT + 同连接 TLS + HEAD）。
+    var tunnelProber: any TunnelProbing = NWConnectionTunnelProber()
 
     static var live: AppDependencies {
         let workingDirectoryManager = WorkingDirectoryManager()

@@ -235,11 +235,12 @@ extension AppViewModel {
 
     private func applyProxyGroupsWithDeferredProviders(
         _ response: ProxyGroupsResponse,
-        providersTask: Task<(providers: [String: ProviderDetail], error: Error?), Never>)
+        providersTask: Task<(providers: [String: ProviderDetail], error: Error?), Never>,
+        fetchToken: Int)
     {
         self.proxyStore.proxyGroupsRefreshGeneration += 1
         let generation = self.proxyStore.proxyGroupsRefreshGeneration
-        self.applyProxyGroupsResponse(response)
+        self.applyProxyGroupsResponse(response, fetchToken: fetchToken)
 
         Task { [weak self] in
             let providersResult = await providersTask.value
@@ -247,7 +248,11 @@ extension AppViewModel {
                   generation == self.proxyStore.proxyGroupsRefreshGeneration else { return }
             self.noteProxyProvidersAPIAvailability(error: providersResult.error)
             if !providersResult.providers.isEmpty {
-                self.applyProxyGroupsResponse(response, proxyProviders: providersResult.providers)
+                // 延迟补全按同一取数令牌重投同一响应：快照消费侧只消费一次。
+                self.applyProxyGroupsResponse(
+                    response,
+                    proxyProviders: providersResult.providers,
+                    fetchToken: fetchToken)
             }
         }
     }
@@ -264,6 +269,7 @@ extension AppViewModel {
                 async let configTask: Result<ConfigSnapshot, Error> = self.captureAPIResult {
                     try await client.request(.getConfigs)
                 }
+                let proxyGroupsFetchToken = self.nextProxyGroupsFetchToken()
                 async let proxyGroupsTask: Result<ProxyGroupsResponse, Error> = self.captureAPIResult {
                     try await client.request(.proxies)
                 }
@@ -280,7 +286,8 @@ extension AppViewModel {
                 case let .success(resolvedGroups):
                     self.applyProxyGroupsWithDeferredProviders(
                         resolvedGroups,
-                        providersTask: providersTask)
+                        providersTask: providersTask,
+                        fetchToken: proxyGroupsFetchToken)
                 case let .failure(error):
                     providersTask.cancel()
                     firstError = error
@@ -374,6 +381,8 @@ extension AppViewModel {
 
     func clearProxyPresentation() {
         self.proxyStore.proxyGroupsRefreshGeneration += 1
+        // 切机、重启等清空组快照的时点：选择会话代次切换，基线重建（第一次采样不算变化）。
+        self.noteProxySelectionSessionChanged()
         proxyGroups = []
         proxyDelaySamples = [:]
         proxyNodeTypes = [:]
@@ -452,12 +461,16 @@ extension AppViewModel {
     func refreshProxyGroups() async {
         await runRefresh {
             let client = try self.clientOrThrow()
+            let fetchToken = self.nextProxyGroupsFetchToken()
             let providersTask = Task {
                 await self.fetchProxyProvidersSummarySafely(client: client)
             }
             do {
                 let resolvedGroups: ProxyGroupsResponse = try await client.request(.proxies)
-                self.applyProxyGroupsWithDeferredProviders(resolvedGroups, providersTask: providersTask)
+                self.applyProxyGroupsWithDeferredProviders(
+                    resolvedGroups,
+                    providersTask: providersTask,
+                    fetchToken: fetchToken)
             } catch {
                 providersTask.cancel()
                 throw error
@@ -479,7 +492,8 @@ extension AppViewModel {
 
     private func applyProxyGroupsResponse(
         _ response: ProxyGroupsResponse,
-        proxyProviders: [String: ProviderDetail] = [:])
+        proxyProviders: [String: ProviderDetail] = [:],
+        fetchToken: Int? = nil)
     {
         let providerLookup = proxyProviders.isEmpty ? self.proxyProvidersDetail : proxyProviders
         let proxiesWithHealthcheckConfig = response.proxies.values.map { proxy in
@@ -497,6 +511,7 @@ extension AppViewModel {
                 timeout: resolvedTimeout,
                 icon: proxy.icon,
                 hidden: proxy.hidden,
+                fixed: proxy.fixed,
                 delayHistory: proxy.delayHistory)
         }
 
@@ -549,6 +564,12 @@ extension AppViewModel {
             api: delaySamples,
             previous: self.proxyDelaySamples)
         self.proxyNodeTypes = nodeTypes
+
+        if let fetchToken {
+            // v1.5 件L/F：本地组快照的唯一消费入口（外部改选识别、固定自动组、
+            // 首检提示与故障切换监视共用，按取数令牌去重）。
+            self.consumeProxyGroupsSnapshot(response, fetchToken: fetchToken)
+        }
     }
 
     private static func mergeProxyDelaySamples(

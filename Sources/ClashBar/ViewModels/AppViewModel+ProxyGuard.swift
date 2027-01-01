@@ -4,18 +4,19 @@ import Foundation
 // 自动代理守护：周期性经当前代理端口探测外网连通性，失败后按
 // 「组内/跨组切换 → 订阅自愈」恢复（BOSS 2026-11-24 定档；2026-12-06 v2 六项：
 // 快速失败确认、拨号错误即时触发、恢复快速重试、跨组应急切换、订阅就绪等待
-// 与桌面通知）。
+// 与桌面通知；v1.5 件L L1 两道闸：手选组不动＋只认本次失败探测的实际路径）。
 //
-// - 探测：经本地混合端口对 204 URL 发 HEAD 请求，非 2xx / 超时 / 错误均视为不可用；
-//   失败后不再等整个周期，按 10 秒、20 秒快速复测确认，把确认时间从
-//   「周期 × 失败阈值」缩到半分钟内，同时过滤单次抖动。
-// - 即时触发：内核日志里 TCP 走代理的拨号错误在时间窗内激增时立即探测一次
-//   （只触发探测、以探测结果为准，防误判）；守护开启时日志流保持常开。
-// - 恢复：对 Selector 组，当前选项不可用而组内有可用选项（节点或子组）时切换到最快
-//   的一个；全部组无可用节点时更新全部订阅、轮询等待就绪（最多 60 秒）再重测切换。
-// - 重试：自动恢复未成功时 60 秒后快速重试（连续数轮用尽后回到周期模式）。
-// - 通知：恢复结果发桌面通知（provisional 授权，静默进通知中心）。
-// - CLI：`--proxy-guard` 经分布式通知触发运行中实例立即探测；无实例时随应用启动触发。
+// - 探测（v1.5 改造）：对本次真实探测建立 CONNECT 隧道，在同一条 TCP 连接上完成
+//   TLS 握手与 HEAD 判定（2xx），隧道存续期间取完整 /connections，按本机源地址、
+//   临时源端口、目标主机与端口、入站与网络唯一关联出这一次探测的 chains。
+//   200 Connection established 不算业务成功；另发同域连接不能证明原请求路径。
+// - 恢复两道闸：①手选组（user 记录）、正在切换的组、待核对组以及能绕开其明确
+//   目标的上级改选一律不动，手选项不可用时汇总「已保持」清单并同一故障去重通知；
+//   ②只有 chains 上符合条件的非手选 selector、当前选项不可用且有合格候选时才改选，
+//   一次改选后重新探测，不拿旧链连续改多个组。取不到 chains 时本轮不改选任何组。
+// - 恢复：订阅自愈前后两次改选各自需要新的故障路径证据；取不到时只跳过改选，
+//   重试与订阅自愈照旧。
+// - 通知：分别描述「保持选择」「链路未知」「恢复结果」；无通知权限仍有面板状态与日志。
 
 /// 最近一次探测的结果，供设置页反馈行显示。
 enum ProxyGuardProbeOutcome: Equatable {
@@ -25,18 +26,20 @@ enum ProxyGuardProbeOutcome: Equatable {
 
 /// 跨隔离域使用的守护常量（非隔离，供 CLI 与 nonisolated 探测函数引用）。
 enum ProxyGuardConstants {
+    /// D19 阈值默认值（实际生效值来自用户设置，见 effectiveProxyGuardFailureThreshold）。
     static let failureThreshold = 3
     static let probeTimeout: TimeInterval = 6
     static let triggerNotificationName = "com.clashbarx.proxyguard.trigger"
     static let cliTriggerArgument = "--proxy-guard"
 
-    /// 失败后的快速确认间隔：第 1、2 次失败后分别隔这么久再测（不超过用户周期）。
+    /// 失败后的快速确认间隔：第 1、2 次失败后分别隔这么久再测（不超过用户周期）；
+    /// 连续失败超出数组长度时取最后一个间隔。
     static let quickConfirmDelays: [TimeInterval] = [10, 20]
     /// 自动恢复未成功后的快速重试间隔。
     static let recoveryRetryDelay: TimeInterval = 60
     /// 连续快速重试的轮数上限，用尽后回到周期探测模式。
     static let maxRecoveryRetryRounds = 5
-    /// 拨号错误的时间窗 / 触发阈值 / 触发后冷却（秒）。
+    /// 拨号错误的时间窗 / 触发阈值默认值 / 触发后冷却（秒）；阈值实际生效值来自设置。
     static let dialErrorWindowSeconds: TimeInterval = 60
     static let dialErrorThreshold = 8
     static let dialErrorTriggerCooldown: TimeInterval = 60
@@ -45,6 +48,22 @@ enum ProxyGuardConstants {
     static let providerReadinessTimeoutSeconds: TimeInterval = 60
     /// 跨组候选里对子组链路单独测速的数量上限（节点走组测速结果，不占此额度）。
     static let maxSubGroupProbes = 6
+}
+
+/// D19 阈值输入校验（纯逻辑，供测试与设置页共用）：只接受正整数，越界不生效。
+enum ProxyGuardThresholdValidator {
+    static let validRange = 1...999
+
+    static func parse(_ text: String) -> Int? {
+        guard let value = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)),
+              validRange.contains(value)
+        else { return nil }
+        return value
+    }
+
+    static func normalize(_ value: Int, fallback: Int) -> Int {
+        self.validRange.contains(value) ? value : fallback
+    }
 }
 
 /// 内核日志里「TCP 走代理的拨号失败」识别（纯逻辑，供测试）。
@@ -135,14 +154,62 @@ enum ProxyGuardRecoveryPlanner {
     }
 }
 
+/// 一次守护隧道探测的结果：业务判定与本次探测关联到的链上分组（nil＝链路未知）。
+struct GuardTunnelProbeOutcome: Sendable {
+    let businessSucceeded: Bool
+    let chainGroups: [String]?
+}
+
+/// 隧道证据异步传递盒（/connections 关联在非主线程闭包内完成）。
+final class GuardTunnelEvidenceBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var groups: [String]?
+
+    func setChainGroups(_ groups: [String]) {
+        self.lock.lock()
+        self.groups = groups
+        self.lock.unlock()
+    }
+
+    func chainGroups() -> [String]? {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.groups
+    }
+}
+
 @MainActor
 extension AppViewModel {
-    static let proxyGuardFailureThreshold = ProxyGuardConstants.failureThreshold
     static let proxyGuardTriggerNotificationName = ProxyGuardConstants.triggerNotificationName
     static let cliTriggerArgument = ProxyGuardConstants.cliTriggerArgument
 
     var proxyGuardProbeURL: URL? {
         URL(string: defaultHealthcheckURL)
+    }
+
+    /// D19：阈值实际生效值（设置越界时回落默认，判定与文案共用）。
+    var effectiveProxyGuardFailureThreshold: Int {
+        ProxyGuardThresholdValidator.normalize(
+            self.proxyGuardFailureThresholdSetting,
+            fallback: ProxyGuardConstants.failureThreshold)
+    }
+
+    var effectiveProxyGuardDialErrorThreshold: Int {
+        ProxyGuardThresholdValidator.normalize(
+            self.proxyGuardDialErrorThresholdSetting,
+            fallback: ProxyGuardConstants.dialErrorThreshold)
+    }
+
+    /// D19：变更阈值时重置旧计数与已排定复测（重启守护循环，幂等）。
+    func applyProxyGuardThresholdsChanged() {
+        guard self.proxyGuardEnabled else {
+            self.resetProxyGuardFailureState()
+            return
+        }
+        self.resetProxyGuardFailureState()
+        self.proxyGuardTask?.cancel()
+        self.proxyGuardTask = nil
+        self.startProxyGuardIfNeeded()
     }
 
     // MARK: - 生命周期
@@ -164,10 +231,10 @@ extension AppViewModel {
                     ?? TimeInterval(max(30, self?.proxyGuardIntervalSeconds ?? 300))
                 do { try await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000) } catch { return }
                 guard let self, !Task.isCancelled, self.proxyGuardEnabled else { return }
-                // 恢复失败后的快速重试跳过探测确认，直接再跑一轮恢复。
+                // 恢复失败后的快速重试跳过探测确认：先做一次真实探测拿新的故障路径证据。
                 if self.proxyGuardRecoveryRetryPending {
                     self.proxyGuardRecoveryRetryPending = false
-                    await self.proxyGuardRecover()
+                    await self.proxyGuardRecoveryFromRetry()
                 } else {
                     await self.proxyGuardProbe()
                 }
@@ -202,11 +269,15 @@ extension AppViewModel {
         self.proxyGuardFirstFailureAt = nil
         self.proxyGuardRecoveryRetryPending = false
         self.proxyGuardRecoveryRetryCount = 0
+        self.proxyGuardLastChainEvidence = nil
+        self.proxyGuardManualKeptNotifiedGroups = []
+        self.proxyGuardManualKeptNoticeFingerprint = nil
+        self.proxyGuardChainUnknownNoticeFingerprint = nil
     }
 
-    // MARK: - 探测
+    // MARK: - 探测（CONNECT 隧道 + 同连接 TLS + HEAD + 链路关联）
 
-    /// 经当前混合端口做一次连通性探测并推进失败计数（失败后由循环按快速间隔复测）。
+    /// 经 CONNECT 隧道做一次连通性探测并推进失败计数（失败后由循环按快速间隔复测）。
     func proxyGuardProbe() async {
         guard self.isRuntimeRunning, !self.isRemoteTarget, let url = self.proxyGuardProbeURL,
               let port = self.mixedProxyPort, port > 0 else { return }
@@ -214,7 +285,8 @@ extension AppViewModel {
         self.isProxyGuardProbing = true
         defer { self.isProxyGuardProbing = false }
 
-        if await Self.probeConnectivity(url: url, proxyPort: port) {
+        let outcome = await self.performGuardTunnelProbe(url: url, proxyPort: port)
+        if outcome.businessSucceeded {
             if self.proxyGuardConsecutiveFailures > 0 {
                 self.appendLog(level: "info", message: self.tr("app.proxyguard.recovered"))
             }
@@ -233,35 +305,66 @@ extension AppViewModel {
             message: self.tr(
                 "app.proxyguard.probe_failed",
                 self.proxyGuardConsecutiveFailures,
-                Self.proxyGuardFailureThreshold))
+                self.effectiveProxyGuardFailureThreshold))
 
-        if self.proxyGuardConsecutiveFailures >= Self.proxyGuardFailureThreshold {
+        if self.proxyGuardConsecutiveFailures >= self.effectiveProxyGuardFailureThreshold {
             self.proxyGuardConsecutiveFailures = 0
-            await self.proxyGuardRecover()
+            await self.proxyGuardRecover(initialEvidence: outcome.chainGroups)
         }
     }
 
-    /// 经本地代理端口对 204 URL 发 HEAD 请求；非 2xx / 超时 / 错误均视为不可用。
-    nonisolated static func probeConnectivity(url: URL, proxyPort: Int) async -> Bool {
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = ProxyGuardConstants.probeTimeout
-        config.timeoutIntervalForResource = ProxyGuardConstants.probeTimeout + 2
-        config.connectionProxyDictionary = [
-            kCFNetworkProxiesHTTPEnable: true,
-            kCFNetworkProxiesHTTPProxy: "127.0.0.1",
-            kCFNetworkProxiesHTTPPort: proxyPort,
-        ]
-        let session = URLSession(configuration: config)
-        defer { session.finishTasksAndInvalidate() }
-        var request = URLRequest(url: url)
-        request.httpMethod = "HEAD"
-        do {
-            let (_, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { return false }
-            return (200..<300).contains(http.statusCode)
-        } catch {
-            return false
+    /// 隧道探测：探测期间取 /connections 并唯一关联本次探测的 chains（无唯一匹配＝链路未知）。
+    private func performGuardTunnelProbe(url: URL, proxyPort: Int) async -> GuardTunnelProbeOutcome {
+        let targetHost = url.host?.trimmedNonEmpty ?? "www.gstatic.com"
+        let isHTTPTarget = url.scheme?.lowercased() == "http"
+        let request = TunnelProbeRequest(
+            targetHost: targetHost,
+            targetPort: url.port ?? (isHTTPTarget ? 80 : 443),
+            headPath: url.path.isEmpty ? "/" : url.path,
+            proxyHost: "127.0.0.1",
+            proxyPort: proxyPort,
+            timeout: ProxyGuardConstants.probeTimeout,
+            useTLS: !isHTTPTarget)
+
+        guard let client = try? self.clientOrThrow() else {
+            return GuardTunnelProbeOutcome(businessSucceeded: false, chainGroups: nil)
         }
+        // 关联以发起时的 apiClient 身份为准：切机/重启必重建客户端，迟到响应不作数。
+        let apiClientAtStart = self.apiClient
+        let knownGroups = Dictionary(
+            self.proxyGroups.map { ($0.name, $0.type ?? "") },
+            uniquingKeysWith: { first, _ in first })
+        let box = GuardTunnelEvidenceBox()
+        let prober = self.tunnelProber
+
+        let outcome = await prober.probe(request) { evidence in
+            // 隧道存续期间取完整 /connections：旧客户端的迟到响应不作数。
+            guard client === apiClientAtStart else { return }
+            do {
+                let snapshot: ConnectionRoutesSnapshot = try await client.request(.connections(interval: nil))
+                let keys = TunnelConnectionCorrelationKeys(evidence: evidence)
+                guard let route = TunnelConnectionCorrelator.match(routes: snapshot.connections, keys: keys) else {
+                    return
+                }
+                // chains 上的策略组名（节点名不算候选组）。
+                let groups = route.chains.filter { knownGroups[$0]?.trimmedNonEmpty != nil }
+                box.setChainGroups(groups)
+            } catch {
+                return
+            }
+        }
+
+        let chainGroups = box.chainGroups()
+        self.proxyGuardLastChainEvidence = chainGroups
+        return GuardTunnelProbeOutcome(businessSucceeded: outcome == .businessSucceeded, chainGroups: chainGroups)
+    }
+
+    /// 探测前置条件不满足（停核、远程、端口缺失）时返回 nil，视作失败且无证据。
+    private func performGuardTunnelProbeIfPossible() async -> GuardTunnelProbeOutcome? {
+        guard self.isRuntimeRunning, !self.isRemoteTarget, let url = self.proxyGuardProbeURL,
+              let port = self.mixedProxyPort, port > 0
+        else { return nil }
+        return await self.performGuardTunnelProbe(url: url, proxyPort: port)
     }
 
     // MARK: - 拨号错误即时触发
@@ -282,7 +385,7 @@ extension AppViewModel {
 
         guard ProxyGuardDialErrorWindow.reachedThreshold(
             self.proxyGuardDialErrorTimestamps,
-            threshold: ProxyGuardConstants.dialErrorThreshold)
+            threshold: self.effectiveProxyGuardDialErrorThreshold)
         else { return }
         if let last = self.proxyGuardLastDialErrorTriggerAt,
            now.timeIntervalSince(last) < ProxyGuardConstants.dialErrorTriggerCooldown
@@ -296,19 +399,18 @@ extension AppViewModel {
         Task { await self.proxyGuardProbe() }
     }
 
-    // MARK: - 恢复（组内/跨组切换 + 订阅自愈）
+    // MARK: - 恢复（两道闸 + 订阅自愈）
 
-    func proxyGuardRecover() async {
+    func proxyGuardRecover(initialEvidence: [String]?) async {
         guard !self.proxyGuardRecoveryInFlight else { return }
         self.proxyGuardRecoveryInFlight = true
         defer { self.proxyGuardRecoveryInFlight = false }
 
         self.appendLog(level: "warning", message: self.tr("app.proxyguard.recovering"))
 
-        // 1) 组内切换：当前选项坏、组内有活选项（节点或子组）就直接切；没切换但链路
-        //    自己恢复（单次抖动）也直接收工，省掉多余的订阅更新。
-        let firstSwitch = await self.recoverBySwitchingWithinGroups()
-        if await self.proxyGuardStillReachable() {
+        // 1) 组内切换（第一次）：证据来自触发恢复的那次失败探测。
+        let firstSwitch = await self.recoverBySwitchingWithinGroups(evidence: initialEvidence)
+        if await self.performGuardTunnelProbeIfPossible()?.businessSucceeded == true {
             await self.proxyGuardDidRecover(switchTarget: firstSwitch)
             return
         }
@@ -318,12 +420,31 @@ extension AppViewModel {
         await self.waitForProxyProvidersToBecomeUsable()
         await self.refreshProxyGroups()
 
-        let secondSwitch = await self.recoverBySwitchingWithinGroups()
-        if await self.proxyGuardStillReachable() {
-            await self.proxyGuardDidRecover(switchTarget: secondSwitch)
-        } else {
-            await self.proxyGuardRecoveryDidFail()
+        // 自愈后先探测拿新的故障路径证据（另发同域连接不能证明原请求路径，故重新探测）。
+        let healedOutcome = await self.performGuardTunnelProbeIfPossible()
+        if healedOutcome?.businessSucceeded == true {
+            await self.proxyGuardDidRecover(switchTarget: nil)
+            return
         }
+        let secondSwitch = await self.recoverBySwitchingWithinGroups(evidence: healedOutcome?.chainGroups)
+        if await self.performGuardTunnelProbeIfPossible()?.businessSucceeded == true {
+            await self.proxyGuardDidRecover(switchTarget: secondSwitch)
+            return
+        }
+        await self.proxyGuardRecoveryDidFail()
+    }
+
+    /// 直接进入恢复的重试：先做一次真实探测拿新的故障路径证据；成功则收工。
+    private func proxyGuardRecoveryFromRetry() async {
+        guard let outcome = await self.performGuardTunnelProbeIfPossible() else {
+            await self.proxyGuardRecover(initialEvidence: nil)
+            return
+        }
+        if outcome.businessSucceeded {
+            await self.proxyGuardDidRecover(switchTarget: nil)
+            return
+        }
+        await self.proxyGuardRecover(initialEvidence: outcome.chainGroups)
     }
 
     private func proxyGuardDidRecover(switchTarget: (group: String, target: String)?) async {
@@ -377,20 +498,58 @@ extension AppViewModel {
         max(1, seconds / 60)
     }
 
-    private func proxyGuardStillReachable() async -> Bool {
-        guard let url = self.proxyGuardProbeURL, let port = self.mixedProxyPort, port > 0 else { return false }
-        return await Self.probeConnectivity(url: url, proxyPort: port)
-    }
+    /// 恢复切换（两道闸）。返回本次唯一一次改选；无切换返回 nil。
+    /// 手选项不可用时汇总「已保持」清单并同一故障去重通知。
+    private func recoverBySwitchingWithinGroups(evidence: [String]?) async -> (group: String, target: String)? {
+        // 每轮先取新鲜快照（链路未知轮同样取：订阅自愈的等待依赖组快照）。
+        await self.refreshProxyGroups()
 
-    /// 对每个手动选择组：当前选项不可用而组内有可用选项（节点或子组）时切换到最快的一个。
-    /// 返回最后一次切换；无切换返回 nil。
-    private func recoverBySwitchingWithinGroups() async -> (group: String, target: String)? {
-        var lastSwitch: (group: String, target: String)?
+        // 第二道闸的前提：取不到本次失败探测的实际路径时，本轮不改选任何组。
+        guard let evidence, !evidence.isEmpty else {
+            self.noteProxyGuardChainUnknown()
+            return nil
+        }
+
+        let configID = self.manualSelectionConfigID
+        let records = configID.map { self.manualSelectionStore.records(configID: $0) } ?? [:]
+        let pendingFirstChecks = self.manualSelectionPendingFirstCheckGroups
+        let sessionGeneration = self.proxySelectionSessionGeneration
+        let chainSet = Set(evidence)
+        let respectManual = self.proxyGuardRespectManual
+
+        var keptManual: [(group: String, target: String)] = []
         let selectorGroups = self.proxyGroups
-            .filter { ($0.type ?? "").lowercased().contains("selector") }
+            .filter { ManualSelectionChangeDetector.isSelector($0.type) }
+
         for group in selectorGroups {
-            guard let current = group.now, !current.isEmpty,
-                  let results = await self.measureGroupDelays(group) else { continue }
+            guard let current = group.now?.trimmedNonEmpty, !current.isEmpty else { continue }
+
+            // 第一道闸：手选组不动（关闭「手动选择恒定」只解除手选保护，链路约束仍在）。
+            if let record = records[group.name], record.origin == .user, respectManual {
+                let usable = await self.isGroupOptionUsable(group: group, option: current)
+                if !usable {
+                    keptManual.append((group.name, record.target))
+                }
+                continue
+            }
+            // 第一道闸：正在切换的组、待核对组不动。
+            if let configID,
+               self.manualSelectionStore.isInFlight(
+                   configID: configID,
+                   group: group.name,
+                   sessionGeneration: sessionGeneration)
+            {
+                continue
+            }
+            if pendingFirstChecks.contains(group.name) { continue }
+            // 第二道闸：不在本次失败探测 chains 上的组不动。
+            guard chainSet.contains(group.name) else { continue }
+            // 能绕开手选明确目标的上级改选不动：当前组沿 now 下钻的链上含手选组。
+            if Self.selectionChainContainsManualGroup(from: group.name, in: self.proxyGroups, records: records) {
+                continue
+            }
+
+            guard let results = await self.measureGroupDelays(group) else { continue }
             let probeOption: (String) async -> Int? = { [weak self] name in
                 await self?.measureProxyDelay(group: group, name: name)
             }
@@ -406,13 +565,128 @@ extension AppViewModel {
                 maxSubGroupProbes: ProxyGuardConstants.maxSubGroupProbes,
                 probeOption: probeOption)
             else { continue }
-            await self.switchProxy(group: group.name, target: best.name)
-            self.appendLog(
-                level: "info",
-                message: self.tr("app.proxyguard.switched", group.name, best.name))
-            lastSwitch = (group.name, best.name)
+
+            // 测速返回后与下发前再查：组的当前值、手选修订与本轮证据。
+            guard await self.revalidateGroupBeforeRecoverySwitch(
+                group: group,
+                expectedCurrent: current,
+                recordsAtStart: records,
+                chainSet: chainSet)
+            else { continue }
+
+            do {
+                let result = try await self.performProxySelection(
+                    group: group.name,
+                    target: best.name,
+                    origin: .auto)
+                guard case .confirmed = result else { continue }
+                self.appendLog(
+                    level: "info",
+                    message: self.tr("app.proxyguard.switched", group.name, best.name))
+                self.noteProxyGuardManualKeptIfNeeded(keptManual)
+                // 一次改选后重新探测，不拿旧链连续改多个组。
+                return (group.name, best.name)
+            } catch {
+                self.appendLog(
+                    level: "error",
+                    message: self.tr(
+                        "app.proxyguard.switch_failed",
+                        group.name,
+                        best.name,
+                        error.localizedDescription))
+                continue
+            }
         }
-        return lastSwitch
+        self.noteProxyGuardManualKeptIfNeeded(keptManual)
+        return nil
+    }
+
+    /// 测速返回后与下发前的复核：组当前值未变、手选修订未变、期间无新在途登记、本轮证据仍覆盖该组。
+    private func revalidateGroupBeforeRecoverySwitch(
+        group: ProxyGroup,
+        expectedCurrent: String,
+        recordsAtStart: [String: ManualSelectionRecord],
+        chainSet: Set<String>) async -> Bool
+    {
+        guard let client = try? self.clientOrThrow(),
+              let fresh: ProxyGroup = try? await client.request(.proxyDetail(name: group.name)),
+              fresh.now?.trimmedNonEmpty == expectedCurrent else { return false }
+        if let configID = self.manualSelectionConfigID {
+            let currentRecords = self.manualSelectionStore.records(configID: configID)
+            guard currentRecords[group.name] == recordsAtStart[group.name], !self.manualSelectionStore.isInFlight(
+                configID: configID,
+                group: group.name,
+                sessionGeneration: self.proxySelectionSessionGeneration)
+            else { return false }
+        }
+        guard chainSet.contains(group.name) else { return false }
+        return true
+    }
+
+    /// 沿组的当前选择链下钻，链上（不含候选组自身）任一组是手选组，
+    /// 则改选该组会绕开那条手选的明确目标。
+    private static func selectionChainContainsManualGroup(
+        from groupName: String,
+        in groups: [ProxyGroup],
+        records: [String: ManualSelectionRecord]) -> Bool
+    {
+        var current = groupName
+        var seen = Set<String>()
+        var isStart = true
+        while seen.insert(current).inserted,
+              let group = groups.first(where: { $0.name == current })
+        {
+            if !isStart, let record = records[current], record.origin == .user {
+                return true
+            }
+            isStart = false
+            guard let next = group.now?.trimmedNonEmpty else { return false }
+            current = next
+        }
+        return false
+    }
+
+    private func isGroupOptionUsable(group: ProxyGroup, option: String) async -> Bool {
+        guard let results = await self.measureGroupDelays(group) else { return false }
+        let probeOption: (String) async -> Int? = { [weak self] name in
+            await self?.measureProxyDelay(group: group, name: name)
+        }
+        return await ProxyGuardRecoveryPlanner.isOptionUsable(
+            option: option, nodeDelays: results, probeOption: probeOption)
+    }
+
+    /// 「已保持」清单：同一故障内每个组只记一次日志、同一指纹只发一次通知。
+    private func noteProxyGuardManualKeptIfNeeded(_ kept: [(group: String, target: String)]) {
+        guard !kept.isEmpty else { return }
+        for entry in kept where self.proxyGuardManualKeptNotifiedGroups.insert(entry.group).inserted {
+            self.appendLog(
+                level: "warning",
+                message: self.tr("app.proxyguard.manual_kept", entry.group, entry.target))
+        }
+        let fingerprint = kept
+            .map { "\($0.group)|\($0.target)" }
+            .sorted()
+            .joined(separator: ";")
+        guard self.proxyGuardManualKeptNoticeFingerprint != fingerprint else { return }
+        self.proxyGuardManualKeptNoticeFingerprint = fingerprint
+        let list = kept.map(\.group).sorted().joined(separator: ", ")
+        let title = self.tr("app.proxyguard.notifier.manual_kept.title")
+        let body = self.tr("app.proxyguard.notifier.manual_kept.body", list)
+        Task {
+            await ProxyGuardNotifier.postManualKept(title: title, body: body)
+        }
+    }
+
+    /// 「链路未知」：同一故障只记一次日志、发一次通知。
+    private func noteProxyGuardChainUnknown() {
+        self.appendLog(level: "warning", message: self.tr("app.proxyguard.chain_unknown"))
+        guard self.proxyGuardChainUnknownNoticeFingerprint == nil else { return }
+        self.proxyGuardChainUnknownNoticeFingerprint = "chain-unknown"
+        let title = self.tr("app.proxyguard.notifier.chain_unknown.title")
+        let body = self.tr("app.proxyguard.notifier.chain_unknown.body")
+        Task {
+            await ProxyGuardNotifier.postChainUnknown(title: title, body: body)
+        }
     }
 
     /// 直接向内核请求组测速结果，不经过 UI 延迟状态。
@@ -446,14 +720,14 @@ extension AppViewModel {
     private func waitForProxyProvidersToBecomeUsable() async {
         let deadline = Date().addingTimeInterval(ProxyGuardConstants.providerReadinessTimeoutSeconds)
         while Date() < deadline {
-            try? await Task.sleep(
-                nanoseconds: UInt64(ProxyGuardConstants.providerReadinessPollIntervalSeconds) * 1_000_000_000)
             if let group = self.proxyGroups.first(where: { ($0.type ?? "").lowercased().contains("selector") }),
                let results = await self.measureGroupDelays(group),
                results.values.contains(where: { $0 > 0 })
             {
                 return
             }
+            try? await Task.sleep(
+                nanoseconds: UInt64(ProxyGuardConstants.providerReadinessPollIntervalSeconds) * 1_000_000_000)
         }
     }
 
