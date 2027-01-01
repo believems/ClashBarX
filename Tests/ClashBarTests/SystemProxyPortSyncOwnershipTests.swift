@@ -261,7 +261,7 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
             snapshot: Self.matchingSnapshot(host: "10.0.0.9", port: 9999))
         let model = try self.makeModel(systemProxyService: service)
         model.isSystemProxyEnabled = true
-        model.systemProxyExpectedTarget = SystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
 
         await model.stopCore()
 
@@ -279,7 +279,7 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
             snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890))
         let model = try self.makeModel(systemProxyService: service)
         model.isSystemProxyEnabled = true
-        model.systemProxyExpectedTarget = SystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
 
         await model.stopCore()
 
@@ -300,7 +300,7 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
         let model = try self.makeModel(systemProxyService: service)
         model.hasStartedLocalSession = true
         model.isSystemProxyEnabled = true
-        model.systemProxyExpectedTarget = SystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
 
         model.shutdownForTermination()
 
@@ -320,7 +320,7 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
         let model = try self.makeModel(systemProxyService: service)
         model.hasStartedLocalSession = true
         model.isSystemProxyEnabled = true
-        model.systemProxyExpectedTarget = SystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
 
         model.shutdownForTermination()
 
@@ -420,7 +420,7 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
             snapshot: Self.matchingSnapshot(host: "127.0.0.1", port: 7890, additionalForeignConfig: true))
         let model = try self.makeModel(systemProxyService: service)
         model.isSystemProxyEnabled = true
-        model.systemProxyExpectedTarget = SystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
+        model.rememberSystemProxyTarget(host: "127.0.0.1", ports: Self.allPorts(7890))
 
         await model.stopCore()
 
@@ -444,7 +444,6 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
         let model = try self.makeModel(systemProxyService: service)
         model.hasStartedLocalSession = true
         model.isSystemProxyEnabled = true
-        model.systemProxyExpectedTarget = nil
         model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
 
         model.shutdownForTermination()
@@ -462,7 +461,6 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
         let model = try self.makeModel(systemProxyService: service)
         model.hasStartedLocalSession = true
         model.isSystemProxyEnabled = true
-        model.systemProxyExpectedTarget = nil
         model.managedSystemProxy = (host: "127.0.0.1", ports: Self.allPorts(7890))
 
         model.shutdownForTermination()
@@ -481,7 +479,6 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
         let model = try self.makeModel(systemProxyService: service)
         model.hasStartedLocalSession = true
         model.isSystemProxyEnabled = true
-        model.systemProxyExpectedTarget = nil
         model.managedSystemProxy = nil
 
         model.shutdownForTermination()
@@ -499,7 +496,6 @@ final class SystemProxyPortSyncOwnershipTests: XCTestCase {
         let model = try self.makeModel(systemProxyService: service)
         model.hasStartedLocalSession = true
         model.isSystemProxyEnabled = false
-        model.systemProxyExpectedTarget = nil
         model.managedSystemProxy = nil
 
         model.shutdownForTermination()
