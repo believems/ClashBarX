@@ -123,6 +123,16 @@ struct RegionNodeProbeOutcome: Equatable, Sendable {
     let sampledAt: Date
     /// 端口提示（账本回写用；本次探测实际使用的监听端口）。
     let port: Int?
+
+    /// 未知原因落账值（v1.5 件L L2.3c2）：仅状态为 unknown 时取首个未知证据的原因
+    /// rawValue（v4 优先）；合格／不合格／不适用不落原因（判定本身不变，只加字段）。
+    var unknownReasonRawValue: String? {
+        guard self.status == .unknown else { return nil }
+        for evidence in [self.ipv4Evidence, self.ipv6Evidence] {
+            if case let .unknown(reason)? = evidence?.state { return reason.rawValue }
+        }
+        return nil
+    }
 }
 
 /// 判定（L2.2.5 纯函数）：每个已启用的地址族都必须有同国正面证据；任一族异国＝不合格；

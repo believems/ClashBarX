@@ -57,7 +57,13 @@ struct RegionCountryTable: Equatable, Sendable {
         let regions: [String: String]
     }
 
+    /// 评审 I3：建议表静态缓存（数据文件随包不变，首次装载后复用，避免视图热路径
+    /// 每次读 JSON）。全部调用方均在 MainActor，缓存按 MainActor 隔离。
+    @MainActor private static var cachedTable: RegionCountryTable?
+
+    @MainActor
     static func load() -> RegionCountryTable? {
+        if let cached = cachedTable { return cached }
         guard let data = RegionLockDataTables.loadData(name: "region-country-codes"),
               let file = try? JSONDecoder().decode(LoadedFile.self, from: data),
               file.schemaVersion == 1, !file.regions.isEmpty
@@ -66,7 +72,9 @@ struct RegionCountryTable: Equatable, Sendable {
         for (name, code) in file.regions {
             normalized[Self.normalize(name)] = code.uppercased()
         }
-        return RegionCountryTable(regions: normalized)
+        let table = RegionCountryTable(regions: normalized)
+        Self.cachedTable = table
+        return table
     }
 
     /// 建议国家码（无匹配返回 nil，须手选）。

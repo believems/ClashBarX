@@ -199,6 +199,9 @@ final class RegionLockLinkGraphTests: XCTestCase {
     @MainActor
     private final class Recorder {
         var probeHandler: (@MainActor (RegionLockProbeRequest) async -> RegionExitProbeRunResult)?
+        /// 读回替身（缺省一致）；挂起读回可制造 applyRestricted 的 await 间隙（评审 I1 测试）。
+        var readbackHandler: (@MainActor ([RegionRestrictionNote.ReadbackExpectation]) async
+            -> RegionLockReadbackEffectOutcome)?
         var probeRequests: [RegionLockProbeRequest] = []
         var submittedLaunches: [CoreLaunchConfig] = []
         var submittedContents: [String] = []
@@ -232,7 +235,12 @@ final class RegionLockLinkGraphTests: XCTestCase {
                     }
                     return .submitted
                 },
-                readback: { _ in .consistent },
+                readback: { [weak self] expectations in
+                    if let handler = self?.readbackHandler {
+                        return await handler(expectations)
+                    }
+                    return .consistent
+                },
                 probe: { [weak self] request in
                     guard let self else {
                         return RegionExitProbeRunResult(outcomes: [], didComplete: false, interruption: .cancelled)
@@ -293,6 +301,32 @@ final class RegionLockLinkGraphTests: XCTestCase {
                         family: .ipv4,
                         state: unknown
                             ? .unknown(reason)
+                            : .sameCountry(country: request.expectedCountry)),
+                    ipv6Evidence: nil,
+                    sampledAt: sampledAt,
+                    port: nil)
+            }
+            return RegionExitProbeRunResult(outcomes: outcomes, didComplete: true, interruption: nil)
+        }
+
+        /// 指定身份异国（偏离），其余合格。
+        nonisolated static func deviatedResult(
+            for request: RegionLockProbeRequest,
+            deviatedIdentities: Set<String>,
+            measured: String,
+            at sampledAt: Date) -> RegionExitProbeRunResult
+        {
+            let outcomes = request.nodes.map { node in
+                let deviated = deviatedIdentities.contains(node.identity)
+                return RegionNodeProbeOutcome(
+                    nodeName: node.name,
+                    identity: node.identity,
+                    status: deviated ? .unqualified : .qualified,
+                    ipv4Only: !request.ipv6Enabled,
+                    ipv4Evidence: RegionNodeFamilyEvidence(
+                        family: .ipv4,
+                        state: deviated
+                            ? .differentCountry(country: measured)
                             : .sameCountry(country: request.expectedCountry)),
                     ipv6Evidence: nil,
                     sampledAt: sampledAt,
@@ -563,19 +597,19 @@ final class RegionLockLinkGraphTests: XCTestCase {
             nodeName: "节点甲", identity: "id-a", status: .qualified, ipv4Only: false,
             ipv4Evidence: RegionNodeFamilyEvidence(family: .ipv4, state: .sameCountry(country: "US")),
             ipv6Evidence: nil, sampledAt: Date(), port: nil)
-        XCTAssertNil(RegionLockCoordinator.unknownReasonRawValue(of: qualified))
+        XCTAssertNil(qualified.unknownReasonRawValue)
         let unknown = RegionNodeProbeOutcome(
             nodeName: "节点乙", identity: "id-b", status: .unknown, ipv4Only: false,
             ipv4Evidence: RegionNodeFamilyEvidence(family: .ipv4, state: .unknown(.rateLimited)),
             ipv6Evidence: RegionNodeFamilyEvidence(family: .ipv6, state: .unknown(.timedOut)),
             sampledAt: Date(), port: nil)
-        XCTAssertEqual(RegionLockCoordinator.unknownReasonRawValue(of: unknown), "rateLimited", "取首个未知证据原因")
+        XCTAssertEqual(unknown.unknownReasonRawValue, "rateLimited", "取首个未知证据原因")
         let deviated = RegionNodeProbeOutcome(
             nodeName: "节点丙", identity: "id-c", status: .unqualified, ipv4Only: false,
             ipv4Evidence: RegionNodeFamilyEvidence(family: .ipv4, state: .differentCountry(country: "JP")),
             ipv6Evidence: RegionNodeFamilyEvidence(family: .ipv6, state: .unknown(.timedOut)),
             sampledAt: Date(), port: nil)
-        XCTAssertNil(RegionLockCoordinator.unknownReasonRawValue(of: deviated), "非未知状态不落未知原因")
+        XCTAssertNil(deviated.unknownReasonRawValue, "非未知状态不落未知原因")
     }
 
     func testRecordDecodesMissingUnknownReasonAsNil() throws {
@@ -625,7 +659,7 @@ final class RegionLockLinkGraphTests: XCTestCase {
         }
         let request = try XCTUnwrap(recorder.probeRequests.last)
         XCTAssertEqual(request.nodes.map(\.identity), [identityA], "只探测请求的身份")
-        XCTAssertNil(model.regionLockProbeIdentityFilter, "过滤器消费后即清")
+        XCTAssertNil(model.regionLockControl.activeProbe, "本轮探测登记已收束")
         let records = model.regionAdmissionStore.records(configID: configID, group: "国外AI")
         let recordA = try XCTUnwrap(records.first { $0.identity == identityA })
         let recordB = try XCTUnwrap(records.first { $0.identity == candidates[1].identity })
@@ -644,7 +678,7 @@ final class RegionLockLinkGraphTests: XCTestCase {
         XCTAssertEqual(recorder.probeRequests.last?.nodes.count, 2, "空身份集等价整组重测")
     }
 
-    func testRejectedSingleNodeRequestDoesNotLeakFilter() async throws {
+    func testRejectedSingleNodeRequestDoesNotNarrowInFlightRound() async throws {
         let (model, _) = try self.preparedModel()
         let recorder = Recorder()
         await self.enableUntilLocked(model, recorder: recorder)
@@ -658,20 +692,170 @@ final class RegionLockLinkGraphTests: XCTestCase {
         }
         await model.regionLockRequestManualProbe()
         await self.waitUntil("首轮探测应在途") { gate.isWaiting }
+        let requestsBefore = recorder.probeRequests.count
         await model.regionLockRequestManualProbe(identities: [identityA])
-        XCTAssertNil(model.regionLockProbeIdentityFilter, "被拒绝的请求不得遗留过滤器")
+        // 评审 I1：事件级绑定——被拒的单节点请求不收窄在途整组轮（无共享过滤器可泄漏）。
+        XCTAssertNil(model.regionLockControl.activeProbe?.identities, "在途整组轮 identities 恒 nil")
+        XCTAssertEqual(recorder.probeRequests.count, requestsBefore, "被拒请求未发起新探测")
+        XCTAssertTrue(model.regionLockLinkGraphModel().isProbeInFlight, "评审 I2：在途标记暴露")
         gate.open()
         await self.waitUntil("在途探测应收束") {
             model.regionLockControl.activeProbe == nil && model.regionLockState.phase == .locked
         }
-        XCTAssertEqual(recorder.probeRequests.last?.nodes.count, 2, "在途整组轮不受过滤器影响")
-        // 后续整组重测同样不受泄漏影响。
+        XCTAssertEqual(recorder.probeRequests.last?.nodes.count, 2, "在途整组轮不受单节点请求影响")
+        // 后续整组重测同样不受影响。
         recorder.probeHandler = nil
         await model.regionLockRequestManualProbe()
         await self.waitUntil("后续整组重测应收束") {
             model.regionLockControl.activeProbe == nil && model.regionLockState.phase == .locked
         }
         XCTAssertEqual(recorder.probeRequests.last?.nodes.count, 2)
+        XCTAssertFalse(model.regionLockLinkGraphModel().isProbeInFlight, "收束后在途标记复位")
+    }
+
+    // MARK: - 评审修复（I1 事件级绑定／I2 在途反馈／I3 缓存／M1 组级时间／M2 偏离落点）
+
+    /// 纯状态机世界快照（协调器级测试用）。
+    private func makeWorld(now: Date = Date()) -> RegionLockWorld {
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国"
+        policy.country = "US"
+        return RegionLockWorld(
+            configID: "cfg",
+            policy: policy,
+            evidence: RegionLockWorld.Evidence(),
+            isRemoteTarget: false,
+            isRemoteOnly: false,
+            isCoreRunning: true,
+            runningNote: nil,
+            originalOptions: ["美国"],
+            optionCandidateCounts: ["美国": 2],
+            now: now,
+            submitSequence: 0)
+    }
+
+    /// I1：挂起 applyRestricted 期间发起单节点请求，偏离重测轮仍整组、随后手动轮只探子集。
+    func testDriftRecheckRoundStaysWholeGroupDespitePendingSingleNodeRequest() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        await self.enableUntilLocked(model, recorder: recorder)
+        let catalog = try XCTUnwrap(model.regionLockCurrentCatalog())
+        let identityA = try XCTUnwrap(self.subtreeTargets(catalog).first?.identity)
+        // 偏离轮：节点甲落别国（默认 driftAction notifyAndRecheck → 应用后自动重测）。
+        recorder.probeHandler = { request in
+            Recorder.deviatedResult(
+                for: request, deviatedIdentities: [identityA], measured: "JP", at: recorder.now)
+        }
+        // 挂起读回制造 applyRestricted 的 await 间隙。
+        let gate = ProbeGate()
+        recorder.readbackHandler = { _ in
+            await gate.wait()
+            return .consistent
+        }
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("偏离轮读回应挂起") { gate.isWaiting }
+        // 间隙内发起单节点请求（并入待处理队列，随后被在途的偏离重测轮拒绝）。
+        await model.regionLockRequestManualProbe(identities: [identityA])
+        gate.open()
+        recorder.readbackHandler = nil
+        await self.waitUntil("偏离重测轮应收束") {
+            model.regionLockControl.activeProbe == nil && model.regionLockState.phase == .locked
+        }
+        // probeRequests＝启用轮＋偏离轮＋偏离重测轮（被拒单节点请求未发起探测）。
+        XCTAssertEqual(recorder.probeRequests.count, 3, "被拒单节点请求未发起探测")
+        XCTAssertEqual(recorder.probeRequests.last?.nodes.count, 2, "偏离重测轮仍整组（未被单节点请求收窄）")
+        // M2：偏离明细落点（节点甲期望 US 实测 JP）。
+        let drifts = model.regionLockLinkGraphModel().drifts
+        XCTAssertTrue(
+            drifts.contains { $0.nodeName == "节点甲" && $0.expectedCountry == "US" && $0.measuredCountry == "JP" },
+            "链路图模型携带偏离明细")
+        // 随后的手动单节点轮只探子集。
+        recorder.probeHandler = nil
+        await model.regionLockRequestManualProbe(identities: [identityA])
+        await self.waitUntil("手动单节点轮应收束") {
+            model.regionLockControl.activeProbe == nil && model.regionLockState.phase == .locked
+        }
+        XCTAssertEqual(recorder.probeRequests.last?.nodes.map(\.identity), [identityA], "随后手动轮只探子集")
+    }
+
+    /// I2：在途时手动重测被拒给 probe_busy 提示，且在途登记不被收窄。
+    func testManualProbeBusyNoticeWhenInFlight() {
+        var control = RegionLockControlState()
+        control.activeProbe = RegionLockControlState.ActiveProbe(
+            generation: 1, reason: .periodic, configID: "cfg",
+            policyFingerprint: "fp", submitBaseline: 0, identities: nil)
+        var runtime = RegionLockRuntimeState()
+        let intents = RegionLockCoordinator.step(
+            event: .manualProbeRequested(identities: ["x"]),
+            control: &control, runtime: &runtime, world: self.makeWorld())
+        XCTAssertEqual(intents.count, 1, "被拒手动轮只产出提示意图")
+        guard case let .notice(notice) = intents.first else {
+            return XCTFail("应产出日志提示意图")
+        }
+        XCTAssertEqual(notice.key, "log.region_lock.probe_busy")
+        XCTAssertNil(control.activeProbe?.identities, "在途整组登记不被单节点请求收窄")
+    }
+
+    /// I2：自动轮（周期）在途被拒仍静默合并，不发 probe_busy。
+    func testAutomaticProbeRejectedSilentlyWhenInFlight() {
+        var control = RegionLockControlState()
+        control.activeProbe = RegionLockControlState.ActiveProbe(
+            generation: 1, reason: .manual, configID: "cfg",
+            policyFingerprint: "fp", submitBaseline: 0, identities: nil)
+        var runtime = RegionLockRuntimeState()
+        runtime.nextRecheckAt = Date(timeIntervalSince1970: 0)
+        let intents = RegionLockCoordinator.step(
+            event: .periodicDue, control: &control, runtime: &runtime, world: self.makeWorld())
+        let hasBusy = intents.contains { intent in
+            if case let .notice(notice) = intent { return notice.key == "log.region_lock.probe_busy" }
+            return false
+        }
+        XCTAssertFalse(hasBusy, "自动轮被拒静默合并，不发忙碌提示")
+    }
+
+    /// I3：无关键点变化重复读模型不重算目录；关键点后重算一次。
+    func testLinkGraphModelCatalogCachedAcrossReads() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        await self.enableUntilLocked(model, recorder: recorder)
+        _ = model.regionLockLinkGraphModel()
+        let baseline = model.regionLockLinkGraphCatalogBuildCount
+        _ = model.regionLockLinkGraphModel()
+        _ = model.regionLockLinkGraphModel()
+        _ = model.regionLockLinkGraphModel()
+        XCTAssertEqual(model.regionLockLinkGraphCatalogBuildCount, baseline, "无关键点变化重复读模型不重算目录")
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("整组重测应收束") {
+            model.regionLockControl.activeProbe == nil && model.regionLockState.phase == .locked
+        }
+        _ = model.regionLockLinkGraphModel()
+        XCTAssertEqual(model.regionLockLinkGraphCatalogBuildCount, baseline + 1, "关键点后目录重算一次")
+    }
+
+    /// M1：单节点重测不刷新组级「上次核验」；整组重测刷新。
+    /// 时钟取过去域（链尾 admissionView 用真实 Date() 判时钟倒退，未来采样会被作废）。
+    func testSingleNodeRetestDoesNotRefreshGroupLastVerifiedAt() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        recorder.now = Date().addingTimeInterval(-3600)
+        await self.enableUntilLocked(model, recorder: recorder)
+        let groupVerifiedAt = try XCTUnwrap(model.regionLockState.lastVerifiedAt)
+        let catalog = try XCTUnwrap(model.regionLockCurrentCatalog())
+        let identityA = try XCTUnwrap(self.subtreeTargets(catalog).first?.identity)
+        recorder.now = recorder.now.addingTimeInterval(60)
+        await model.regionLockRequestManualProbe(identities: [identityA])
+        await self.waitUntil("单节点重测应收束") {
+            model.regionLockControl.activeProbe == nil && model.regionLockState.phase == .locked
+        }
+        XCTAssertEqual(model.regionLockState.lastVerifiedAt, groupVerifiedAt, "单节点重测不刷新组级时间")
+        recorder.now = recorder.now.addingTimeInterval(60)
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("整组重测应收束") {
+            model.regionLockControl.activeProbe == nil && model.regionLockState.phase == .locked
+        }
+        XCTAssertEqual(model.regionLockState.lastVerifiedAt, recorder.now, "整组重测刷新组级时间")
     }
 
     func testUnknownReasonWrittenToLedgerOnProbe() async throws {
@@ -823,7 +1007,7 @@ final class RegionLockLinkGraphTests: XCTestCase {
             phase: .pendingVerification, lockedGroup: "国外AI", lockedOption: "美国", expectedCountry: "US",
             measuredCountries: [], progress: nil, lastVerifiedAt: nil, nextRecheckAt: nil,
             blockedReason: nil, driftPendingConfirmation: false, drifts: [],
-            rows: [row], generalGroups: [], options: [], isRemoteTarget: false)
+            rows: [row], generalGroups: [], options: [], isRemoteTarget: false, isProbeInFlight: false)
         let text = RegionLockLinkGraphReportBuilder.text(
             model: model, machineName: "测试机", timestamp: "2027-01-02 10:00:00", t: t)
         XCTAssertTrue(text.contains("测试机"))

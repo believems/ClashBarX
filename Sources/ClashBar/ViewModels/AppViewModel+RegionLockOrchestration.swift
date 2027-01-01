@@ -243,7 +243,7 @@ extension AppViewModel {
 
     /// 手动发起一轮核验（含必要的主核复核；过期后不静默续期）。
     func regionLockRequestManualProbe() async {
-        await self.regionLockHandle(.manualProbeRequested, effects: self.regionLockEffectsOverride)
+        await self.regionLockHandle(.manualProbeRequested(identities: nil), effects: self.regionLockEffectsOverride)
     }
 
     /// 候选发现（供 L2.3c 一键开启提示）：按名称匹配候选模式表的第一个 select 组
@@ -348,13 +348,6 @@ extension AppViewModel {
                 control: &self.regionLockControl,
                 runtime: &self.regionLockState,
                 world: world)
-            // v1.5 件L L2.3c2：手动探测事件被消化但未发起探测（在途探测／远程／未启用
-            // 等被状态机拒绝）时丢弃未消费的身份过滤器——不得泄漏进后续探测轮。
-            if current == .manualProbeRequested,
-               !intents.contains(where: { if case .startProbe = $0 { true } else { false } })
-            {
-                self.regionLockProbeIdentityFilter = nil
-            }
             for (index, intent) in intents.enumerated() {
                 let followUps = await self.executeRegionLockIntent(intent, effects: effects)
                 if followUps.contains(.policyWriteFailed) {
@@ -371,6 +364,9 @@ extension AppViewModel {
                 }
                 queue.append(contentsOf: followUps)
             }
+            // v1.5 件L L2.3c2 评审 I3：编排关键点失效链路图缓存——整页模型每事件失效，
+            // 目录在配置／证据关键点失效（装配移出 View 热路径，body 只读缓存）。
+            self.regionLockLinkGraphNoteEventDigested(current)
         }
     }
 
@@ -814,15 +810,15 @@ extension AppViewModel {
     private func regionLockStartProbe(
         reason: RegionLockProbeReason, effects: RegionLockEffects) async -> [RegionLockEvent]
     {
-        // v1.5 件L L2.3c2：身份过滤器只作用于本轮探测——进入即消费（含守卫早退路径），
-        // 不得遗留到后续周期／启动轮。nil＝整组（既有行为不变）。
-        let identityFilter = self.regionLockProbeIdentityFilter
-        self.regionLockProbeIdentityFilter = nil
         guard let configID = self.manualSelectionConfigID,
               let policy = self.regionLockPolicyStore.policy(configID: configID),
               policy.enabled, !policy.group.isEmpty,
-              let generation = self.regionLockControl.activeProbe?.generation
+              let active = self.regionLockControl.activeProbe
         else { return [] }
+        let generation = active.generation
+        // v1.5 件L L2.3c2 评审 I1：过滤身份取自本轮探测登记（事件级绑定）——非手动轮
+        // （偏离重测／周期／启动等）identities 恒 nil＝整组，不会被单节点请求收窄。
+        let identityFilter = active.identities
         let context = self.regionLockCatalogContext()
         let providers = context.map {
             RegionProviderContentLoader.load(yaml: $0.yaml, workingDirectory: $0.workingDirectory)
@@ -865,6 +861,8 @@ extension AppViewModel {
             return
         }
         self.regionLockState.progress = RegionLockProgress(completed: completed, total: total)
+        // v1.5 件L L2.3c2 评审 I3：进度变化失效整页模型缓存（目录缓存不动，重建零合成）。
+        self.regionLockLinkGraphModelCache = nil
     }
 
     /// 进度发布步长（M2 节流）。

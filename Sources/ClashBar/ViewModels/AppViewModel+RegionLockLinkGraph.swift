@@ -106,6 +106,8 @@ struct RegionLockLinkGraphModel: Equatable, Sendable {
     let generalGroups: [RegionLockLinkGraphGeneralGroupRow]
     let options: [RegionLockLinkGraphOption]
     let isRemoteTarget: Bool
+    /// 评审 I2：探测在途（activeProbe 非 nil）——重测按钮在途禁用，避免静默被拒。
+    let isProbeInFlight: Bool
 
     /// 未启用＝空态（紧凑提示＋关闭）。
     var isEmpty: Bool {
@@ -437,26 +439,67 @@ extension AppViewModel {
     // MARK: 单节点重测
 
     /// 单节点重测（链路图行入口）：复用整组手动探测的单飞行、代次与落账流程，仅按
-    /// 身份过滤探测目标。空身份集等价整组重测。过滤器只作用于下一轮发起的手动探测：
-    /// 发起即消费、被状态机拒绝即清（事件循环钩子），不泄漏进周期／启动轮。
+    /// 身份过滤探测目标。空身份集等价整组重测。评审 I1：过滤身份随事件关联值绑定到
+    /// 本轮探测登记（ActiveProbe.identities），不用共享存储过滤器——偏离重测等非手动
+    /// 轮恒整组，天然不泄漏；在途被拒由状态机给 probe_busy 提示（评审 I2）。
     func regionLockRequestManualProbe(identities: [String]) async {
         let filter = Set(identities)
         guard !filter.isEmpty else {
             await self.regionLockRequestManualProbe()
             return
         }
-        self.regionLockProbeIdentityFilter = filter
-        await self.regionLockHandle(.manualProbeRequested, effects: self.regionLockEffectsOverride)
+        await self.regionLockHandle(
+            .manualProbeRequested(identities: filter), effects: self.regionLockEffectsOverride)
     }
 
-    // MARK: 数据装配
+    // MARK: 数据装配（评审 I3：缓存化，装配移出 View 热路径）
 
-    /// 链路图整页模型：运行态＋策略＋目录＋账本＋映射说明拼接（纯读，无副作用）。
+    /// 链路图整页模型（View body 只读此入口）：命中缓存直接返回；缓存由编排关键点
+    /// 失效（每事件／进度发布），重建用缓存目录＋缓存国家表，无关键点变化时零合成。
     func regionLockLinkGraphModel(now: Date = Date()) -> RegionLockLinkGraphModel {
+        if let cached = self.regionLockLinkGraphModelCache {
+            return cached
+        }
+        let model = self.buildRegionLockLinkGraphModel(now: now)
+        self.regionLockLinkGraphModelCache = model
+        return model
+    }
+
+    /// 编排事件消化后的缓存失效（编排循环逐事件调用）：整页模型每事件失效；目录在
+    /// 配置／证据关键点（内核就绪／外部输入变化／探测落定／产物应用落定／远程切换）失效。
+    func regionLockLinkGraphNoteEventDigested(_ event: RegionLockEvent) {
+        self.regionLockLinkGraphModelCache = nil
+        switch event {
+        case .coreReady, .externalInputChanged, .probeSettled, .applySettled, .remoteTargetChanged:
+            self.regionLockLinkGraphCatalogCache = nil
+        default:
+            break
+        }
+    }
+
+    /// 缓存目录（按配置稳定 ID＋远程态键控；键不符或关键点失效后重算一次并计数）。
+    /// 与编排世界快照用的 regionLockCurrentCatalog() 分离——后者每次新鲜计算，保证
+    /// 外部输入变化当轮的世界快照不被缓存遮蔽。
+    private func regionLockLinkGraphCachedCatalog() -> RegionCandidateCatalog? {
+        let configID = self.manualSelectionConfigID
+        let isRemote = self.isRemoteTarget
+        if let cache = self.regionLockLinkGraphCatalogCache,
+           cache.configID == configID, cache.isRemote == isRemote
+        {
+            return cache.catalog
+        }
+        let catalog = self.regionLockCurrentCatalog()
+        self.regionLockLinkGraphCatalogCache = (configID: configID, isRemote: isRemote, catalog: catalog)
+        self.regionLockLinkGraphCatalogBuildCount += 1
+        return catalog
+    }
+
+    /// 整页模型重建（纯读）：运行态＋策略＋缓存目录＋账本＋映射说明拼接。
+    private func buildRegionLockLinkGraphModel(now: Date) -> RegionLockLinkGraphModel {
         let runtime = self.regionLockState
         let policy = self.manualSelectionConfigID.flatMap { self.regionLockPolicyStore.policy(configID: $0) }
         let note = self.confirmedRunningLaunchForCurrentSource?.launch.regionLockMapping
-        let catalog = self.regionLockCurrentCatalog()
+        let catalog = self.regionLockLinkGraphCachedCatalog()
         let group = runtime.lockedGroup.isEmpty ? (policy?.group ?? "") : runtime.lockedGroup
         let option = runtime.lockedOption.isEmpty ? (policy?.option ?? "") : runtime.lockedOption
         let expectedCountry = runtime.expectedCountry.isEmpty ? (policy?.country ?? "") : runtime.expectedCountry
@@ -499,7 +542,8 @@ extension AppViewModel {
             rows: rows,
             generalGroups: generalGroups,
             options: options,
-            isRemoteTarget: self.isRemoteTarget)
+            isRemoteTarget: self.isRemoteTarget,
+            isProbeInFlight: self.regionLockControl.activeProbe != nil)
     }
 
     // MARK: 复制报告（仅用户点击）
@@ -512,7 +556,8 @@ extension AppViewModel {
         t: ((String, [CVarArg]) -> String)? = nil) -> String
     {
         let model = self.regionLockLinkGraphModel(now: now)
-        let machineName = Host.current().localizedName
+        // 评审 M4：机器名空串／纯空白按缺省「本机」处理。
+        let machineName = Host.current().localizedName.trimmedNonEmpty
             ?? self.tr("ui.regionlock.linkgraph.report.local_machine")
         let translate = t ?? { key, args in L10n.t(key, language: self.uiLanguage, args: args) }
         return RegionLockLinkGraphReportBuilder.text(
@@ -527,6 +572,6 @@ extension AppViewModel {
         let text = self.regionLockLinkGraphReportText()
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
-        self.appendLog(level: "info", message: self.tr("ui.regionlock.linkgraph.log_copied"))
+        self.appendLog(level: "info", message: self.tr("log.region_lock.linkgraph_copied"))
     }
 }

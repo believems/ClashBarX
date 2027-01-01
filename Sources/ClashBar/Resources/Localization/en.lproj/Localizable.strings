@@ -1074,4 +1074,6 @@
 "ui.regionlock.linkgraph.unknown_reason.environment_unequivalent" = "Probe environment not equivalent to the main core";
 "ui.regionlock.linkgraph.unknown_reason.indeterminable" = "Indeterminable";
 "ui.regionlock.linkgraph.unknown_reason.generic" = "Unknown";
-"ui.regionlock.linkgraph.log_copied" = "Region lock link graph report copied (user-triggered; contains no IPs or credentials).";
+"ui.regionlock.linkgraph.drifts.title" = "Deviation records";
+"log.region_lock.probe_busy" = "A verification round is already in progress; this retest was not started. Try again after it completes.";
+"log.region_lock.linkgraph_copied" = "Region lock link graph report copied (user-triggered; contains no IPs or credentials).";

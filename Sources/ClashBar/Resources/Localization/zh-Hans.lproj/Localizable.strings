@@ -1074,4 +1074,6 @@
 "ui.regionlock.linkgraph.unknown_reason.environment_unequivalent" = "探测环境与主核不等价";
 "ui.regionlock.linkgraph.unknown_reason.indeterminable" = "不可判定";
 "ui.regionlock.linkgraph.unknown_reason.generic" = "未知";
-"ui.regionlock.linkgraph.log_copied" = "地区锁定链路图报告已复制（用户主动触发，不含 IP 与凭据）。";
+"ui.regionlock.linkgraph.drifts.title" = "偏离记录";
+"log.region_lock.probe_busy" = "已有一轮核验在进行中，本次重测未发起，请待当前轮完成后再试。";
+"log.region_lock.linkgraph_copied" = "地区锁定链路图报告已复制（用户主动触发，不含 IP 与凭据）。";

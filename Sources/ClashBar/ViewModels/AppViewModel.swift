@@ -884,9 +884,14 @@ final class AppViewModel: ObservableObject {
     /// —— v1.5 件L L2.3c2：链路图视图（逻辑见 AppViewModel+RegionLockLinkGraph.swift）——
     /// 链路图 sheet 呈现标记（入口按钮由 L2.3c1 接线；present/dismiss 见链路图扩展）。 // v1.5 件L L2.3c2
     @Published var isRegionLockLinkGraphSheetVisible = false
-    /// 单节点重测的身份过滤器（nil＝整组）：只作用于下一轮发起的手动探测，发起即消费、
-    /// 被拒绝即清，不泄漏进周期／启动轮。 // v1.5 件L L2.3c2
-    var regionLockProbeIdentityFilter: Set<String>?
+    /// 评审 I3：整页模型缓存——编排关键点（每事件／进度发布）失效，View body 只读缓存，
+    /// 装配不在视图热路径重算。nil＝需重建。 // v1.5 件L L2.3c2
+    var regionLockLinkGraphModelCache: RegionLockLinkGraphModel?
+    /// 评审 I3：目录缓存（按配置稳定 ID＋远程态键控；配置／证据关键点失效）。外层 nil＝
+    /// 尚未计算；内层 catalog 为 nil＝已计算但无目录（远程／无配置）。 // v1.5 件L L2.3c2
+    var regionLockLinkGraphCatalogCache: (configID: String?, isRemote: Bool, catalog: RegionCandidateCatalog?)?
+    /// 评审 I3：目录实际合成次数（观测／测试断言缓存命中；无关键点变化时不增长）。 // v1.5 件L L2.3c2
+    var regionLockLinkGraphCatalogBuildCount = 0
 
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager

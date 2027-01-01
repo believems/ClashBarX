@@ -26,6 +26,7 @@ struct RegionLockLinkGraphView: TranslatingView {
                     .menuRowPadding(vertical: T.space4)
             } else {
                 self.summary(model)
+                self.driftSection(model)
                 self.nodeSection(model)
                 self.generalSection(model)
                 self.actionRow(model)
@@ -44,6 +45,8 @@ struct RegionLockLinkGraphView: TranslatingView {
                 self.changeLockDraft = nil
             }
             Button(self.tr("ui.regionlock.linkgraph.change.confirm")) {
+                // 评审 M5：防御性守卫——不可确认（空池／无国家／与当前相同）零写入。
+                guard draft.isConfirmable else { return }
                 self.changeLockDraft = nil
                 Task {
                     await self.appViewModel.changeRegionLock(option: draft.newOption, country: draft.newCountry)
@@ -158,6 +161,55 @@ struct RegionLockLinkGraphView: TranslatingView {
         }
     }
 
+    // MARK: - 偏离明细（评审 M2：设计稿 :328「记录期望与实测地区」的链路图落点）
+
+    @ViewBuilder
+    private func driftSection(_ model: RegionLockLinkGraphModel) -> some View {
+        if !model.drifts.isEmpty {
+            VStack(alignment: .leading, spacing: T.space2) {
+                Text(self.tr("ui.regionlock.linkgraph.drifts.title"))
+                    .font(.app(size: T.FontSize.caption, weight: .semibold))
+                    .foregroundStyle(nativeSecondaryLabel)
+                ForEach(model.drifts.indices, id: \.self) { index in
+                    self.driftRow(model.drifts[index])
+                }
+            }
+            .menuRowPadding(vertical: T.space4)
+            .groupedSection()
+        }
+    }
+
+    private func driftRow(_ drift: RegionLockDriftRecord) -> some View {
+        VStack(alignment: .leading, spacing: T.space2) {
+            HStack(spacing: T.space6) {
+                Text(self.appViewModel.regionLockDisplayName(drift.nodeName))
+                    .font(.app(size: T.FontSize.body, weight: .medium))
+                    .foregroundStyle(nativePrimaryLabel)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 0)
+                Text(ValueFormatter.dateTime(drift.occurredAt))
+                    .font(.app(size: T.FontSize.caption, weight: .regular))
+                    .foregroundStyle(nativeTertiaryLabel)
+                    .lineLimit(1)
+            }
+            Text(self.driftDetailText(drift))
+                .font(.app(size: T.FontSize.caption, weight: .regular))
+                .foregroundStyle(nativeSecondaryLabel)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .menuRowPadding(vertical: T.space2)
+    }
+
+    /// 偏离明细：期望与实测分列；实测未知如实标未知（不是不合格）。
+    private func driftDetailText(_ drift: RegionLockDriftRecord) -> String {
+        let unknown = self.tr("ui.regionlock.linkgraph.status.unknown")
+        return self.tr("ui.regionlock.linkgraph.expected_country") + " " + drift.expectedCountry
+            + " · " + self.tr("ui.regionlock.linkgraph.measured_country") + " "
+            + (drift.measuredCountry ?? unknown)
+    }
+
     // MARK: - 节点行
 
     private func nodeSection(_ model: RegionLockLinkGraphModel) -> some View {
@@ -170,9 +222,19 @@ struct RegionLockLinkGraphView: TranslatingView {
                     .font(.app(size: T.FontSize.body, weight: .regular))
                     .foregroundStyle(nativeSecondaryLabel)
             } else {
-                ForEach(model.rows, id: \.identity) { row in
-                    self.nodeRow(row, model: model)
+                // 评审 M6：节点区确定性限高——「行高估算×行数」与上限取 min，超出可滚动。
+                // ScrollView 单独使用，不与 fixedSize(vertical:) 组合（避免高度抖动）。
+                let rowHeightEstimate: CGFloat = 56
+                let heightCap: CGFloat = 320
+                ScrollView {
+                    VStack(alignment: .leading, spacing: T.space2) {
+                        ForEach(model.rows, id: \.identity) { row in
+                            self.nodeRow(row, model: model)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .frame(maxHeight: min(CGFloat(model.rows.count) * rowHeightEstimate, heightCap))
             }
         }
         .menuRowPadding(vertical: T.space4)
@@ -206,7 +268,7 @@ struct RegionLockLinkGraphView: TranslatingView {
                 }
                 .appBorderedButtonStyle()
                 .controlSize(.small)
-                .disabled(model.isRemoteTarget)
+                .disabled(model.isRemoteTarget || model.isProbeInFlight)
             }
             Text(self.nodeDetailText(row))
                 .font(.app(size: T.FontSize.caption, weight: .regular))
@@ -238,6 +300,11 @@ struct RegionLockLinkGraphView: TranslatingView {
 
     // MARK: - 通用组区
 
+    /// 评审 M7「手选目标不可用」态覆盖域口径：该态仅覆盖通用出口组——手选目标被准入
+    /// 剔除（映射说明 conflicts 的 targetRemovedByRestriction → 运行态 hints 的
+    /// manualTargetUnavailable），按组名匹配后优先于该组其他状态呈现。锁定组自身的手选
+    /// 冲突（lockedOptionMismatch）不属本区，属改锁确认流程；未被收窄／豁免／无证据的
+    /// 通用组按「保留原路径」呈现，不冒充已核验出口。
     private func generalSection(_ model: RegionLockLinkGraphModel) -> some View {
         VStack(alignment: .leading, spacing: T.space2) {
             Text(self.tr("ui.regionlock.linkgraph.general.title"))
@@ -293,7 +360,7 @@ struct RegionLockLinkGraphView: TranslatingView {
             }
             .appBorderedButtonStyle()
             .controlSize(.small)
-            .disabled(model.isRemoteTarget)
+            .disabled(model.isRemoteTarget || model.isProbeInFlight)
 
             ChipMenu(title: self.tr("ui.regionlock.linkgraph.action.change_lock"), symbol: "lock.rotation") {
                 ForEach(model.options, id: \.option) { option in
