@@ -416,6 +416,8 @@ extension AppViewModel {
     func cancelRegionLockBackgroundTasksForTesting() {
         self.regionLockProbeTask?.cancel()
         self.regionLockProbeTask = nil
+        self.regionLockFoldResetTask?.cancel()
+        self.regionLockFoldResetTask = nil
         self.cancelRegionLockScheduledCheck()
         // v1.5 件L L2.3d：一并停取证任务（在途结论由对象指纹比对作废）。
         self.regionLockCancelEvidenceTaskForTesting()
@@ -1085,19 +1087,23 @@ extension AppViewModel {
         self.regionLockProbeEnvironmentSample().summary
     }
 
-    /// 环境采样（带不可证原因）：失败时如实把字段级原因写进运行态（状态区阻断
-    /// 提示行消费）并记 WARNING 日志（同一原因只记一次，成功即复位）。
-    func regionLockProbeEnvironmentSample() -> RegionLockEnvironmentSample {
-        let sample: RegionLockEnvironmentSample
-        if let content = self.regionLockRunningProductContent() {
-            let corpInjected = self.confirmedRunningLaunchForCurrentSource?.launch.isCorpInjected ?? false
-            sample = RegionLockEnvironmentSampler.sample(
-                yaml: content,
-                corpProxyNodeName: CorpProxyInjector.proxyName,
-                corpProxyExpected: corpInjected)
-        } else {
-            sample = RegionLockEnvironmentSample(summary: nil, failure: .productUnreadable)
+    /// 环境采样（纯读，无副作用）：取运行产物内容→采样；取不到内容＝产物不可读。
+    /// 启用前检查只用本版本，不改写运行态、不记日志。
+    func regionLockEnvironmentSample() -> RegionLockEnvironmentSample {
+        guard let content = self.regionLockRunningProductContent() else {
+            return RegionLockEnvironmentSample(summary: nil, failure: .productUnreadable)
         }
+        let corpInjected = self.confirmedRunningLaunchForCurrentSource?.launch.isCorpInjected ?? false
+        return RegionLockEnvironmentSampler.sample(
+            yaml: content,
+            corpProxyNodeName: CorpProxyInjector.proxyName,
+            corpProxyExpected: corpInjected)
+    }
+
+    /// 环境采样（带不可证原因）：先纯读采样，失败时如实把字段级原因写进运行态（状态区
+    /// 阻断提示行消费）并记 WARNING 日志（同一原因只记一次，成功即复位）。
+    func regionLockProbeEnvironmentSample() -> RegionLockEnvironmentSample {
+        let sample = self.regionLockEnvironmentSample()
         self.regionLockState.environmentUnequivalenceReason = sample.failure
         guard let failure = sample.failure else {
             self.regionLockLastLoggedEnvironmentFailure = nil

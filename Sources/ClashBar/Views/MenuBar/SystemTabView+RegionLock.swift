@@ -6,6 +6,15 @@ private typealias T = MenuBarLayoutTokens
 // v1.5 件L L2.3c1（CORE_UPGRADE_SPEC 件L L3/L5）：设置页「AI 出口」区——启用确认、
 // 策略设置行、持续状态区（不用短暂横幅）、能力边界折叠说明；远程预览／纯远程整区禁用
 // 且不显示上一台机器的检测结果。行组件复用 SystemTabView 既有形态。
+// v1.5 件L L4（REGION_LOCK_SETTINGS_UX_SPEC）：默认层（总开关／分组／地区／期望国家／
+// 状态行／解除）＋高级层折叠（A1～A8 白话说明）；检测与核验合并到「出口与 AI 地区」块。
+
+/// 地区锁定三处折叠的状态记忆键（命名沿用 clashbar.proxy.providers.collapsed 先例；视图与测试共用）。
+enum RegionLockUIStateKeys {
+    static let advancedExpanded = "clashbar.regionlock.advanced.expanded"
+    static let boundaryExpanded = "clashbar.regionlock.boundary.expanded"
+    static let exitCheckExpanded = "clashbar.regionlock.exit_check.expanded"
+}
 
 private struct RegionLockSelectionConfiguration<Option: Hashable> {
     let title: String
@@ -43,7 +52,10 @@ extension SystemTabView {
                     self.regionLockHintRow(notice, symbol: "exclamationmark.circle")
                 }
                 self.regionLockConfigRows(policy)
+                HairlineSeparator()
                 self.regionLockStatusArea(policy)
+                HairlineSeparator()
+                self.regionLockAdvancedSection(policy)
                 RegionLockBoundaryView()
             } else if let notifyOnly = self.appViewModel.regionLockNotifyOnlyRecord {
                 // v1.5 件L L2.3c1（补充A）：仅提醒形态——不阻断、不改选、不后台探测。
@@ -167,7 +179,56 @@ extension SystemTabView {
                 guard let code, code != policy.country else { return }
                 self.appViewModel.requestRegionLockChange(option: policy.option, proposedCountry: code)
             })
+    }
 
+    // MARK: - 高级层（D9 折叠：A1～A8，每行下一句白话说明）
+
+    /// 高级设置折叠（默认收起，状态记忆）：折叠头右侧「已修改 n 项」，内容为普通设置行。
+    private func regionLockAdvancedSection(_ policy: RegionLockPolicyRecord) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                self.isRegionLockAdvancedExpanded.toggle()
+                self.appViewModel.regionLockNoteFoldToggle()
+            } label: {
+                HStack(spacing: T.space8) {
+                    self.settingsRowLabel(
+                        symbol: "slider.horizontal.3",
+                        title: self.tr("ui.settings.region_lock_advanced_title"))
+                        .layoutPriority(1)
+                    Spacer(minLength: 0)
+                    HStack(spacing: T.space2) {
+                        let modified = AppViewModel.regionLockAdvancedModifiedCount(policy)
+                        if modified > 0 {
+                            Text(self.tr("ui.settings.region_lock_advanced_modified", modified))
+                                .foregroundStyle(nativeSecondaryLabel)
+                                .lineLimit(1)
+                        }
+                        Image(systemName: "chevron.right")
+                            .font(.app(size: T.FontSize.caption, weight: .semibold))
+                            .foregroundStyle(nativeTertiaryLabel)
+                            .rotationEffect(.degrees(self.isRegionLockAdvancedExpanded ? 90 : 0))
+                    }
+                    .font(.app(size: T.FontSize.caption, weight: .medium))
+                }
+                .menuRowPadding(vertical: T.space4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(RowButtonStyle())
+
+            VStack(alignment: .leading, spacing: T.space4) {
+                self.regionLockAdvancedRows(policy)
+            }
+            .menuRowPadding(vertical: T.space4)
+            .frame(maxHeight: self.isRegionLockAdvancedExpanded ? .infinity : 0, alignment: .top)
+            .clipped()
+            .opacity(self.isRegionLockAdvancedExpanded ? 1 : 0)
+        }
+        .animation(.spring(response: 0.30, dampingFraction: 0.80), value: self.isRegionLockAdvancedExpanded)
+    }
+
+    @ViewBuilder
+    private func regionLockAdvancedRows(_ policy: RegionLockPolicyRecord) -> some View {
+        // A1 自动核验频率（仅写策略并重排周期）。
         self.regionLockSelectionRow(.init(
             title: self.tr("ui.settings.region_lock_probe_interval"),
             symbol: "timer",
@@ -178,13 +239,17 @@ extension SystemTabView {
             onSelect: { hours in
                 Task { await self.appViewModel.updateRegionLockSettings { $0.probeIntervalHours = hours } }
             }))
+        self.regionLockExplainRow(self.tr("ui.settings.region_lock_probe_interval.explain"))
 
+        // A2 同时核验 IPv6 出口（重合成）。
         self.settingsToggleRow(
             self.tr("ui.settings.region_lock_probe_ipv6"),
             symbol: "6.circle",
             isOn: self.regionLockToggleBinding(\.probeIPv6),
             help: self.tr("ui.settings.region_lock_probe_ipv6.help"))
+        self.regionLockExplainRow(self.tr("ui.settings.region_lock_probe_ipv6.explain"))
 
+        // A3 节点落到其他国家时（仅写策略）。
         self.regionLockSelectionRow(.init(
             title: self.tr("ui.settings.region_lock_drift_action"),
             symbol: "arrow.triangle.branch",
@@ -195,44 +260,56 @@ extension SystemTabView {
             onSelect: { action in
                 Task { await self.appViewModel.updateRegionLockSettings { $0.driftAction = action } }
             }))
+        self.regionLockExplainRow(self.tr("ui.settings.region_lock_drift_action.explain"))
 
+        // A4 优先保持当前节点（重合成）。
         self.settingsToggleRow(
             self.tr("ui.settings.region_lock_sticky"),
             symbol: "pin",
             isOn: self.regionLockToggleBinding(\.sticky),
             help: self.tr("ui.settings.region_lock_sticky.help"))
+        self.regionLockExplainRow(self.tr("ui.settings.region_lock_sticky.explain"))
 
+        // A5 严格模式（关闭走既有确认解除锁定转仅提醒）。
         self.settingsToggleRow(
             self.tr("ui.settings.region_lock_strict"),
             symbol: "shield.lefthalf.filled",
             isOn: self.regionLockStrictBinding,
             help: self.tr("ui.settings.region_lock_strict.help"))
+        self.regionLockExplainRow(self.tr("ui.settings.region_lock_strict.explain"))
 
+        // A6 其他代理分组也走同一国家（重合成）；开启时展开 A6a 子标题与 A6b 分组子行。
         self.settingsToggleRow(
             self.tr("ui.settings.region_lock_align_general_exit"),
             symbol: "arrow.triangle.2.circlepath",
             isOn: self.regionLockToggleBinding(\.alignGeneralExit),
             help: self.tr("ui.settings.region_lock_align_general_exit.help"))
-
-        // 逐组例外（D20）：开关＝参与同国收窄；关闭＝排除（不改写该组）。
+        self.regionLockExplainRow(self.tr("ui.settings.region_lock_align_general_exit.explain"))
         if policy.alignGeneralExit {
             let generalGroups = self.appViewModel.runningLaunch?.launch.regionLockMapping?.generalGroups ?? []
+            let participating = generalGroups.count { !policy.generalExcludedGroups.contains($0.group) }
+            self.regionLockGeneralGroupsHeader(count: participating, showsButtons: !generalGroups.isEmpty)
+            self.regionLockExplainRow(self.tr("ui.settings.region_lock_general_groups_hint"))
+            if generalGroups.isEmpty {
+                self.regionLockExplainRow(self.tr("ui.settings.region_lock_general_groups_empty"))
+            }
             ForEach(generalGroups, id: \.group) { status in
-                self.settingsToggleRow(
-                    status.group,
-                    symbol: "rectangle.3.group",
-                    isOn: self.regionLockGeneralGroupBinding(status.group, policy: policy),
-                    help: self.tr("ui.settings.region_lock_general_exclude.help"))
+                self.regionLockGeneralGroupRow(status.group, policy: policy)
             }
         }
 
+        // A7 分组没有同国节点时阻断（A6 关闭时整行禁用并换禁用说明）。
         self.settingsToggleRow(
             self.tr("ui.settings.region_lock_general_block_when_empty"),
             symbol: "exclamationmark.octagon",
             isOn: self.regionLockToggleBinding(\.generalBlockWhenEmpty),
+            isDisabled: !policy.alignGeneralExit,
             help: self.tr("ui.settings.region_lock_general_block_when_empty.help"))
+        self.regionLockExplainRow(policy.alignGeneralExit
+            ? self.tr("ui.settings.region_lock_general_block_when_empty.explain")
+            : self.tr("ui.settings.region_lock_general_block_when_empty.disabled"))
 
-        // 账号所属地区：国家选择器（精简列表＋首位「不设置」）；可选、可清空；仅本地比较（D18）。
+        // A8 账号所在国家或地区（国家选择器，精简列表＋首位「不设置」；仅写策略）。
         RegionLockCountryPickerRow(
             title: self.tr("ui.settings.region_lock_account_region"),
             symbol: "person.text.rectangle",
@@ -244,6 +321,72 @@ extension SystemTabView {
             onSelect: { code in
                 Task { await self.appViewModel.updateRegionLockSettings { $0.accountRegion = code } }
             })
+        self.regionLockExplainRow(self.tr("ui.settings.region_lock_account_region.explain"))
+    }
+
+    /// 白话说明行：caption 次要色，左缩进到标签文字起点（16＋T.space6）。
+    private func regionLockExplainRow(_ text: String) -> some View {
+        Text(text)
+            .font(.app(size: T.FontSize.caption, weight: .regular))
+            .foregroundStyle(nativeSecondaryLabel)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 16 + T.space6)
+            .menuRowPadding(vertical: 0)
+    }
+
+    /// A6a 子标题行：参与的分组（n）＋「全部参与／全部不参与」（空列表不显示按钮）。
+    private func regionLockGeneralGroupsHeader(count: Int, showsButtons: Bool) -> some View {
+        HStack(spacing: T.space4) {
+            Text(self.tr("ui.settings.region_lock_general_groups_header"))
+                .font(.app(size: T.FontSize.caption, weight: .semibold))
+                .foregroundStyle(nativeSecondaryLabel)
+            Text("(\(count))")
+                .font(.app(size: T.FontSize.caption, weight: .regular))
+                .foregroundStyle(nativeTertiaryLabel)
+            Spacer(minLength: 0)
+            if showsButtons {
+                Button {
+                    self.appViewModel.setRegionLockGeneralGroupsAll(true)
+                } label: {
+                    Text(self.tr("ui.settings.region_lock_general_groups_all_on"))
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+                .font(.app(size: T.FontSize.caption, weight: .regular))
+
+                Button {
+                    self.appViewModel.setRegionLockGeneralGroupsAll(false)
+                } label: {
+                    Text(self.tr("ui.settings.region_lock_general_groups_all_off"))
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+                .font(.app(size: T.FontSize.caption, weight: .regular))
+            }
+        }
+        .padding(.leading, 16 + T.space6)
+        .menuRowPadding(vertical: T.space4)
+    }
+
+    /// A6b 分组子行：无图标、左缩进与父行标签对齐；标签为分组原名；悬停同说明行。
+    private func regionLockGeneralGroupRow(_ group: String, policy: RegionLockPolicyRecord) -> some View {
+        HStack(spacing: T.space8) {
+            Text(group)
+                .font(.app(size: T.FontSize.body, weight: .medium))
+                .foregroundStyle(nativePrimaryLabel)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .layoutPriority(1)
+            Spacer(minLength: 0)
+            Toggle("", isOn: self.regionLockGeneralGroupBinding(group, policy: policy))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+        }
+        .help(self.tr("ui.settings.region_lock_general_groups_hint"))
+        .padding(.leading, 16 + T.space6)
+        .menuRowPadding(vertical: T.space4)
     }
 
     private func regionLockGeneralGroupBinding(
@@ -309,92 +452,84 @@ extension SystemTabView {
     private func regionLockStatusArea(_ policy: RegionLockPolicyRecord) -> some View {
         let state = self.appViewModel.regionLockState
         let hasConflict = state.hints.contains { $0.kind == .manualConflict && $0.group == policy.group }
+        let expectedDisplay = AppViewModel.regionLockCountryDisplayText(
+            state.expectedCountry, language: self.language)
         VStack(alignment: .leading, spacing: T.space4) {
-            if let key = AppViewModel.regionLockGroupBadgeKey(
+            // D6 状态行：一行不换行，超长尾部截断，悬停提示同文案。
+            if let line = AppViewModel.regionLockSettingsStatusLine(
                 phase: state.phase,
                 blockedReason: state.blockedReason,
                 ipv4Only: !policy.probeIPv6,
-                hasManualConflict: hasConflict)
+                hasManualConflict: hasConflict,
+                progress: state.progress,
+                expectedCountry: expectedDisplay)
             {
-                let text = key == "ui.proxy.region_lock_badge"
-                    ? self.tr(key, state.expectedCountry)
-                    : self.tr(key)
+                let text = self.regionLockStatusText(line)
                 HStack(spacing: T.space6) {
-                    Image(systemName: self.regionLockPhaseSymbol(state.phase))
+                    Image(systemName: line.symbol)
                         .font(.app(size: T.FontSize.caption, weight: .semibold))
-                        .foregroundStyle(self.regionLockPhaseTint(state.phase))
+                        .foregroundStyle(self.regionLockStatusColor(line.tint))
                     Text(text)
                         .font(.app(size: T.FontSize.caption, weight: .medium))
-                        .foregroundStyle(self.regionLockPhaseTint(state.phase))
-                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(self.regionLockStatusColor(line.tint))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(text)
                 }
                 .padding(.horizontal, T.space6)
             }
 
-            // 阻断（拒绝产物）时的原因提示行：环境不一致带字段级原因，其次尚无核验记录。
-            if state.phase == .blocked,
-               let hintKey = AppViewModel.regionLockBlockedReasonHintKey(
-                   blockedReason: state.blockedReason,
-                   environmentUnequivalenceReason: state.environmentUnequivalenceReason)
-            {
-                if let failure = state.environmentUnequivalenceReason {
+            // D7 原因／待办提示行（只在需要用户知道或处理时出现）。
+            if state.phase == .blocked {
+                if state.driftPendingConfirmation {
                     self.regionLockHintRow(
-                        self.tr(hintKey, failure.reasonText(t: { key, args in
-                            L10n.t(key, language: self.appViewModel.uiLanguage, args: args)
-                        })),
+                        self.tr("ui.settings.region_lock_drift_pending"), symbol: "exclamationmark.shield")
+                } else if let reason = AppViewModel.regionLockBlockedReasonLine(
+                    blockedReason: state.blockedReason,
+                    environmentUnequivalenceReason: state.environmentUnequivalenceReason,
+                    expectedCountry: expectedDisplay,
+                    measuredCountries: state.measuredCountries,
+                    option: policy.option,
+                    t: { key, args in L10n.t(key, language: self.language, args: args) })
+                {
+                    self.regionLockHintRow(
+                        L10n.t(reason.key, language: self.language, args: reason.arguments),
                         symbol: "exclamationmark.shield")
-                } else {
-                    self.regionLockHintRow(self.tr(hintKey), symbol: "exclamationmark.shield")
                 }
             }
-
-            self.regionLockValueRow(
-                self.tr("ui.settings.region_lock_expected_country"),
-                value: state.expectedCountry.isEmpty ? self.tr("ui.common.unknown") : state.expectedCountry)
-            self.regionLockValueRow(
-                self.tr("ui.settings.region_lock_measured_country"),
-                value: state.measuredCountries.isEmpty
-                    ? self.tr("ui.common.unknown")
-                    : state.measuredCountries.sorted().joined(separator: ", "))
-            self.regionLockValueRow(
-                self.tr("ui.settings.region_lock_last_verified"),
-                value: state.lastVerifiedAt.map { ValueFormatter.dateTime($0) } ?? self.tr("ui.common.unknown"))
-            if policy.probeIntervalHours > 0 {
-                self.regionLockValueRow(
-                    self.tr("ui.settings.region_lock_next_recheck"),
-                    value: state.nextRecheckAt.map { ValueFormatter.dateTime($0) } ?? self.tr("ui.common.unknown"))
-            }
-            if let progress = state.progress {
+            if state.phase == .applyFailed {
                 self.regionLockHintRow(
-                    self.tr("ui.settings.region_lock_progress", progress.completed, progress.total),
-                    symbol: "arrow.triangle.2.circlepath")
+                    self.tr("ui.settings.region_lock_status_apply_failed_hint"), symbol: "exclamationmark.shield")
             }
-            if state.driftPendingConfirmation {
+            if state.phase == .protectionUnconfirmed {
                 self.regionLockHintRow(
-                    self.tr("ui.settings.region_lock_drift_pending"),
-                    symbol: "exclamationmark.shield")
+                    self.tr("ui.settings.region_lock_status_unconfirmed_hint"), symbol: "exclamationmark.shield")
+            }
+            // S5 冲突明细（手选与锁定目标矛盾）。
+            ForEach(Array(state.hints.enumerated()), id: \.offset) { _, hint in
+                if hint.kind == .manualConflict {
+                    self.regionLockHintRow(
+                        self.appViewModel.regionLockHintText(hint), symbol: "exclamationmark.circle")
+                }
+            }
+            // S4 存在即显示：手选目标不可用。
+            ForEach(Array(state.hints.enumerated()), id: \.offset) { _, hint in
+                if hint.kind == .manualTargetUnavailable {
+                    self.regionLockHintRow(self.appViewModel.regionLockHintText(hint), symbol: "info.circle")
+                }
+            }
+            // S4 存在即显示：账号地区不一致。
+            if self.appViewModel.regionLockAccountRegionMismatch {
+                self.regionLockHintRow(
+                    self.tr(
+                        "ui.proxy.region_lock_account_mismatch",
+                        policy.accountRegion ?? "",
+                        state.measuredCountries.sorted().joined(separator: ", ")),
+                    symbol: "exclamationmark.circle")
             }
 
+            // D8 操作行：确认恢复（偏离待确认时）＋解除锁定。
             HStack(spacing: T.space4) {
-                Button {
-                    Task { await self.appViewModel.regionLockRequestManualProbe() }
-                } label: {
-                    Label(self.tr("ui.proxy.region_lock_recheck"), systemImage: "arrow.clockwise")
-                }
-                .appBorderedButtonStyle()
-                .controlSize(.small)
-
-                // 链路图入口（本按钮只在非远程分支渲染，远程态无此入口）。
-                Button {
-                    self.appViewModel.presentRegionLockLinkGraph()
-                } label: {
-                    Label(
-                        self.tr("ui.proxy.region_lock_link_graph"),
-                        systemImage: "point.3.connected.trianglepath.dotted")
-                }
-                .appBorderedButtonStyle()
-                .controlSize(.small)
-
                 if state.driftPendingConfirmation {
                     Button {
                         Task { await self.appViewModel.confirmRegionLockDriftRecovery() }
@@ -416,37 +551,26 @@ extension SystemTabView {
                 .controlSize(.small)
             }
             .padding(.horizontal, T.space6)
-
-            // 通用组提示：收窄／未同国／手选不可用／阻断／豁免（持续展示）。
-            ForEach(Array(state.hints.enumerated()), id: \.offset) { _, hint in
-                self.regionLockHintRow(self.appViewModel.regionLockHintText(hint), symbol: "info.circle")
-            }
-            if self.appViewModel.regionLockAccountRegionMismatch {
-                self.regionLockHintRow(
-                    self.tr(
-                        "ui.proxy.region_lock_account_mismatch",
-                        policy.accountRegion ?? "",
-                        state.measuredCountries.sorted().joined(separator: ", ")),
-                    symbol: "exclamationmark.circle")
-            }
         }
         .padding(.vertical, T.space4)
     }
 
-    private func regionLockValueRow(_ title: String, value: String) -> some View {
-        HStack(spacing: T.space6) {
-            Text(title)
-                .font(.app(size: T.FontSize.body, weight: .medium))
-                .foregroundStyle(nativeSecondaryLabel)
-            Spacer(minLength: 0)
-            Text(value)
-                .font(.app(size: T.FontSize.body, weight: .regular))
-                .foregroundStyle(nativePrimaryLabel)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .layoutPriority(1)
+    /// 状态行文本：主文案（带参数）＋可选后缀（· 仅核验 IPv4）。
+    private func regionLockStatusText(_ line: RegionLockStatusLine) -> String {
+        let main = L10n.t(line.key, language: self.language, args: line.arguments)
+        if let suffixKey = line.suffixKey {
+            return main + " · " + self.tr(suffixKey)
         }
-        .menuRowPadding(vertical: 0)
+        return main
+    }
+
+    private func regionLockStatusColor(_ tint: RegionLockStatusTint) -> Color {
+        switch tint {
+        case .positive: nativePositive.opacity(T.Opacity.solid)
+        case .warning: nativeWarning.opacity(T.Opacity.solid)
+        case .critical: nativeCritical.opacity(T.Opacity.solid)
+        case .neutral: nativeSecondaryLabel
+        }
     }
 
     private func regionLockHintRow(_ text: String, symbol: String) -> some View {
@@ -461,62 +585,45 @@ extension SystemTabView {
         }
         .menuRowPadding(vertical: T.space4)
     }
-
-    private func regionLockPhaseSymbol(_ phase: RegionLockPhase) -> String {
-        switch phase {
-        case .idle: "lock.open"
-        case .pendingVerification: "arrow.triangle.2.circlepath"
-        case .locked: "lock.fill"
-        case .blocked: "exclamationmark.octagon"
-        case .applyFailed: "xmark.octagon"
-        case .protectionUnconfirmed: "exclamationmark.shield"
-        }
-    }
-
-    private func regionLockPhaseTint(_ phase: RegionLockPhase) -> Color {
-        switch phase {
-        case .locked: nativePositive.opacity(T.Opacity.solid)
-        case .blocked, .applyFailed: nativeCritical.opacity(T.Opacity.solid)
-        case .protectionUnconfirmed: nativeWarning.opacity(T.Opacity.solid)
-        case .idle, .pendingVerification: nativeSecondaryLabel
-        }
-    }
 }
 
 // MARK: - 能力边界（L4 第 1／5／10／15／16 项口径，折叠文本）
 
 private struct RegionLockBoundaryView: TranslatingView {
     @EnvironmentObject var appViewModel: AppViewModel
-    @State private var isExpanded = false
+    @AppStorage(RegionLockUIStateKeys.boundaryExpanded) private var isExpanded: Bool = false
 
     var body: some View {
-        Button {
-            self.isExpanded.toggle()
-        } label: {
-            HStack(spacing: T.space8) {
-                Text(self.tr("ui.settings.region_lock_boundary_title"))
-                    .font(.app(size: T.FontSize.caption, weight: .semibold))
-                    .foregroundStyle(nativeSecondaryLabel)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.app(size: T.FontSize.caption, weight: .semibold))
-                    .foregroundStyle(nativeTertiaryLabel)
-                    .rotationEffect(.degrees(self.isExpanded ? 90 : 0))
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                self.isExpanded.toggle()
+                self.appViewModel.regionLockNoteFoldToggle()
+            } label: {
+                HStack(spacing: T.space8) {
+                    Text(self.tr("ui.settings.region_lock_boundary_title"))
+                        .font(.app(size: T.FontSize.caption, weight: .semibold))
+                        .foregroundStyle(nativeSecondaryLabel)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.app(size: T.FontSize.caption, weight: .semibold))
+                        .foregroundStyle(nativeTertiaryLabel)
+                        .rotationEffect(.degrees(self.isExpanded ? 90 : 0))
+                }
+                .menuRowPadding(vertical: T.space4)
+                .contentShape(Rectangle())
             }
-            .menuRowPadding(vertical: T.space4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(RowButtonStyle())
+            .buttonStyle(RowButtonStyle())
 
-        Text(self.tr("ui.settings.region_lock_boundary"))
-            .font(.app(size: T.FontSize.caption, weight: .regular))
-            .foregroundStyle(nativeSecondaryLabel)
-            .fixedSize(horizontal: false, vertical: true)
-            .menuRowPadding(vertical: T.space4)
-            .frame(maxHeight: self.isExpanded ? .infinity : 0, alignment: .top)
-            .clipped()
-            .opacity(self.isExpanded ? 1 : 0)
-            .animation(.spring(response: 0.30, dampingFraction: 0.80), value: self.isExpanded)
+            Text(self.tr("ui.settings.region_lock_boundary"))
+                .font(.app(size: T.FontSize.caption, weight: .regular))
+                .foregroundStyle(nativeSecondaryLabel)
+                .fixedSize(horizontal: false, vertical: true)
+                .menuRowPadding(vertical: T.space4)
+                .frame(maxHeight: self.isExpanded ? .infinity : 0, alignment: .top)
+                .clipped()
+                .opacity(self.isExpanded ? 1 : 0)
+        }
+        .animation(.spring(response: 0.30, dampingFraction: 0.80), value: self.isExpanded)
     }
 }
 
@@ -529,11 +636,29 @@ struct RegionLockEnableConsentView: TranslatingView {
     @State private var country = ""
     @State private var groupOptions: [String] = []
     @State private var regionOptions: [RegionLockRegionOption] = []
+    /// 启用前检查判定（打开弹层前由 requestRegionLockEnable 计算一次，onAppear 读取）。
+    @State private var preflight: RegionLockEnablePreflight = .ok
 
     /// 当前所选地区的期望国家推导三态（地区选项装配时算出，视图只读；切换地区随
     /// regionOptions 刷新）。
     private var countrySuggestion: RegionLockCountrySuggestion {
         self.regionOptions.first(where: { $0.name == self.option })?.countrySuggestion ?? .unresolved
+    }
+
+    private var preflightWillBlock: Bool {
+        if case .willBlock = self.preflight { return true }
+        return false
+    }
+
+    private func preflightReasonText(_ reason: RegionLockEnableBlockReason) -> String {
+        switch reason {
+        case let .environmentUnprovable(failure):
+            self.tr("ui.settings.region_lock_preflight_env_body", failure.reasonText(t: { key, args in
+                L10n.t(key, language: self.language, args: args)
+            }))
+        case .probeBinaryMissing:
+            self.tr("ui.settings.region_lock_preflight_binary_body")
+        }
     }
 
     private var canConfirm: Bool {
@@ -566,6 +691,34 @@ struct RegionLockEnableConsentView: TranslatingView {
                 .foregroundStyle(nativeSecondaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, T.space6)
+
+            // 启用前检查：已能判定启用后 AI 将被阻断时写明原因，由用户决定是否继续。
+            if case let .willBlock(reason) = self.preflight {
+                VStack(alignment: .leading, spacing: T.space4) {
+                    HStack(spacing: T.space6) {
+                        Image(systemName: "exclamationmark.shield")
+                            .foregroundStyle(nativeWarning)
+                        Text(self.tr("ui.settings.region_lock_preflight_block_title"))
+                            .font(.app(size: T.FontSize.body, weight: .semibold))
+                            .foregroundStyle(nativePrimaryLabel)
+                    }
+                    Text(self.preflightReasonText(reason))
+                        .font(.app(size: T.FontSize.caption, weight: .regular))
+                        .foregroundStyle(nativeSecondaryLabel)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(self.tr("ui.settings.region_lock_preflight_continue_hint"))
+                        .font(.app(size: T.FontSize.caption, weight: .regular))
+                        .foregroundStyle(nativeTertiaryLabel)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(T.space6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    RoundedRectangle(cornerRadius: T.cornerRadius, style: .continuous)
+                        .fill(nativeControlFill)
+                }
+                .padding(.horizontal, T.space6)
+            }
 
             SettingsMenuRow(
                 title: self.tr("ui.settings.region_lock_group"),
@@ -631,7 +784,11 @@ struct RegionLockEnableConsentView: TranslatingView {
                     self.appViewModel.confirmRegionLockEnable(
                         group: self.group, option: self.option, country: self.country)
                 } label: {
-                    Label(self.tr("ui.settings.region_lock_enable_confirm"), systemImage: "lock.shield")
+                    Label(
+                        self.preflightWillBlock
+                            ? self.tr("ui.settings.region_lock_enable_confirm_despite_block")
+                            : self.tr("ui.settings.region_lock_enable_confirm"),
+                        systemImage: "lock.shield")
                 }
                 .appBorderedButtonStyle()
                 .controlSize(.small)
@@ -643,6 +800,7 @@ struct RegionLockEnableConsentView: TranslatingView {
         .padding(T.space8)
         .frame(width: 340, alignment: .leading)
         .onAppear {
+            self.preflight = self.appViewModel.regionLockEnablePreflight
             let suggestion = self.appViewModel.regionLockEnableDraftSuggestion
             self.groupOptions = self.appViewModel.regionLockSelectableGroups()
             self.group = suggestion?.group ?? self.groupOptions.first ?? ""

@@ -960,6 +960,18 @@ final class AppViewModel: ObservableObject {
     var regionLockNotifyOnlyReenableConfirmationProbe: (@MainActor () -> Bool)?
     /// 地区锁定设置操作被拦截时的持续提示（如目录不可判定无法改锁；成功发起新操作即清除）。 // v1.5 件L L2.3c1
     @Published var regionLockSettingsNotice: String?
+    /// 启用前检查判定（requestRegionLockEnable 打开弹层前计算一次；弹层 onAppear 读取，
+    /// 打开期间不重复计算）。非发布属性。 // v1.5 件L L4
+    var regionLockEnablePreflight: RegionLockEnablePreflight = .ok
+    /// 兜底 a 冻结上报总开关（一行开关）：目检项 7 出现往返抖动时改 true 启用冻结；
+    /// false＝主路径（折叠动画期间正常上报）。 // v1.5 件L L4
+    static let regionLockFoldHeightFreezeEnabled = false
+    /// 折叠动画冻结标记（兜底 a；总开关关闭时恒 false）。 // v1.5 件L L4
+    var regionLockFoldAnimating = false
+    /// 冻结期间被忽略的最后一次内容高度测量（复位处显式补报）。 // v1.5 件L L4
+    var regionLockFoldLastMeasuredHeight: CGFloat = 0
+    /// 折叠冻结复位任务句柄（连点时取消上一轮，保证冻结覆盖最后一次动画）。 // v1.5 件L L4
+    var regionLockFoldResetTask: Task<Void, Never>?
 
     init(dependencies: AppDependencies) {
         self.processManager = dependencies.processManager

@@ -77,6 +77,43 @@ struct RegionLockNotifyOnlyMismatch: Equatable, Sendable {
     let measured: String
 }
 
+/// v1.5 件L L4：状态行颜色语义四档（正向／警示／危险／中性，与相位着色现状一致）。
+enum RegionLockStatusTint: Equatable, Sendable {
+    case positive
+    case warning
+    case critical
+    case neutral
+}
+
+/// v1.5 件L L4：设置卡状态行（纯函数产出主文案／后缀／颜色／图标；提示行与操作由视图层渲染）。
+struct RegionLockStatusLine: Equatable {
+    let key: String
+    let arguments: [String]
+    let suffixKey: String?
+    let tint: RegionLockStatusTint
+    let symbol: String
+}
+
+/// v1.5 件L L4：阻断原因行（key＋参数；环境分支参数为 reasonText(t:) 输出，函数不自行本地化）。
+struct RegionLockBlockedReasonLine: Equatable {
+    let key: String
+    let arguments: [String]
+}
+
+/// v1.5 件L L4：启用前检查判定结果（ok＝可正常启用；willBlock＝启用后 AI 将被阻断）。
+enum RegionLockEnablePreflight: Equatable, Sendable {
+    case ok
+    case willBlock(reason: RegionLockEnableBlockReason)
+}
+
+/// v1.5 件L L4：启用后将被阻断的原因。
+enum RegionLockEnableBlockReason: Equatable, Sendable {
+    /// 探测环境无法与主核等价（字段级原因来自环境采样）。
+    case environmentUnprovable(RegionLockEnvironmentSampleFailure)
+    /// 本机没有可用于核验的内核程序。
+    case probeBinaryMissing
+}
+
 @MainActor
 extension AppViewModel {
     // MARK: - 策略读取与设置变化生效
@@ -145,6 +182,10 @@ extension AppViewModel {
         guard !self.isRemoteTarget, !self.isRemoteOnly,
               self.regionLockPolicy?.enabled != true
         else { return }
+        // 启用前检查（纯读采样，不改写运行态）：打开弹层前计算一次，弹层 onAppear 读取。
+        self.regionLockEnablePreflight = Self.regionLockEnablePreflight(
+            sample: self.regionLockEnvironmentSample(),
+            probeBinaryAvailable: self.hasInstalledManagedMihomoCore())
         self.regionLockEnableDraftSuggestion = self.detectRegionLockCandidates()
         self.isRegionLockEnableSheetVisible = true
         self.regionLockSettingsNotice = nil
@@ -485,7 +526,8 @@ extension AppViewModel {
     /// 相位徽标文案 key（互斥状态独立取文案；保护未生效或阻断优先于冲突提示；
     /// 不将未经检测的选择显示成已核验出口）。locked 的文案参数为期望国家；blocked
     /// （拒绝产物＝锁定分组只剩 REJECT）统一「已阻断：节点出口尚未核验通过」，细分
-    /// 原因经 `regionLockBlockedReasonHintKey` 提示行呈现。
+    /// 原因经 `regionLockBlockedReasonLine` 提示行呈现。代理页徽标受宽度限制，locked
+    /// 且 ipv4Only 时返回短文案；设置卡状态行另经 `regionLockSettingsStatusLine` 组装。
     static func regionLockGroupBadgeKey(
         phase: RegionLockPhase,
         blockedReason: RegionLockBlockedReason?,
@@ -508,18 +550,170 @@ extension AppViewModel {
         }
     }
 
-    /// 状态区阻断原因提示 key（nil＝不显示）：环境不一致（探测环境无法与主核一致）
-    /// 优先，其次尚无核验记录；其余阻断原因不在状态区展开（链路图有细分文案）。
-    static func regionLockBlockedReasonHintKey(
+    /// 设置卡状态行（S3～S9）：相位→主文案 key＋参数＋后缀＋颜色＋图标。locked 主 key
+    /// 恒为 badge（有意偏离徽标函数的 ipv4Only 短文案口径），ipv4Only 只决定是否追加后缀；
+    /// 手选冲突优先于相位色（S5）；阻断统一文案（S6／S7 区分在视图层）。idle 返回 nil。
+    static func regionLockSettingsStatusLine( // swiftlint:disable:this function_parameter_count
+        phase: RegionLockPhase,
         blockedReason: RegionLockBlockedReason?,
-        environmentUnequivalenceReason: RegionLockEnvironmentSampleFailure?) -> String?
+        ipv4Only: Bool,
+        hasManualConflict: Bool,
+        progress: RegionLockProgress?,
+        expectedCountry: String) -> RegionLockStatusLine?
     {
-        guard environmentUnequivalenceReason != nil else {
-            return blockedReason == .unverified
-                ? "ui.settings.region_lock_blocked_reason.pending"
-                : nil
+        switch phase {
+        case .idle:
+            return nil
+        case .protectionUnconfirmed:
+            return RegionLockStatusLine(
+                key: "ui.proxy.region_lock_inactive",
+                arguments: [],
+                suffixKey: nil,
+                tint: .warning,
+                symbol: "exclamationmark.shield")
+        case .applyFailed:
+            return RegionLockStatusLine(
+                key: "ui.proxy.region_lock_apply_failed",
+                arguments: [],
+                suffixKey: nil,
+                tint: .critical,
+                symbol: "xmark.octagon")
+        case .blocked:
+            return RegionLockStatusLine(
+                key: "ui.proxy.region_lock_reject_blocked",
+                arguments: [],
+                suffixKey: nil,
+                tint: .critical,
+                symbol: "exclamationmark.octagon")
+        case .pendingVerification, .locked:
+            if hasManualConflict {
+                return RegionLockStatusLine(
+                    key: "ui.proxy.region_lock_conflict",
+                    arguments: [],
+                    suffixKey: nil,
+                    tint: .warning,
+                    symbol: "exclamationmark.circle")
+            }
+            if phase == .pendingVerification {
+                if let progress {
+                    return RegionLockStatusLine(
+                        key: "ui.proxy.region_lock_pending_progress",
+                        arguments: [String(progress.completed), String(progress.total)],
+                        suffixKey: nil,
+                        tint: .neutral,
+                        symbol: "arrow.triangle.2.circlepath")
+                }
+                return RegionLockStatusLine(
+                    key: "ui.proxy.region_lock_pending",
+                    arguments: [],
+                    suffixKey: nil,
+                    tint: .neutral,
+                    symbol: "arrow.triangle.2.circlepath")
+            }
+            return RegionLockStatusLine(
+                key: "ui.proxy.region_lock_badge",
+                arguments: [expectedCountry],
+                suffixKey: ipv4Only ? "ui.proxy.region_lock_ipv4_only" : nil,
+                tint: .positive,
+                symbol: "lock.fill")
         }
-        return "ui.settings.region_lock_blocked_reason.environment"
+    }
+
+    /// 阻断原因行（阻断时必有）：环境不可证优先（参数为 reasonText(t:) 输出），其次按
+    /// blockedReason 取细分文案。t 由调用方注入，函数本身不做本地化。
+    static func regionLockBlockedReasonLine( // swiftlint:disable:this function_parameter_count
+        blockedReason: RegionLockBlockedReason?,
+        environmentUnequivalenceReason: RegionLockEnvironmentSampleFailure?,
+        expectedCountry: String,
+        measuredCountries: Set<String>,
+        option: String,
+        t: (String, [CVarArg]) -> String) -> RegionLockBlockedReasonLine?
+    {
+        if let failure = environmentUnequivalenceReason {
+            return RegionLockBlockedReasonLine(
+                key: "ui.settings.region_lock_blocked_reason.environment",
+                arguments: [failure.reasonText(t: t)])
+        }
+        switch blockedReason {
+        case .unverified:
+            return RegionLockBlockedReasonLine(key: "ui.settings.region_lock_blocked_reason.pending", arguments: [])
+        case .unknown:
+            return RegionLockBlockedReasonLine(key: "ui.settings.region_lock_blocked_reason.unknown", arguments: [])
+        case .deviated:
+            return RegionLockBlockedReasonLine(
+                key: "ui.settings.region_lock_blocked_reason.deviated",
+                arguments: [expectedCountry, measuredCountries.sorted().joined(separator: ", ")])
+        case .unavailable:
+            return RegionLockBlockedReasonLine(
+                key: "ui.settings.region_lock_blocked_reason.unavailable",
+                arguments: [option, expectedCountry])
+        case .optionInvalid:
+            return RegionLockBlockedReasonLine(
+                key: "ui.settings.region_lock_blocked_reason.option_invalid",
+                arguments: [])
+        case nil:
+            return nil
+        }
+    }
+
+    /// 高级层「已修改 n 项」：A1～A8 中与默认值不同的字段数（排除组非空计 1、账号地区非 nil 计 1）。
+    static func regionLockAdvancedModifiedCount(_ policy: RegionLockPolicyRecord) -> Int {
+        let defaults = RegionLockPolicyRecord()
+        var count = 0
+        if policy.probeIntervalHours != defaults.probeIntervalHours { count += 1 }
+        if policy.probeIPv6 != defaults.probeIPv6 { count += 1 }
+        if policy.driftAction != defaults.driftAction { count += 1 }
+        if policy.sticky != defaults.sticky { count += 1 }
+        if policy.strict != defaults.strict { count += 1 }
+        if policy.alignGeneralExit != defaults.alignGeneralExit { count += 1 }
+        if policy.generalBlockWhenEmpty != defaults.generalBlockWhenEmpty { count += 1 }
+        if !policy.generalExcludedGroups.isEmpty { count += 1 }
+        if policy.accountRegion != nil { count += 1 }
+        return count
+    }
+
+    /// 启用前检查判定（纯函数）：环境不可证优先，其次内核缺失，其余 ok。
+    static func regionLockEnablePreflight(
+        sample: RegionLockEnvironmentSample,
+        probeBinaryAvailable: Bool) -> RegionLockEnablePreflight
+    {
+        if let failure = sample.failure {
+            return .willBlock(reason: .environmentUnprovable(failure))
+        }
+        if !probeBinaryAvailable {
+            return .willBlock(reason: .probeBinaryMissing)
+        }
+        return .ok
+    }
+
+    /// 「全部参与／全部不参与」：一次性把当前全部分组设为参与／不参与（经设置入口触发重合成）。
+    func setRegionLockGeneralGroupsAll(_ included: Bool) {
+        let groups = self.runningLaunch?.launch.regionLockMapping?.generalGroups.map(\.group) ?? []
+        guard !groups.isEmpty else { return }
+        Task {
+            await self.updateRegionLockSettings { record in
+                if included {
+                    record.generalExcludedGroups.removeAll { groups.contains($0) }
+                } else {
+                    for group in groups where !record.generalExcludedGroups.contains(group) {
+                        record.generalExcludedGroups.append(group)
+                    }
+                }
+            }
+        }
+    }
+
+    /// 兜底 a：折叠头点击时冻结高度上报 0.5 秒（覆盖 spring 响应）；总开关关闭时为空操作。
+    /// 复位经根视图观察标记 falling edge 显式补报缓存高度。
+    func regionLockNoteFoldToggle() {
+        guard Self.regionLockFoldHeightFreezeEnabled else { return }
+        self.regionLockFoldAnimating = true
+        self.regionLockFoldResetTask?.cancel()
+        self.regionLockFoldResetTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard !Task.isCancelled else { return }
+            self?.regionLockFoldAnimating = false
+        }
     }
 
     /// 账号地区不一致（D18，仅本地比较）：已填写且已有实测、实测不含账号地区才提示；

@@ -186,6 +186,12 @@ struct MenuBarRootView: TranslatingView {
                     hideHiddenGroups: self.hideHiddenProxyGroups,
                     currentMode: newMode)
             }
+            // 兜底 a：折叠冻结标记复位（true→false）时显式补报缓存的最后内容高度。
+            .onChange(of: self.appViewModel.regionLockFoldAnimating) { animating in
+                if !animating {
+                    self.reportRegionLockFoldFinalHeight()
+                }
+            }
             // v1.5 件L L2.3c1：开启确认与改锁确认弹层挂根视图——系统页与代理页共用
             // 同一确认流程（弹层随当前 tab 存活，不依赖特定页在位）。
             .appSheet(isPresented: self.$appViewModel.isRegionLockEnableSheetVisible) {
