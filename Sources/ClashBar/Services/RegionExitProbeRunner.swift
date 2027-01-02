@@ -108,6 +108,14 @@ struct RegionNodeFamilyEvidence: Equatable, Sendable {
     }
 
     let state: State
+    /// r19 B39①：连接类失败的细分（URLError 码短名或拨号错误类别；不含地址值）。
+    let failureDetail: String?
+
+    init(family: RegionProbeAddressFamily, state: State, failureDetail: String? = nil) {
+        self.family = family
+        self.state = state
+        self.failureDetail = failureDetail
+    }
 }
 
 /// 单节点核验结果（探测层产出；不含原始 IP 与探测凭据）。
@@ -123,6 +131,9 @@ struct RegionNodeProbeOutcome: Equatable, Sendable {
     let sampledAt: Date
     /// 端口提示（账本回写用；本次探测实际使用的监听端口）。
     let port: Int?
+    /// r19 B39：未知原因细分（URLError 码短名或探测核拨号错误类别；只存类别不存地址；
+    /// 核侧拨号类别覆盖应用侧 URLError 短码）。运行器收尾按组名回填。
+    var unknownReasonDetail: String?
 
     /// 未知原因落账值（v1.5 件L L2.3c2）：仅状态为 unknown 时取首个未知证据的原因
     /// rawValue（v4 优先）；合格／不合格／不适用不落原因（判定本身不变，只加字段）。
@@ -130,6 +141,15 @@ struct RegionNodeProbeOutcome: Equatable, Sendable {
         guard self.status == .unknown else { return nil }
         for evidence in [self.ipv4Evidence, self.ipv6Evidence] {
             if case let .unknown(reason)? = evidence?.state { return reason.rawValue }
+        }
+        return nil
+    }
+
+    /// 首个未知证据的细分（v4 优先；仅 unknown 状态取值）。
+    var firstUnknownFailureDetail: String? {
+        guard self.status == .unknown else { return nil }
+        for evidence in [self.ipv4Evidence, self.ipv6Evidence] {
+            if case .unknown = evidence?.state, let detail = evidence?.failureDetail { return detail }
         }
         return nil
     }
@@ -211,17 +231,147 @@ final class RegionProbeRateBudget: @unchecked Sendable {
     }
 }
 
-/// 回显请求的一次结果（纯函数释义的产物）。
+/// 回显请求的一次结果（纯函数释义的产物）。r19 B39①：connectionFailed＝连接类
+/// 失败（携带 URLError 码短名；noResponse 只表示空响应体）。
 enum RegionProbeEchoOutcome: Equatable, Sendable {
     case address(String)
     case rateLimited
     case failed(RegionProbeUnknownReason)
+    case connectionFailed(detail: String?)
 }
 
 /// 地区查询的一次结果。
 enum RegionProbeCountryOutcome: Equatable, Sendable {
     case country(String)
     case failed(RegionProbeUnknownReason)
+    case connectionFailed(detail: String?)
+}
+
+// MARK: - 未知原因细分（r19 B39①②③）
+
+/// ① URLError → 未知原因与细分短码（只存码不存地址；timedOut／cancelled 已足够
+/// 具体，不带细分）。非超时／非取消的 URLError 一律 connectionFailed。
+enum RegionProbeTransportFailureClassifier {
+    static func reason(for code: URLError.Code) -> RegionProbeUnknownReason {
+        switch code {
+        case .timedOut:
+            .timedOut
+        case .cancelled:
+            .cancelled
+        default:
+            .connectionFailed
+        }
+    }
+
+    static func detailToken(for code: URLError.Code) -> String? {
+        switch code {
+        case .timedOut, .cancelled:
+            nil
+        case .cannotConnectToHost:
+            "cannotConnectToHost"
+        case .cannotFindHost:
+            "cannotFindHost"
+        case .networkConnectionLost:
+            "networkConnectionLost"
+        case .dnsLookupFailed:
+            "dnsLookupFailed"
+        case .secureConnectionFailed:
+            "secureConnectionFailed"
+        case .serverCertificateUntrusted:
+            "serverCertificateUntrusted"
+        case .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid:
+            "serverCertificateInvalid"
+        default:
+            "URLError\(code.rawValue)"
+        }
+    }
+}
+
+/// ② 探测核拨号错误类别（E5 实证格式；只存类别不存地址）。
+enum RegionProbeDialErrorCategory: String, Equatable, Sendable {
+    /// connect: connection refused。
+    case refused
+    /// i/o timeout。
+    case timeout
+    /// dns resolve failed。
+    case resolveFailed
+    /// TLS 拨号失败。
+    case tls
+
+    /// 落账细分短码。
+    var detailToken: String { "dial:" + self.rawValue }
+}
+
+/// ② 探测核拨号错误行解析（E5 实测格式）：`[TCP] dial <组名> <源> --> <目标>
+/// error: <节点地址> connect error: …`——含会话内单成员组名，可经 groupByNode
+/// 反查节点；407 等应用侧判定不会出现在探测核日志，仅拨号错误类生效。
+enum RegionProbeDialErrorLineParser {
+    struct Finding: Equatable, Sendable {
+        let groupName: String
+        let category: RegionProbeDialErrorCategory
+    }
+
+    static func findings(in lines: [String]) -> [Finding] {
+        var findings: [Finding] = []
+        for line in lines {
+            guard let dialRange = line.range(of: "[TCP] dial "), line.contains(" error: ") else { continue }
+            let remainder = line[dialRange.upperBound...]
+            guard let groupEnd = remainder.firstIndex(of: " ") else { continue }
+            let groupName = String(remainder[..<groupEnd])
+            let errorRange = line.range(of: " error: ")!
+            if let category = Self.category(in: String(line[errorRange.upperBound...])) {
+                findings.append(Finding(groupName: groupName, category: category))
+            }
+        }
+        return findings
+    }
+
+    private static func category(in errorText: String) -> RegionProbeDialErrorCategory? {
+        if errorText.contains("dns resolve failed") { return .resolveFailed }
+        if errorText.contains("connection refused") { return .refused }
+        if errorText.contains("i/o timeout") { return .timeout }
+        if errorText.contains("tls") { return .tls }
+        return nil
+    }
+}
+
+/// ③ 探测核日志脱敏（规则写死，B39③）：IPv4／IPv6 字面量、域名、任何凭据形态
+/// 一律替换为占位符，只保留错误类别与组名序号。
+enum RegionProbeLogSanitizer {
+    static func sanitize(_ lines: [String]) -> [String] {
+        lines.map(self.sanitizeLine)
+    }
+
+    static func sanitizeLine(_ line: String) -> String {
+        var text = line
+        // 凭据形态：URL userinfo（scheme://user:pass@）与 Bearer/Basic 令牌。
+        text = Self.replace(
+            pattern: #"[A-Za-z][A-Za-z0-9+.-]*://[^\s/:@]+:[^\s/@]+@"#,
+            text: text,
+            replacement: "<credentials>@")
+        text = Self.replace(pattern: #"(?:Bearer|Basic)\s+[A-Za-z0-9+/=._-]{8,}"#, text: text, replacement: "<token>")
+        // IPv6 字面量（[addr]:port 与裸全写形态）。
+        text = Self.replace(pattern: #"\[[0-9A-Fa-f:.]+\](?::\d+)?"#, text: text, replacement: "<address>")
+        text = Self.replace(
+            pattern: #"(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}(?::\d+)?"#,
+            text: text,
+            replacement: "<address>")
+        // IPv4 字面量（含 :port；四段点分数字不与版本号混淆）。
+        text = Self.replace(pattern: #"(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?"#, text: text, replacement: "<address>")
+        // 域名（含 :port；至少一个点且 TLD 为字母，不含无点单词与组名）。
+        text = Self.replace(
+            pattern: #"(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}(?::\d+)?"#,
+            text: text,
+            replacement: "<address>")
+        return text
+    }
+
+    private static func replace(pattern: String, text: String, replacement: String) -> String {
+        guard let expression = try? NSRegularExpression(pattern: pattern) else { return text }
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        return expression.stringByReplacingMatches(
+            in: text, options: [], range: range, withTemplate: replacement)
+    }
 }
 
 // MARK: - 单节点核验
@@ -252,7 +402,7 @@ struct RegionNodeProber {
             ipv4: ipv4,
             ipv6: ipv6,
             ipv6Enabled: self.ipv6Enabled)
-        return RegionNodeProbeOutcome(
+        let outcome = RegionNodeProbeOutcome(
             nodeName: self.entry.nodeName,
             identity: self.entry.identity,
             status: verdict.status,
@@ -261,6 +411,10 @@ struct RegionNodeProber {
             ipv6Evidence: ipv6,
             sampledAt: sampledAt,
             port: self.entry.port)
+        // B39①：细分只随未知状态落账（首个未知证据，v4 优先）。
+        var detailed = outcome
+        detailed.unknownReasonDetail = outcome.firstUnknownFailureDetail
+        return detailed
     }
 
     static func unknownOutcome(
@@ -297,11 +451,18 @@ struct RegionNodeProber {
                 return RegionNodeFamilyEvidence(family: family, state: state)
             case let .failed(reason):
                 return RegionNodeFamilyEvidence(family: family, state: .unknown(reason))
+            case let .connectionFailed(detail):
+                return RegionNodeFamilyEvidence(
+                    family: family,
+                    state: .unknown(.connectionFailed),
+                    failureDetail: detail)
             }
         case .rateLimited:
             return RegionNodeFamilyEvidence(family: family, state: .unknown(.rateLimited))
         case let .failed(reason):
             return RegionNodeFamilyEvidence(family: family, state: .unknown(reason))
+        case let .connectionFailed(detail):
+            return RegionNodeFamilyEvidence(family: family, state: .unknown(.connectionFailed), failureDetail: detail)
         }
     }
 
@@ -315,9 +476,10 @@ struct RegionNodeProber {
         switch result {
         case .address, .rateLimited:
             return result
-        case let .failed(reason):
-            guard family == .ipv6 else { return .failed(reason) }
-            // v6 主源失败（非限流）：按设计回退一次 api6.ipify.org。
+        case .failed, .connectionFailed:
+            guard family == .ipv6 else { return result }
+            // v6 主源失败（非限流）：按设计回退一次 api6.ipify.org；回退也失败时
+            // 保留主源结论（含 B39① 连接类失败及其细分）。
             let fallback = await self.echoRequest(
                 urlString: RegionExitProbeServiceConfig.ipv6EchoFallbackURLString,
                 family: family)
@@ -326,8 +488,8 @@ struct RegionNodeProber {
                 return fallback
             case .rateLimited:
                 return .rateLimited
-            case .failed:
-                return .failed(reason)
+            case .failed, .connectionFailed:
+                return result
             }
         }
     }
@@ -359,13 +521,17 @@ struct RegionNodeProber {
             // 跳转超限与跳向明文同为重定向异常（Min-3）：明文即取消任务抛
             // insecureRedirect，与超限一样不换地址重试。
             return .failed(
-                error == .redirectLimitExceeded || error == .insecureRedirect ? .redirectAnomaly : .noResponse)
+                error == .redirectLimitExceeded || error == .insecureRedirect ? .redirectAnomaly : .invalidResponse)
         } catch {
-            if let urlError = error as? URLError {
-                if urlError.code == .timedOut { return .failed(.timedOut) }
-                if urlError.code == .cancelled { return .failed(.cancelled) }
+            let failure = Self.transportFailure(for: error)
+            switch failure.reason {
+            case .timedOut:
+                return .failed(.timedOut)
+            case .cancelled:
+                return .failed(.cancelled)
+            default:
+                return .connectionFailed(detail: failure.detail)
             }
-            return .failed(.noResponse)
         }
     }
 
@@ -442,14 +608,27 @@ struct RegionNodeProber {
             // 跳转超限与跳向明文同为重定向异常（Min-3）：明文即取消任务抛
             // insecureRedirect，与超限一样不换地址重试。
             return .failed(
-                error == .redirectLimitExceeded || error == .insecureRedirect ? .redirectAnomaly : .noResponse)
+                error == .redirectLimitExceeded || error == .insecureRedirect ? .redirectAnomaly : .invalidResponse)
         } catch {
-            if let urlError = error as? URLError {
-                if urlError.code == .timedOut { return .failed(.timedOut) }
-                if urlError.code == .cancelled { return .failed(.cancelled) }
+            let failure = Self.transportFailure(for: error)
+            switch failure.reason {
+            case .timedOut:
+                return .failed(.timedOut)
+            case .cancelled:
+                return .failed(.cancelled)
+            default:
+                return .connectionFailed(detail: failure.detail)
             }
-            return .failed(.noResponse)
         }
+    }
+
+    /// B39①：传输层错误归类——超时／取消保持原类，其余（无法连接／连接中断／
+    /// 解析失败／TLS 失败等）归 connectionFailed 并携带 URLError 码短名（不含地址）。
+    private static func transportFailure(for error: Error) -> (reason: RegionProbeUnknownReason, detail: String?) {
+        guard let urlError = error as? URLError else { return (.connectionFailed, nil) }
+        return (
+            RegionProbeTransportFailureClassifier.reason(for: urlError.code),
+            RegionProbeTransportFailureClassifier.detailToken(for: urlError.code))
     }
 
     private struct CountryPayload: Decodable {
@@ -538,6 +717,12 @@ struct RegionExitProbeRunOptions: Sendable {
     var rateBudgetMaxTotalBackoff: TimeInterval = 30
     /// IPv6 出口核验（D13：默认同时校验 IPv4 与 IPv6）。
     var ipv6Enabled = true
+    /// r19 D34：探测核出站绑定网卡判定（每轮探测开始时调用一次、不跨轮缓存；
+    /// 默认按 SCDynamicStore 判「IPv4 全局主接口须为以太网／Wi-Fi 硬件口」；
+    /// 测试注入固定值覆盖有／无两态，不依赖运行机网卡）。
+    var resolveEgressInterface: @Sendable () -> String? = {
+        RegionProbeEgressInterfaceResolver.hardwareDefaultInterfaceName()
+    }
 }
 
 /// 一轮完整核验的汇总。
@@ -550,6 +735,27 @@ struct RegionExitProbeRunResult: Equatable, Sendable {
     /// 启动类失败与合成适配的诊断（l4-probe-dns：预检内核错误行／剔除的 rule-set: 键数；
     /// 供编排层留痕，不影响节点判定）。
     var startupDiagnostics: RegionProbeStartupDiagnostics?
+    /// r19 D34：本轮探测实际绑定的出站网卡（nil＝未绑定；摘要行显示「未绑定」）。
+    var egressInterfaceName: String?
+    /// r19 B39③：本轮探测核的 warning／error 日志行（原始内容仅内存传递，
+    /// 落盘前经脱敏；仅最近一轮，全实测即删）。
+    var probeCoreLogLines: [String] = []
+
+    init(
+        outcomes: [RegionNodeProbeOutcome],
+        didComplete: Bool,
+        interruption: Interruption?,
+        startupDiagnostics: RegionProbeStartupDiagnostics? = nil,
+        egressInterfaceName: String? = nil,
+        probeCoreLogLines: [String] = [])
+    {
+        self.outcomes = outcomes
+        self.didComplete = didComplete
+        self.interruption = interruption
+        self.startupDiagnostics = startupDiagnostics
+        self.egressInterfaceName = egressInterfaceName
+        self.probeCoreLogLines = probeCoreLogLines
+    }
 
     enum Interruption: Equatable, Sendable {
         case cancelled
@@ -626,6 +832,11 @@ struct RegionExitProbeRunner: Sendable {
         // 异常中断后按身份清理残留（进程标识＋临时目录名）。
         _ = await RegionProbeOrphanCleaner.cleanOrphans()
 
+        // r19 D34：每轮探测开始时重新判定出站网卡（不跨轮缓存）；取不到不绑定。
+        let egressInterfaceName = self.options.resolveEgressInterface()
+        var sessionOptions = self.sessionOptions
+        sessionOptions.egressInterfaceName = egressInterfaceName
+
         let total = nodes.count
         // 本轮限流预算：跨批共享（超过本轮预算即停止整轮）。
         let rateBudget = RegionProbeRateBudget(maxTotalBackoff: self.options.rateBudgetMaxTotalBackoff)
@@ -636,6 +847,8 @@ struct RegionExitProbeRunner: Sendable {
 
         var remaining = nodes
         var startupDiagnostics: RegionProbeStartupDiagnostics?
+        var probeCoreLogLines: [String] = []
+        var dialDetailsByNode: [String: String] = [:]
         while !remaining.isEmpty {
             let batch = Array(remaining.prefix(self.options.batchSize))
             remaining = Array(remaining.dropFirst(self.options.batchSize))
@@ -647,7 +860,7 @@ struct RegionExitProbeRunner: Sendable {
                     binary: self.binary,
                     mainEnvironment: self.mainEnvironment,
                     dependencies: self.dependencies,
-                    options: self.sessionOptions)
+                    options: sessionOptions)
             } catch is CancellationError {
                 interruption = .cancelled
                 break
@@ -679,6 +892,17 @@ struct RegionExitProbeRunner: Sendable {
                 collector.append(outcome)
                 self.onProgress(progress.increment(), total)
             }
+            // B39②③：收批即读探测核 warning／error 行（close 会删除临时目录）——
+            // 拨号错误按组名反查节点，行原文随结果外发（落盘前脱敏）。
+            let logLines = session.collectProbeCoreLogLines()
+            probeCoreLogLines.append(contentsOf: logLines)
+            let nodeByGroup = Dictionary(
+                uniqueKeysWithValues: session.entries.map { ($0.groupName, $0.nodeName) })
+            for finding in RegionProbeDialErrorLineParser.findings(in: logLines) {
+                if let nodeName = nodeByGroup[finding.groupName] {
+                    dialDetailsByNode[nodeName] = finding.category.detailToken
+                }
+            }
             await session.close()
 
             if Task.isCancelled { interruption = .cancelled }
@@ -703,6 +927,12 @@ struct RegionExitProbeRunner: Sendable {
                 ipv6Enabled: self.options.ipv6Enabled,
                 port: nil))
         }
+        // B39②：核侧拨号类别覆盖应用侧 URLError 短码（仅未知状态节点）。
+        for index in outcomes.indices {
+            if outcomes[index].status == .unknown, let detail = dialDetailsByNode[outcomes[index].nodeName] {
+                outcomes[index].unknownReasonDetail = detail
+            }
+        }
         // 稳定顺序：按输入节点顺序整理（并发完成顺序不影响报告顺序）。
         let position = Dictionary(uniqueKeysWithValues: nodes.enumerated().map { ($0.element.identity, $0.offset) })
         outcomes.sort { left, right in
@@ -713,7 +943,9 @@ struct RegionExitProbeRunner: Sendable {
             outcomes: outcomes,
             didComplete: interruption == nil,
             interruption: interruption,
-            startupDiagnostics: startupDiagnostics)
+            startupDiagnostics: startupDiagnostics,
+            egressInterfaceName: egressInterfaceName,
+            probeCoreLogLines: probeCoreLogLines)
     }
 
     /// 跨批合并启动诊断（多批共享同一轮探测的留痕口径）：错误行按序去重（I2：同一错误

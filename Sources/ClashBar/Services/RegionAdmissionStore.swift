@@ -46,6 +46,9 @@ struct RegionAdmissionRecord: Codable, Equatable, Sendable {
     /// 未知原因（v1.5 件L L2.3c2）：`RegionProbeUnknownReason.rawValue`，仅状态为
     /// unknown 时由落账方写入；旧记录缺字段解码为 nil。同样不含 IP／凭据／跳转 URL。
     var unknownReason: String?
+    /// r19 B39①②：未知原因细分（URLError 码短名或探测核拨号错误类别；只存类别，
+    /// 不存地址）；旧记录缺字段解码为 nil（decodeIfPresent 向后兼容）。
+    var unknownReasonDetail: String?
 }
 
 /// 记账入参（与记录字段一致；同样不含 IP／凭据／跳转 URL）。
@@ -60,8 +63,10 @@ struct RegionAdmissionEntry: Equatable, Sendable {
     let policyFingerprint: String?
     /// 未知原因（v1.5 件L L2.3c2）：枚举 rawValue；缺省 nil 保持既有构造点兼容。
     let unknownReason: String?
+    /// r19 B39①②：未知原因细分（只存类别，不存地址）；缺省 nil 保持既有构造点兼容。
+    let unknownReasonDetail: String?
 
-    /// 显式 memberwise：unknownReason 缺省 nil，既有构造点无需传新字段。
+    /// 显式 memberwise：unknownReason／unknownReasonDetail 缺省 nil，既有构造点无需传新字段。
     init(
         identity: String,
         country: String?,
@@ -71,7 +76,8 @@ struct RegionAdmissionEntry: Equatable, Sendable {
         validUntil: Date?,
         portHint: Int?,
         policyFingerprint: String?,
-        unknownReason: String? = nil)
+        unknownReason: String? = nil,
+        unknownReasonDetail: String? = nil)
     {
         self.identity = identity
         self.country = country
@@ -82,6 +88,7 @@ struct RegionAdmissionEntry: Equatable, Sendable {
         self.portHint = portHint
         self.policyFingerprint = policyFingerprint
         self.unknownReason = unknownReason
+        self.unknownReasonDetail = unknownReasonDetail
     }
 }
 
@@ -177,7 +184,8 @@ final class RegionAdmissionStore {
             validUntil: entry.validUntil,
             portHint: entry.portHint,
             policyFingerprint: entry.policyFingerprint,
-            unknownReason: entry.unknownReason)
+            unknownReason: entry.unknownReason,
+            unknownReasonDetail: entry.unknownReasonDetail)
         self.cachedRecords[configID, default: [:]][group, default: [:]][entry.identity] = next
         self.persist()
     }

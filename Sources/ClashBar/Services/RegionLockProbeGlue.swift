@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 // v1.5 件L L2.3a（CORE_UPGRADE_SPEC 件L L2.3）：探测胶水——目标节点装配、主核环境
@@ -164,11 +165,35 @@ enum RegionLockProbeTargetCollector {
 
 // MARK: - 环境摘要采集
 
+/// 主核 /proxies 快照的最小采集面（r19 D36）：全量名单（节点＋分组＋内置）与
+/// 分组成员（`all` 字段已展开：use／include-all*／filter 均为具体节点名；
+/// 不回追运行配置 YAML 的 use 引用做二次展开）。
+struct RegionProbeProxySnapshot: Equatable, Sendable {
+    var proxyNames: Set<String> = []
+    var groupMembers: [String: [String]] = [:]
+
+    /// 从轮询的 /proxies 数据装配（空 all＝普通节点，不进 groupMembers）。
+    static func from(proxyGroups: [ProxyGroup]) -> RegionProbeProxySnapshot {
+        var names: Set<String> = []
+        var members: [String: [String]] = [:]
+        for group in proxyGroups {
+            names.insert(group.name)
+            if !group.all.isEmpty {
+                members[group.name] = group.all
+            }
+        }
+        return RegionProbeProxySnapshot(proxyNames: names, groupMembers: members)
+    }
+}
+
 /// 一次环境采样的结果：summary 为 nil＝等价性不可证，failure 携带字段级原因
 /// （字段名＋形态，不含任何地址值，供日志与状态区提示消费）；可证时 failure 为 nil。
+/// r19 D36：dnsFragmentStrips＝归一化剥离登记（通道名＋片段名，不含地址值，供
+/// info 日志留痕）。
 struct RegionLockEnvironmentSample: Equatable, Sendable {
     let summary: RegionProbeEnvironmentSummary?
     let failure: RegionLockEnvironmentSampleFailure?
+    var dnsFragmentStrips: [RegionProbeDNSFragmentStrip] = []
 }
 
 /// 环境摘要采集不可证的原因（字段名＋形态；不含任何地址值）。
@@ -179,6 +204,9 @@ enum RegionLockEnvironmentSampleFailure: Equatable, Sendable {
     case yamlUnparsable
     /// DNS 字段值形态无法摘要（字段名＋形态）。
     case dnsField(field: String, shape: Shape)
+    /// r19 D36③：proxy-server 通道的 DNS 片段名非直连等价（经分组成员展开后
+    /// 含代理节点／REJECT，或环／超深／成员缺失）——探测实例无法复刻该解析路径。
+    case dnsRoutingViaNonDirectGroup(group: String)
     /// 预期注入的企业代理节点在运行产物中缺失。
     case corpProxyNodeMissing
     /// 企业代理节点定义缺 server/port。
@@ -202,6 +230,8 @@ enum RegionLockEnvironmentSampleFailure: Equatable, Sendable {
             t("app.regionlock.environment_field_not_address_list", [field])
         case let .dnsField(field, .notAddressOrAddressList):
             t("app.regionlock.environment_field_not_address_or_list", [field])
+        case let .dnsRoutingViaNonDirectGroup(group):
+            t("app.regionlock.environment_dns_via_non_direct_group", [group])
         case .corpProxyNodeMissing:
             t("app.regionlock.environment_corp_node_missing", [])
         case .corpProxyNodeIncomplete:
@@ -216,21 +246,29 @@ enum RegionLockEnvironmentSampleFailure: Equatable, Sendable {
 ///   列表；两个按域策略的值允许「单个地址字符串」或「地址字符串列表」（mihomo 两种
 ///   写法等价，单地址归一为单元素列表）；既非字符串也非字符串列表的形态无法如实
 ///   摘要，判不可证并携带字段级原因。
+/// - r19 D36：nameserver／proxy-server-nameserver／default-nameserver（新增采集）／
+///   两个按域策略值逐条归一化（#片段剥离；proxy-server 通道片段须直连等价，
+///   非直连→dnsRoutingViaNonDirectGroup 判不可证；其余通道只剥离）；归一化在采样层
+///   完成，摘要与合成器消费的都是归一化后的串。
 /// - 企业代理：运行产物内存在注入节点（server／port／凭据齐全）＝active；未注入且
 ///   不预期＝absent；预期注入却找不到节点＝不可证。
-/// - 未入摘要的 DNS 字段（enhanced-mode、fake-ip、default-nameserver 等）不参与判定，
-///   以 L2.2 摘要模型为准。
+/// - 未入摘要的 DNS 字段（enhanced-mode、fake-ip 等）不参与判定，以 L2.2 摘要模型为准。
 enum RegionLockEnvironmentSampler {
     static func sample(
-        yaml: String, corpProxyNodeName: String, corpProxyExpected: Bool) -> RegionLockEnvironmentSample
+        yaml: String,
+        corpProxyNodeName: String,
+        corpProxyExpected: Bool,
+        proxySnapshot: RegionProbeProxySnapshot? = nil) -> RegionLockEnvironmentSample
     {
         guard let root = RegionProviderContentLoader.parse(yaml) else {
             return RegionLockEnvironmentSample(summary: nil, failure: .yamlUnparsable)
         }
-        let dns: RegionProbeDNSSummary?
-        switch self.dnsSummary(root["dns"]) {
-        case let .summary(value):
+        let dns: RegionProbeDNSSummary
+        var strips: [RegionProbeDNSFragmentStrip] = []
+        switch self.dnsSummary(root["dns"], proxySnapshot: proxySnapshot) {
+        case let .summary(value, channelStrips):
             dns = value
+            strips = channelStrips
         case let .unprovable(failure):
             return RegionLockEnvironmentSample(summary: nil, failure: failure)
         }
@@ -242,45 +280,106 @@ enum RegionLockEnvironmentSampler {
             return RegionLockEnvironmentSample(summary: nil, failure: failure)
         }
         return RegionLockEnvironmentSample(
-            summary: RegionProbeEnvironmentSummary(dns: dns, corpProxy: corp), failure: nil)
+            summary: RegionProbeEnvironmentSummary(dns: dns, corpProxy: corp),
+            failure: nil,
+            dnsFragmentStrips: strips)
     }
 
     private enum DNSSummaryOutcome {
-        case summary(RegionProbeDNSSummary)
+        case summary(RegionProbeDNSSummary, [RegionProbeDNSFragmentStrip])
         case unprovable(RegionLockEnvironmentSampleFailure)
     }
 
-    private static func dnsSummary(_ raw: Any?) -> DNSSummaryOutcome {
+    private static func dnsSummary(
+        _ raw: Any?, proxySnapshot: RegionProbeProxySnapshot?) -> DNSSummaryOutcome
+    {
         guard let section = raw as? [String: Any], section["enable"] as? Bool == true else {
-            return .summary(RegionProbeDNSSummary(isEnabled: false, nameservers: []))
+            return .summary(RegionProbeDNSSummary(isEnabled: false, nameservers: []), [])
         }
         guard let nameserverRaw = section["nameserver"] as? [Any], !nameserverRaw.isEmpty,
               let nameservers = nameserverRaw as? [String]
         else {
             return .unprovable(.dnsField(field: "dns.nameserver", shape: .notAddressList))
         }
-        var summary = RegionProbeDNSSummary(isEnabled: true, nameservers: nameservers)
-        // 各可选通道：空列表／空表按「未设置」处理；存在但非字符串列表形态判不可证。
+        // 各可选通道原值：空列表／空表按「未设置」处理；存在但非字符串列表形态判不可证。
+        var proxyServerNameservers: [String] = []
         if let raw = section["proxy-server-nameserver"] as? [Any], !raw.isEmpty {
             guard let list = raw as? [String] else {
                 return .unprovable(.dnsField(field: "dns.proxy-server-nameserver", shape: .notAddressList))
             }
-            summary.proxyServerNameservers = list
+            proxyServerNameservers = list
         }
+        var defaultNameservers: [String] = []
+        if let raw = section["default-nameserver"] as? [Any], !raw.isEmpty {
+            guard let list = raw as? [String] else {
+                return .unprovable(.dnsField(field: "dns.default-nameserver", shape: .notAddressList))
+            }
+            defaultNameservers = list
+        }
+        var nameserverPolicy: [String: [String]] = [:]
         if let raw = section["nameserver-policy"] as? [String: Any], !raw.isEmpty {
             guard let policy = addressListPolicy(raw) else {
                 return .unprovable(.dnsField(field: "dns.nameserver-policy", shape: .notAddressOrAddressList))
             }
-            summary.nameserverPolicy = policy
+            nameserverPolicy = policy
         }
+        var proxyServerNameserverPolicy: [String: [String]] = [:]
         if let raw = section["proxy-server-nameserver-policy"] as? [String: Any], !raw.isEmpty {
             guard let policy = addressListPolicy(raw) else {
                 return .unprovable(
                     .dnsField(field: "dns.proxy-server-nameserver-policy", shape: .notAddressOrAddressList))
             }
-            summary.proxyServerNameserverPolicy = policy
+            proxyServerNameserverPolicy = policy
         }
-        return .summary(summary)
+
+        // r19 D36：逐通道归一化（#片段剥离；proxy-server 通道判直连等价）。
+        let groupMembers = proxySnapshot?.groupMembers ?? [:]
+        var strips: [RegionProbeDNSFragmentStrip] = []
+        var nonDirectGroup: String?
+        func normalize(
+            _ addresses: [String], channel: RegionProbeDNSChannel) -> [String]
+        {
+            let outcome = RegionProbeDNSAddressNormalizer.normalize(
+                addresses: addresses,
+                channel: channel,
+                groupMembers: groupMembers,
+                isInterfaceName: { if_nametoindex($0) != 0 })
+            strips.append(contentsOf: outcome.strippedFragments.map {
+                RegionProbeDNSFragmentStrip(channel: channel.rawValue, fragmentName: $0)
+            })
+            if nonDirectGroup == nil {
+                nonDirectGroup = outcome.nonDirectGroup
+            }
+            return outcome.normalized
+        }
+
+        let normalizedNameservers = normalize(nameservers, channel: .nameserver)
+        let normalizedProxyServer = normalize(proxyServerNameservers, channel: .proxyServerNameserver)
+        let normalizedDefault = normalize(defaultNameservers, channel: .defaultNameserver)
+        let normalizedPolicy = nameserverPolicy.mapValues { normalize($0, channel: .nameserverPolicy) }
+        let normalizedProxyPolicy = proxyServerNameserverPolicy.mapValues {
+            normalize($0, channel: .proxyServerNameserverPolicy)
+        }
+        if let nonDirectGroup {
+            return .unprovable(.dnsRoutingViaNonDirectGroup(group: nonDirectGroup))
+        }
+
+        var summary = RegionProbeDNSSummary(isEnabled: true, nameservers: normalizedNameservers)
+        if !normalizedProxyServer.isEmpty {
+            summary.proxyServerNameservers = normalizedProxyServer
+        }
+        if !normalizedDefault.isEmpty {
+            summary.defaultNameservers = normalizedDefault
+        }
+        if !normalizedPolicy.isEmpty {
+            summary.nameserverPolicy = normalizedPolicy
+        }
+        if !normalizedProxyPolicy.isEmpty {
+            summary.proxyServerNameserverPolicy = normalizedProxyPolicy
+        }
+        summary.proxyNames = proxySnapshot?.proxyNames ?? []
+        summary.groupMembers = groupMembers
+        return .summary(summary, strips)
     }
 
     /// 按域策略表 → 地址列表表（单个地址字符串归一为单元素列表；值既非字符串也非

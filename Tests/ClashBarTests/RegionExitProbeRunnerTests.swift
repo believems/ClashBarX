@@ -248,8 +248,10 @@ final class RegionExitProbeRunnerTests: XCTestCase {
         self.stub.route(url: "https://ipinfo.io/8.8.8.8/json", body: #"{"country":"US"}"#)
         let outcome = await self.probe(ipv6Enabled: true)
         XCTAssertEqual(outcome.status, .unknown)
+        // B39①：未路由 URL 抛 URLError(.notConnectedToInternet)＝连接类失败，
+        // 归 connectionFailed（旧实现笼统归 noResponse；noResponse 只表示空响应体）。
         if case let .unknown(reason) = outcome.ipv6Evidence?.state {
-            XCTAssertEqual(reason, .noResponse)
+            XCTAssertEqual(reason, .connectionFailed)
         } else {
             XCTFail("v6 evidence should be unknown, got \(String(describing: outcome.ipv6Evidence))")
         }

@@ -16,12 +16,15 @@ import XCTest
 final class RegionExitProbeIntegrationTests: XCTestCase {
     private var mockProxy: MockLoopbackHTTPProxy!
     private var echoOrigin: MockLoopbackEchoOrigin!
+    private var dnsMock: MockLoopbackUDPDNS!
 
     override func tearDown() {
         self.mockProxy?.stop()
         self.echoOrigin?.stop()
+        self.dnsMock?.stop()
         self.mockProxy = nil
         self.echoOrigin = nil
+        self.dnsMock = nil
         super.tearDown()
     }
 
@@ -476,7 +479,309 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         await supplied.terminate()
     }
 
+    // MARK: - B39 真实内核夹具
+
+    /// (a) IP 字面量节点＋不可达端口：探测核 warning 拨号错误行可提取并按组名反查到
+    /// 节点（E5 形态：`[TCP] dial CBX-RP-G0 … connect error: … connection refused`），
+    /// 类别写入该节点 unknownReasonDetail；warning/error 行随结果外发。
+    func testDialErrorLineExtractedAndMappedToNodeByGroupName() async throws {
+        guard ProcessInfo.processInfo.environment["CLASHBARX_REAL_CORE_TESTS"] == "1" else {
+            throw XCTSkip("Set CLASHBARX_REAL_CORE_TESTS=1 to run the real-core sandbox")
+        }
+        let kernelHome = RealCoreKernelSource.kernelURL()
+        guard let kernelHome else {
+            throw XCTSkip(
+                "No unprivileged mihomo binary (set CLASHBARX_TEST_MIHOMO or provide \(RealCoreKernelSource.defaultUnprivilegedPath))")
+        }
+
+        // 节点服务器＝回环不可达端口（拨号即 connection refused）。
+        let refusedPort = try LoopbackTestSupport.freeLoopbackPorts(from: 18600, count: 1)[0]
+        let nodes = [
+            RegionProbeTargetNode(
+                name: "SandboxNodeRefused",
+                nodeJSON: #"{"name":"SandboxNodeRefused","type":"http","server":"127.0.0.1","port":\#(refusedPort)}"#,
+                identity: "sandbox-id-refused"),
+        ]
+        let environment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(isEnabled: true, nameservers: ["192.0.2.53"]),
+            corpProxy: .absent)
+        let runner = await Self.realCoreRunner(
+            kernel: kernelHome,
+            expectedCountry: "US",
+            environment: environment,
+            egressInterface: { nil })
+        let result = await runner.run(nodes: nodes)
+
+        XCTAssertEqual(result.outcomes.count, 1)
+        let outcome = result.outcomes[0]
+        XCTAssertEqual(outcome.status, .unknown, "不可达节点＝未知，不当合格")
+        XCTAssertEqual(
+            outcome.unknownReasonDetail, "dial:refused",
+            "拨号错误行按组名反查到节点并提取类别（拒绝），实际 \(String(describing: outcome.unknownReasonDetail))")
+        // 实测（v1.19.36）：mihomo mixed 监听对 CONNECT 先回 200（隧道黑洞），应用侧
+        // 取数在死隧道上超时（timedOut）；核侧拨号类别（unknownReasonDetail）才是
+        // 真实原因——B39② 的归类正是为此存在。
+        XCTAssertEqual(outcome.unknownReasonRawValue, RegionProbeUnknownReason.timedOut.rawValue)
+        XCTAssertFalse(result.probeCoreLogLines.isEmpty, "warning/error 行须随结果外发")
+        XCTAssertTrue(
+            result.probeCoreLogLines.contains { $0.contains("[TCP] dial") && $0.contains("connection refused") },
+            "须含 E5 形态拨号错误行，实际 \(result.probeCoreLogLines)")
+        XCTAssertNil(result.egressInterfaceName, "注入判定取不到网卡名＝未绑定（不依赖运行机）")
+    }
+
+    /// (b) 域名节点＋带「#分组名」后缀的 DNS 地址（BOSS 形态）：采样层归一化剥离后缀
+    /// 并照写 default-nameserver；探测核经回环 mock DNS 解析节点域名，拨号进入非 DNS
+    /// 阶段（connection refused），不再报 interface not found／dns resolve failed。
+    func testSuffixedDNSAddressesNormalizedAgainstRealKernel() async throws {
+        guard ProcessInfo.processInfo.environment["CLASHBARX_REAL_CORE_TESTS"] == "1" else {
+            throw XCTSkip("Set CLASHBARX_REAL_CORE_TESTS=1 to run the real-core sandbox")
+        }
+        let kernelHome = RealCoreKernelSource.kernelURL()
+        guard let kernelHome else {
+            throw XCTSkip(
+                "No unprivileged mihomo binary (set CLASHBARX_TEST_MIHOMO or provide \(RealCoreKernelSource.defaultUnprivilegedPath))")
+        }
+
+        // 回环 mock DNS（仅绑 127.0.0.1）：A 查询回 127.0.0.1。
+        let dnsPort = try LoopbackTestSupport.freeLoopbackPorts(from: 18600, count: 1)[0]
+        self.dnsMock = try MockLoopbackUDPDNS(port: dnsPort)
+        // 节点服务器＝域名（经 proxy-server 通道解析）＋回环不可达端口。
+        let refusedPort = try LoopbackTestSupport.freeLoopbackPorts(from: 18610, count: 1)[0]
+        let mainYAML = """
+        dns:
+          enable: true
+          nameserver:
+            - '192.0.2.10#代理DNS'
+          proxy-server-nameserver:
+            - 'udp://127.0.0.1:\(dnsPort)#直接连接&h3=true'
+          default-nameserver:
+            - '192.0.2.20#代理DNS'
+        """
+        let snapshot = RegionProbeProxySnapshot(
+            proxyNames: ["直接连接", "代理DNS", "DIRECT", "GLOBAL"],
+            groupMembers: ["直接连接": ["DIRECT"], "代理DNS": ["PROXY-A"]])
+        let sample = RegionLockEnvironmentSampler.sample(
+            yaml: mainYAML,
+            corpProxyNodeName: "clashbarx-corp-forward-proxy",
+            corpProxyExpected: false,
+            proxySnapshot: snapshot)
+        XCTAssertNil(sample.failure, "「直接连接」＝成员全 DIRECT 的 selector＝直连等价，剥离即可证")
+
+        // 合成配置：无 # 片段残留、default-nameserver 照写（归一化后的串）。
+        let composed = RegionExitProbeConfigComposer.composeWithDiagnostics(
+            blueprint: Self.manualBlueprint(controllerPort: 18740, nodePort: 18540),
+            environment: sample.summary)
+        XCTAssertFalse(composed.yaml.contains("#"), "产出配置不得残留 # 片段：\n\(composed.yaml)")
+        XCTAssertTrue(composed.yaml.contains("  default-nameserver:\n    - '192.0.2.20'\n"))
+        XCTAssertTrue(composed.yaml.contains("    - 'udp://127.0.0.1:\(dnsPort)'\n"))
+
+        let nodes = [
+            RegionProbeTargetNode(
+                name: "SandboxNodeDNS",
+                nodeJSON: #"{"name":"SandboxNodeDNS","type":"http","server":"probe-node.example.invalid","port":\#(refusedPort)}"#,
+                identity: "sandbox-id-dns"),
+        ]
+        let runner = await Self.realCoreRunner(
+            kernel: kernelHome,
+            expectedCountry: "US",
+            environment: sample.summary,
+            egressInterface: { nil })
+        let result = await runner.run(nodes: nodes)
+
+        XCTAssertEqual(result.outcomes.count, 1)
+        XCTAssertEqual(
+            result.outcomes[0].status, .unknown, "结论只取决于拨号结果（不可达＝未知）")
+        XCTAssertEqual(
+            result.outcomes[0].unknownReasonDetail, "dial:refused",
+            "拨号进入非 DNS 阶段（域名经 mock DNS 解析后 TCP 连接被拒），实际 \(String(describing: result.outcomes[0].unknownReasonDetail))")
+        XCTAssertGreaterThan(
+            self.dnsMock.receivedQueryCount, 0, "mock DNS 应收到节点域名查询（剥离后缀后通道可用）")
+        let dialLines = result.probeCoreLogLines.filter { $0.contains("[TCP] dial") }
+        XCTAssertFalse(
+            dialLines.contains { $0.contains("dns resolve failed") || $0.contains("interface not found") },
+            "拨号不得停在 DNS 阶段，实际 \(dialLines)")
+    }
+
+    /// (c)(d) 结论只取决于拨号结果、不取决于普通 nameserver 通道（E8：节点域名解析
+    /// 走 proxy-server 通道）：普通通道坏＋proxy-server 通道好→拨号进入 TCP 阶段；
+    /// 反向→拨号停在 DNS 阶段。
+    func testProbeConclusionDependsOnlyOnProxyServerChannel() async throws {
+        guard ProcessInfo.processInfo.environment["CLASHBARX_REAL_CORE_TESTS"] == "1" else {
+            throw XCTSkip("Set CLASHBARX_REAL_CORE_TESTS=1 to run the real-core sandbox")
+        }
+        let kernelHome = RealCoreKernelSource.kernelURL()
+        guard let kernelHome else {
+            throw XCTSkip(
+                "No unprivileged mihomo binary (set CLASHBARX_TEST_MIHOMO or provide \(RealCoreKernelSource.defaultUnprivilegedPath))")
+        }
+
+        let dnsPort = try LoopbackTestSupport.freeLoopbackPorts(from: 18600, count: 1)[0]
+        self.dnsMock = try MockLoopbackUDPDNS(port: dnsPort)
+        let refusedPort = try LoopbackTestSupport.freeLoopbackPorts(from: 18610, count: 1)[0]
+        let badChannelPort = try LoopbackTestSupport.freeLoopbackPorts(from: 18620, count: 1)[0]
+        let nodes = [
+            RegionProbeTargetNode(
+                name: "SandboxNodeChannel",
+                nodeJSON: #"{"name":"SandboxNodeChannel","type":"http","server":"probe-node.example.invalid","port":\#(refusedPort)}"#,
+                identity: "sandbox-id-channel"),
+        ]
+
+        // (c) 普通 nameserver 坏（不可达）＋proxy-server 通道好（mock DNS）→ 拨号进入 TCP。
+        let goodProxyServerEnvironment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["127.0.0.1:\(badChannelPort)"],
+                proxyServerNameservers: ["udp://127.0.0.1:\(dnsPort)"]),
+            corpProxy: .absent)
+        let goodRunner = await Self.realCoreRunner(
+            kernel: kernelHome,
+            expectedCountry: "US",
+            environment: goodProxyServerEnvironment,
+            egressInterface: { nil })
+        let goodResult = await goodRunner.run(nodes: nodes)
+        XCTAssertEqual(
+            goodResult.outcomes[0].unknownReasonDetail, "dial:refused",
+            "普通通道坏不影响节点拨号：实际 \(String(describing: goodResult.outcomes[0].unknownReasonDetail))")
+        XCTAssertEqual(goodResult.outcomes[0].status, .unknown)
+
+        // (d) 反向：普通 nameserver 好（mock DNS）＋proxy-server 通道坏（不可达）→ DNS 阶段。
+        let badProxyServerEnvironment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["udp://127.0.0.1:\(dnsPort)"],
+                proxyServerNameservers: ["127.0.0.1:\(badChannelPort)"]),
+            corpProxy: .absent)
+        let badRunner = await Self.realCoreRunner(
+            kernel: kernelHome,
+            expectedCountry: "US",
+            environment: badProxyServerEnvironment,
+            egressInterface: { nil })
+        let badResult = await badRunner.run(nodes: nodes)
+        XCTAssertEqual(
+            badResult.outcomes[0].unknownReasonDetail, "dial:resolveFailed",
+            "proxy-server 通道坏→节点域名解析失败（DNS 阶段）：实际 \(String(describing: badResult.outcomes[0].unknownReasonDetail))")
+        XCTAssertEqual(badResult.outcomes[0].status, .unknown)
+    }
+
+    /// 真实内核运行器：回环端口窗口＋注入网卡判定（不依赖运行机）＋生产取数器。
+    private static func realCoreRunner(
+        kernel: URL,
+        expectedCountry: String,
+        environment: RegionProbeEnvironmentSummary?,
+        egressInterface: @escaping @Sendable () -> String?) async -> RegionExitProbeRunner
+    {
+        var sessionOptions = RegionProbeSessionOptions()
+        sessionOptions.portWindow = RegionProbePortWindow(base: 18500, size: 64)
+        sessionOptions.connectTarget = "127.0.0.1:1"
+        sessionOptions.controllerReadyTimeout = 20
+        sessionOptions.connectTimeout = 8
+        var runOptions = RegionExitProbeRunOptions()
+        runOptions.resolveEgressInterface = egressInterface
+        runOptions.probeTimeout = 8
+        runOptions.requestTimeout = 4
+        return RegionExitProbeRunner(
+            binary: kernel,
+            expectedCountry: expectedCountry,
+            mainEnvironment: environment,
+            sessionOptions: sessionOptions,
+            options: runOptions)
+    }
+
+    /// 手工蓝图（合成层断言用；DNS 归一化夹具的节点形态）。
+    private static func manualBlueprint(controllerPort: Int, nodePort: Int) -> RegionExitProbeBlueprint {
+        RegionExitProbeBlueprint(
+            controllerPort: controllerPort,
+            controllerSecret: "fixture-secret",
+            providerName: "CBX-RP-snapshot",
+            nodes: [
+                RegionProbeBlueprintNode(
+                    nodeName: "SandboxNodeDNS",
+                    nodeJSON: #"{"name":"SandboxNodeDNS","type":"http","server":"probe-node.example.invalid","port":8080}"#,
+                    identity: "sandbox-id-dns",
+                    groupName: "CBX-RP-G0",
+                    listenerName: "CBX-RP-L0",
+                    port: nodePort,
+                    credential: RegionProbeCredential(username: "fixture-user", password: "fixture-pass")),
+            ])
+    }
+
     // MARK: - 回环模拟上游
+
+    /// 回环 UDP DNS（B39 夹具）：A 查询回 127.0.0.1；其他类型无记录（rcode 0）。
+    /// 仅绑 127.0.0.1；查询计数供「通道确实被使用」断言。
+    final class MockLoopbackUDPDNS: @unchecked Sendable {
+        private let queue = DispatchQueue(label: "com.clashbarx.test.udp-dns")
+        private let listener: NWListener
+        private let lock = NSLock()
+        private var queryCount = 0
+
+        init(port: Int) throws {
+            guard let endpoint = NWEndpoint.Port(rawValue: UInt16(port)) else {
+                throw URLError(.badURL)
+            }
+            let parameters = NWParameters.udp
+            parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: endpoint)
+            self.listener = try NWListener(using: parameters)
+            self.listener.newConnectionHandler = { [weak self] connection in
+                guard let self else { return }
+                connection.start(queue: self.queue)
+                self.receiveLoop(connection)
+            }
+            self.listener.start(queue: self.queue)
+        }
+
+        var receivedQueryCount: Int {
+            self.lock.withLock { self.queryCount }
+        }
+
+        func stop() {
+            self.listener.cancel()
+        }
+
+        private func receiveLoop(_ connection: NWConnection) {
+            connection.receiveMessage { [weak self] data, _, _, error in
+                guard let self, error == nil else { return }
+                if let data, let response = Self.dnsResponse(forQuery: data) {
+                    self.lock.withLock { self.queryCount += 1 }
+                    connection.send(
+                        content: response,
+                        contentContext: .defaultMessage,
+                        isComplete: true,
+                        completion: .contentProcessed { _ in })
+                }
+                self.receiveLoop(connection)
+            }
+        }
+
+        private static func dnsResponse(forQuery data: Data) -> Data? {
+            guard data.count >= 12 else { return nil }
+            let qdcount = (UInt16(data[4]) << 8) | UInt16(data[5])
+            guard qdcount == 1 else { return nil }
+            var offset = 12
+            while offset < data.count {
+                let length = Int(data[offset])
+                if length == 0 {
+                    offset += 1
+                    break
+                }
+                offset += 1 + length
+            }
+            guard offset + 4 <= data.count else { return nil }
+            let qtype = (UInt16(data[offset]) << 8) | UInt16(data[offset + 1])
+            var response = Data([
+                data[0], data[1], 0x81, 0x80, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            ])
+            response.append(contentsOf: data[12..<(offset + 4)])
+            if qtype == 1 {
+                response.append(contentsOf: [
+                    0xC0, 0x0C, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x3C, 0x00, 0x04, 127, 0, 0, 1,
+                ])
+                response[6] = 0x00
+                response[7] = 0x01
+            }
+            return response
+        }
+    }
 
     /// 回环回显源：对任意请求返回 `MARK:<marker>`。
     private final class MockLoopbackEchoOrigin: @unchecked Sendable {

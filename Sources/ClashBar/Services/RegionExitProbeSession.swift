@@ -3,6 +3,7 @@ import Darwin
 import Foundation
 import Network
 import ProxyHelperShared
+import SystemConfiguration
 
 // v1.5 件L L2.2（CORE_UPGRADE_SPEC r14）：隔离探测会话——用同版本内核的无特权副本
 // 在临时目录启动独立探测实例（复用 ServiceDirectSession 的副本复制、临时目录、进程
@@ -12,6 +13,30 @@ import ProxyHelperShared
 // 按身份清理残留。纯逻辑（蓝图／端口规划／等价性）见 RegionExitProbeConfig。
 
 // MARK: - 依赖协议
+
+/// r19 D34：探测核出站绑定网卡判定——SCDynamicStore 全局 IPv4 主接口须为以太网／
+/// Wi-Fi 硬件口（与 ServiceDirectSession.Network.physical() 同源但更严：不做
+/// IPv4→IPv6 回退）。主口是 VPN（utun）等非硬件口时取不到→不绑定（探测核出站可能
+/// 被主核 TUN 接管、经主核链二次代理——结论仍归属该节点，但依赖主核就绪，可能把
+/// 可用节点判为未知）。每轮探测开始时重新判定，不跨轮缓存。
+enum RegionProbeEgressInterfaceResolver {
+    static func hardwareDefaultInterfaceName() -> String? {
+        guard let store = SCDynamicStoreCreate(
+            nil, "ClashBarX region probe egress" as CFString, nil, nil),
+            let global = SCDynamicStoreCopyValue(
+                store, "State:/Network/Global/IPv4" as CFString) as? [String: Any],
+            let name = global["PrimaryInterface"] as? String,
+            if_nametoindex(name) != 0
+        else { return nil }
+        let interfaces = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? []
+        let isHardwarePort = interfaces.contains {
+            SCNetworkInterfaceGetBSDName($0) as String? == name
+                && [kSCNetworkInterfaceTypeEthernet as String, kSCNetworkInterfaceTypeIEEE80211 as String]
+                .contains(SCNetworkInterfaceGetInterfaceType($0) as String?)
+        }
+        return isHardwarePort ? name : nil
+    }
+}
 
 /// 探测目录 geodata 供给结果（C1 复验）：复制成功的文件名清单（缺失判定在会话层，
 /// 按配置是否引用 geodata 而定）。
@@ -36,8 +61,16 @@ protocol RegionProbeCoreProcessControlling: Sendable {
     var processIdentifier: Int32? { get }
     var isRunning: Bool { get }
 
+    /// r19 B39②③：运行日志的 warning／error 行（行数封顶；须在 terminate 前读取——
+    /// 目录随进程回收）。缺省空（测试替身）。
+    func readWarningErrorLogLines() -> [String]
+
     /// 终止进程、等待退出、摘除登记并删除私有临时目录。
     func terminate() async
+}
+
+extension RegionProbeCoreProcessControlling {
+    func readWarningErrorLogLines() -> [String] { [] }
 }
 
 /// 探测实例控制器客户端（回环＋secret 鉴权）。
@@ -370,6 +403,27 @@ final class RegionProbeCoreProcess: RegionProbeCoreProcessControlling, @unchecke
         self.lock.withLock { self.process?.isRunning ?? false }
     }
 
+    /// B39②③：core.log 的 level=warning／level=error 行（末尾封顶，防异常刷屏）。
+    func readWarningErrorLogLines() -> [String] {
+        let directory = self.lock.withLock { self.directory }
+        guard let directory else { return [] }
+        return Self.warningErrorLines(fromLogAt: directory.appendingPathComponent("core.log"))
+    }
+
+    private static func warningErrorLines(fromLogAt url: URL) -> [String] {
+        guard let data = try? Data(contentsOf: url),
+              let text = String(data: data, encoding: .utf8)
+        else { return [] }
+        return text
+            .split(separator: "\n", omittingEmptySubsequences: true)
+            .map { String($0) }
+            .filter { $0.contains("level=warning") || $0.contains("level=error") }
+            .suffix(Self.runtimeWarningErrorLineLimit)
+    }
+
+    /// 运行期日志保留行数上限。
+    private static let runtimeWarningErrorLineLimit = 200
+
     init(parentDirectory: URL = FileManager.default.temporaryDirectory) {
         self.parentDirectory = parentDirectory
     }
@@ -635,6 +689,8 @@ struct RegionProbeSessionOptions: Sendable {
     var preflightConfigTest = true
     /// 主核 -d 目录（geodata 供给源；nil＝无源，跳过复制）。
     var geodataDirectory: URL?
+    /// r19 D34：探测核出站绑定的网卡名（nil＝不绑定；由运行器按轮判定注入）。
+    var egressInterfaceName: String?
 }
 
 /// 会话依赖集合（生产 `live`；测试逐项替身）。
@@ -739,6 +795,13 @@ final class RegionExitProbeSession: @unchecked Sendable {
     func close() async {
         let process = self.lock.withLock { self.currentProcess }
         await process?.terminate()
+    }
+
+    /// B39②③：读取当前探测核运行日志的 warning／error 行（须在 close 前调用——
+    /// close 会终止进程并删除临时目录）。
+    func collectProbeCoreLogLines() -> [String] {
+        let process = self.lock.withLock { self.currentProcess }
+        return process?.readWarningErrorLogLines() ?? []
     }
 
     /// 错误凭据的固定头（三态验证用：任何无效凭据都应 403）。
@@ -944,6 +1007,7 @@ final class RegionExitProbeSession: @unchecked Sendable {
             controllerPort: scope.controllerPort,
             controllerSecret: scope.controllerSecret,
             providerName: scope.names.provider,
+            interfaceName: scope.options.egressInterfaceName,
             nodes: configuredNodes.map { node in
                 RegionProbeBlueprintNode(
                     nodeName: node.name,
