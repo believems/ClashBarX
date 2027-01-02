@@ -325,6 +325,10 @@ struct RegionLockEffects {
     var retractRegionLockNotice: @MainActor () async -> Void
     /// 查询组当前选择（清连前重查「选择是否已被撤销」，区分组不存在与传输错误）。
     var groupSelection: @MainActor (String) async -> RegionLockGroupSelectionLookup
+    /// 轮收尾复采样（r19 D36③ 真机更正修正批）：经本机控制器读 /proxies 装配代理
+    /// 快照；nil＝复采样失败（控制器不可达等）。缺省 fail-closed（恒 nil）——生产由
+    /// regionLockLiveEffects 装配 live 实现；测试注入计数替身。
+    var resampleProxySnapshot: @MainActor () async -> RegionProbeProxySnapshot? = { nil }
     /// 时钟注入。
     var now: @MainActor () -> Date
 }
@@ -1011,7 +1015,18 @@ extension AppViewModel {
             catalog: catalog,
             portHints: self.regionAdmissionStore.portHints(configID: configID, group: policy.group),
             identities: identityFilter)
-        let environment = self.regionLockProbeEnvironmentSample().summary
+        let environmentSample = self.regionLockProbeEnvironmentSample()
+        let environment = environmentSample.summary
+        // r19 D36③ 真机更正：轮首判直连等价的 proxy-server 通道片段（轮可证 ⇒ 该
+        // 集合内片段当时全部直连等价）→ 轮收尾复采样收口的受监名单；轮不可证时
+        // 无收口必要（节点已全按 environmentUnequivalent 归未知，无证据可保护）。
+        let watchedFragments = environment == nil ? [] : environmentSample.dnsFragmentStrips
+            .compactMap { strip -> String? in
+                guard RegionProbeDNSChannel(rawValue: strip.channel)?.isProxyServerChannel == true else {
+                    return nil
+                }
+                return strip.fragmentName
+            }
         let request = RegionLockProbeRequest(
             nodes: targets,
             expectedCountry: policy.country,
@@ -1031,16 +1046,20 @@ extension AppViewModel {
             let result = await effects.probe(request, generation)
             let duration = Date().timeIntervalSince(probeStartedAt)
             guard let self else { return }
-            self.regionLockLogProbeStartupDiagnostics(result.startupDiagnostics)
+            // r19 D36③ 真机更正：轮收尾复采样收口（先封口再留痕——摘要与落账用
+            // 封口后的结果；作废／取消轮跳过封口）。
+            let sealedResult = await self.regionLockSealProbeRound(
+                result, watchedFragments: watchedFragments, generation: generation, effects: effects)
+            self.regionLockLogProbeStartupDiagnostics(sealedResult.startupDiagnostics)
             self.regionLockLogProbeSummary(
-                result: result, duration: duration, retryOrdinal: retryOrdinal)
+                result: sealedResult, duration: duration, retryOrdinal: retryOrdinal)
             // r19 B39③：存在未知节点时保留脱敏后的探测核 warning／error 行（仅最近一轮）。
             Self.regionLockPersistProbeCoreLog(
-                outcomes: result.outcomes,
-                lines: result.probeCoreLogLines,
+                outcomes: sealedResult.outcomes,
+                lines: sealedResult.probeCoreLogLines,
                 to: self.workingDirectoryManager.logsDirectoryURL)
             await self.regionLockHandle(
-                .probeSettled(generation: generation, result: result),
+                .probeSettled(generation: generation, result: sealedResult),
                 effects: effects)
             // B41 双保险：过期收尾走 reducer 作废分支不清进度——收尾后仍无在途
             // 探测时显式清空，避免「核验中 6/6」残留。
@@ -1073,6 +1092,49 @@ extension AppViewModel {
 
     /// 进度发布步长（M2 节流）。
     static let regionLockProgressPublishStride = 25
+
+    // MARK: 轮收尾复采样收口（r19 D36③ 真机更正）
+
+    /// 轮收尾复采样收口：受监片段（轮首判直连等价的 proxy-server 通道剥离登记）
+    /// 所在分组按复采样的 now 重判；任一不再直连等价，或复采样失败（控制器不可达
+    /// 等）→ 本轮全部节点结果改 unknown（environmentUnequivalent），不据此放行任何
+    /// 节点，并留痕（warning，只含片段名，不含地址值）。无受监片段＝无需收口
+    /// （不发起复采样）。作废／取消轮不封口（复采样无意义，且取消中的控制器请求
+    /// 只会产出误导性的「复采样失败」留痕）——结果由 probeSettled 的代次守卫按既有
+    /// 作废路径丢弃。复采样经效果边界注入（生产 live／测试计数替身）。
+    private func regionLockSealProbeRound(
+        _ result: RegionExitProbeRunResult,
+        watchedFragments: [String],
+        generation: Int,
+        effects: RegionLockEffects) async -> RegionExitProbeRunResult
+    {
+        // 对照进度回投的代次绑定守卫（B41）：任务已取消或代次已过（activeProbe 为
+        // nil 或已换新代）即跳过封口。
+        guard !Task.isCancelled, self.regionLockControl.activeProbe?.generation == generation,
+              !watchedFragments.isEmpty else { return result }
+        let endSnapshot = await effects.resampleProxySnapshot()
+        let verdict = RegionProbeDNSRoundSeal.verify(
+            watchedFragments: watchedFragments, endSnapshot: endSnapshot)
+        guard !verdict.isStable else { return result }
+        if let changedFragment = verdict.changedFragment {
+            self.appendLog(
+                level: "warning",
+                message: self.tr("log.region_lock.probe_dns_selection_changed", changedFragment))
+        } else {
+            self.appendLog(
+                level: "warning",
+                message: self.tr("log.region_lock.probe_dns_resample_failed"))
+        }
+        return RegionProbeDNSRoundSeal.invalidate(result)
+    }
+
+    /// 轮收尾复采样：经本机控制器读取 /proxies 装配快照（控制器会话不经系统代理，
+    /// 见 MihomoAPIService.makeSession）；不可达等失败返回 nil＝按不可证处置。
+    private func regionLockResampleProxySnapshot() async -> RegionProbeProxySnapshot? {
+        guard let client = try? self.regionLockLocalControllerClient(),
+              let response: ProxyGroupsResponse = try? await client.request(.proxies) else { return nil }
+        return RegionProbeProxySnapshot.from(response: response)
+    }
 
     // MARK: 周期排程
 
@@ -1236,7 +1298,7 @@ extension AppViewModel {
 
     /// 环境采样（纯读，无副作用）：取运行产物内容→采样；取不到内容＝产物不可读。
     /// 启用前检查只用本版本，不改写运行态、不记日志。r19 D36：从 /proxies 轮询数据
-    /// 带上代理快照（出站名单与分组成员，归一化直连等价判定用）。
+    /// 带上代理快照（分组选中项与成员表，归一化直连等价判定用）。
     func regionLockEnvironmentSample() -> RegionLockEnvironmentSample {
         guard let content = self.regionLockRunningProductContent() else {
             return RegionLockEnvironmentSample(summary: nil, failure: .productUnreadable)
@@ -1351,7 +1413,7 @@ extension AppViewModel {
     // MARK: 生产效果装配
 
     func regionLockLiveEffects() -> RegionLockEffects {
-        RegionLockEffects(
+        var effects = RegionLockEffects(
             synthesize: { [weak self] in
                 guard let self, let configPath = self.configService.selectedConfig?.path else {
                     throw RegionLockApplicationError.productUnreadable("")
@@ -1462,6 +1524,11 @@ extension AppViewModel {
                 }
             },
             now: { Date() })
+        // D36③ 修正批：轮收尾复采样（生产 live 实现；效果边界注入）。
+        effects.resampleProxySnapshot = { [weak self] in
+            await self?.regionLockResampleProxySnapshot()
+        }
+        return effects
     }
 
     /// 控制器失联判定（连接类网络错误；超时按结果不明由读回兜底，此处不细分）。

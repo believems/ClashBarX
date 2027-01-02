@@ -788,6 +788,8 @@
 "log.region_lock.environment_unprovable" = "Region-lock probe environment cannot be proven equivalent to the main core: %@.";
 "log.region_lock.probe_summary" = "Region-lock verification finished: egress interface %@, nodes %d, qualified %d, unqualified %d, unknown %d (%@), %.1f s, retry %d/5";
 "log.region_lock.probe_dns_fragment_stripped" = "Region-lock probe stripped DNS egress fragments (written as direct): %@";
+"log.region_lock.probe_dns_selection_changed" = "The selection of DNS egress group \"%@\" changed during this probe round; the round is treated as environment-unprovable (no node is released on it)";
+"log.region_lock.probe_dns_resample_failed" = "Region-lock end-of-round /proxies resample failed; the round is treated as environment-unprovable (no node is released on it)";
 "log.region_lock.probe_interface_unbound" = "unbound";
 "log.region_lock.probe_nodes_ip_only" = "All node servers are IP literals; no DNS resolution needed for this probe round";
 "log.region_lock.replay_round_started" = "Region lock: replaying %d manual selections";

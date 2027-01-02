@@ -165,27 +165,41 @@ enum RegionLockProbeTargetCollector {
 
 // MARK: - 环境摘要采集
 
-/// 主核 /proxies 快照的最小采集面（r19 D36）：只采集分组名与成员表，用于直连等价
-/// 判定（`all` 字段已展开：use／include-all*／filter 均为具体节点名；不回追运行
-/// 配置 YAML 的 use 引用做二次展开——归一化判定不需要节点名单：凡不是 DIRECT／
-/// 网卡名的片段一律剥离，仅 proxy-server 通道的片段名须经成员表展开）。
+/// 主核 /proxies 快照的最小采集面（r19 D36；D36③ 真机更正）：采集分组名、各组
+/// 运行时选中项（`now`）与成员表——直连等价按 `now` 链下钻判定；成员表（`all`
+/// 字段已展开：use／include-all*／filter 均为具体节点名；不回追运行配置 YAML 的
+/// use 引用做二次展开）只用于「选中项是否为仍然存在的成员」核验。归一化判定
+/// 不需要节点名单：凡不是 DIRECT／网卡名的片段一律剥离，仅 proxy-server 通道的
+/// 片段名须按 `now` 判直连等价。
 struct RegionProbeProxySnapshot: Equatable, Sendable {
     var groupMembers: [String: [String]] = [:]
+    /// 分组名 → 运行时选中项（`ProxyGroup.now`；无单一选中项的组不入表——判定按
+    /// 「now 缺失＝非直连」fail-closed）。
+    var groupNow: [String: String] = [:]
 
-    /// 从轮询的 /proxies 数据装配（空 all＝普通节点，不进成员表）。
+    /// 从轮询的 /proxies 数据装配（空 all＝普通节点，不进两表）。
     static func from(proxyGroups: [ProxyGroup]) -> RegionProbeProxySnapshot {
         var members: [String: [String]] = [:]
+        var now: [String: String] = [:]
         for group in proxyGroups where !group.all.isEmpty {
             members[group.name] = group.all
+            if let selected = group.now.trimmedNonEmpty {
+                now[group.name] = selected
+            }
         }
-        return RegionProbeProxySnapshot(groupMembers: members)
+        return RegionProbeProxySnapshot(groupMembers: members, groupNow: now)
+    }
+
+    /// 从控制器 /proxies 字典形态装配（轮收尾复采样用）。
+    static func from(response: ProxyGroupsResponse) -> RegionProbeProxySnapshot {
+        self.from(proxyGroups: Array(response.proxies.values))
     }
 }
 
 /// 一次环境采样的结果：summary 为 nil＝等价性不可证，failure 携带字段级原因
 /// （字段名＋形态，不含任何地址值，供日志与状态区提示消费）；可证时 failure 为 nil。
 /// r19 D36：dnsFragmentStrips＝归一化剥离登记（通道名＋片段名，不含地址值，供
-/// info 日志留痕）。
+/// info 日志留痕；可证轮的 proxy-server 通道条目同时是轮收尾复采样的受监名单）。
 struct RegionLockEnvironmentSample: Equatable, Sendable {
     let summary: RegionProbeEnvironmentSummary?
     let failure: RegionLockEnvironmentSampleFailure?
@@ -200,8 +214,9 @@ enum RegionLockEnvironmentSampleFailure: Equatable, Sendable {
     case yamlUnparsable
     /// DNS 字段值形态无法摘要（字段名＋形态）。
     case dnsField(field: String, shape: Shape)
-    /// r19 D36③：proxy-server 通道的 DNS 片段名非直连等价（经分组成员展开后
-    /// 含代理节点／REJECT，或环／超深／成员缺失）——探测实例无法复刻该解析路径。
+    /// r19 D36③（真机更正）：proxy-server 通道的 DNS 片段名非直连等价（按分组
+    /// 当前选中项递归解析未落到 DIRECT——选中代理节点／REJECT 等内置名、now 缺失、
+    /// 环／超深／选中项不在成员表）——探测实例无法复刻该解析路径。
     case dnsRoutingViaNonDirectGroup(group: String)
     /// 预期注入的企业代理节点在运行产物中缺失。
     case corpProxyNodeMissing
@@ -328,8 +343,9 @@ enum RegionLockEnvironmentSampler {
             proxyServerNameserverPolicy = policy
         }
 
-        // r19 D36：逐通道归一化（#片段剥离；proxy-server 通道判直连等价）。
-        let groupMembers = proxySnapshot?.groupMembers ?? [:]
+        // r19 D36（D36③ 真机更正）：逐通道归一化（#片段剥离；proxy-server 通道按
+        // 各组当前选中项判直连等价）。
+        let snapshot = proxySnapshot ?? RegionProbeProxySnapshot()
         var strips: [RegionProbeDNSFragmentStrip] = []
         var nonDirectGroup: String?
         func normalize(
@@ -338,7 +354,7 @@ enum RegionLockEnvironmentSampler {
             let outcome = RegionProbeDNSAddressNormalizer.normalize(
                 addresses: addresses,
                 channel: channel,
-                groupMembers: groupMembers,
+                snapshot: snapshot,
                 isInterfaceName: { if_nametoindex($0) != 0 })
             strips.append(contentsOf: outcome.strippedFragments.map {
                 RegionProbeDNSFragmentStrip(channel: channel.rawValue, fragmentName: $0)
@@ -373,7 +389,8 @@ enum RegionLockEnvironmentSampler {
         if !normalizedProxyPolicy.isEmpty {
             summary.proxyServerNameserverPolicy = normalizedProxyPolicy
         }
-        summary.groupMembers = groupMembers
+        summary.groupMembers = snapshot.groupMembers
+        summary.groupNow = snapshot.groupNow
         return .summary(summary, strips)
     }
 

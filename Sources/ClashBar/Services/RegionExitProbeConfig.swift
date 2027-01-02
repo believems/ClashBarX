@@ -39,8 +39,8 @@ struct RegionProbeTargetNode: Equatable, Sendable {
 /// 形态（mihomo 允许「单个地址」或「地址列表」两种写法，采集时单地址归一为单元素
 /// 列表）；既非地址字符串也非地址列表的条目无法如实摘要，由调用方判不可证。
 /// r19 D36：nameserver／proxy-server-nameserver／default-nameserver／两个按域策略值
-/// 均为归一化后的串（采样层剥离 #出口片段）；defaultNameservers 与分组成员
-/// （groupMembers）随摘要传递。
+/// 均为归一化后的串（采样层剥离 #出口片段）；defaultNameservers、分组成员
+/// （groupMembers）与各组运行时选中项（groupNow，D36③ 真机更正）随摘要传递。
 struct RegionProbeDNSSummary: Equatable, Sendable {
     var isEnabled: Bool
     var nameservers: [String]
@@ -53,9 +53,11 @@ struct RegionProbeDNSSummary: Equatable, Sendable {
     var proxyServerNameserverPolicy: [String: [String]]?
     /// r19 D36：主核 default-nameserver（归一化后；nil＝未设置），探测配置照写。
     var defaultNameservers: [String]?
-    /// r19 D36：分组名 → 运行时 /proxies 快照 all 字段展开成员（直连等价判定输入，
+    /// r19 D36：分组名 → 运行时 /proxies 快照 all 字段展开成员（成员核验输入，
     /// 随摘要传递）。
     var groupMembers: [String: [String]] = [:]
+    /// r19 D36③ 真机更正：分组名 → 运行时选中项（直连等价判定输入，随摘要传递）。
+    var groupNow: [String: String] = [:]
 
     init(
         isEnabled: Bool,
@@ -64,7 +66,8 @@ struct RegionProbeDNSSummary: Equatable, Sendable {
         nameserverPolicy: [String: [String]]? = nil,
         proxyServerNameserverPolicy: [String: [String]]? = nil,
         defaultNameservers: [String]? = nil,
-        groupMembers: [String: [String]] = [:])
+        groupMembers: [String: [String]] = [:],
+        groupNow: [String: String] = [:])
     {
         self.isEnabled = isEnabled
         self.nameservers = nameservers
@@ -73,6 +76,7 @@ struct RegionProbeDNSSummary: Equatable, Sendable {
         self.proxyServerNameserverPolicy = proxyServerNameserverPolicy
         self.defaultNameservers = defaultNameservers
         self.groupMembers = groupMembers
+        self.groupNow = groupNow
     }
 
     /// mihomo 实测约束：`proxy-server-nameserver-policy` 非空时必须同时存在非空
@@ -192,9 +196,10 @@ struct RegionProbeDNSFragmentStrip: Equatable, Sendable {
 
 /// DNS 地址 `#` 片段归一化（纯函数）：片段首段（首个 `&` 之前）是 DIRECT 或现存
 /// 网卡名→原样保留；否则剥离整个片段（含 `&h3=true` 等参数）按直连写入。
-/// proxy-server 通道的片段名须直连等价（经 groupMembers 递归展开后只含内置
-/// DIRECT）；展开结果含 REJECT、任何代理节点，或环引用／超深／成员缺失均为
-/// 非直连等价（fail-closed），产出组名供采样层判不可证。
+/// proxy-server 通道的片段名须直连等价（D36③ 真机更正：按分组当前选中项 `now`
+/// 递归解析，最终落到 DIRECT 才算等价）；落到代理节点、`DIRECT` 以外的任何内置
+/// 名、`now` 缺失（含无单一选中项的分组）、选中项不在该组成员表、环引用或超深
+/// 均为非直连等价（fail-closed），产出组名供采样层判不可证。
 enum RegionProbeDNSAddressNormalizer {
     /// 单通道归一化结果。
     struct Outcome: Equatable, Sendable {
@@ -209,7 +214,7 @@ enum RegionProbeDNSAddressNormalizer {
     static func normalize(
         addresses: [String],
         channel: RegionProbeDNSChannel,
-        groupMembers: [String: [String]],
+        snapshot: RegionProbeProxySnapshot,
         isInterfaceName: (String) -> Bool) -> Outcome
     {
         var outcome = Outcome()
@@ -234,7 +239,7 @@ enum RegionProbeDNSAddressNormalizer {
             outcome.normalized.append(base)
             outcome.strippedFragments.append(firstSegment)
             if channel.isProxyServerChannel, outcome.nonDirectGroup == nil,
-               !self.isDirectEquivalent(firstSegment, groupMembers: groupMembers)
+               !self.isDirectEquivalent(firstSegment, snapshot: snapshot)
             {
                 outcome.nonDirectGroup = firstSegment
             }
@@ -242,30 +247,91 @@ enum RegionProbeDNSAddressNormalizer {
         return outcome
     }
 
-    /// 直连等价（D36③）：经 groupMembers 递归展开（环守卫、深度上限）后只含内置
-    /// DIRECT；含 REJECT、任何代理节点，或环／超深／成员缺失（含空分组）均非直连。
-    static func isDirectEquivalent(_ name: String, groupMembers: [String: [String]]) -> Bool {
-        var path: Set<String> = []
-        return self.expandsToDirectOnly(name, groupMembers: groupMembers, path: &path)
+    /// 直连等价（D36③ 真机更正）：按分组当前选中项递归解析——`now` 为 DIRECT →
+    /// 直连等价；`now` 指向已知分组 → 继续取其 `now`；其余（代理节点、`DIRECT`
+    /// 以外的内置名、now 缺失、选中项不在该组成员表、环引用、超深）均非直连
+    /// （fail-closed，不猜）。
+    static func isDirectEquivalent(_ name: String, snapshot: RegionProbeProxySnapshot) -> Bool {
+        var visited: Set<String> = []
+        var current = name
+        while true {
+            if current == "DIRECT" { return true }
+            guard let members = snapshot.groupMembers[current], !members.isEmpty else {
+                // 非分组（代理节点／未知名）或空分组＝非直连。
+                return false
+            }
+            guard let selected = snapshot.groupNow[current] else { return false }
+            // 成员核验：选中项须仍是该组成员（DIRECT 为内置直连，不受成员表核验约束）。
+            if selected != "DIRECT", !members.contains(selected) { return false }
+            guard !visited.contains(current), visited.count < Self.maxSelectionDepth else { return false }
+            visited.insert(current)
+            current = selected
+        }
     }
 
-    /// 展开深度上限（防异常深嵌套；正常分组嵌套远低于此）。
-    static let maxExpansionDepth = 16
+    /// 选中链深度上限（防异常深嵌套；正常分组嵌套远低于此）。
+    static let maxSelectionDepth = 16
+}
 
-    private static func expandsToDirectOnly(
-        _ name: String,
-        groupMembers: [String: [String]],
-        path: inout Set<String>) -> Bool
+// MARK: - 轮收尾复采样收口（r19 D36③ 真机更正）
+
+/// 轮收尾复采样判定结论。
+struct RegionProbeDNSRoundSealVerdict: Equatable, Sendable {
+    /// true＝轮首判直连等价的片段复采样后全部仍直连等价，本轮结论可保留。
+    let isStable: Bool
+    /// 首个不再直连等价的片段名（isStable 为 false 且复采样成功时非 nil；日志用，
+    /// 不含地址值）。
+    let changedFragment: String?
+}
+
+/// 轮收尾复采样收口（纯函数）：DNS 出口分组的选中项可能在轮内被切换——这是直连
+/// 等价判定唯一无法完全 fail-closed 的窗口；轮收尾时对轮首判直连等价的片段
+/// （proxy-server 通道剥离登记）在复采样快照上重新按 `now` 链下钻，任一不再直连
+/// 等价（或复采样失败）→ 本轮按环境不可证处置：全部节点结果改
+/// unknown（environmentUnequivalent），不据此放行任何节点。
+enum RegionProbeDNSRoundSeal {
+    /// 复采样判定：watchedFragments＝轮首判直连等价的片段名（轮可证 ⇒ 该集合内
+    /// 片段当时全部直连等价）；endSnapshot 为 nil＝复采样失败（控制器不可达等）。
+    /// 无受监片段＝无可收口对象，恒判稳定（编排层同样不发起复采样）。
+    static func verify(
+        watchedFragments: [String],
+        endSnapshot: RegionProbeProxySnapshot?) -> RegionProbeDNSRoundSealVerdict
     {
-        if name == "DIRECT" { return true }
-        guard let members = groupMembers[name], !members.isEmpty else {
-            // 非分组＝代理节点或成员缺失，均非直连（fail-closed，不猜）。
-            return false
+        guard !watchedFragments.isEmpty else {
+            return RegionProbeDNSRoundSealVerdict(isStable: true, changedFragment: nil)
         }
-        guard !path.contains(name), path.count < Self.maxExpansionDepth else { return false }
-        path.insert(name)
-        defer { path.remove(name) }
-        return members.allSatisfy { self.expandsToDirectOnly($0, groupMembers: groupMembers, path: &path) }
+        guard let endSnapshot else {
+            return RegionProbeDNSRoundSealVerdict(isStable: false, changedFragment: nil)
+        }
+        for fragment in watchedFragments
+            where !RegionProbeDNSAddressNormalizer.isDirectEquivalent(fragment, snapshot: endSnapshot)
+        {
+            return RegionProbeDNSRoundSealVerdict(isStable: false, changedFragment: fragment)
+        }
+        return RegionProbeDNSRoundSealVerdict(isStable: true, changedFragment: nil)
+    }
+
+    /// 不可证处置：本轮全部节点结果改 unknown（environmentUnequivalent）；节点名／
+    /// 身份／采样时刻／端口提示保留（落账与下次尝试顺序口径不变）。
+    static func invalidate(_ result: RegionExitProbeRunResult) -> RegionExitProbeRunResult {
+        let outcomes = result.outcomes.map { outcome in
+            RegionNodeProbeOutcome(
+                nodeName: outcome.nodeName,
+                identity: outcome.identity,
+                status: .unknown,
+                ipv4Only: outcome.ipv4Only,
+                ipv4Evidence: RegionNodeFamilyEvidence(family: .ipv4, state: .unknown(.environmentUnequivalent)),
+                ipv6Evidence: nil,
+                sampledAt: outcome.sampledAt,
+                port: outcome.port)
+        }
+        return RegionExitProbeRunResult(
+            outcomes: outcomes,
+            didComplete: result.didComplete,
+            interruption: result.interruption,
+            startupDiagnostics: result.startupDiagnostics,
+            egressInterfaceName: result.egressInterfaceName,
+            probeCoreLogLines: result.probeCoreLogLines)
     }
 }
 

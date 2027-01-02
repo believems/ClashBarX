@@ -558,13 +558,14 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
             - '192.0.2.20#代理DNS'
         """
         let snapshot = RegionProbeProxySnapshot(
-            groupMembers: ["直接连接": ["DIRECT"], "代理DNS": ["PROXY-A"]])
+            groupMembers: ["直接连接": ["DIRECT"], "代理DNS": ["PROXY-A"]],
+            groupNow: ["直接连接": "DIRECT", "代理DNS": "PROXY-A"])
         let sample = RegionLockEnvironmentSampler.sample(
             yaml: mainYAML,
             corpProxyNodeName: "clashbarx-corp-forward-proxy",
             corpProxyExpected: false,
             proxySnapshot: snapshot)
-        XCTAssertNil(sample.failure, "「直接连接」＝成员全 DIRECT 的 selector＝直连等价，剥离即可证")
+        XCTAssertNil(sample.failure, "「直接连接」＝当前选中 DIRECT 的 selector＝直连等价，剥离即可证")
 
         // 合成配置：无 # 片段残留、default-nameserver 照写（归一化后的串）。
         let composed = RegionExitProbeConfigComposer.composeWithDiagnostics(

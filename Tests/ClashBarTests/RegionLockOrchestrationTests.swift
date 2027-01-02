@@ -179,6 +179,10 @@ final class RegionLockOrchestrationTests: XCTestCase {
         var probeHandler: (@MainActor (RegionLockProbeRequest) async -> RegionExitProbeRunResult)?
         /// 逐次探测结果队列（偏离一轮后自动重测等场景：首轮弹出、之后回退默认）。
         var probeHandlerQueue: [@MainActor (RegionLockProbeRequest) async -> RegionExitProbeRunResult] = []
+        /// D36③ 修正批：轮收尾复采样读回计数（作废轮／无受监片段轮不得发起）。
+        var resampleCounts = 0
+        /// 复采样结果覆盖（缺省 nil＝复采样失败）。
+        var resampleHandler: (@MainActor () -> RegionProbeProxySnapshot?)?
         var submittedLaunches: [CoreLaunchConfig] = []
         var submittedContents: [String] = []
         var readbackExpectations: [[RegionRestrictionNote.ReadbackExpectation]] = []
@@ -201,7 +205,7 @@ final class RegionLockOrchestrationTests: XCTestCase {
         var runningContentOverride: (@MainActor () -> String?)?
 
         func effects(for model: AppViewModel) -> RegionLockEffects {
-            RegionLockEffects(
+            var effects = RegionLockEffects(
                 synthesize: { [weak model] in
                     guard let model, let path = model.configService.selectedConfig?.path else {
                         throw RegionLockApplicationError.productUnreadable("")
@@ -275,6 +279,15 @@ final class RegionLockOrchestrationTests: XCTestCase {
                     return .selection(self?.groupSelections[group] ?? "changed-\(group)")
                 },
                 now: { [weak self] in self?.currentNow() ?? Date() })
+            // D36③ 修正批：复采样计数＋可控结果（缺省 nil＝复采样失败，与测试
+            // 控制器不可达同形）。
+            effects.resampleProxySnapshot = { [weak self] in
+                guard let self else { return nil }
+                self.resampleCounts += 1
+                if let handler = self.resampleHandler { return handler() }
+                return nil
+            }
+            return effects
         }
 
         func currentNow() -> Date {
@@ -1069,6 +1082,115 @@ final class RegionLockOrchestrationTests: XCTestCase {
         XCTAssertEqual(
             AppViewModel.regionLockZeroEvidencePrompt(state: model.regionLockState),
             .manualOnly)
+    }
+
+    /// D36③ 夹具：带 proxy-server 通道「#直接连接」片段的配置＋选中 DIRECT 的轮首
+    /// 快照（dnsFragments 参数控制是否带出口片段——false 时 DNS 段只有普通
+    /// nameserver，用于「无受监片段」对照）。
+    @discardableResult
+    private func preparedDNSFragmentedModel(dnsFragments: Bool = true) throws
+    -> (model: AppViewModel, configID: String, recorder: Recorder) {
+        try self.makeEnvironment()
+        let model = self.makeModel()
+        // 配置原文带出口片段的 DNS 段（BOSS 形态）；运行产物内容回退选中配置原文。
+        let fragmentChannel = dnsFragments
+            ? """
+              proxy-server-nameserver:
+                - 'udp://192.0.2.11:5300#直接连接&h3=true'
+            """
+            : ""
+        let dnsYAML = self.configYAML + """
+
+        dns:
+          enable: true
+          nameserver: [192.0.2.53]
+        \(fragmentChannel)
+        """
+        let dnsURL = self.directories.configDirectoryURL.appendingPathComponent("wt-l4-dns.yaml")
+        try dnsYAML.data(using: .utf8)?.write(to: dnsURL, options: .atomic)
+        model.configService.setConfigDirectory(self.directories.configDirectoryURL)
+        _ = model.configService.reloadConfigs()
+        model.configService.selectConfig(dnsURL)
+        let configID = try XCTUnwrap(model.manualSelectionConfigID)
+        // 轮首快照：「直接连接」＝多成员 selector、当前选中 DIRECT → 直连等价、轮可证。
+        model.proxyGroups = [
+            ProxyGroup(name: "直接连接", type: "select", now: "DIRECT", all: ["DIRECT", "REJECT", "美国AI"]),
+        ]
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国AI"
+        policy.country = "US"
+        model.regionLockPolicyStore.replacePolicy(configID: configID, policy)
+        return (model, configID, recorder)
+    }
+
+    /// D36③ 真机更正（轮收尾复采样收口接线）：运行产物带 proxy-server 通道
+    /// 「#直接连接」片段、轮首快照判直连等价（now=DIRECT）→ 轮收尾经本机控制器
+    /// 复采样 /proxies；复采样失败（测试控制器不可达）→ 本轮全部节点结果改
+    /// unknown（environmentUnequivalent），不据此放行任何节点，warning 留痕。
+    func testProbeRoundSealedWhenDNSResampleFails() async throws {
+        let (model, configID, recorder) = try self.preparedDNSFragmentedModel()
+        // 替身探测默认返回全员合格；封口后不得据此放行任何节点。
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("复采样失败的封口轮应登记零证据阶梯") {
+            model.regionLockState.zeroEvidenceRetryCount == 1
+        }
+        XCTAssertEqual(recorder.probeRequests.count, 1)
+        XCTAssertEqual(recorder.probeRequests[0].nodes.map(\.name), ["US-A", "US-B"])
+        let records = model.regionAdmissionStore.records(configID: configID, group: "国外AI")
+        XCTAssertEqual(records.count, 2)
+        for record in records {
+            XCTAssertEqual(record.status, .unknown, "封口轮不据此放行任何节点")
+            XCTAssertEqual(record.unknownReason, RegionProbeUnknownReason.environmentUnequivalent.rawValue)
+        }
+        XCTAssertTrue(
+            model.errorLogs.contains {
+                $0.level == "warning" && $0.message.contains("log.region_lock.probe_dns_resample_failed")
+            },
+            "复采样失败应留痕 warning：\(model.errorLogs.map(\.message))")
+    }
+
+    /// D36③ 修正批（Important-1）：作废／取消轮收尾不得封口——不发起复采样、不写
+    /// 「复采样失败／选中项变化」留痕（取消不是环境不可证），结果由 probeSettled 的
+    /// 代次守卫按既有作废路径丢弃。
+    func testCancelledProbeRoundSkipsSealWithoutResample() async throws {
+        let (model, _, recorder) = try self.preparedDNSFragmentedModel()
+        recorder.probeHandler = { request in
+            // 真实取消路径（regionLockCancelForTermination 形态）：取消探测任务＋
+            // 作废代次（activeProbe 清空、代次序列递增）。
+            model.regionLockCancelForTermination()
+            return Recorder.qualifiedResult(for: request, at: recorder.currentNow())
+        }
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("作废轮收尾应走结果作废分支") {
+            model.errorLogs.contains { $0.message.contains("log.region_lock.probe_result_discarded") }
+        }
+        XCTAssertEqual(recorder.resampleCounts, 0, "作废／取消轮不得发起复采样")
+        XCTAssertFalse(
+            model.errorLogs.contains { $0.message.contains("log.region_lock.probe_dns_resample_failed") },
+            "取消不是环境不可证，不得写复采样失败留痕：\(model.errorLogs.map(\.message))")
+        XCTAssertFalse(
+            model.errorLogs.contains { $0.message.contains("log.region_lock.probe_dns_selection_changed") },
+            "作废轮不得写选中项变化留痕：\(model.errorLogs.map(\.message))")
+    }
+
+    /// D36③ 修正批（Minor-3）：无受监片段（proxy-server 通道无出口片段）的轮不发起
+    /// 复采样，结论按原样保留（全员合格落账）。
+    func testProbeRoundWithoutWatchedFragmentsDoesNotResample() async throws {
+        let (model, configID, recorder) = try self.preparedDNSFragmentedModel(dnsFragments: false)
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("无受监片段的轮应正常完成并锁定") {
+            model.regionLockControl.activeProbe == nil
+        }
+        XCTAssertEqual(recorder.resampleCounts, 0, "无受监片段＝无需收口，不发起复采样")
+        let records = model.regionAdmissionStore.records(configID: configID, group: "国外AI")
+        XCTAssertEqual(records.count, 2)
+        for record in records {
+            XCTAssertEqual(record.status, .qualified, "无受监片段的轮结论原样保留")
+        }
     }
 
     // MARK: - 保护未确认

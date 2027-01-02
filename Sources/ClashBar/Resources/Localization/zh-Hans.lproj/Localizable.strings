@@ -788,6 +788,8 @@
 "log.region_lock.environment_unprovable" = "地区锁定检测环境无法与主核一致，等价性不可证：%@。";
 "log.region_lock.probe_summary" = "地区锁定核验完成：出站网卡 %@，节点 %d，合格 %d，不合格 %d，未知 %d（%@），耗时 %.1f 秒，重试第 %d/5 次";
 "log.region_lock.probe_dns_fragment_stripped" = "地区锁定探测已剥离 DNS 地址出口片段（按直连写入）：%@";
+"log.region_lock.probe_dns_selection_changed" = "DNS 出口分组「%@」的选中项在本轮核验期间变化，本轮按环境不可证处置（不据此放行任何节点）";
+"log.region_lock.probe_dns_resample_failed" = "地区锁定轮收尾复采样 /proxies 失败，本轮按环境不可证处置（不据此放行任何节点）";
 "log.region_lock.probe_interface_unbound" = "未绑定";
 "log.region_lock.probe_nodes_ip_only" = "本轮探测的节点服务器均为 IP 字面量，无需 DNS 解析";
 "log.region_lock.replay_round_started" = "地区锁定：开始回放 %d 组手选记录";
