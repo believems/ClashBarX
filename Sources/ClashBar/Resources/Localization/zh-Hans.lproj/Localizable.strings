@@ -761,6 +761,7 @@
 "log.region_lock.disable_deferred_until_local" = "地区锁定解除意愿已保存：正在预览远程，切回本地后重合成解除。";
 "log.region_lock.change_rejected" = "改锁被拒绝：新选项「%@」不在锁定分组的原始目录内。";
 "log.region_lock.change_rejected_empty_pool" = "改锁被拒绝：地区「%@」当前无节点（空池不可新选）。";
+"log.region_lock.change_rejected_undeterminable" = "改锁被拒绝：无法判定地区「%@」的节点候选（提供者内容不可得或候选目录不可判定）。";
 "log.region_lock.change_failed_restored" = "改锁提交失败，已恢复旧锁：%@";
 "log.region_lock.change_failed_policy_gone" = "改锁提交失败：原锁定策略已不存在，保护未恢复，请重新启用地区锁定（%@）";
 "log.region_lock.drift_detected" = "发现异国出口：期望 %@，实测 %@，已撤销对应准入并清理相关连接。";
@@ -1118,6 +1119,7 @@
 "ui.settings.region_lock_account_region.none" = "未填写";
 "ui.settings.region_lock_account_region.help" = "仅本地比较：与实测出口不一致时提醒；不采集账号、不自动改锁，可清空。";
 "ui.settings.region_lock_empty_pool" = "当前无节点";
+"ui.settings.region_lock_undeterminable" = "无法判定候选";
 "ui.settings.region_lock_expected_country" = "期望国家";
 "ui.settings.region_lock_measured_country" = "实测国家";
 "ui.settings.region_lock_last_verified" = "上次核验（本机）";
@@ -1171,6 +1173,8 @@
 "ui.settings.region_lock_notify_only_reenable_confirm" = "将按记录的目标重新锁定 AI 出口（分组 %1$@，地区 %2$@，国家 %3$@），不合格路径将被阻断。确认？";
 "ui.settings.region_lock_notify_only_clear" = "清除仅提醒";
 "ui.settings.region_lock_remote_unavailable" = "远程预览／纯远程时不提供本地锁定设置，也不显示上一台机器的检测结果。";
-"ui.settings.region_lock_change_undeterminable" = "无法判定地区「%@」的节点候选（配置目录不可解析），暂不能改锁。";
-"log.region_lock.enable_rejected_empty_pool" = "启用被拒绝：地区「%@」当前无节点或不可判定（空池不可选）。";
+"ui.settings.region_lock_change_undeterminable" = "无法判定地区「%@」的节点候选（提供者内容不可得或候选目录不可判定），暂不能改锁。";
+"log.region_lock.enable_rejected_empty_pool" = "启用被拒绝：地区「%@」当前无节点（空池不可选）。";
+"log.region_lock.enable_rejected_undeterminable" = "启用被拒绝：无法判定地区「%@」的节点候选（提供者内容不可得或候选目录不可判定）。";
+"log.region_lock.catalog_issues" = "地区锁定候选目录检出问题：%@";
 "ui.proxy.region_lock_country_change_confirm" = "将锁定地区 `%1$@` 的期望国家由 `%2$@` 改为 `%3$@`。";

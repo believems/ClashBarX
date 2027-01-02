@@ -249,6 +249,48 @@ final class RegionLockLinkGraphTests: XCTestCase {
         XCTAssertFalse(noCountryLabel.contains("ui.regionlock.linkgraph.change.empty_pool"))
     }
 
+    /// 选项级不可判定：提供者本地缓存缺失的地区（目录在）候选数 nil，label 标注
+    /// 目录不可判定、不冒充空池——与「目录整体不可得」的 nil 同一口径。
+    func testChangeLockOptionsUndeterminableProviderGroupCountsNil() throws {
+        let workingDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: workingDirectory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: workingDirectory) }
+        let yaml = """
+        proxy-providers:
+          link1:
+            type: http
+            url: https://provider.example.invalid/sub.yaml
+            path: remote-miss.yaml
+        proxy-groups:
+          - name: 国外AI
+            type: select
+            proxies: [缓存缺失地区, 空池地区]
+          - name: 缓存缺失地区
+            type: fallback
+            use: [link1]
+          - name: 空池地区
+            type: select
+            proxies: []
+        """
+        let catalog = RegionCandidateResolver.resolve(
+            configID: "cfg-linkgraph-remote-miss",
+            yaml: yaml,
+            providers: RegionProviderContentLoader.load(yaml: yaml, workingDirectory: workingDirectory))
+        let options = RegionLockLinkGraphAssembler.changeLockOptions(
+            originalOptions: ["缓存缺失地区", "空池地区"],
+            catalog: catalog,
+            lockedOption: "",
+            countryTable: RegionCountryTable(regions: ["缓存缺失地区": "US", "空池地区": "JP"]))
+
+        XCTAssertEqual(options.map(\.candidateCount), [nil, 0] as [Int?], "不可判定 nil 与空池 0 分列")
+        XCTAssertFalse(options[0].isSelectable, "不可判定不可新选")
+        XCTAssertFalse(options[1].isSelectable, "空池不可新选")
+        let label = RegionLockLinkGraphText.changeOptionLabel(options[0], t: { $0 })
+        XCTAssertTrue(label.contains("ui.regionlock.linkgraph.change.undeterminable"), "label 标注目录不可判定")
+        XCTAssertFalse(label.contains("ui.regionlock.linkgraph.change.empty_pool"), "不冒充空池")
+    }
+
     func testChangeLockDraftConfirmability() {
         let draft = RegionLockLinkGraphChangeLockDraft(
             oldOption: "美国", oldCountry: "US", newOption: "日本", newCountry: "JP", isSelectable: true)

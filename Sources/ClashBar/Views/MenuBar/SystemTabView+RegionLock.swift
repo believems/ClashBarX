@@ -146,15 +146,13 @@ extension SystemTabView {
         { dismiss in
             ForEach(self.appViewModel.regionLockLockedRegionOptions(), id: \.name) { option in
                 AttachedPopoverMenuItem(
-                    title: option.isEmptyPool
-                        ? "\(option.name) (\(self.tr("ui.settings.region_lock_empty_pool")))"
-                        : option.name,
+                    title: option.labelText(t: { self.tr($0) }),
                     selected: option.name == policy.option)
                 {
                     dismiss()
                     self.appViewModel.requestRegionLockChange(option: option.name)
                 }
-                .disabled(option.isEmptyPool || option.name == policy.option)
+                .disabled(!option.isSelectable || option.name == policy.option)
             }
         }
 
@@ -598,15 +596,13 @@ struct RegionLockEnableConsentView: TranslatingView {
             { dismiss in
                 ForEach(self.regionOptions, id: \.name) { region in
                     AttachedPopoverMenuItem(
-                        title: region.isEmptyPool
-                            ? "\(region.name) (\(self.tr("ui.settings.region_lock_empty_pool")))"
-                            : region.name,
+                        title: region.labelText(t: { self.tr($0) }),
                         selected: region.name == self.option)
                     {
                         self.selectOption(region.name)
                         dismiss()
                     }
-                    .disabled(region.isEmptyPool)
+                    .disabled(!region.isSelectable)
                 }
             }
 
@@ -666,7 +662,7 @@ struct RegionLockEnableConsentView: TranslatingView {
             self.group = suggestion?.group ?? self.groupOptions.first ?? ""
             self.regionOptions = self.appViewModel.regionLockRegionOptions(group: self.group)
             self.option = suggestion?.option
-                ?? self.regionOptions.first(where: { !$0.isEmptyPool })?.name ?? ""
+                ?? self.regionOptions.first(where: { $0.isSelectable })?.name ?? ""
             self.country = suggestion?.suggestedCountry
                 ?? self.appViewModel.regionLockSuggestedCountry(for: self.option) ?? ""
         }
@@ -676,7 +672,7 @@ struct RegionLockEnableConsentView: TranslatingView {
         self.group = name
         self.regionOptions = self.appViewModel.regionLockRegionOptions(group: name)
         if !self.regionOptions.contains(where: { $0.name == self.option }) {
-            self.option = self.regionOptions.first(where: { !$0.isEmptyPool })?.name ?? ""
+            self.option = self.regionOptions.first(where: { $0.isSelectable })?.name ?? ""
         }
         self.country = self.appViewModel.regionLockSuggestedCountry(for: self.option) ?? ""
     }

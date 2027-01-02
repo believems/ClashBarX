@@ -357,6 +357,8 @@ final class AppViewModel: ObservableObject {
     @Published var regionLockState = RegionLockRuntimeState()
     /// v1.5 件L L2.3a：编排控制态（非 UI；每代单任务合并、代次作废、改锁恢复暂存）。
     var regionLockControl = RegionLockControlState()
+    /// 候选目录 issues 留痕去重（上次已记的「配置＋issues」签名；相同不重复刷屏）。
+    var regionLockLastLoggedCatalogIssues: String?
     /// v1.5 件L L2.3a：效果注入位（生产为 nil 走 live 实现；测试注入替身驱动全流程）。
     var regionLockEffectsOverride: RegionLockEffects?
     /// 在途探测任务（作废旧探测＝取消任务并递增代次）。

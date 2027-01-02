@@ -34,15 +34,18 @@ enum RegionNodeIdentity {
     }
 }
 
-/// 提供者内容快照：已解析的平铺节点列表；远程或读取失败时无本地内容并给出原因。
+/// 提供者内容快照：已解析的平铺节点列表；不可用（未声明缓存路径、尚无本地缓存或
+/// 读取／解析失败等）时无内容并给出原因——不可用与空列表（真空池）语义不同。
 struct RegionProviderSnapshot {
     let name: String
     let nodes: [[String: Any]]?
     let unavailableReason: String?
 }
 
-/// 提供者内容装载：inline 提供者取配置内 payload；file 提供者按路径（相对路径以 -d 工作目录
-/// 解析）读取并解析 proxies 列表；远程与未知类型无本地内容。
+/// 提供者内容装载：inline 提供者取配置内 payload；其余类型（file／http／https 与未知类型）
+/// 在声明了 path 时按同一套路径解析（相对路径以 -d 工作目录为基准）读取本地内容——file 即
+/// 声明文件本身，远程类型是内核缓存在该路径的本地副本；读到且可解析出 proxies 列表即视为
+/// 有内容，读不到如实记不可用，不回退为空列表冒充「提供者为空」。
 enum RegionProviderContentLoader {
     static func load(yaml: String, workingDirectory: URL?) -> [String: RegionProviderSnapshot] {
         guard let root = parse(yaml),
@@ -51,27 +54,13 @@ enum RegionProviderContentLoader {
         var snapshots: [String: RegionProviderSnapshot] = [:]
         for (name, def) in providerDefs {
             let type = def["type"] as? String ?? ""
-            switch type {
-            case "inline":
+            if type == "inline" {
                 let payload = def["payload"] as? [[String: Any]] ?? []
                 snapshots[name] = RegionProviderSnapshot(name: name, nodes: payload, unavailableReason: nil)
-            case "file":
-                guard let path = def["path"] as? String, !path.isEmpty else {
-                    snapshots[name] = RegionProviderSnapshot(
-                        name: name, nodes: nil, unavailableReason: "file 提供者缺少 path")
-                    continue
-                }
-                let url = Self.resolveFileProviderURL(path: path, workingDirectory: workingDirectory)
-                if let nodes = Self.readFileProviderNodes(at: url) {
-                    snapshots[name] = RegionProviderSnapshot(name: name, nodes: nodes, unavailableReason: nil)
-                } else {
-                    snapshots[name] = RegionProviderSnapshot(
-                        name: name, nodes: nil, unavailableReason: "file 提供者读取或解析失败：\(path)")
-                }
-            default:
-                snapshots[name] = RegionProviderSnapshot(
-                    name: name, nodes: nil, unavailableReason: "提供者类型「\(type)」无本地内容")
+                continue
             }
+            snapshots[name] = Self.loadLocalContent(
+                name: name, type: type, def: def, workingDirectory: workingDirectory)
         }
         return snapshots
     }
@@ -80,7 +69,56 @@ enum RegionProviderContentLoader {
         try? Yams.load(yaml: yaml) as? [String: Any]
     }
 
-    /// file 提供者路径解析：绝对路径直接用，相对路径按运行工作目录（-d）解析。
+    /// 声明 path 的提供者统一按本地内容装载：文件不存在与读取／解析失败分别如实记因。
+    private static func loadLocalContent(
+        name: String, type: String, def: [String: Any], workingDirectory: URL?) -> RegionProviderSnapshot
+    {
+        guard let path = def["path"] as? String, !path.isEmpty else {
+            let reason = switch type {
+            case "file": "file 提供者缺少 path"
+            case "http", "https": "远程提供者未声明本地缓存路径（path）"
+            default: "提供者类型「\(type)」无本地内容"
+            }
+            return RegionProviderSnapshot(name: name, nodes: nil, unavailableReason: reason)
+        }
+        let url = Self.resolveFileProviderURL(path: path, workingDirectory: workingDirectory)
+        if !path.hasPrefix("/") {
+            guard let base = workingDirectory else {
+                return RegionProviderSnapshot(
+                    name: name,
+                    nodes: nil,
+                    unavailableReason: "工作目录不可用，无法解析提供者相对路径：\(path)")
+            }
+            if Self.escapesWorkingDirectory(url: url, base: base) {
+                return RegionProviderSnapshot(
+                    name: name, nodes: nil, unavailableReason: "提供者路径越出工作目录：\(path)")
+            }
+        }
+        if let nodes = Self.readFileProviderNodes(at: url) {
+            return RegionProviderSnapshot(name: name, nodes: nodes, unavailableReason: nil)
+        }
+        let isRemote = type == "http" || type == "https"
+        let reason = if type == "file" {
+            "file 提供者读取或解析失败：\(path)"
+        } else if !FileManager.default.fileExists(atPath: url.path) {
+            isRemote ? "远程提供者尚无本地缓存：\(path)" : "提供者类型「\(type)」本地内容不存在：\(path)"
+        } else {
+            isRemote ? "远程提供者缓存读取或解析失败：\(path)" : "提供者类型「\(type)」本地内容读取或解析失败：\(path)"
+        }
+        return RegionProviderSnapshot(name: name, nodes: nil, unavailableReason: reason)
+    }
+
+    /// 相对路径越界判定：目标与基准先解析符号链接再标准化，目标须落在工作目录内
+    /// （含本目录）——工作目录内的符号链接指向目录外同样算越界；绝对路径不做该判定
+    /// （与内核对绝对 path 的处理口径一致，保留直读）。
+    private static func escapesWorkingDirectory(url: URL, base: URL) -> Bool {
+        let target = url.resolvingSymlinksInPath().standardizedFileURL.path
+        let root = base.resolvingSymlinksInPath().standardizedFileURL.path
+        return target != root && !target.hasPrefix(root + "/")
+    }
+
+    /// 提供者 path 解析（file 声明文件与远程类型的本地缓存共用）：绝对路径直接用，
+    /// 相对路径按运行工作目录（-d）解析。
     static func resolveFileProviderURL(path: String, workingDirectory: URL?) -> URL {
         let url = URL(fileURLWithPath: path)
         if path.hasPrefix("/") {
@@ -194,7 +232,11 @@ enum RegionCandidateResolver {
         }
         var providerCandidates: [String: [RegionNodeCandidate]] = [:]
         for name in providerDefs.keys.sorted() {
-            guard let snapshot = providers[name], let payloadList = snapshot.nodes else { continue }
+            guard let snapshot = providers[name], let payloadList = snapshot.nodes else {
+                let reason = providers[name]?.unavailableReason ?? "提供者内容未装载"
+                issues.append("提供者内容不可得「\(name)」：\(reason)")
+                continue
+            }
             var list: [RegionNodeCandidate] = []
             for payload in payloadList {
                 guard let nodeName = payload["name"] as? String else {

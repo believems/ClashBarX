@@ -15,6 +15,24 @@ struct RegionLockRegionOption: Equatable, Sendable {
     }
 }
 
+extension RegionLockRegionOption {
+    /// 选项行显示文案：不可判定（nil）与空池（0）分别标注，不冒充（与链路图改锁口径一致）。
+    func labelText(t: (String) -> String) -> String {
+        if self.candidateCount == nil {
+            return "\(self.name) (\(t("ui.settings.region_lock_undeterminable")))"
+        }
+        if self.isEmptyPool {
+            return "\(self.name) (\(t("ui.settings.region_lock_empty_pool")))"
+        }
+        return self.name
+    }
+
+    /// 选项行可选性：空池与不可判定均不可新选。
+    var isSelectable: Bool {
+        !self.isEmptyPool && self.candidateCount != nil
+    }
+}
+
 /// 改锁确认请求（D16：先显示旧目标和新目标，取消零写入；经确认后才调 changeRegionLock）。
 struct RegionLockChangeRequest: Equatable, Sendable, Identifiable {
     let id: UUID
@@ -205,8 +223,9 @@ extension AppViewModel {
     /// 改进）——归一失败在请求层置持续提示且不弹；成功以两位码与现值比较，请求携带
     /// 规范码供确认弹层只读展示。缺省取国家码建议表（无匹配为空须手选）。
     /// v1.5 件L L2.3c1 评审 M1：已锁地区变空仍可仅改期望国家（:330）——同选项且
-    /// 国家草稿归一后异于现值时豁免空池守卫（别名归一同国＝幂等无变化不弹）。
-    /// 评审 M2：目录不可解析（候选数 nil）在此拦截并提示，不送协调器静默拒绝。
+    /// 国家草稿归一后异于现值时豁免空池守卫，不可判定守卫同此豁免（状态机两类拒绝
+    /// 均带换选项条件）。评审 M2：候选数 nil（目录不可判定）的非同选项请求在此
+    /// 拦截并提示，不送协调器静默拒绝。
     func requestRegionLockChange(option: String, proposedCountry: String? = nil) {
         guard let policy = self.regionLockPolicy, policy.enabled, !policy.group.isEmpty,
               !self.isRemoteTarget, !self.isRemoteOnly
@@ -227,11 +246,11 @@ extension AppViewModel {
             && resolvedDraft != policy.country
         if !countryOnlyChange {
             guard !target.isEmptyPool else { return }
+            guard target.candidateCount != nil else {
+                self.regionLockSettingsNotice = self.tr("ui.settings.region_lock_change_undeterminable", option)
+                return
+            }
             if option == policy.option { return }
-        }
-        guard target.candidateCount != nil else {
-            self.regionLockSettingsNotice = self.tr("ui.settings.region_lock_change_undeterminable", option)
-            return
         }
         let country = resolvedDraft ?? self.regionLockSuggestedCountry(for: option) ?? ""
         self.regionLockSettingsNotice = nil
@@ -470,15 +489,15 @@ extension AppViewModel {
         return Self.regionLockRegionOptions(names: names, catalog: catalog)
     }
 
-    /// 地区选项装配（纯函数）：逐选项取子树候选数；目录不可用为 nil（无法判定空池，
-    /// 编排侧改锁仍会复核）。
+    /// 地区选项装配（纯函数）：逐选项取子树候选数；目录不可用或子树含不可判定组且无
+    /// 候选时为 nil（不可判定，无法判定空池），0＝真空池——编排侧启用／改锁仍会复核。
     static func regionLockRegionOptions(
         names: [String], catalog: RegionCandidateCatalog?) -> [RegionLockRegionOption]
     {
         names.map { name in
             RegionLockRegionOption(
                 name: name,
-                candidateCount: catalog.map {
+                candidateCount: catalog.flatMap {
                     RegionLockProbeTargetCollector.candidateCount(option: name, catalog: $0)
                 })
         }

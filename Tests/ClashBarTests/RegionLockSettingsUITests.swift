@@ -52,6 +52,35 @@ final class RegionLockSettingsUITests: XCTestCase {
       - {name: JP-C, type: socks5, server: 10.0.0.3, port: 1080}
     """
 
+    /// 远程类型提供者夹具（path 指向 providers/link1.yaml 的本地缓存；缓存缺失时
+    /// 「缓存缺失地区」不可判定，「美国AI」缓存就位后可锁定；「空池地区」为真空池对照）。
+    private let remoteMissYAML = """
+    proxies:
+      - {name: 直连静态, type: socks5, server: 127.0.0.1, port: 1080}
+    proxy-providers:
+      link1:
+        type: http
+        url: https://provider.example.invalid/sub.yaml
+        path: providers/link1.yaml
+    proxy-groups:
+      - name: 国外AI
+        type: select
+        proxies: [美国AI, 缓存缺失地区, 空池地区]
+      - name: 美国AI
+        type: fallback
+        use: [link1]
+        filter: "US"
+      - name: 缓存缺失地区
+        type: fallback
+        use: [link1]
+        filter: "JP"
+      - name: 空池地区
+        type: select
+        proxies: []
+    rules:
+      - MATCH,国外AI
+    """
+
     // MARK: - 环境
 
     private func makeEnvironment() throws {
@@ -1248,6 +1277,126 @@ final class RegionLockSettingsUITests: XCTestCase {
         XCTAssertTrue(recorder.submittedLaunches.isEmpty)
     }
 
+    /// 远程提供者缓存缺失的选项：启用按「不可判定」拒绝（不是空池文案）。
+    func testEnableRejectedForUndeterminableOptionLogsUndeterminableReason() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        try self.selectRemoteMissConfig(model)
+
+        await model.enableRegionLock(group: "国外AI", option: "缓存缺失地区", country: "US")
+
+        let configID = try XCTUnwrap(model.manualSelectionConfigID)
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID), "不可判定不启用")
+        XCTAssertTrue(recorder.submittedLaunches.isEmpty)
+        XCTAssertTrue(
+            model.errorLogs.contains {
+                $0.level == "warning" && $0.message.contains("log.region_lock.enable_rejected_undeterminable")
+            },
+            "拒绝原因＝不可判定")
+        XCTAssertFalse(
+            model.errorLogs.contains { $0.message.contains("log.region_lock.enable_rejected_empty_pool") },
+            "不可判定不得记空池文案")
+    }
+
+    /// 装配层：地区选项的候选数区分「不可判定（nil）」与「空池（0）」。
+    func testRegionOptionsAssemblyDistinguishesUndeterminableFromEmptyPool() throws {
+        let (model, _) = try self.preparedModel()
+        try self.selectRemoteMissConfig(model)
+
+        let catalog = try XCTUnwrap(model.regionLockCurrentCatalog())
+        let options = AppViewModel.regionLockRegionOptions(
+            names: ["缓存缺失地区", "空池地区"], catalog: catalog)
+
+        XCTAssertEqual(options.map(\.candidateCount), [nil, 0] as [Int?], "不可判定 nil 与空池 0 分列")
+        XCTAssertEqual(options.first?.isEmptyPool, false, "nil 不是空池")
+    }
+
+    /// 改锁到不可判定选项：按「不可判定」拒绝（不是空池文案），零写入。
+    func testChangeLockRejectedForUndeterminableOptionLogsUndeterminableReason() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        let providersDir = self.directories.rootDirectoryURL.appendingPathComponent("providers")
+        try FileManager.default.createDirectory(at: providersDir, withIntermediateDirectories: true)
+        try self.providerYAML.data(using: .utf8)?
+            .write(to: providersDir.appendingPathComponent("link1.yaml"), options: .atomic)
+        try self.selectRemoteMissConfig(model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        let configID = try XCTUnwrap(model.manualSelectionConfigID)
+        let policyBefore = try XCTUnwrap(model.regionLockPolicyStore.policy(configID: configID))
+        let submitCount = recorder.submittedLaunches.count
+
+        try FileManager.default.removeItem(at: providersDir.appendingPathComponent("link1.yaml"))
+
+        await model.changeRegionLock(option: "缓存缺失地区", country: "US")
+
+        XCTAssertEqual(
+            model.regionLockPolicyStore.policy(configID: configID)?.option, policyBefore.option, "拒绝零写入")
+        XCTAssertEqual(recorder.submittedLaunches.count, submitCount, "不合成新产物")
+        XCTAssertTrue(
+            model.errorLogs.contains {
+                $0.level == "warning" && $0.message.contains("log.region_lock.change_rejected_undeterminable")
+            },
+            "拒绝原因＝不可判定")
+        XCTAssertFalse(
+            model.errorLogs.contains { $0.message.contains("log.region_lock.change_rejected_empty_pool") },
+            "不可判定不得记空池文案")
+    }
+
+    /// 候选目录 issues 留痕：warning 级记一次，同一组 issues 不重复刷屏。
+    func testCatalogIssuesLoggedOnceAsWarning() throws {
+        let (model, _) = try self.preparedModel()
+        try self.selectRemoteMissConfig(model)
+
+        let catalog = model.regionLockCurrentCatalog()
+        XCTAssertNotNil(catalog)
+        let warningLogs = model.errorLogs.filter { $0.message.contains("log.region_lock.catalog_issues") }
+        XCTAssertEqual(warningLogs.count, 1, "目录 issues 留痕到日志一次")
+        XCTAssertEqual(warningLogs.first?.level, "warning")
+
+        _ = model.regionLockCurrentCatalog()
+        XCTAssertEqual(
+            model.errorLogs.filter { $0.message.contains("log.region_lock.catalog_issues") }.count, 1,
+            "同一组 issues 不重复刷屏")
+    }
+
+    /// 选择远程缓存缺失夹具配置（写盘＋切换选中）。
+    private func selectRemoteMissConfig(_ model: AppViewModel) throws {
+        let url = self.directories.configDirectoryURL.appendingPathComponent("remote-miss.yaml")
+        try self.remoteMissYAML.data(using: .utf8)?.write(to: url, options: .atomic)
+        model.configService.selectConfig(url)
+    }
+
+    /// 已锁地区候选不可判定时，同选项仅改期望国家的请求照常可发（与空池守卫同豁免）。
+    func testCountryOnlyChangeAllowedWhenLockedOptionUndeterminable() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        let providersDir = self.directories.rootDirectoryURL.appendingPathComponent("providers")
+        try FileManager.default.createDirectory(at: providersDir, withIntermediateDirectories: true)
+        try self.providerYAML.data(using: .utf8)?
+            .write(to: providersDir.appendingPathComponent("link1.yaml"), options: .atomic)
+        try self.selectRemoteMissConfig(model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        try FileManager.default.removeItem(at: providersDir.appendingPathComponent("link1.yaml"))
+
+        // 前提钉桩：删缓存后已锁地区候选确为不可判定（nil），防目录计算引入缓存后
+        // 测试静默失去判别力。
+        XCTAssertNil(
+            model.regionLockLockedRegionOptions().first { $0.name == "美国AI" }?.candidateCount,
+            "已锁地区候选应为不可判定")
+
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "JP")
+
+        let request = try XCTUnwrap(
+            model.regionLockChangeRequest, "同选项仅改期望国家不被不可判定拦截")
+        XCTAssertEqual(request.newOption, "美国AI")
+        XCTAssertEqual(request.proposedCountry, "JP")
+        XCTAssertEqual(request.oldOption, "美国AI")
+    }
+
     func testChangeRequestUndeterminableCatalogShowsNotice() async throws {
         let (model, configID) = try self.preparedModel()
         let recorder = Recorder()
@@ -1414,6 +1563,10 @@ final class RegionLockSettingsUITests: XCTestCase {
             "ui.settings.region_lock_remote_unavailable",
             "ui.settings.region_lock_change_undeterminable",
             "log.region_lock.enable_rejected_empty_pool",
+            "log.region_lock.enable_rejected_undeterminable",
+            "log.region_lock.change_rejected_undeterminable",
+            "log.region_lock.catalog_issues",
+            "ui.settings.region_lock_undeterminable",
             "log.region_lock.change_failed_policy_gone",
             "ui.proxy.region_lock_country_change_confirm",
         ]

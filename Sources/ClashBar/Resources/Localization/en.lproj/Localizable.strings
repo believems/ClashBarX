@@ -761,6 +761,7 @@
 "log.region_lock.disable_deferred_until_local" = "Region lock unlock intent saved: previewing a remote machine, the unrestricted product will be rebuilt when switching back to local.";
 "log.region_lock.change_rejected" = "Lock change rejected: option \"%@\" is not in the locked group's original catalog.";
 "log.region_lock.change_rejected_empty_pool" = "Lock change rejected: region \"%@\" currently has no nodes (empty pools cannot be newly selected).";
+"log.region_lock.change_rejected_undeterminable" = "Lock change rejected: cannot determine node candidates for region \"%@\" (provider content unavailable or catalog undeterminable).";
 "log.region_lock.change_failed_restored" = "Lock change submission failed; the previous lock was restored: %@";
 "log.region_lock.change_failed_policy_gone" = "Region-lock change failed: the previous lock policy no longer exists, protection was not restored; enable region lock again (%@)";
 "log.region_lock.drift_detected" = "Foreign exit detected: expected %@, measured %@. Admission revoked and related connections closed.";
@@ -1118,6 +1119,7 @@
 "ui.settings.region_lock_account_region.none" = "Not set";
 "ui.settings.region_lock_account_region.help" = "Local comparison only: reminds you when it differs from the measured exit. No account data is collected and the lock is never changed automatically. Can be cleared.";
 "ui.settings.region_lock_empty_pool" = "No nodes currently";
+"ui.settings.region_lock_undeterminable" = "Candidates undeterminable";
 "ui.settings.region_lock_expected_country" = "Expected country";
 "ui.settings.region_lock_measured_country" = "Measured country";
 "ui.settings.region_lock_last_verified" = "Last checked (this Mac)";
@@ -1171,6 +1173,8 @@
 "ui.settings.region_lock_notify_only_reenable_confirm" = "Re-lock the AI exit to the recorded target (group %1$@, region %2$@, country %3$@)? Ineligible paths will be blocked.";
 "ui.settings.region_lock_notify_only_clear" = "Clear notify-only";
 "ui.settings.region_lock_remote_unavailable" = "Local region-lock settings are unavailable while previewing a remote machine; results from another machine are not shown.";
-"ui.settings.region_lock_change_undeterminable" = "Cannot determine node candidates for region \"%@\" (config catalog unavailable); lock change is not possible right now.";
-"log.region_lock.enable_rejected_empty_pool" = "Enable rejected: region \"%@\" has no nodes or cannot be determined (empty pools cannot be selected).";
+"ui.settings.region_lock_change_undeterminable" = "Cannot determine node candidates for region \"%@\" (provider content unavailable or catalog undeterminable); lock change is not possible right now.";
+"log.region_lock.enable_rejected_empty_pool" = "Enable rejected: region \"%@\" has no nodes (empty pools cannot be selected).";
+"log.region_lock.enable_rejected_undeterminable" = "Enable rejected: cannot determine node candidates for region \"%@\" (provider content unavailable or catalog undeterminable).";
+"log.region_lock.catalog_issues" = "Region lock candidate catalog issues: %@";
 "ui.proxy.region_lock_country_change_confirm" = "Change the expected country of locked region `%1$@` from `%2$@` to `%3$@`.";
