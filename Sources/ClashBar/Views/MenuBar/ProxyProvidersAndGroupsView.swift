@@ -3,6 +3,23 @@ import SwiftUI
 // swiftlint:disable:next type_name
 private typealias T = MenuBarLayoutTokens
 
+/// B42 布局契约测量：名称列坐标空间内组名与徽标容器的 frame。布局单测经
+/// onPreferenceChange 消费；生产不读取，零视觉影响。
+struct ProxyGroupNameColumnFrames: Equatable {
+    static let coordinateSpaceName = "ProxyGroupNameColumn"
+    var name: CGRect?
+    var badges: CGRect?
+}
+
+struct ProxyGroupNameColumnFramesKey: PreferenceKey {
+    static let defaultValue = ProxyGroupNameColumnFrames()
+    static func reduce(value: inout ProxyGroupNameColumnFrames, nextValue: () -> ProxyGroupNameColumnFrames) {
+        let next = nextValue()
+        value.name = next.name ?? value.name
+        value.badges = next.badges ?? value.badges
+    }
+}
+
 extension ProxyTabView {
     var proxyProvidersSection: some View {
         let providers = proxyStore.sortedProxyProviderNames
@@ -249,6 +266,20 @@ extension ProxyTabView {
     }
 
     func proxyGroupInlineRow(_ group: ProxyGroup, activeGroupName: String?) -> some View {
+        AttachedPopoverMenu(
+            width: self.nodePopoverContentWidth(group),
+            allowsKeyFocus: true,
+            scrollsContent: false)
+        { isHovered in
+            self.proxyGroupRowLabel(group: group, activeGroupName: activeGroupName, isHovered: isHovered)
+        } content: { dismiss in
+            self.proxyGroupNodesPopoverContent(group: group, dismiss: dismiss)
+        }
+    }
+
+    /// 组行标签（B42 从 proxyGroupInlineRow 抽出，函数体长度约束）：前导图标＋
+    /// 名称列＋当前选择＋延迟＋测速槽。布局单测与离屏渲染直接复用此入口（不挂弹层宿主）。
+    func proxyGroupRowLabel(group: ProxyGroup, activeGroupName: String?, isHovered: Bool) -> some View {
         // v1.5 件L L2.3b：受限组在界面上显示原组名、当前选择显示原名（经映射表反查，
         // 未映射按内核名）；延迟与测速状态仍按内核名查询。
         let currentKernelNode = group.now
@@ -270,108 +301,162 @@ extension ProxyTabView {
         let rowVerticalPadding: CGFloat = 2
         let isLatencyLoading = proxyStore.groupLatencyLoading.contains(group.name)
         let isActiveGroup = group.name == activeGroupName
-        let activeHelpText: String? = if isActiveGroup { tr("ui.proxy.active_group_help") } else { nil }
 
-        return AttachedPopoverMenu(
-            width: self.nodePopoverContentWidth(group),
-            allowsKeyFocus: true,
-            scrollsContent: false)
-        { isHovered in
-            GeometryReader { geo in
-                let columns = self.proxyGroupMainColumnWidths(
-                    totalWidth: geo.size.width,
-                    hasLeadingIcon: hasLeadingIcon)
-                HStack(spacing: T.space1) {
-                    if let iconURL {
-                        self.proxyGroupLeadingIcon(iconURL)
-                    }
+        return GeometryReader { geo in
+            let columns = self.proxyGroupMainColumnWidths(
+                totalWidth: geo.size.width,
+                hasLeadingIcon: hasLeadingIcon)
+            HStack(spacing: T.space1) {
+                if let iconURL {
+                    self.proxyGroupLeadingIcon(iconURL)
+                }
 
-                    HStack(spacing: T.space2) {
-                        Text(appViewModel.regionLockDisplayName(group.name))
-                            .font(.app(size: T.FontSize.body, weight: .medium))
-                            .foregroundStyle(isActiveGroup ? nativePositive : nativePrimaryLabel)
-                            .help(activeHelpText ?? "")
-                            .accessibilityHint(isActiveGroup ? tr("ui.proxy.active_group_help") : "")
+                self.proxyGroupNameColumn(
+                    name: appViewModel.regionLockDisplayName(group.name),
+                    isActiveGroup: isActiveGroup,
+                    manualBadge: appViewModel.manualSelectionBadge(for: group),
+                    lockBadge: self.regionLockGroupBadgeDisplay(for: group),
+                    width: columns.name)
+
+                Text(currentNode)
+                    .font(.app(size: T.FontSize.caption, weight: .regular))
+                    .foregroundStyle(nativeSecondaryLabel)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .minimumScaleFactor(T.minimumScale)
+                    .frame(width: columns.current, alignment: .leading)
+
+                Group {
+                    if delayValue != nil {
+                        delayBadge(
+                            samples: delaySamples,
+                            fallbackText: delayText,
+                            showsHistory: showLatencyHistory)
+                    } else {
+                        Text(delayText)
+                            .font(.app(size: T.FontSize.caption, weight: .regular))
+                            .foregroundStyle(latencyColor(delayValue))
                             .lineLimit(1)
-                            .truncationMode(.tail)
                             .minimumScaleFactor(T.minimumScale)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        // v1.5 件L L1：被保持且不可用／目标已移除的徽标。
-                        if let manualBadge = appViewModel.manualSelectionBadge(for: group) {
-                            self.manualSelectionBadgeView(manualBadge)
-                        }
-
-                        // v1.5 件L L2.3c1：锁定组锁图标＋相位徽标（持续状态，不随横幅消失）。
-                        if let lockBadge = self.regionLockGroupBadgeDisplay(for: group) {
-                            self.regionLockGroupBadgeView(lockBadge)
-                        }
-                    }
-                    .frame(width: columns.name, alignment: .leading)
-
-                    Text(currentNode)
-                        .font(.app(size: T.FontSize.caption, weight: .regular))
-                        .foregroundStyle(nativeSecondaryLabel)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .minimumScaleFactor(T.minimumScale)
-                        .frame(width: columns.current, alignment: .leading)
-
-                    Group {
-                        if delayValue != nil {
-                            delayBadge(
-                                samples: delaySamples,
-                                fallbackText: delayText,
-                                showsHistory: showLatencyHistory)
-                        } else {
-                            Text(delayText)
-                                .font(.app(size: T.FontSize.caption, weight: .regular))
-                                .foregroundStyle(latencyColor(delayValue))
-                                .lineLimit(1)
-                                .minimumScaleFactor(T.minimumScale)
-                        }
-                    }
-                    // Dimmed while re-testing: the number shown is the previous result.
-                    .opacity(isLatencyLoading ? 0.45 : 1)
-                    .frame(width: columns.delay, alignment: .trailing)
-
-                    // Chevron at rest hints "opens node list"; hovering swaps in the latency test action.
-                    ZStack {
-                        if isHovered || isLatencyLoading {
-                            self.providerActionButton(.healthcheck, isLoading: isLatencyLoading) {
-                                await appViewModel.refreshGroupLatency(group)
-                            }
-                        } else {
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: T.FontSize.caption - 1, weight: .semibold))
-                                .foregroundStyle(nativeTertiaryLabel)
-                        }
-                    }
-                    .frame(width: 22)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            }
-            .frame(height: 22)
-            .padding(.leading, rowHorizontalPadding)
-            .padding(.trailing, T.space1)
-            .padding(.vertical, rowVerticalPadding)
-            .background(nativeHoverRowBackground(isHovered))
-            // v1.5 件L L1（D10）：组行右键「保持此选择／取消保持」。
-            .contextMenu {
-                if appViewModel.isManualGroupKept(group.name) {
-                    Button(tr("ui.proxy.release_selection")) {
-                        appViewModel.releaseManualSelection(group: group.name)
-                    }
-                } else if group.now?.trimmedNonEmpty != nil {
-                    Button(tr("ui.proxy.keep_selection")) {
-                        appViewModel.keepManualSelection(group: group.name)
                     }
                 }
-                // v1.5 件L L2.3c1（L5）：锁定组改锁／重新检测／解除入口。
-                self.regionLockLockedGroupContextMenu(for: group)
+                // Dimmed while re-testing: the number shown is the previous result.
+                .opacity(isLatencyLoading ? 0.45 : 1)
+                .frame(width: columns.delay, alignment: .trailing)
+
+                // Chevron at rest hints "opens node list"; hovering swaps in the latency test action.
+                ZStack {
+                    if isHovered || isLatencyLoading {
+                        self.providerActionButton(.healthcheck, isLoading: isLatencyLoading) {
+                            await appViewModel.refreshGroupLatency(group)
+                        }
+                    } else {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: T.FontSize.caption - 1, weight: .semibold))
+                            .foregroundStyle(nativeTertiaryLabel)
+                    }
+                }
+                .frame(width: 22)
             }
-        } content: { dismiss in
-            self.proxyGroupNodesPopoverContent(group: group, dismiss: dismiss)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+        .frame(height: 22)
+        .padding(.leading, rowHorizontalPadding)
+        .padding(.trailing, T.space1)
+        .padding(.vertical, rowVerticalPadding)
+        .background(nativeHoverRowBackground(isHovered))
+        // v1.5 件L L1（D10）：组行右键「保持此选择／取消保持」。
+        .contextMenu {
+            if appViewModel.isManualGroupKept(group.name) {
+                Button(tr("ui.proxy.release_selection")) {
+                    appViewModel.releaseManualSelection(group: group.name)
+                }
+            } else if group.now?.trimmedNonEmpty != nil {
+                Button(tr("ui.proxy.keep_selection")) {
+                    appViewModel.keepManualSelection(group: group.name)
+                }
+            }
+            // v1.5 件L L2.3c1（L5）：锁定组改锁／重新检测／解除入口。
+            self.regionLockLockedGroupContextMenu(for: group)
+        }
+    }
+
+    /// 名称列（B42）：组名＋手选徽标＋锁定徽标，定宽不溢出到当前选择列。
+    /// frame 测量偏好供布局单测断言「组名完整在列内且与徽标不相交」。
+    func proxyGroupNameColumn(
+        name: String,
+        isActiveGroup: Bool,
+        manualBadge: AppViewModel.ManualSelectionBadge?,
+        lockBadge: RegionLockGroupBadgeDisplay?,
+        width: CGFloat) -> some View
+    {
+        let activeHelpText: String? = if isActiveGroup { tr("ui.proxy.active_group_help") } else { nil }
+        return HStack(spacing: T.space2) {
+            // B42：组名永不被盖——layoutPriority(1) 先拿到理想宽度（放不下才缩放
+            // 截断），徽标只在其右侧剩余空间里排。
+            Text(name)
+                .font(.app(size: T.FontSize.body, weight: .medium))
+                .foregroundStyle(isActiveGroup ? nativePositive : nativePrimaryLabel)
+                .help(activeHelpText ?? "")
+                .accessibilityHint(isActiveGroup ? tr("ui.proxy.active_group_help") : "")
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .minimumScaleFactor(T.minimumScale)
+                .layoutPriority(1)
+                .background(self.reportNameColumnFrame(\.name))
+
+            self.proxyGroupNameColumnBadges(manualBadge: manualBadge, lockBadge: lockBadge)
+                .background(self.reportNameColumnFrame(\.badges))
+        }
+        .frame(width: width, alignment: .leading)
+        // B42：名称列不得溢出到当前选择列；组名自身完整在列内，不会被裁。
+        .clipped()
+        .coordinateSpace(name: ProxyGroupNameColumnFrames.coordinateSpaceName)
+    }
+
+    /// 名称列徽标容器（B42）：手选徽标＋锁定徽标整体 ViewThatFits 自适应降级——
+    /// 两枚全显 → 手选全显＋锁定仅图标 → 两枚仅图标（避免第一枚吃光剩余空间）；
+    /// 仅图标形态保留 help 全文与 accessibilityLabel。单枚时全显 → 仅图标。
+    @ViewBuilder
+    func proxyGroupNameColumnBadges(
+        manualBadge: AppViewModel.ManualSelectionBadge?,
+        lockBadge: RegionLockGroupBadgeDisplay?) -> some View
+    {
+        if let manualBadge, let lockBadge {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: T.space2) {
+                    self.manualSelectionBadgeView(manualBadge)
+                    self.regionLockGroupBadgeView(lockBadge)
+                }
+                HStack(spacing: T.space2) {
+                    self.manualSelectionBadgeView(manualBadge)
+                    self.regionLockGroupBadgeView(lockBadge, showsText: false)
+                }
+                HStack(spacing: T.space2) {
+                    self.manualSelectionBadgeView(manualBadge, showsText: false)
+                    self.regionLockGroupBadgeView(lockBadge, showsText: false)
+                }
+            }
+        } else if let manualBadge {
+            ViewThatFits(in: .horizontal) {
+                self.manualSelectionBadgeView(manualBadge)
+                self.manualSelectionBadgeView(manualBadge, showsText: false)
+            }
+        } else if let lockBadge {
+            ViewThatFits(in: .horizontal) {
+                self.regionLockGroupBadgeView(lockBadge)
+                self.regionLockGroupBadgeView(lockBadge, showsText: false)
+            }
+        }
+    }
+
+    private func reportNameColumnFrame(
+        _ keyPath: WritableKeyPath<ProxyGroupNameColumnFrames, CGRect?>) -> some View
+    {
+        GeometryReader { proxy in
+            var frames = ProxyGroupNameColumnFrames()
+            frames[keyPath: keyPath] = proxy.frame(in: .named(ProxyGroupNameColumnFrames.coordinateSpaceName))
+            return Color.clear.preference(key: ProxyGroupNameColumnFramesKey.self, value: frames)
         }
     }
 
@@ -495,7 +580,11 @@ extension ProxyTabView {
 
     /// v1.5 件L L1：手选保护徽标——「不可用·已保持」与「手选目标已移除」；
     /// v1.5 件L L2.3b 新增「选择未恢复」（回放后读回不一致）。
-    func manualSelectionBadgeView(_ badge: AppViewModel.ManualSelectionBadge) -> some View {
+    /// B42：showsText=false 为仅图标降级形态（空间不足时），help 与无障碍标签保留全文。
+    func manualSelectionBadgeView(
+        _ badge: AppViewModel.ManualSelectionBadge,
+        showsText: Bool = true) -> some View
+    {
         let text: String = switch badge {
         case .unavailableKept: tr("ui.proxy.region_lock_unavailable")
         case .targetMissing: tr("ui.proxy.target_missing")
@@ -516,11 +605,13 @@ extension ProxyTabView {
             Image(systemName: symbol)
                 .font(.system(size: T.FontSize.caption - 2, weight: .semibold))
                 .foregroundStyle(tint)
-            Text(text)
-                .font(.app(size: T.FontSize.caption - 1, weight: .medium))
-                .foregroundStyle(tint)
-                .lineLimit(1)
-                .fixedSize()
+            if showsText {
+                Text(text)
+                    .font(.app(size: T.FontSize.caption - 1, weight: .medium))
+                    .foregroundStyle(tint)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
         }
         .padding(.horizontal, T.space2)
         .padding(.vertical, T.space1)
