@@ -331,6 +331,23 @@ extension SystemTabView {
                 .padding(.horizontal, T.space6)
             }
 
+            // 阻断（拒绝产物）时的原因提示行：环境不一致带字段级原因，其次尚无核验记录。
+            if state.phase == .blocked,
+               let hintKey = AppViewModel.regionLockBlockedReasonHintKey(
+                   blockedReason: state.blockedReason,
+                   environmentUnequivalenceReason: state.environmentUnequivalenceReason)
+            {
+                if let failure = state.environmentUnequivalenceReason {
+                    self.regionLockHintRow(
+                        self.tr(hintKey, failure.reasonText(t: { key, args in
+                            L10n.t(key, language: self.appViewModel.uiLanguage, args: args)
+                        })),
+                        symbol: "exclamationmark.shield")
+                } else {
+                    self.regionLockHintRow(self.tr(hintKey), symbol: "exclamationmark.shield")
+                }
+            }
+
             self.regionLockValueRow(
                 self.tr("ui.settings.region_lock_expected_country"),
                 value: state.expectedCountry.isEmpty ? self.tr("ui.common.unknown") : state.expectedCountry)

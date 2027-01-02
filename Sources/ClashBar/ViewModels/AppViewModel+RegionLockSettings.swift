@@ -520,7 +520,9 @@ extension AppViewModel {
     }
 
     /// 相位徽标文案 key（互斥状态独立取文案；保护未生效或阻断优先于冲突提示；
-    /// 不将未经检测的选择显示成已核验出口）。locked 的文案参数为期望国家。
+    /// 不将未经检测的选择显示成已核验出口）。locked 的文案参数为期望国家；blocked
+    /// （拒绝产物＝锁定分组只剩 REJECT）统一「已阻断：节点出口尚未核验通过」，细分
+    /// 原因经 `regionLockBlockedReasonHintKey` 提示行呈现。
     static func regionLockGroupBadgeKey(
         phase: RegionLockPhase,
         blockedReason: RegionLockBlockedReason?,
@@ -535,14 +537,26 @@ extension AppViewModel {
         case .applyFailed:
             return "ui.proxy.region_lock_apply_failed"
         case .blocked:
-            return blockedReason == .unknown
-                ? "ui.proxy.region_lock_unknown"
-                : "ui.proxy.region_lock_blocked"
+            return "ui.proxy.region_lock_reject_blocked"
         case .pendingVerification, .locked:
             if hasManualConflict { return "ui.proxy.region_lock_conflict" }
             if phase == .pendingVerification { return "ui.proxy.region_lock_pending" }
             return ipv4Only ? "ui.proxy.region_lock_ipv4_only" : "ui.proxy.region_lock_badge"
         }
+    }
+
+    /// 状态区阻断原因提示 key（nil＝不显示）：环境不一致（探测环境无法与主核一致）
+    /// 优先，其次尚无核验记录；其余阻断原因不在状态区展开（链路图有细分文案）。
+    static func regionLockBlockedReasonHintKey(
+        blockedReason: RegionLockBlockedReason?,
+        environmentUnequivalenceReason: RegionLockEnvironmentSampleFailure?) -> String?
+    {
+        guard environmentUnequivalenceReason != nil else {
+            return blockedReason == .unverified
+                ? "ui.settings.region_lock_blocked_reason.pending"
+                : nil
+        }
+        return "ui.settings.region_lock_blocked_reason.environment"
     }
 
     /// 账号地区不一致（D18，仅本地比较）：已填写且已有实测、实测不含账号地区才提示；

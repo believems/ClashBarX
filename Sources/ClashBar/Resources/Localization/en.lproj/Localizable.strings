@@ -785,6 +785,7 @@
 "app.region_lock.protection_unconfirmed_notice_title" = "AI exit region lock";
 "app.region_lock.protection_unconfirmed_notice_body" = "Protection unconfirmed (%@): controller unreachable or the product cannot be verified; alarming continues — retry or stop verification manually.";
 "log.region_lock.group_lookup_unavailable" = "Group \"%@\" selection lookup failed (transport error); cleanup for this group was skipped (prefer missing a close over mistaking a live one).";
+"log.region_lock.environment_unprovable" = "Region-lock probe environment cannot be proven equivalent to the main core: %@.";
 "log.region_lock.replay_round_started" = "Region lock: replaying %d manual selections";
 "log.region_lock.replay_group_restored" = "Region lock: replayed the manual selection for \"%@\"";
 "log.region_lock.replay_group_confirmed" = "Region lock: replayed selection for \"%@\" confirmed";
@@ -862,6 +863,7 @@
 "ui.exit_region.status.available" = "Available";
 "ui.exit_region.status.restricted" = "Restricted";
 "ui.exit_region.status.unknown" = "Unknown";
+"ui.exit_region.status.region_locked" = "Blocked by region lock";
 "ui.exit_region.gemini.hint" = "Gemini result is unknown; a Google verification page may have been triggered.";
 "log.exit_region.checked" = "Exit IP and AI region check finished.";
 "ui.exit_region.route.direct" = "Direct";
@@ -1127,6 +1129,8 @@
 "ui.settings.region_lock_next_recheck" = "Next recheck";
 "ui.settings.region_lock_progress" = "Checking %d/%d";
 "ui.settings.region_lock_drift_pending" = "Recheck passed; blocked until you confirm.";
+"ui.settings.region_lock_blocked_reason.environment" = "The probe environment cannot be made equivalent to the main core: %@.";
+"ui.settings.region_lock_blocked_reason.pending" = "No verification records yet.";
 "ui.settings.region_lock_boundary_title" = "Capability boundary";
 "ui.settings.region_lock_boundary" = "Node names do not prove the actual landing; providers may switch exits after sampling. This app manages managed routes only — it never reads or modifies browser fingerprints, timezone, language, or WebRTC. It cannot prove every app uses the managed DNS path; check your browser's secure DNS settings. Sniffing is only an aid and cannot guarantee recovering domains from every real IP, encrypted handshake, or traffic flow. This check represents this Mac's configuration at check time only; phones, other computers, or other sessions of the same account cannot be verified.";
 "ui.settings.region_lock_enable_notice" = "Before enabling, confirm: checks query third-party IP and region services for node exit IPs and regions at the configured interval; protected paths are blocked when no eligible node exists; an unreachable controller is reported as \"protection not verified\" with a persistent alert.";
@@ -1139,8 +1143,7 @@
 "ui.proxy.region_lock_badge" = "Locked to %@";
 "ui.proxy.region_lock_switch_confirm" = "AI exit is locked to `%1$@`; switching to `%2$@` moves the lock to `%2$@`.";
 "ui.proxy.region_lock_pending" = "Checking exit";
-"ui.proxy.region_lock_unknown" = "Exit unknown";
-"ui.proxy.region_lock_blocked" = "Blocked: no eligible nodes";
+"ui.proxy.region_lock_reject_blocked" = "Blocked: node exits not yet verified";
 "ui.proxy.region_lock_ipv4_only" = "IPv4 only checked";
 "ui.proxy.region_lock_conflict" = "Conflicts with your selection; review required";
 "ui.proxy.region_lock_apply_failed" = "Could not apply region lock";
@@ -1160,6 +1163,12 @@
 "app.regionlock.general_narrowed" = "General group \"%@\" narrowed to eligible nodes in the locked country.";
 "app.regionlock.general_blocked" = "General group \"%@\" has no node in the locked country; blocked.";
 "app.regionlock.general_excluded" = "General group \"%@\" is excluded; left unchanged.";
+"app.regionlock.environment_product_unreadable" = "The main core's running product content is unavailable";
+"app.regionlock.environment_yaml_unparsable" = "The main core's running config cannot be parsed";
+"app.regionlock.environment_field_not_address_list" = "The value of %@ cannot be summarized as a list of addresses";
+"app.regionlock.environment_field_not_address_or_list" = "The value of %@ cannot be summarized as an address or a list of addresses";
+"app.regionlock.environment_corp_node_missing" = "The expected corporate proxy node is missing from the running product";
+"app.regionlock.environment_corp_node_incomplete" = "The corporate proxy node definition is incomplete";
 "app.regionlock.manual_conflict" = "Manual selection \"%2$@\" in \"%1$@\" conflicts with the lock target; review required.";
 "app.regionlock.manual_target_unavailable" = "Manual target \"%2$@\" in \"%1$@\" was removed by admission.";
 "app.regionlock.locked" = "AI exit region locked: %@.";

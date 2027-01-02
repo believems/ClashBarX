@@ -99,6 +99,9 @@ struct RegionLockRuntimeState: Equatable, Sendable {
     var drifts: [RegionLockDriftRecord] = []
     var hints: [RegionLockHint] = []
     var blockedReason: RegionLockBlockedReason?
+    /// 环境摘要最近一次采集的不可证原因（nil＝可证或尚未采集）；供状态区阻断
+    /// 提示行如实显示「检测环境无法与主核一致」的字段级原因。
+    var environmentUnequivalenceReason: RegionLockEnvironmentSampleFailure?
     /// D14 第三档：重测通过仍保持阻断，等待手工确认。
     var driftPendingConfirmation = false
 
@@ -131,6 +134,7 @@ struct RegionLockRuntimeState: Equatable, Sendable {
         self.drifts = []
         self.hints = []
         self.blockedReason = nil
+        self.environmentUnequivalenceReason = nil
         self.driftPendingConfirmation = false
     }
 
@@ -364,11 +368,19 @@ extension AppViewModel {
             let world = self.regionLockWorld(
                 now: effects.now(), includeEnableCandidateCounts: includeEnableCounts)
             let probeActivityBefore = self.regionLockControl.activeProbe.map(\.generation)
+            let phaseBefore = self.regionLockState.phase
             let intents = RegionLockCoordinator.step(
                 event: current,
                 control: &self.regionLockControl,
                 runtime: &self.regionLockState,
                 world: world)
+            // 回 idle：一并清「同一问题只记一次」的去重记忆——去重字段在 VM 本体
+            // （resetScopedFields 只能清运行态字段），回到 idle 后重新激活时同一
+            // 原因应能再次留痕。
+            if phaseBefore != .idle, self.regionLockState.phase == .idle {
+                self.regionLockLastLoggedEnvironmentFailure = nil
+                self.regionLockLastLoggedCatalogIssues = nil
+            }
             for (index, intent) in intents.enumerated() {
                 let followUps = await self.executeRegionLockIntent(intent, effects: effects)
                 if followUps.contains(.policyWriteFailed) {
@@ -874,7 +886,7 @@ extension AppViewModel {
             catalog: catalog,
             portHints: self.regionAdmissionStore.portHints(configID: configID, group: policy.group),
             identities: identityFilter)
-        let environment = self.regionLockProbeEnvironmentSummary()
+        let environment = self.regionLockProbeEnvironmentSample().summary
         let request = RegionLockProbeRequest(
             nodes: targets,
             expectedCountry: policy.country,
@@ -1065,14 +1077,38 @@ extension AppViewModel {
     }
 
     /// 主核有效运行配置（当前 CoreLaunchConfig.path 指向的产物内容）→ 环境摘要；
-    /// 采不成（列表值形态的 DNS 无法表达、企业代理节点缺失等）即 nil＝等价性不可证。
+    /// 采不成（无法摘要的字段形态、企业代理节点缺失等）即 nil＝等价性不可证。
     func regionLockProbeEnvironmentSummary() -> RegionProbeEnvironmentSummary? {
-        guard let content = self.regionLockRunningProductContent() else { return nil }
-        let corpInjected = self.confirmedRunningLaunchForCurrentSource?.launch.isCorpInjected ?? false
-        return RegionLockEnvironmentSampler.sample(
-            yaml: content,
-            corpProxyNodeName: CorpProxyInjector.proxyName,
-            corpProxyExpected: corpInjected)
+        self.regionLockProbeEnvironmentSample().summary
+    }
+
+    /// 环境采样（带不可证原因）：失败时如实把字段级原因写进运行态（状态区阻断
+    /// 提示行消费）并记 WARNING 日志（同一原因只记一次，成功即复位）。
+    func regionLockProbeEnvironmentSample() -> RegionLockEnvironmentSample {
+        let sample: RegionLockEnvironmentSample
+        if let content = self.regionLockRunningProductContent() {
+            let corpInjected = self.confirmedRunningLaunchForCurrentSource?.launch.isCorpInjected ?? false
+            sample = RegionLockEnvironmentSampler.sample(
+                yaml: content,
+                corpProxyNodeName: CorpProxyInjector.proxyName,
+                corpProxyExpected: corpInjected)
+        } else {
+            sample = RegionLockEnvironmentSample(summary: nil, failure: .productUnreadable)
+        }
+        self.regionLockState.environmentUnequivalenceReason = sample.failure
+        guard let failure = sample.failure else {
+            self.regionLockLastLoggedEnvironmentFailure = nil
+            return sample
+        }
+        if self.regionLockLastLoggedEnvironmentFailure != failure {
+            self.regionLockLastLoggedEnvironmentFailure = failure
+            self.appendLog(
+                level: "warning",
+                message: self.tr(
+                    "log.region_lock.environment_unprovable",
+                    failure.reasonText(t: { key, args in L10n.t(key, language: self.uiLanguage, args: args) })))
+        }
+        return sample
     }
 
     /// 当前运行产物内容（有确认运行记录用记录内容；否则退回选中配置原文）。

@@ -785,6 +785,7 @@
 "app.region_lock.protection_unconfirmed_notice_title" = "AI 出口地区锁定";
 "app.region_lock.protection_unconfirmed_notice_body" = "保护未确认（%@）：控制器失联或产物无法验证，持续告警中，可重试或手动停止核验。";
 "log.region_lock.group_lookup_unavailable" = "组「%@」当前选择回查失败（传输错误），跳过该组清理（宁可漏关不误关）。";
+"log.region_lock.environment_unprovable" = "地区锁定检测环境无法与主核一致，等价性不可证：%@。";
 "log.region_lock.replay_round_started" = "地区锁定：开始回放 %d 组手选记录";
 "log.region_lock.replay_group_restored" = "地区锁定：已回放「%@」的手选";
 "log.region_lock.replay_group_confirmed" = "地区锁定：「%@」回放后的选择已确认";
@@ -862,6 +863,7 @@
 "ui.exit_region.status.available" = "可用";
 "ui.exit_region.status.restricted" = "受限";
 "ui.exit_region.status.unknown" = "未知";
+"ui.exit_region.status.region_locked" = "已被地区锁定阻断";
 "ui.exit_region.gemini.hint" = "Gemini 结果未知，可能触发了 Google 人机验证。";
 "log.exit_region.checked" = "出口与 AI 地区检测完成。";
 "ui.exit_region.route.direct" = "直连";
@@ -1127,6 +1129,8 @@
 "ui.settings.region_lock_next_recheck" = "下次复核";
 "ui.settings.region_lock_progress" = "核验进度 %d/%d";
 "ui.settings.region_lock_drift_pending" = "重测已通过，保持阻断至确认。";
+"ui.settings.region_lock_blocked_reason.environment" = "检测环境无法与主核一致：%@。";
+"ui.settings.region_lock_blocked_reason.pending" = "尚无核验记录。";
 "ui.settings.region_lock_boundary_title" = "能力边界";
 "ui.settings.region_lock_boundary" = "节点名不能证明实际落地，供应商可能在采样后切换出口；本应用只管理受管路由，不读取或修改浏览器指纹，也不控制时区、语言或 WebRTC；不能证明所有应用都使用受管 DNS 路径，建议检查浏览器安全 DNS 设置；嗅探只是辅助，不能保证从所有真实 IP、加密握手或流量中恢复域名；本次检测仅代表检测时本机的配置，无法验证手机、其他电脑或同账号的其他会话。";
 "ui.settings.region_lock_enable_notice" = "开启前请确认：核验将按设置的频率向第三方 IP／地区查询服务请求节点出口 IP 及地区；无合格节点时将阻断受保护路径；控制器失联时记为「保护未确认」并持续告警。";
@@ -1139,8 +1143,7 @@
 "ui.proxy.region_lock_badge" = "已锁定 %@";
 "ui.proxy.region_lock_switch_confirm" = "AI 出口已锁定为 `%1$@`，切换到 `%2$@` 会把锁定改为 `%2$@`。";
 "ui.proxy.region_lock_pending" = "正在核验出口";
-"ui.proxy.region_lock_unknown" = "出口未知";
-"ui.proxy.region_lock_blocked" = "无合格节点，已阻断";
+"ui.proxy.region_lock_reject_blocked" = "已阻断：节点出口尚未核验通过";
 "ui.proxy.region_lock_ipv4_only" = "仅核验 IPv4";
 "ui.proxy.region_lock_conflict" = "与手动选择冲突，请核对";
 "ui.proxy.region_lock_apply_failed" = "无法应用地区锁定";
@@ -1160,6 +1163,12 @@
 "app.regionlock.general_narrowed" = "通用组「%@」已收窄到锁定国家的合格节点。";
 "app.regionlock.general_blocked" = "通用组「%@」在锁定国家无节点，已阻断。";
 "app.regionlock.general_excluded" = "通用组「%@」已排除，不改写。";
+"app.regionlock.environment_product_unreadable" = "主核运行产物内容不可得";
+"app.regionlock.environment_yaml_unparsable" = "主核运行配置无法解析";
+"app.regionlock.environment_field_not_address_list" = "%@ 的值无法摘要为地址列表";
+"app.regionlock.environment_field_not_address_or_list" = "%@ 的值无法摘要为地址或地址列表";
+"app.regionlock.environment_corp_node_missing" = "预期注入的企业代理节点缺失";
+"app.regionlock.environment_corp_node_incomplete" = "企业代理节点定义不完整";
 "app.regionlock.manual_conflict" = "组「%1$@」的手选「%2$@」与锁定目标冲突，请核对。";
 "app.regionlock.manual_target_unavailable" = "组「%1$@」的手选目标「%2$@」已被准入剔除。";
 "app.regionlock.locked" = "AI 出口地区已锁定：%@。";

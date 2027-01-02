@@ -94,14 +94,15 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         XCTAssertEqual(testExit, 0, "mihomo -t should accept the probe config")
 
         // 1b) 「带列表＋按域策略」形态：proxy-server 通道列表＋两个按域策略（合并
-        // 主核既有条目与企业代理域名导向 system）＋企业代理节点，同样过 `-t`。
+        //     主核既有条目与企业代理域名导向 system，值按地址列表形态复刻）＋企业
+        //     代理节点，同样过 `-t`。
         let policyEnvironment = RegionProbeEnvironmentSummary(
             dns: RegionProbeDNSSummary(
                 isEnabled: true,
                 nameservers: ["192.0.2.53"],
                 proxyServerNameservers: ["198.51.100.53"],
-                nameserverPolicy: ["existing.example": "198.51.100.53"],
-                proxyServerNameserverPolicy: ["corp-proxy.test": "system"]),
+                nameserverPolicy: ["existing.example": ["198.51.100.53"]],
+                proxyServerNameserverPolicy: ["corp-proxy.test": ["system"]]),
             corpProxy: .active(RegionProbeCorpProxySummary(
                 nodeName: "clashbarx-corp-forward-proxy",
                 host: "corp-proxy.test",
@@ -114,15 +115,42 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         // 形态自检：通道列表与按域策略确实写入（防静默丢弃导致 -t 空转）。
         XCTAssertTrue(policyYAML.contains("  proxy-server-nameserver:\n    - '198.51.100.53'"))
         XCTAssertTrue(policyYAML.contains("  nameserver-policy:"))
-        XCTAssertTrue(policyYAML.contains("    'existing.example': '198.51.100.53'"))
+        XCTAssertTrue(policyYAML.contains("    'existing.example':\n      - '198.51.100.53'"))
         XCTAssertTrue(policyYAML.contains("  proxy-server-nameserver-policy:"))
-        XCTAssertTrue(policyYAML.contains("    'corp-proxy.test': 'system'"))
+        XCTAssertTrue(policyYAML.contains("    'corp-proxy.test':\n      - 'system'"))
         let policyURL = testDirectory.appendingPathComponent("config-policy.yaml")
         try policyYAML.data(using: .utf8)?.write(to: policyURL)
         let policyExit = try Self.runProcess(
             executable: kernelHome,
             arguments: ["-t", "-f", policyURL.path, "-d", testDirectory.path])
         XCTAssertEqual(policyExit, 0, "mihomo -t should accept the policy-form probe config")
+
+        // 1c) 「按域策略值为地址列表」形态（l4-envsummary：主核列表写法如实复刻）：
+        //     单元素列表、多元素列表与空列表（显式流式空序列）并存的两个策略，同样过 `-t`。
+        let listPolicyEnvironment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53"],
+                proxyServerNameservers: ["198.51.100.53"],
+                nameserverPolicy: [
+                    "scalar.example": ["198.51.100.53"],
+                    "pool.example": ["198.51.100.53", "203.0.113.53"],
+                    "empty.example": [],
+                ],
+                proxyServerNameserverPolicy: ["pool.example": ["198.51.100.53", "203.0.113.53"]]),
+            corpProxy: .absent)
+        let listPolicyYAML = try RegionExitProbeConfigComposer.compose(
+            blueprint: makeBlueprint(LoopbackTestSupport.freeLoopbackPorts(from: 18700, count: 1)[0]),
+            environment: listPolicyEnvironment)
+        XCTAssertTrue(listPolicyYAML.contains("    'scalar.example':\n      - '198.51.100.53'"))
+        XCTAssertTrue(listPolicyYAML.contains("    'pool.example':\n      - '198.51.100.53'\n      - '203.0.113.53'"))
+        XCTAssertTrue(listPolicyYAML.contains("    'empty.example': []"))
+        let listPolicyURL = testDirectory.appendingPathComponent("config-policy-list.yaml")
+        try listPolicyYAML.data(using: .utf8)?.write(to: listPolicyURL)
+        let listPolicyExit = try Self.runProcess(
+            executable: kernelHome,
+            arguments: ["-t", "-f", listPolicyURL.path, "-d", testDirectory.path])
+        XCTAssertEqual(listPolicyExit, 0, "mihomo -t should accept the list-policy probe config")
 
         // 2) 会话启动：端口窗口 18500 起（整段避开生产窗口 17920..18431，M-3）；
         //    CONNECT 目标＝回环模拟回显源；模拟上游仅回环监听（lsof 复核，M-2）。

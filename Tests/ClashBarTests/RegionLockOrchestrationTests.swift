@@ -1589,11 +1589,12 @@ final class RegionLockOrchestrationTests: XCTestCase {
         let plain = "proxies:\n  - {name: n, type: socks5, server: 127.0.0.1, port: 1080}\n"
         let plainSummary = RegionLockEnvironmentSampler.sample(
             yaml: plain, corpProxyNodeName: "corp", corpProxyExpected: false)
-        XCTAssertEqual(plainSummary?.dns?.isEnabled, false)
-        XCTAssertEqual(plainSummary?.dns?.nameservers, [])
-        XCTAssertEqual(plainSummary?.corpProxy, .absent)
+        XCTAssertEqual(plainSummary.summary?.dns?.isEnabled, false)
+        XCTAssertEqual(plainSummary.summary?.dns?.nameservers, [])
+        XCTAssertEqual(plainSummary.summary?.corpProxy, .absent)
+        XCTAssertNil(plainSummary.failure)
 
-        // 字符串标量形态的 DNS：可证。
+        // 字符串标量形态的 DNS：可证（单地址归一为单元素列表）。
         let scalarDNS = """
         dns:
           enable: true
@@ -1606,28 +1607,62 @@ final class RegionLockOrchestrationTests: XCTestCase {
         """
         let scalarSummary = RegionLockEnvironmentSampler.sample(
             yaml: scalarDNS, corpProxyNodeName: "corp", corpProxyExpected: false)
-        XCTAssertEqual(scalarSummary?.dns?.isEnabled, true)
-        XCTAssertEqual(scalarSummary?.dns?.nameservers, ["223.5.5.5", "system"])
-        XCTAssertEqual(scalarSummary?.dns?.proxyServerNameservers, ["system"])
-        XCTAssertEqual(scalarSummary?.dns?.nameserverPolicy, ["geosite:cn": "system"])
+        XCTAssertEqual(scalarSummary.summary?.dns?.isEnabled, true)
+        XCTAssertEqual(scalarSummary.summary?.dns?.nameservers, ["223.5.5.5", "system"])
+        XCTAssertEqual(scalarSummary.summary?.dns?.proxyServerNameservers, ["system"])
+        XCTAssertEqual(scalarSummary.summary?.dns?.nameserverPolicy, ["geosite:cn": ["system"]])
+        XCTAssertNil(scalarSummary.failure)
 
-        // 列表值形态的按域策略：无法如实摘要 → 不可证。
-        let listPolicyDNS = """
+        // 标量与列表混用的按域策略（BOSS 形态的近邻）：逐键按各自形态归一。
+        let mixedPolicyDNS = """
         dns:
           enable: true
           nameserver: [223.5.5.5]
           nameserver-policy:
-            "geosite:cn": [system, 223.5.5.5]
+            "geosite:cn": system
+            "rule-set:private": [rcode://success]
         proxies:
           - {name: n, type: socks5, server: 127.0.0.1, port: 1080}
         """
-        XCTAssertNil(RegionLockEnvironmentSampler.sample(
-            yaml: listPolicyDNS, corpProxyNodeName: "corp", corpProxyExpected: false))
+        let mixedSummary = RegionLockEnvironmentSampler.sample(
+            yaml: mixedPolicyDNS, corpProxyNodeName: "corp", corpProxyExpected: false)
+        XCTAssertEqual(mixedSummary.summary?.dns?.nameserverPolicy, [
+            "geosite:cn": ["system"],
+            "rule-set:private": ["rcode://success"],
+        ])
 
-        // 非字符串 nameserver 条目：不可证。
+        // 列表值含非字符串元素：不可证并携带字段级原因（不含地址值）。
+        let nonStringPolicyDNS = """
+        dns:
+          enable: true
+          nameserver: [223.5.5.5]
+          nameserver-policy:
+            "geosite:cn": [system, 223.5.5.5, 53]
+        proxies:
+          - {name: n, type: socks5, server: 127.0.0.1, port: 1080}
+        """
+        let nonStringPolicy = RegionLockEnvironmentSampler.sample(
+            yaml: nonStringPolicyDNS, corpProxyNodeName: "corp", corpProxyExpected: false)
+        XCTAssertNil(nonStringPolicy.summary)
+        XCTAssertEqual(
+            nonStringPolicy.failure,
+            .dnsField(field: "dns.nameserver-policy", shape: .notAddressOrAddressList))
+
+        // 非字符串 nameserver 条目：不可证并携带字段级原因。
         let oddDNS = "dns:\n  enable: true\n  nameserver:\n    - {server: 1.1.1.1}\n"
-        XCTAssertNil(RegionLockEnvironmentSampler.sample(
-            yaml: oddDNS, corpProxyNodeName: "corp", corpProxyExpected: false))
+        let odd = RegionLockEnvironmentSampler.sample(
+            yaml: oddDNS, corpProxyNodeName: "corp", corpProxyExpected: false)
+        XCTAssertNil(odd.summary)
+        XCTAssertEqual(odd.failure, .dnsField(field: "dns.nameserver", shape: .notAddressList))
+
+        // 非字符串 proxy-server-nameserver 条目：不可证并携带字段级原因。
+        let oddChannelDNS = "dns:\n  enable: true\n  nameserver: [223.5.5.5]\n  proxy-server-nameserver: [53]\n"
+        let oddChannel = RegionLockEnvironmentSampler.sample(
+            yaml: oddChannelDNS, corpProxyNodeName: "corp", corpProxyExpected: false)
+        XCTAssertNil(oddChannel.summary)
+        XCTAssertEqual(
+            oddChannel.failure,
+            .dnsField(field: "dns.proxy-server-nameserver", shape: .notAddressList))
 
         // 企业代理节点在场：active 摘要。
         let corpYAML = """
@@ -1638,16 +1673,219 @@ final class RegionLockOrchestrationTests: XCTestCase {
         """
         let corpSummary = RegionLockEnvironmentSampler.sample(
             yaml: corpYAML, corpProxyNodeName: "corp", corpProxyExpected: true)
-        guard case let .active(corp)? = corpSummary?.corpProxy else {
+        guard case let .active(corp)? = corpSummary.summary?.corpProxy else {
             return XCTFail("应产出 active 企业代理摘要")
         }
         XCTAssertEqual(corp.host, "proxy.example.com")
         XCTAssertEqual(corp.port, 8080)
         XCTAssertEqual(corp.username, "u")
 
-        // 预期注入却找不到节点：不可证。
-        XCTAssertNil(RegionLockEnvironmentSampler.sample(
-            yaml: plain, corpProxyNodeName: "corp", corpProxyExpected: true))
+        // 预期注入却找不到节点：不可证并携带原因。
+        let missingCorp = RegionLockEnvironmentSampler.sample(
+            yaml: plain, corpProxyNodeName: "corp", corpProxyExpected: true)
+        XCTAssertNil(missingCorp.summary)
+        XCTAssertEqual(missingCorp.failure, .corpProxyNodeMissing)
+
+        // 企业代理节点定义缺 server/port：不可证并携带原因。
+        let incompleteCorpYAML = """
+        proxies:
+          - {name: corp, type: http, port: 8080}
+        dns:
+          enable: false
+        """
+        let incompleteCorp = RegionLockEnvironmentSampler.sample(
+            yaml: incompleteCorpYAML, corpProxyNodeName: "corp", corpProxyExpected: true)
+        XCTAssertNil(incompleteCorp.summary)
+        XCTAssertEqual(incompleteCorp.failure, .corpProxyNodeIncomplete)
+
+        // YAML 无法解析为映射：不可证并携带原因。
+        let unparsable = RegionLockEnvironmentSampler.sample(
+            yaml: "[not, a, mapping]", corpProxyNodeName: "corp", corpProxyExpected: false)
+        XCTAssertNil(unparsable.summary)
+        XCTAssertEqual(unparsable.failure, .yamlUnparsable)
+    }
+
+    /// 按域策略值为地址列表（单元素列表、多元素列表、YAML 锚点别名解析出的列表）
+    /// 时应产出摘要且等价性可证（l4-envsummary：列表值不再误判不可证）。
+    func testEnvironmentSamplerListPolicyValuesProvability() {
+        // 单元素列表值（如 rcode 形态）。
+        let singleElementDNS = """
+        dns:
+          enable: true
+          nameserver: [192.0.2.53]
+          nameserver-policy:
+            "geosite:cn": [system]
+        proxies:
+          - {name: n, type: socks5, server: 127.0.0.1, port: 1080}
+        """
+        let singleSummary = RegionLockEnvironmentSampler.sample(
+            yaml: singleElementDNS, corpProxyNodeName: "corp", corpProxyExpected: false)
+        XCTAssertEqual(
+            singleSummary.summary?.dns?.nameserverPolicy, ["geosite:cn": ["system"]])
+        XCTAssertTrue(RegionProbeEquivalence.assess(main: singleSummary.summary).isProven)
+
+        // 多元素列表值与锚点别名解析出的列表（nameserver／通道／策略共用同一锚点）。
+        let anchoredDNS = """
+        dns:
+          enable: true
+          nameserver: &dns-pool
+            - 192.0.2.53
+            - 198.51.100.53
+          proxy-server-nameserver: *dns-pool
+          nameserver-policy:
+            "geosite:cn": *dns-pool
+            "rule-set:private": [rcode://success]
+          proxy-server-nameserver-policy:
+            "geosite:cn": *dns-pool
+        proxies:
+          - {name: n, type: socks5, server: 127.0.0.1, port: 1080}
+        """
+        let anchoredSummary = RegionLockEnvironmentSampler.sample(
+            yaml: anchoredDNS, corpProxyNodeName: "corp", corpProxyExpected: false)
+        XCTAssertEqual(anchoredSummary.summary?.dns?.nameserverPolicy, [
+            "geosite:cn": ["192.0.2.53", "198.51.100.53"],
+            "rule-set:private": ["rcode://success"],
+        ])
+        XCTAssertEqual(
+            anchoredSummary.summary?.dns?.proxyServerNameserverPolicy, ["geosite:cn": ["192.0.2.53", "198.51.100.53"]])
+        XCTAssertTrue(RegionProbeEquivalence.assess(main: anchoredSummary.summary).isProven)
+    }
+
+    /// 环境采样不可证时：WARNING 日志如实记录字段名与形态（不含地址值）、运行态留因
+    /// 供状态区提示、同一原因不重复刷屏、采样恢复可证后原因复位。
+    func testEnvironmentSampleFailureLogsWarningAndRecordsReason() throws {
+        let (model, _) = try self.preparedModel()
+        let badPolicyYAML = """
+        dns:
+          enable: true
+          nameserver: [192.0.2.53]
+          nameserver-policy:
+            "geosite:cn": [system, 53]
+        proxies:
+          - {name: n, type: socks5, server: 127.0.0.1, port: 1080}
+        """
+        let badURL = self.directories.configDirectoryURL.appendingPathComponent("bad-policy.yaml")
+        try badPolicyYAML.data(using: .utf8)?.write(to: badURL, options: .atomic)
+        model.configService.reloadConfigs()
+        model.configService.selectConfig(badURL)
+
+        let sample = model.regionLockProbeEnvironmentSample()
+        XCTAssertNil(sample.summary)
+        XCTAssertEqual(
+            model.regionLockState.environmentUnequivalenceReason,
+            .dnsField(field: "dns.nameserver-policy", shape: .notAddressOrAddressList))
+        let warnings = model.errorLogs.filter { $0.level == "warning" }
+        XCTAssertEqual(warnings.count, 1, "不可证应记一条 WARNING")
+        // 测试进程语言包不可得（文案 key 直通），断言记入的 key 正确；字段名渲染另行单测。
+        XCTAssertTrue(
+            warnings.first?.message.contains("log.region_lock.environment_unprovable") == true,
+            "WARNING 应走 environment_unprovable key：\(warnings.first?.message ?? "")")
+
+        // 同一原因再次采样不重复刷屏。
+        _ = model.regionLockProbeEnvironmentSample()
+        XCTAssertEqual(model.errorLogs.filter { $0.level == "warning" }.count, 1)
+
+        // 恢复为可摘要形态（列表值）：原因复位、不再新增日志。
+        let goodPolicyYAML = """
+        dns:
+          enable: true
+          nameserver: [192.0.2.53]
+          nameserver-policy:
+            "geosite:cn": [system, 192.0.2.53]
+        proxies:
+          - {name: n, type: socks5, server: 127.0.0.1, port: 1080}
+        """
+        let goodURL = self.directories.configDirectoryURL.appendingPathComponent("good-policy.yaml")
+        try goodPolicyYAML.data(using: .utf8)?.write(to: goodURL, options: .atomic)
+        model.configService.reloadConfigs()
+        model.configService.selectConfig(goodURL)
+
+        let recovered = model.regionLockProbeEnvironmentSample()
+        XCTAssertNotNil(recovered.summary)
+        XCTAssertNil(model.regionLockState.environmentUnequivalenceReason)
+        XCTAssertEqual(model.errorLogs.filter { $0.level == "warning" }.count, 1)
+    }
+
+    /// 回 idle 清「同一原因只记一次」的去重记忆（VM 本体的两个去重字段）：
+    /// 解除锁定后重新激活，同一失败原因应能再次留痕，不被上一锁定期的去重吞掉。
+    func testDisableResetsEnvironmentFailureLogDedup() async throws {
+        let (model, _) = try self.preparedModel(coreRunning: false)
+        let badPolicyYAML = """
+        dns:
+          enable: true
+          nameserver: [192.0.2.53]
+          nameserver-policy:
+            "geosite:cn": [system, 53]
+        proxies:
+          - {name: n, type: socks5, server: 127.0.0.1, port: 1080}
+        """
+        let badURL = self.directories.configDirectoryURL.appendingPathComponent("bad-policy-dedup.yaml")
+        try badPolicyYAML.data(using: .utf8)?.write(to: badURL, options: .atomic)
+        model.configService.reloadConfigs()
+        model.configService.selectConfig(badURL)
+        let activeConfigID = try XCTUnwrap(model.manualSelectionConfigID)
+
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国AI"
+        policy.country = "US"
+        model.regionLockPolicyStore.replacePolicy(configID: activeConfigID, policy)
+        // 模拟已启用的运行态（直接写策略不经 enable，须手动置相位）。
+        model.regionLockState.phase = .blocked
+
+        _ = model.regionLockProbeEnvironmentSample()
+        XCTAssertEqual(model.errorLogs.filter { $0.level == "warning" }.count, 1)
+        XCTAssertNotNil(model.regionLockLastLoggedEnvironmentFailure)
+        model.regionLockLastLoggedCatalogIssues = "signature-for-reset"
+
+        await model.disableRegionLock()
+        XCTAssertEqual(model.regionLockState.phase, .idle)
+        XCTAssertNil(model.regionLockLastLoggedEnvironmentFailure, "回 idle 应清环境失败去重记忆")
+        XCTAssertNil(model.regionLockLastLoggedCatalogIssues, "回 idle 应清目录 issues 去重记忆")
+
+        // 重新激活后同一原因能再次留痕。
+        model.regionLockState.phase = .blocked
+        model.regionLockPolicyStore.replacePolicy(configID: activeConfigID, policy)
+        _ = model.regionLockProbeEnvironmentSample()
+        XCTAssertEqual(
+            model.errorLogs.filter { $0.level == "warning" }.count, 2,
+            "重新激活后同一原因应再记一条 WARNING")
+    }
+
+    /// 不可证原因的字段级文案渲染：字段名作为参数进入文案（不含地址值），
+    /// 形态各自走独立 key。
+    func testEnvironmentFailureReasonTextCarriesFieldName() {
+        let cases: [(RegionLockEnvironmentSampleFailure, String, [String])] = [
+            (
+                .dnsField(field: "dns.nameserver-policy", shape: .notAddressOrAddressList),
+                "app.regionlock.environment_field_not_address_or_list",
+                ["dns.nameserver-policy"]),
+            (
+                .dnsField(field: "dns.nameserver", shape: .notAddressList),
+                "app.regionlock.environment_field_not_address_list",
+                ["dns.nameserver"]),
+            (.productUnreadable, "app.regionlock.environment_product_unreadable", []),
+            (.yamlUnparsable, "app.regionlock.environment_yaml_unparsable", []),
+            (.corpProxyNodeMissing, "app.regionlock.environment_corp_node_missing", []),
+            (.corpProxyNodeIncomplete, "app.regionlock.environment_corp_node_incomplete", []),
+        ]
+        for (failure, expectedKey, expectedArgs) in cases {
+            var capturedKeys: [String] = []
+            var capturedArgs: [[CVarArg]] = []
+            let text = failure.reasonText(t: { key, args in
+                capturedKeys.append(key)
+                capturedArgs.append(args)
+                return key
+            })
+            XCTAssertEqual(text, expectedKey)
+            XCTAssertEqual(capturedKeys, [expectedKey])
+            XCTAssertEqual(capturedArgs.count, 1)
+            XCTAssertEqual(capturedArgs.first?.count, expectedArgs.count)
+            for (argument, expected) in zip(capturedArgs.first ?? [], expectedArgs) {
+                XCTAssertEqual(argument as? String, expected, "字段名应作为文案参数")
+            }
+        }
     }
 
     func testProbeRunnerInjectedThroughDependencies() async throws {

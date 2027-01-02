@@ -759,15 +759,12 @@ final class RegionLockSettingsUITests: XCTestCase {
             AppViewModel.regionLockGroupBadgeKey(
                 phase: .locked, blockedReason: nil, ipv4Only: true, hasManualConflict: false),
             "ui.proxy.region_lock_ipv4_only")
-        XCTAssertEqual(
-            AppViewModel.regionLockGroupBadgeKey(
-                phase: .blocked, blockedReason: .unknown, ipv4Only: false, hasManualConflict: false),
-            "ui.proxy.region_lock_unknown")
-        for reason in [RegionLockBlockedReason.unverified, .deviated, .unavailable, .optionInvalid] {
+        // 拒绝产物（锁定分组只剩 REJECT）统一「已阻断」文案，不再细分「出口未知」。
+        for reason in [RegionLockBlockedReason.unknown, .unverified, .deviated, .unavailable, .optionInvalid] {
             XCTAssertEqual(
                 AppViewModel.regionLockGroupBadgeKey(
                     phase: .blocked, blockedReason: reason, ipv4Only: false, hasManualConflict: false),
-                "ui.proxy.region_lock_blocked")
+                "ui.proxy.region_lock_reject_blocked")
         }
         XCTAssertEqual(
             AppViewModel.regionLockGroupBadgeKey(
@@ -786,6 +783,66 @@ final class RegionLockSettingsUITests: XCTestCase {
             AppViewModel.regionLockGroupBadgeKey(
                 phase: .locked, blockedReason: nil, ipv4Only: false, hasManualConflict: true),
             "ui.proxy.region_lock_conflict")
+    }
+
+    /// 状态区阻断原因提示 key：环境不一致优先（带字段级原因），其次尚无核验记录，
+    /// 其余阻断原因不在状态区展开。
+    func testBlockedReasonHintKeyMapping() {
+        let environmentFailure = RegionLockEnvironmentSampleFailure.dnsField(
+            field: "dns.nameserver-policy", shape: .notAddressOrAddressList)
+        XCTAssertEqual(
+            AppViewModel.regionLockBlockedReasonHintKey(
+                blockedReason: .unknown, environmentUnequivalenceReason: environmentFailure),
+            "ui.settings.region_lock_blocked_reason.environment")
+        XCTAssertEqual(
+            AppViewModel.regionLockBlockedReasonHintKey(
+                blockedReason: .unverified, environmentUnequivalenceReason: environmentFailure),
+            "ui.settings.region_lock_blocked_reason.environment")
+        XCTAssertEqual(
+            AppViewModel.regionLockBlockedReasonHintKey(
+                blockedReason: .unverified, environmentUnequivalenceReason: nil),
+            "ui.settings.region_lock_blocked_reason.pending")
+        for reason in [RegionLockBlockedReason.unknown, .deviated, .unavailable, .optionInvalid] {
+            XCTAssertNil(AppViewModel.regionLockBlockedReasonHintKey(
+                blockedReason: reason, environmentUnequivalenceReason: nil))
+        }
+    }
+
+    /// 出口面板 AI 行的「已被地区锁定阻断」归因：仅未知行、锁定生效且满足拒绝产物
+    /// 或该主机请求被锁定拒绝之一时成立。
+    func testExitRegionAIBlockedByRegionLockJudgment() throws {
+        let (model, configID) = try self.preparedModel()
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国AI"
+        policy.country = "US"
+        model.regionLockPolicyStore.replacePolicy(configID: configID, policy)
+        let chatgptHost = try XCTUnwrap(ExitRegionCheckConfig.chatgptHost)
+
+        var report = ExitRegionCheckReport.allUnknown()
+        report.routePaths = [chatgptHost: .rejected]
+        model.exitRegionReport = report
+
+        // 拒绝产物（锁定分组只剩 REJECT）：未知行归因，有结论行不归因。
+        model.regionLockState.phase = .blocked
+        XCTAssertTrue(model.isExitRegionAIBlockedByRegionLock(status: .unknown, host: chatgptHost))
+        XCTAssertFalse(model.isExitRegionAIBlockedByRegionLock(status: .available(region: "US"), host: chatgptHost))
+        XCTAssertFalse(model.isExitRegionAIBlockedByRegionLock(status: .restricted(region: nil), host: chatgptHost))
+
+        // 非阻断相但请求被锁定拒绝（route=rejected）：归因。
+        model.regionLockState.phase = .pendingVerification
+        XCTAssertTrue(model.isExitRegionAIBlockedByRegionLock(status: .unknown, host: chatgptHost))
+
+        // 非阻断相且该主机无拒绝证据：不归因（不把网络未知说成锁定阻断）。
+        model.exitRegionReport?.routePaths = [:]
+        XCTAssertFalse(model.isExitRegionAIBlockedByRegionLock(status: .unknown, host: chatgptHost))
+        XCTAssertFalse(model.isExitRegionAIBlockedByRegionLock(status: .unknown, host: nil))
+
+        // 锁定未启用：即便未知与拒绝也不归因。
+        model.exitRegionReport?.routePaths = [chatgptHost: .rejected]
+        model.regionLockPolicyStore.removePolicy(configID: configID)
+        XCTAssertFalse(model.isExitRegionAIBlockedByRegionLock(status: .unknown, host: chatgptHost))
     }
 
     // MARK: - 账号地区不一致（D18，仅本地比较）
@@ -1515,6 +1572,8 @@ final class RegionLockSettingsUITests: XCTestCase {
             "ui.settings.region_lock_next_recheck",
             "ui.settings.region_lock_progress",
             "ui.settings.region_lock_drift_pending",
+            "ui.settings.region_lock_blocked_reason.environment",
+            "ui.settings.region_lock_blocked_reason.pending",
             "ui.settings.region_lock_boundary_title",
             "ui.settings.region_lock_boundary",
             "ui.settings.region_lock_enable_notice",
@@ -1527,8 +1586,7 @@ final class RegionLockSettingsUITests: XCTestCase {
             "ui.proxy.region_lock_badge",
             "ui.proxy.region_lock_switch_confirm",
             "ui.proxy.region_lock_pending",
-            "ui.proxy.region_lock_unknown",
-            "ui.proxy.region_lock_blocked",
+            "ui.proxy.region_lock_reject_blocked",
             "ui.proxy.region_lock_ipv4_only",
             "ui.proxy.region_lock_conflict",
             "ui.proxy.region_lock_apply_failed",
@@ -1566,9 +1624,17 @@ final class RegionLockSettingsUITests: XCTestCase {
             "log.region_lock.enable_rejected_undeterminable",
             "log.region_lock.change_rejected_undeterminable",
             "log.region_lock.catalog_issues",
+            "log.region_lock.environment_unprovable",
             "ui.settings.region_lock_undeterminable",
             "log.region_lock.change_failed_policy_gone",
             "ui.proxy.region_lock_country_change_confirm",
+            "app.regionlock.environment_product_unreadable",
+            "app.regionlock.environment_yaml_unparsable",
+            "app.regionlock.environment_field_not_address_list",
+            "app.regionlock.environment_field_not_address_or_list",
+            "app.regionlock.environment_corp_node_missing",
+            "app.regionlock.environment_corp_node_incomplete",
+            "ui.exit_region.status.region_locked",
         ]
         for key in keys {
             XCTAssertFalse(zh[key]?.isEmpty ?? true, "zh-Hans 缺 key：\(key)")

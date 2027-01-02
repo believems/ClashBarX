@@ -134,14 +134,42 @@ extension AppViewModel {
         self.exitCheckSiteStore.siteURLStrings.compactMap { URL(string: $0)?.host }
     }
 
-    /// 复制检测结果文本（出口信息、三项 AI 状态与检测时间）。
+    /// 复制检测结果文本（出口信息、三项 AI 状态与检测时间；被地区锁定阻断的行
+    /// 与面板同文案）。
     func copyExitRegionReport() {
         guard let report = self.exitRegionReport else { return }
         let text = report.copyableText(
             t: { self.tr($0) },
-            timestamp: ValueFormatter.dateTime(report.checkedAt))
+            timestamp: ValueFormatter.dateTime(report.checkedAt),
+            regionLockedHosts: self.exitRegionRegionLockedHosts(for: report))
         self.copyTextToPasteboard(text)
         self.appendLog(level: "info", message: self.tr("log.exit_region.copied"))
+    }
+
+    /// AI 出口行是否显示「已被地区锁定阻断」（仅未知行归因）：地区锁定生效且
+    /// 拒绝产物（锁定分组只剩 REJECT）或该站点请求被锁定拒绝。
+    func isExitRegionAIBlockedByRegionLock(status: AIRegionStatus, host: String?) -> Bool {
+        guard case .unknown = status,
+              let policy = self.regionLockPolicy, policy.enabled, !policy.group.isEmpty,
+              !self.isRemoteTarget
+        else { return false }
+        if self.regionLockState.phase == .blocked { return true }
+        guard let host else { return false }
+        return self.exitRegionReport?.routePaths[host] == .rejected
+    }
+
+    /// 本次报告中被地区锁定阻断的 AI 站点主机集合（复制文本与面板共用判定）。
+    func exitRegionRegionLockedHosts(for report: ExitRegionCheckReport) -> Set<String> {
+        let pairs: [(host: String?, status: AIRegionStatus)] = [
+            (ExitRegionCheckConfig.chatgptHost, report.chatgpt),
+            (ExitRegionCheckConfig.claudeHost, report.claude),
+            (ExitRegionCheckConfig.geminiHost, report.gemini),
+        ]
+        var hosts: Set<String> = []
+        for pair in pairs where self.isExitRegionAIBlockedByRegionLock(status: pair.status, host: pair.host) {
+            if let host = pair.host { hosts.insert(host) }
+        }
+        return hosts
     }
 
     /// 件O O1：路由或选择变化后不作任何后台重查，只提示「建议重新检测」并清空

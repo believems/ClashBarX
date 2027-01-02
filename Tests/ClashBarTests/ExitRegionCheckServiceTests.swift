@@ -237,6 +237,35 @@ final class ExitRegionCheckServiceTests: XCTestCase {
         XCTAssertTrue(text.contains("T0"))
     }
 
+    /// 复制文本的地区锁定阻断行：被阻断主机的未知行改显「已被地区锁定阻断」，
+    /// 其余行不受影响。
+    func testCopyableTextMarksRegionLockedHosts() {
+        let chatgptHost = ExitRegionCheckConfig.chatgptHost ?? ""
+        let report = ExitRegionCheckReport(
+            exitInfo: ExitRegionCheckReport.ExitInfo(
+                ip: "203.0.113.7",
+                country: "US",
+                city: nil,
+                org: "AS64512 Example",
+                isHosting: false),
+            chatgpt: .unknown,
+            claude: .available(region: "US"),
+            gemini: .unknown,
+            checkedAt: Date(timeIntervalSince1970: 1000))
+
+        let text = report.copyableText(
+            t: { $0 },
+            timestamp: "T0",
+            regionLockedHosts: [chatgptHost])
+
+        XCTAssertTrue(text.contains("ui.exit_region.status.region_locked"), "阻断行应改显阻断文案")
+        XCTAssertTrue(text.contains("ui.exit_region.status.available"), "有结论的行不受影响")
+        // 出口信息各行有值（不贡献 unknown）；仅未入集合的 gemini 行保持未知文案。
+        XCTAssertEqual(
+            text.components(separatedBy: "ui.exit_region.status.unknown").count - 1, 1,
+            "仅未入集合的 gemini 行保持未知文案")
+    }
+
     /// Gemini 跳转地址携带的出口 IP 不得出现在报告任何输出文本里（出口信息自身的 IP 允许展示）。
     func testGeminiRedirectAddressIPNeverAppearsInOutputs() async {
         let fetcher = StubExitRegionFetcher()
