@@ -1,7 +1,7 @@
 # 从 macOS 线的品牌图标源（Assets.xcassets 的 512px PNG）生成 Windows 侧全部图标资产：
 #   - app.ico      （exe 嵌入图标，256/48/32/16 多尺寸）
-#   - tray.ico     （托盘默认图标，32）
-#   - tray-run.ico / tray-sleep.ico（托盘状态变体，32；源：BrandRun/BrandSleep）
+#   - tray.ico     （托盘默认图标，16/32 双帧）
+#   - tray-run.ico / tray-sleep.ico（托盘状态变体，16/32 双帧；源：BrandRun/BrandSleep）
 # 输出均落在 src/ClashBarX.App/ 下（app.ico 与 Assets/）。
 # 用法：powershell -NoProfile -File generate-app-icon.ps1
 
@@ -80,10 +80,10 @@ Convert-PngToIco -SourcePng (Join-Path $macAssets "BrandLogo.imageset\logo.png")
 
 # 托盘默认与状态变体（源与 macOS 菜单栏同源：BrandLogo/BrandRun/BrandSleep/BrandTun）
 Convert-PngToIco -SourcePng (Join-Path $macAssets "BrandLogo.imageset\logo.png") `
-    -OutputIco (Join-Path $assets "tray.ico") -Sizes @(32)
+    -OutputIco (Join-Path $assets "tray.ico") -Sizes @(16, 32)
 Convert-PngToIco -SourcePng (Join-Path $macAssets "BrandRun.imageset\icon-run.png") `
-    -OutputIco (Join-Path $assets "tray-run.ico") -Sizes @(32)
+    -OutputIco (Join-Path $assets "tray-run.ico") -Sizes @(16, 32)
 Convert-PngToIco -SourcePng (Join-Path $macAssets "BrandSleep.imageset\icon-sleep.png") `
-    -OutputIco (Join-Path $assets "tray-sleep.ico") -Sizes @(32)
+    -OutputIco (Join-Path $assets "tray-sleep.ico") -Sizes @(16, 32)
 Convert-PngToIco -SourcePng (Join-Path $macAssets "BrandTun.imageset\icon-tun.png") `
-    -OutputIco (Join-Path $assets "tray-tun.ico") -Sizes @(32)
+    -OutputIco (Join-Path $assets "tray-tun.ico") -Sizes @(16, 32)

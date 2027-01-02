@@ -37,7 +37,7 @@
     <EmbeddedResource Include="Assets\tray-run.ico" />
     <EmbeddedResource Include="Assets\tray-sleep.ico" />
     <EmbeddedResource Include="Assets\tray-tun.ico" />
-    <!-- 标题栏 App 图标（tray.ico 64px 帧转 PNG；Avalonia Image 不能直载 ico 资源） -->
+    <!-- 标题栏 App 图标（tray.ico 的 32px 帧转 PNG；Avalonia Image 不能直载 ico 资源） -->
     <AvaloniaResource Include="Assets\app.png" />
   </ItemGroup>
 
