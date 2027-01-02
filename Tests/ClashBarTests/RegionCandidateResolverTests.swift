@@ -528,6 +528,51 @@ final class RegionCandidateResolverTests: XCTestCase {
         XCTAssertEqual(snapshots["https-p"]?.nodes?.count, 3, "https 类型同样读本地缓存")
         XCTAssertEqual(snapshots["odd-p"]?.nodes?.count, 2, "未知类型有 path 就尝试读本地内容")
     }
+
+    /// 装配层计数口径：缓存缺失的地区＝候选数 nil（不可判定），与空提供者（0＝真空池）分列。
+    func testRemoteProviderCacheMissingCandidateCountIsUndeterminable() throws {
+        _ = try self.makeProvidersDirectory()
+        let yaml = """
+        proxy-providers:
+          link1:
+            type: http
+            url: https://provider.example.invalid/sub.yaml
+            path: providers/link1.yaml
+        proxy-groups:
+          - name: 美国AI
+            type: fallback
+            use: [link1]
+        """
+
+        let catalog = self.resolve(yaml)
+
+        XCTAssertNil(
+            RegionLockProbeTargetCollector.candidateCount(option: "美国AI", catalog: catalog),
+            "缓存缺失＝候选数不可判定（nil），不冒充空池（0）")
+    }
+
+    /// 相对路径越出工作目录不读（绝对路径保留，与内核同口径）。
+    func testProviderPathEscapingWorkingDirectoryUnavailable() throws {
+        let yaml = """
+        proxy-providers:
+          esc:
+            type: http
+            url: https://provider.example.invalid/sub.yaml
+            path: ../esc.yaml
+          abs-out:
+            type: file
+            path: \(self.home.appendingPathComponent("abs-out.yaml").path)
+        """
+        try self.write(self.providerP1, to: "esc.yaml", in: self.home)
+        try self.write(self.providerP1, to: "abs-out.yaml", in: self.home)
+
+        let snapshots = RegionProviderContentLoader.load(yaml: yaml, workingDirectory: self.workingDirectory)
+
+        XCTAssertNil(snapshots["esc"]?.nodes, "相对路径越出工作目录不读")
+        XCTAssertTrue(
+            snapshots["esc"]?.unavailableReason?.contains("越出工作目录") ?? false, "如实记越界原因")
+        XCTAssertEqual(snapshots["abs-out"]?.nodes?.count, 3, "绝对路径保留（与内核同口径）")
+    }
 }
 
 /// 成员显示名（断言用）。

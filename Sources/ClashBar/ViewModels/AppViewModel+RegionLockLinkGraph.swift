@@ -191,7 +191,7 @@ enum RegionLockLinkGraphAssembler {
         displayName: (String) -> String = { $0 }) -> [RegionLockLinkGraphOption]
     {
         originalOptions.map { option in
-            let count = catalog.map {
+            let count = catalog.flatMap {
                 RegionLockProbeTargetCollector.candidateCount(option: option, catalog: $0)
             }
             return RegionLockLinkGraphOption(

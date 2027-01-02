@@ -82,6 +82,10 @@ enum RegionProviderContentLoader {
             return RegionProviderSnapshot(name: name, nodes: nil, unavailableReason: reason)
         }
         let url = Self.resolveFileProviderURL(path: path, workingDirectory: workingDirectory)
+        if !path.hasPrefix("/"), Self.escapesWorkingDirectory(url: url, base: workingDirectory) {
+            return RegionProviderSnapshot(
+                name: name, nodes: nil, unavailableReason: "提供者路径越出工作目录：\(path)")
+        }
         if let nodes = Self.readFileProviderNodes(at: url) {
             return RegionProviderSnapshot(name: name, nodes: nodes, unavailableReason: nil)
         }
@@ -94,6 +98,15 @@ enum RegionProviderContentLoader {
             isRemote ? "远程提供者缓存读取或解析失败：\(path)" : "提供者类型「\(type)」本地内容读取或解析失败：\(path)"
         }
         return RegionProviderSnapshot(name: name, nodes: nil, unavailableReason: reason)
+    }
+
+    /// 相对路径越界判定：解析并标准化后目标须落在工作目录内（含本目录）；绝对路径
+    /// 不做该判定（与内核对绝对 path 的处理口径一致，保留直读）。
+    private static func escapesWorkingDirectory(url: URL, base: URL?) -> Bool {
+        guard let base else { return false }
+        let target = url.standardizedFileURL.path
+        let root = base.standardizedFileURL.path
+        return target != root && !target.hasPrefix(root + "/")
     }
 
     /// 提供者 path 解析（file 声明文件与远程类型的本地缓存共用）：绝对路径直接用，

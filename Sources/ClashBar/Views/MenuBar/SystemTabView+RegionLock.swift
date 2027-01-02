@@ -145,15 +145,13 @@ extension SystemTabView {
         { dismiss in
             ForEach(self.appViewModel.regionLockLockedRegionOptions(), id: \.name) { option in
                 AttachedPopoverMenuItem(
-                    title: option.isEmptyPool
-                        ? "\(option.name) (\(self.tr("ui.settings.region_lock_empty_pool")))"
-                        : option.name,
+                    title: option.labelText(t: { self.tr($0) }),
                     selected: option.name == policy.option)
                 {
                     dismiss()
                     self.appViewModel.requestRegionLockChange(option: option.name)
                 }
-                .disabled(option.isEmptyPool || option.name == policy.option)
+                .disabled(!option.isSelectable || option.name == policy.option)
             }
         }
 
@@ -589,11 +587,9 @@ struct RegionLockEnableConsentView: TranslatingView {
                     Button {
                         self.selectOption(region.name)
                     } label: {
-                        Text(region.isEmptyPool
-                            ? "\(region.name) (\(self.tr("ui.settings.region_lock_empty_pool")))"
-                            : region.name)
+                        Text(region.labelText(t: { self.tr($0) }))
                     }
-                    .disabled(region.isEmptyPool)
+                    .disabled(!region.isSelectable)
                 }
             }
 
@@ -638,7 +634,7 @@ struct RegionLockEnableConsentView: TranslatingView {
             self.group = suggestion?.group ?? self.groupOptions.first ?? ""
             self.regionOptions = self.appViewModel.regionLockRegionOptions(group: self.group)
             self.option = suggestion?.option
-                ?? self.regionOptions.first(where: { !$0.isEmptyPool })?.name ?? ""
+                ?? self.regionOptions.first(where: { $0.isSelectable })?.name ?? ""
             self.country = suggestion?.suggestedCountry
                 ?? self.appViewModel.regionLockSuggestedCountry(for: self.option) ?? ""
         }

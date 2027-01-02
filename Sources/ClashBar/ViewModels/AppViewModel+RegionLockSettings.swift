@@ -15,6 +15,24 @@ struct RegionLockRegionOption: Equatable, Sendable {
     }
 }
 
+extension RegionLockRegionOption {
+    /// 选项行显示文案：不可判定（nil）与空池（0）分别标注，不冒充（与链路图改锁口径一致）。
+    func labelText(t: (String) -> String) -> String {
+        if self.candidateCount == nil {
+            return "\(self.name) (\(t("ui.settings.region_lock_undeterminable")))"
+        }
+        if self.isEmptyPool {
+            return "\(self.name) (\(t("ui.settings.region_lock_empty_pool")))"
+        }
+        return self.name
+    }
+
+    /// 选项行可选性：空池与不可判定均不可新选。
+    var isSelectable: Bool {
+        !self.isEmptyPool && self.candidateCount != nil
+    }
+}
+
 /// 改锁确认请求（D16：先显示旧目标和新目标，取消零写入；经确认后才调 changeRegionLock）。
 struct RegionLockChangeRequest: Equatable, Sendable, Identifiable {
     let id: UUID
@@ -371,15 +389,15 @@ extension AppViewModel {
         return Self.regionLockRegionOptions(names: names, catalog: catalog)
     }
 
-    /// 地区选项装配（纯函数）：逐选项取子树候选数；目录不可用为 nil（无法判定空池，
-    /// 编排侧改锁仍会复核）。
+    /// 地区选项装配（纯函数）：逐选项取子树候选数；目录不可用或子树含不可判定组且无
+    /// 候选时为 nil（不可判定，无法判定空池），0＝真空池——编排侧启用／改锁仍会复核。
     static func regionLockRegionOptions(
         names: [String], catalog: RegionCandidateCatalog?) -> [RegionLockRegionOption]
     {
         names.map { name in
             RegionLockRegionOption(
                 name: name,
-                candidateCount: catalog.map {
+                candidateCount: catalog.flatMap {
                     RegionLockProbeTargetCollector.candidateCount(option: name, catalog: $0)
                 })
         }

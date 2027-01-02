@@ -939,8 +939,8 @@ extension AppViewModel {
         let policy = configID.flatMap { self.regionLockPolicyStore.policy(configID: $0) }
         var evidence = RegionLockWorld.Evidence()
         var originalOptions: [String] = []
-        var optionCandidateCounts: [String: Int] = [:]
-        var enableOptionCandidateCounts: [String: [String: Int]] = [:]
+        var optionCandidateCounts: [String: Int?] = [:]
+        var enableOptionCandidateCounts: [String: [String: Int?]] = [:]
         let runningNote = self.confirmedRunningLaunchForCurrentSource?.launch.regionLockMapping
         let catalog = self.regionLockCurrentCatalog()
 
@@ -1044,7 +1044,24 @@ extension AppViewModel {
         else { return nil }
         let providers = RegionProviderContentLoader.load(
             yaml: context.yaml, workingDirectory: context.workingDirectory)
-        return RegionCandidateResolver.resolve(configID: configID, yaml: context.yaml, providers: providers)
+        let catalog = RegionCandidateResolver.resolve(configID: configID, yaml: context.yaml, providers: providers)
+        self.logRegionLockCatalogIssues(catalog.issues, configID: configID)
+        return catalog
+    }
+
+    /// 候选目录 issues 留痕（warning 级）：检出问题不静默——提供者内容不可得等如实
+    /// 进日志；同一配置同一组 issues 只记一次（与上次相同则不记），issues 清空即复位。
+    private func logRegionLockCatalogIssues(_ issues: [String], configID: String) {
+        guard !issues.isEmpty else {
+            self.regionLockLastLoggedCatalogIssues = nil
+            return
+        }
+        let signature = configID + "｜" + issues.joined(separator: "｜")
+        if self.regionLockLastLoggedCatalogIssues == signature { return }
+        self.regionLockLastLoggedCatalogIssues = signature
+        self.appendLog(
+            level: "warning",
+            message: self.tr("log.region_lock.catalog_issues", issues.joined(separator: "；")))
     }
 
     /// 主核有效运行配置（当前 CoreLaunchConfig.path 指向的产物内容）→ 环境摘要；

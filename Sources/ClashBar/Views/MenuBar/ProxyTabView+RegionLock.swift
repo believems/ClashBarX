@@ -152,11 +152,9 @@ extension ProxyTabView {
                     Button {
                         self.appViewModel.requestRegionLockChange(option: option.name)
                     } label: {
-                        Text(option.isEmptyPool
-                            ? "\(option.name) (\(self.tr("ui.settings.region_lock_empty_pool")))"
-                            : option.name)
+                        Text(option.labelText(t: { self.tr($0) }))
                     }
-                    .disabled(option.isEmptyPool || option.name == self.appViewModel.regionLockPolicy?.option)
+                    .disabled(!option.isSelectable || option.name == self.appViewModel.regionLockPolicy?.option)
                 }
             }
             Button(self.tr("ui.proxy.region_lock_recheck")) {

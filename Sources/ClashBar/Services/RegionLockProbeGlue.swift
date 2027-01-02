@@ -64,6 +64,8 @@ enum RegionLockProbeTargetCollector {
         var nodes: [RegionProbeTargetNode] = []
         /// 候选计数（改锁空池判定：0＝空池地区不可新选）。
         var candidateCount = 0
+        /// 子树内出现过不可判定组（组级 isDeterminable 不向父组传播，计数遍历中就地判定）。
+        var sawUndeterminableGroup = false
 
         mutating func walk(_ name: String) {
             if let candidates = self.catalog.nodes[name] {
@@ -80,6 +82,7 @@ enum RegionLockProbeTargetCollector {
             }
             guard let info = self.catalog.groups[name], !self.visitedGroups.contains(name) else { return }
             self.visitedGroups.insert(name)
+            if !info.isDeterminable { self.sawUndeterminableGroup = true }
             for member in info.members {
                 switch member {
                 case let .node(nodeName, identity):
@@ -112,10 +115,12 @@ enum RegionLockProbeTargetCollector {
         return walker.nodes
     }
 
-    /// 子树候选数（改锁空池判定：0＝空池地区不可新选）。
-    static func candidateCount(option: String, catalog: RegionCandidateCatalog) -> Int {
+    /// 子树候选数（改锁空池判定：0＝空池地区不可新选；nil＝子树含不可判定组且证明
+    /// 不出任何候选——目录不可判定，不冒充空池）。
+    static func candidateCount(option: String, catalog: RegionCandidateCatalog) -> Int? {
         var walker = SubtreeWalker(catalog: catalog, portHints: [:])
         walker.walk(option)
+        if walker.candidateCount == 0, walker.sawUndeterminableGroup { return nil }
         return walker.candidateCount
     }
 

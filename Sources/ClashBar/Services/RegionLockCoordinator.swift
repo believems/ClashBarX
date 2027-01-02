@@ -239,13 +239,21 @@ struct RegionLockWorld: Equatable, Sendable {
     let runningNote: RegionRestrictionNote?
     /// D16 改锁入口的原始选项目录（来自运行产物 note.originalOptions）。
     let originalOptions: [String]
-    /// 各选项子树下的节点候选数（0＝空池，不可新选）。
-    let optionCandidateCounts: [String: Int]
+    /// 各选项子树下的节点候选数（0＝空池，不可新选；nil＝目录不可判定，与空池分列）。
+    let optionCandidateCounts: [String: Int?]
     /// v1.5 件L L2.3c1 评审 M2：启用空池复核事实（未启用时按 select 组装配；
     /// 组 → 选项 → 候选数；仅 enable 事件装配，避免常规事件的全组遍历开销）。
-    var enableOptionCandidateCounts: [String: [String: Int]] = [:]
+    var enableOptionCandidateCounts: [String: [String: Int?]] = [:]
     let now: Date
     let submitSequence: Int
+}
+
+extension Dictionary where Value == Int? {
+    /// 展平取值：键缺失与值为 nil 均归 nil（目录不可判定，与空池 0 分列）。
+    func flattenedValue(_ key: Key) -> Int? {
+        guard let value = self[key] else { return nil }
+        return value
+    }
 }
 
 // MARK: - 状态机
@@ -353,9 +361,16 @@ enum RegionLockCoordinator {
         // v1.5 件L L2.3c1 评审 I2：新启用不继承上一轮遗留的待重测标记。
         control.pendingSettingsRecheck = false
         // v1.5 件L L2.3c1 评审 M2：与改锁同款空池复核——选项须在锁定组原始目录内
-        // 且子树有候选（目录不可解析按不可判定拒绝，不静默启用即断流）。
+        // 且子树有候选；候选数 nil（目录不可判定，含提供者内容不可得）按不可判定
+        // 拒绝，不静默启用即断流，也不冒充空池。
         let enableCounts = world.enableOptionCandidateCounts[request.group] ?? [:]
-        guard (enableCounts[request.option] ?? 0) > 0 else {
+        guard let count = enableCounts.flattenedValue(request.option) else {
+            return [RegionLockNotice(
+                level: "warning",
+                key: "log.region_lock.enable_rejected_undeterminable",
+                arguments: [request.option]).intent]
+        }
+        guard count > 0 else {
             return [RegionLockNotice(
                 level: "warning",
                 key: "log.region_lock.enable_rejected_empty_pool",
@@ -448,11 +463,17 @@ enum RegionLockCoordinator {
         }
         // 空池地区不可新选（只约束改选其他地区）；同选项仅改期望国家豁免空池检查
         // （:330 已锁地区变空仍可改锁——无合格成员时由准入账本保持阻断，不静默拒绝）。
-        // 新选项须在原始目录内（D16：不能从收窄后的 all 取）。
+        // 新选项须在原始目录内（D16：不能从收窄后的 all 取）；候选数 nil＝目录不可
+        // 判定（含提供者内容不可得），与空池分列拒绝原因。
         let rejection: RegionLockNotice? = if !world.originalOptions.contains(option) {
             RegionLockNotice(level: "warning", key: "log.region_lock.change_rejected", arguments: [option])
-        } else if option != policy.option, (world.optionCandidateCounts[option] ?? 0) == 0 {
+        } else if option != policy.option, let count = world.optionCandidateCounts.flattenedValue(option), count == 0 {
             RegionLockNotice(level: "warning", key: "log.region_lock.change_rejected_empty_pool", arguments: [option])
+        } else if option != policy.option, world.optionCandidateCounts.flattenedValue(option) == nil {
+            RegionLockNotice(
+                level: "warning",
+                key: "log.region_lock.change_rejected_undeterminable",
+                arguments: [option])
         } else {
             nil
         }
