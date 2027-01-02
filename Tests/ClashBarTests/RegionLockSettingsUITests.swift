@@ -1175,9 +1175,16 @@ final class RegionLockSettingsUITests: XCTestCase {
 
         try FileManager.default.removeItem(at: providersDir.appendingPathComponent("link1.yaml"))
 
+        // 前提钉桩：删缓存后已锁地区候选确为不可判定（nil），防目录计算引入缓存后
+        // 测试静默失去判别力。
+        XCTAssertNil(
+            model.regionLockLockedRegionOptions().first { $0.name == "美国AI" }?.candidateCount,
+            "已锁地区候选应为不可判定")
+
         model.requestRegionLockChange(option: "美国AI", proposedCountry: "JP")
 
-        let request = try XCTUnwrap(model.regionLockChangeRequest, "同选项仅改期望国家不被不可判定拦截")
+        let request = try XCTUnwrap(
+            model.regionLockChangeRequest, "同选项仅改期望国家不被不可判定拦截")
         XCTAssertEqual(request.newOption, "美国AI")
         XCTAssertEqual(request.proposedCountry, "JP")
         XCTAssertEqual(request.oldOption, "美国AI")

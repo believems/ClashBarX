@@ -617,7 +617,8 @@ final class RegionCandidateResolverTests: XCTestCase {
 
         XCTAssertNil(snapshots["rel"]?.nodes, "无工作目录不读相对路径")
         XCTAssertTrue(
-            snapshots["rel"]?.unavailableReason?.contains("工作目录不可用") ?? false, "如实记工作目录不可用")
+            snapshots["rel"]?.unavailableReason?.contains("工作目录不可用") ?? false,
+            "如实记工作目录不可用")
     }
 }
 
