@@ -1256,6 +1256,45 @@ final class RegionLockOrchestrationTests: XCTestCase {
         await self.waitUntil("新轮探测应完成") { model.regionLockControl.activeProbe == nil }
     }
 
+    /// B41 忙循环交错：主循环忙→「切远程预览」先入队→probeSettled 后入队；任务体
+    /// 此刻检查 activeProbe 仍非 nil（切换尚未消化）跳过清空，循环随后先消化切换
+    /// （远程预览只清 activeProbe、保留受限产物与相位，无下游 idle 复位）再消化 settle
+    /// 走作废分支——作废路径若不连带清进度，「核验中 6/6」永久残留。覆盖 :640 切远程
+    /// 作废点（共用函数同时收口解除／settle 作废／设置指纹变更三处）。白盒置
+    /// regionLockProcessing 模拟忙碌，隔离 reducer 路径（不启真实探测任务）。
+    func testBusyLoopRemoteSwitchBeforeSettleClearsProgress() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        // 登记一轮在途探测并发布终值进度。
+        let generation = model.regionLockControl.probeGenerationSequence + 1
+        model.regionLockControl.probeGenerationSequence = generation
+        model.regionLockControl.activeProbe = RegionLockControlState.ActiveProbe(
+            generation: generation,
+            reason: .manual,
+            configID: configID,
+            policyFingerprint: "",
+            submitBaseline: model.configSubmitSequence,
+            identities: nil)
+        model.regionLockNoteProbeProgress(generation: generation, completed: 6, total: 6)
+        XCTAssertEqual(model.regionLockState.progress?.completed, 6)
+        // 忙循环：切远程与 settle 依次入队（FIFO），任务体的收尾清空在此刻被跳过。
+        model.regionLockProcessing = true
+        await model.regionLockHandle(.remoteTargetChanged(isRemote: true))
+        await model.regionLockHandle(
+            .probeSettled(generation: generation, result: Recorder.qualifiedResult(
+                for: recorder.probeRequests[0], at: recorder.currentNow())))
+        XCTAssertEqual(model.regionLockPendingEvents.count, 2, "忙碌时两事件应入队待消化")
+        model.regionLockProcessing = false
+        // 以过期代次 settle 作驱动事件，FIFO 消化「切远程→settle 作废」。
+        await model.regionLockHandle(
+            .probeSettled(generation: 999, result: Recorder.qualifiedResult(
+                for: recorder.probeRequests[0], at: recorder.currentNow())))
+        XCTAssertNil(model.regionLockControl.activeProbe)
+        XCTAssertNil(model.regionLockState.progress, "切远程先消化、settle 走作废分支后进度不得残留")
+    }
+
     /// M4：意愿落盘失败（state 目录只读）→ 拒绝推进，运行态回到策略实际状态。
     func testPolicyWriteFailureRejectsProgress() async throws {
         let (model, configID) = try self.preparedModel()
