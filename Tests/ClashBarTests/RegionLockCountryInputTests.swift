@@ -1,0 +1,149 @@
+import Foundation
+import XCTest
+@testable import ClashBar
+
+/// v1.5 件L 易用性改进（BOSS 真机目检拍板）：期望国家输入「一个国家的多种写法」归一
+/// 纯函数——单写法（两位码／中文名／英文名／大小写混合）、多写法同国（逗号／顿号／
+/// 分号／斜杠／竖线／换行分隔）、多写法异国被拒、含无法识别段被拒（优先于多国报告）、
+/// 含空格英文名不被切坏、空输入、表外两位码兼容（旧自由文本输入不断供）、表缺失退化。
+/// 另含随包数据表的抽验（含本批补齐的繁体写法）。
+@MainActor
+final class RegionLockCountryInputTests: XCTestCase {
+    private let table = RegionCountryTable(regions: [
+        "美国": "US",
+        "美國": "US",
+        "us": "US",
+        "usa": "US",
+        "unitedstates": "US",
+        "america": "US",
+        "日本": "JP",
+        "jp": "JP",
+        "japan": "JP",
+        "新加坡": "SG",
+        "sg": "SG",
+        "singapore": "SG",
+    ])
+
+    private func resolve(_ input: String) -> RegionLockCountryInputResolution {
+        RegionCountryTable.resolveCountryInput(input, table: self.table)
+    }
+
+    // MARK: - 单写法（规则的特例，必须通过）
+
+    func testSingleSpellingResolvesAcrossForms() {
+        for input in ["US", "us", "Us", "uS", "美国", "美國", "usa", "USA", "Usa"] {
+            XCTAssertEqual(self.resolve(input), .resolved(country: "US"), "输入：\(input)")
+        }
+        for input in ["japan", "Japan", "JAPAN", "jp", "JP", "日本"] {
+            XCTAssertEqual(self.resolve(input), .resolved(country: "JP"), "输入：\(input)")
+        }
+        XCTAssertEqual(self.resolve("Singapore"), .resolved(country: "SG"))
+    }
+
+    // MARK: - 多写法同国
+
+    func testMultipleSpellingsOfSameCountryResolve() {
+        let inputs = [
+            "US, 美国",
+            "美国、US",
+            "us; usa",
+            "US / america",
+            "美国|美国",
+            "us\nusa",
+            "US，美国",
+            "美国；us",
+            "  us  ,  美国  ",
+            "US, us, 美国, USA, america",
+        ]
+        for input in inputs {
+            XCTAssertEqual(self.resolve(input), .resolved(country: "US"), "输入：\(input)")
+        }
+    }
+
+    /// 游离分隔符（首尾／连续）不构成无效段。
+    func testStraySeparatorsTolerated() {
+        XCTAssertEqual(self.resolve("US,"), .resolved(country: "US"))
+        XCTAssertEqual(self.resolve("、美国、"), .resolved(country: "US"))
+        XCTAssertEqual(self.resolve("US,,美国"), .resolved(country: "US"))
+    }
+
+    // MARK: - 拒绝路径
+
+    func testMultipleCountriesRejected() {
+        XCTAssertEqual(self.resolve("US, JP"), .multipleCountries(countries: ["US", "JP"]))
+        XCTAssertEqual(self.resolve("美国、日本"), .multipleCountries(countries: ["US", "JP"]))
+        XCTAssertEqual(self.resolve("US; 新加坡"), .multipleCountries(countries: ["US", "SG"]))
+        XCTAssertEqual(self.resolve("jp / sg"), .multipleCountries(countries: ["JP", "SG"]))
+    }
+
+    func testUnrecognizedSegmentsRejected() {
+        XCTAssertEqual(self.resolve("US, 火星"), .unrecognized(segments: ["火星"]))
+        XCTAssertEqual(self.resolve("美利坚"), .unrecognized(segments: ["美利坚"]))
+        XCTAssertEqual(self.resolve("USX"), .unrecognized(segments: ["USX"]))
+        XCTAssertEqual(
+            self.resolve("火星, 木星"), .unrecognized(segments: ["火星", "木星"]))
+    }
+
+    /// 无法识别优先报告：先修正写法，仍多国时再报多国。
+    func testUnrecognizedTakesPriorityOverMultipleCountries() {
+        XCTAssertEqual(
+            self.resolve("US, JP, 火星"), .unrecognized(segments: ["火星"]))
+    }
+
+    // MARK: - 分隔与空白口径
+
+    /// 不按空格切分：英文名含空格仍按整段归一。
+    func testEnglishNameWithSpacesNotSplit() {
+        XCTAssertEqual(self.resolve("United States"), .resolved(country: "US"))
+        XCTAssertEqual(self.resolve("united   states"), .resolved(country: "US"))
+    }
+
+    func testEmptyAndSeparatorOnlyInput() {
+        for input in ["", "  ", "\n", ", , 、", "；"] {
+            XCTAssertEqual(self.resolve(input), .empty, "输入：\(input)")
+        }
+    }
+
+    // MARK: - 表外两位码兼容（旧自由文本输入不断供）
+
+    func testTwoLetterCodeOutsideTableAccepted() {
+        XCTAssertEqual(self.resolve("nz"), .resolved(country: "NZ"))
+        XCTAssertEqual(self.resolve("NZ"), .resolved(country: "NZ"))
+        XCTAssertEqual(self.resolve("Nz"), .resolved(country: "NZ"))
+        XCTAssertEqual(self.resolve("xk"), .resolved(country: "XK"))
+    }
+
+    // MARK: - 表缺失退化（仅两位码）
+
+    func testMissingTableDegradesToCodeOnly() {
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("US", table: nil), .resolved(country: "US"))
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("美国", table: nil),
+            .unrecognized(segments: ["美国"]))
+    }
+
+    // MARK: - 随包数据表抽验（含本批补齐的繁体写法）
+
+    func testBundledTableResolvesCountrySpellings() throws {
+        let live = try XCTUnwrap(RegionCountryTable.load(), "随包 region-country-codes.json 应可装载")
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("US, 美国", table: live),
+            .resolved(country: "US"))
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("United Kingdom", table: live),
+            .resolved(country: "GB"))
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("韓國", table: live), .resolved(country: "KR"))
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("荷蘭", table: live), .resolved(country: "NL"))
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("澳大利亞", table: live),
+            .resolved(country: "AU"))
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("台灣, 台湾", table: live),
+            .resolved(country: "TW"))
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("香港", table: live), .resolved(country: "HK"))
+    }
+}

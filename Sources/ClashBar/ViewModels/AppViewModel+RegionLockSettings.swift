@@ -119,19 +119,25 @@ extension AppViewModel {
     }
 
     /// 开启确认后才调编排启用入口（读回成功才标记生效由编排保证）。
+    /// 期望国家经多写法归一（v1.5 件L 易用性改进）：失败经持续提示拦截——弹层保持打开、
+    /// 不写入策略、不发起确认后的流程；成功把两位码传给编排层。
     /// v1.5 件L L2.3c1 评审 I1：仅提醒记录与专用重开按钮同口径收敛——
     /// 启用成功清除记录（含行内提示），启用失败且记录被撤销路径清掉时恢复。
     func confirmRegionLockEnable(group: String, option: String, country: String) {
-        self.isRegionLockEnableSheetVisible = false
         let normalized = country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard !group.isEmpty, !option.isEmpty, !normalized.isEmpty else { return }
+        guard !group.isEmpty, !option.isEmpty, !normalized.isEmpty else {
+            self.isRegionLockEnableSheetVisible = false
+            return
+        }
+        guard let resolvedCountry = self.resolveRegionLockCountryInput(country) else { return }
+        self.isRegionLockEnableSheetVisible = false
         // 开启即收掉候选提示条（不等下一份快照）。
         self.regionLockCandidateSuggestion = nil
         self.regionLockCandidateSignature = nil
         self.regionLockSettingsNotice = nil
         Task {
             await self.enableRegionLockWithNotifyOnlyConvergence(
-                group: group, option: option, country: normalized)
+                group: group, option: option, country: resolvedCountry)
         }
     }
 
@@ -212,19 +218,47 @@ extension AppViewModel {
         return true
     }
 
-    /// 确认改锁：国家码非空且非同选项同国家的幂等无变化才推进；确认后调编排改锁入口。
+    /// 确认改锁：国家码非空且非同选项同国家的幂等无变化才推进；期望国家经多写法归一
+    /// （v1.5 件L 易用性改进）——失败经持续提示拦截（确认弹层保持、不写入策略），
+    /// 成功把两位码传给编排改锁入口。
     func confirmRegionLockChange(country: String) {
         guard let request = self.regionLockChangeRequest, Self.regionLockChangeConfirmable(
             request: request,
-            country: country) else { return }
-        let normalized = country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            country: country),
+            let resolvedCountry = self.resolveRegionLockCountryInput(country) else { return }
         self.regionLockChangeRequest = nil
-        Task { await self.changeRegionLock(option: request.newOption, country: normalized) }
+        Task { await self.changeRegionLock(option: request.newOption, country: resolvedCountry) }
     }
 
     /// 取消改锁：零写入。
     func cancelRegionLockChange() {
         self.regionLockChangeRequest = nil
+    }
+
+    // MARK: - 期望国家多写法归一（v1.5 件L 易用性改进）
+
+    /// 期望国家输入归一：一个国家的多种写法（两位码／中文名／英文名／分隔符并列）
+    /// 归一为唯一两位码返回；无法识别或指向多个国家时经 regionLockSettingsNotice 持续
+    /// 提示并返回 nil（不写入策略、不发起确认后的流程）。空输入已被确认按钮的非空口径
+    /// 拦截，能到这里的空形态只有纯分隔符输入，按无法识别提示。
+    private func resolveRegionLockCountryInput(_ input: String) -> String? {
+        switch RegionCountryTable.resolveCountryInput(input, table: RegionCountryTable.load()) {
+        case let .resolved(country):
+            return country
+        case .empty:
+            self.regionLockSettingsNotice = self.tr(
+                "ui.settings.region_lock_country_unrecognized",
+                input.trimmingCharacters(in: .whitespacesAndNewlines))
+            return nil
+        case let .unrecognized(segments):
+            self.regionLockSettingsNotice = self.tr(
+                "ui.settings.region_lock_country_unrecognized", segments.joined(separator: ", "))
+            return nil
+        case let .multipleCountries(countries):
+            self.regionLockSettingsNotice = self.tr(
+                "ui.settings.region_lock_country_multiple", countries.joined(separator: ", "))
+            return nil
+        }
     }
 
     // MARK: - 严格模式（D17：关闭明确解除锁定转仅提醒）
