@@ -428,4 +428,22 @@ final class TrafficStreamWatchdogTests: XCTestCase {
         XCTAssertEqual(model.errorLogs.count, 4)
         model.cancelPolling()
     }
+
+    /// 第四笔：首包到达清看门狗错误日志标记——抽出的收包处理方法使该路径可直测。
+    func test_first_traffic_payload_clears_watchdog_error_log_flag() {
+        let model = self.makeModel()
+        model.configureStreamCoordinator()
+
+        // 看门狗发起尝试 + 窗口内已有看门狗错误时间戳（标记若未清，后续错误将被抑制）。
+        model.startTrafficStream(initiatedByWatchdog: true)
+        model.lastTrafficStreamWatchdogErrorLogAt = model.streamCoordinator.now()
+
+        model.handleTrafficStreamPayload(Data(#"{"up":3,"down":5}"#.utf8))
+        XCTAssertFalse(model.trafficStreamErrorLogWatchdogAttempt, "首包到达即清看门狗标记")
+
+        // 随后的 traffic 错误不再被抑制（窗口虽开启，但来源已非看门狗）。
+        model.streamCoordinator.onDisconnect("traffic", "connection lost")
+        XCTAssertEqual(model.errorLogs.count, 1)
+        model.cancelPolling()
+    }
 }

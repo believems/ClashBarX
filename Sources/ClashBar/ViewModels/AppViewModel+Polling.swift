@@ -135,7 +135,7 @@ extension AppViewModel {
     /// 看门狗来源错误日志不足 10 分钟时抑制（持续故障期最多每 10 分钟一条，不完全静默）。
     /// 判定即消费标记（该次尝试至多一条错误）；非看门狗路径一律照常记录且不更新窗口。
     /// 非抑制时更新窗口时间戳（注入时钟），供后续看门狗尝试判定。
-    func shouldSuppressTrafficStreamWatchdogErrorLog() -> Bool {
+    func consumeTrafficStreamWatchdogErrorLogSuppression() -> Bool {
         guard self.trafficStreamErrorLogWatchdogAttempt else { return false }
         self.trafficStreamErrorLogWatchdogAttempt = false
         let now = self.streamCoordinator.now()
