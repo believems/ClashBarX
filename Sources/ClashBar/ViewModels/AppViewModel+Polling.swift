@@ -115,7 +115,7 @@ extension AppViewModel {
                   minimumIdleInterval: self.trafficStreamStalenessInterval)
         else { return }
 
-        self.reactivateNetworkReachabilityMonitoringIfStale()
+        self.reactivateNetworkReachabilityMonitoringIfStale(respectMonitorThrottle: true)
         self.logTrafficStreamRecoveryThrottled()
         self.startTrafficStream()
     }
@@ -129,6 +129,14 @@ extension AppViewModel {
         }
         self.lastTrafficStreamWatchdogLogAt = now
         self.appendLog(level: "info", message: tr("log.stream.traffic_recovered"))
+    }
+
+    /// 评审 M-2：看门狗恢复日志的 10 分钟窗口同时抑制 traffic 流的重建失败错误日志——
+    /// 持续故障期看门狗每 15 秒（同步失败每 5 秒）强制重建一次，disconnected/start_failed
+    /// 的既有节流挡不住该频率会刷屏；非 traffic 流与窗口外的日志行为不变。
+    func isTrafficStreamErrorLogWithinWatchdogWindow() -> Bool {
+        guard let lastLoggedAt = self.lastTrafficStreamWatchdogLogAt else { return false }
+        return Date().timeIntervalSince(lastLoggedAt) < self.trafficWatchdogLogThrottleInterval
     }
 
     private func refreshHighFrequency() async {

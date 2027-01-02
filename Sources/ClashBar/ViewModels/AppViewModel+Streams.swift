@@ -54,12 +54,20 @@ extension AppViewModel {
                     break
                 }
             }
+            // 评审 M-2：看门狗恢复窗口内 traffic 流的重建失败不重复记错误日志（上方
+            // 数据清零等状态处置不受影响）。
+            if key == StreamKind.traffic.key, self.isTrafficStreamErrorLogWithinWatchdogWindow() {
+                return
+            }
             let label = StreamKind.allCases.first(where: { $0.key == key })?.label ?? key
             self.appendLog(
                 level: "error", message: tr("log.stream.disconnected", tr(label), message))
         }
         streamCoordinator.onStartError = { [weak self] key, error in
             guard let self else { return }
+            if key == StreamKind.traffic.key, self.isTrafficStreamErrorLogWithinWatchdogWindow() {
+                return
+            }
             let label = StreamKind.allCases.first(where: { $0.key == key })?.label ?? key
             self.appendLog(
                 level: "error",

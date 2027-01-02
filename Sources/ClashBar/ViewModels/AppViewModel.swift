@@ -722,6 +722,8 @@ final class AppViewModel: ObservableObject {
     /// —— 件L3（上游 Sitoi/ClashBar PR #134 适配）：流量流看门狗 ——
     var trafficWatchdogTask: Task<Void, Never>?
     var lastTrafficStreamWatchdogLogAt: Date?
+    /// 评审 M-1：看门狗路径最近一次拉起网络监视器的时间（注入时钟，唤醒路径不记节流）。
+    var lastNetworkMonitorReactivationAt: Date?
     var mihomoLogFlushTask: Task<Void, Never>?
     var startupRefreshTask: Task<Void, Never>?
     var autoStartTask: Task<Void, Never>?
@@ -811,6 +813,8 @@ final class AppViewModel: ObservableObject {
     var trafficWatchdogIntervalNanoseconds: UInt64 = 5_000_000_000
     var trafficStreamStalenessInterval: TimeInterval = 15
     var trafficWatchdogLogThrottleInterval: TimeInterval = 600
+    /// 评审 M-1：看门狗路径重建网络监视器的节流间隔（重建对流量恢复无直接帮助）。
+    var networkMonitorReactivationThrottleInterval: TimeInterval = 60
 
     let defaultHealthcheckURL = "https://www.gstatic.com/generate_204"
     let defaultHealthcheckTimeoutMilliseconds = 5000

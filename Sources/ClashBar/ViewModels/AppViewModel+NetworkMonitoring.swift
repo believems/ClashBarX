@@ -27,12 +27,28 @@ extension AppViewModel {
     /// 件L3（上游 Sitoi/ClashBar PR #134 适配）：重建监视器取新鲜可达状态。
     /// 已在监控则带原 handler 重建（睡眠后 NWPathMonitor 可能不再派发事件，
     /// 状态停在陈旧 offline，重连循环静默等待）；未在监控则按既有入口启动。
-    func reactivateNetworkReachabilityMonitoringIfStale() {
+    /// 评审 I-1：纯远程模式本地监视链按设计挂起（件D A7 suspendLocalMonitoring），
+    /// 唤醒与看门狗均不得拉起；切回本地由 startLocalSession→performDeferredInitialization 恢复。
+    /// 评审 M-1：看门狗路径（respectMonitorThrottle）距上次拉起不足节流间隔时跳过——
+    /// 监视器重建对流量恢复无直接帮助；唤醒路径不节流，每次都取新鲜状态。
+    func reactivateNetworkReachabilityMonitoringIfStale(respectMonitorThrottle: Bool = false) {
+        guard !self.isRemoteOnly else { return }
+        if respectMonitorThrottle, self.isNetworkMonitorReactivationThrottled() {
+            return
+        }
         guard self.isNetworkReachabilityMonitoring else {
             self.updateNetworkReachabilityMonitoringState()
+            self.lastNetworkMonitorReactivationAt = self.streamCoordinator.now()
             return
         }
         self.networkReachabilityMonitor.restartIfNeeded()
+        self.lastNetworkMonitorReactivationAt = self.streamCoordinator.now()
+    }
+
+    private func isNetworkMonitorReactivationThrottled() -> Bool {
+        guard let lastReactivationAt = self.lastNetworkMonitorReactivationAt else { return false }
+        return self.streamCoordinator.now().timeIntervalSince(lastReactivationAt)
+            < self.networkMonitorReactivationThrottleInterval
     }
 
     /// 系统唤醒（含 DarkWake）路径：重建监视器取新鲜状态，按当前可达结果
