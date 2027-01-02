@@ -442,9 +442,8 @@ internal sealed partial class AppHost : IDisposable
         {
             SetupFlyout();
             _tray = new TrayIconNative();
-            string icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "tray.ico");
-            bool ok = _tray.Initialize(icoPath, "ClashBarX");
-            FatalLog.Info($"托盘初始化 {(ok ? "ok" : "FAIL")} path={icoPath}");
+            bool ok = _tray.Initialize("ClashBarX");
+            FatalLog.Info($"托盘初始化 {(ok ? "ok" : "FAIL")}");
             if (!ok)
             {
                 return;

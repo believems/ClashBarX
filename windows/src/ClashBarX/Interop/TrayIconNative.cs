@@ -36,8 +36,10 @@ internal sealed class TrayIconNative : IDisposable
     private const uint WM_RBUTTONUP = 0x0205;
     private const uint CS_DBLCLKS = 0x0008;
 
-    private const uint LR_LOADFROMFILE = 0x10;
-    private const uint IMAGE_ICON = 1;
+    private const uint LR_DEFAULTCOLOR = 0x0;
+
+    private const int SM_CXSMICON = 0x0D;
+    private const int SM_CYSMICON = 0x0E;
 
     private const string WindowClassName = "ClashBarX.TrayWnd";
 
@@ -102,12 +104,11 @@ internal sealed class TrayIconNative : IDisposable
 
         if (!_iconCache.TryGetValue(kind, out IntPtr icon))
         {
-            string path = Path.Combine(AppContext.BaseDirectory, "Assets", IconFile(kind));
-            icon = LoadImageW(IntPtr.Zero, path, IMAGE_ICON, 0, 0, LR_LOADFROMFILE);
+            icon = LoadIconHandle(kind);
             if (icon == IntPtr.Zero)
             {
                 FatalLog.Report("TrayIcon", new InvalidOperationException(
-                    $"SetKind LoadImageW 失败 Win32Error={Marshal.GetLastWin32Error()} path={path}"));
+                    $"SetKind 加载嵌入图标失败 kind={kind}"));
                 return false;
             }
 
@@ -139,6 +140,73 @@ internal sealed class TrayIconNative : IDisposable
         _ => "tray.ico",
     };
 
+    /// <summary>从程序集嵌入资源造 HICON（图标不随发布目录散落）。选帧尺寸取托盘实际大小
+    /// GetSystemMetrics(SM_CXSMICON/SM_CYSMICON)：100% 取 16 帧、125% 及以上取 32 帧，只让系统缩小不放大
+    /// （原 LoadImage 传 0/0 恒选最小帧，高 DPI 下 16 帧被放大发虚）。</summary>
+    internal static IntPtr LoadIconHandle(TrayIconKind kind)
+    {
+        var assembly = typeof(TrayIconNative).Assembly;
+        using Stream? stream = assembly.GetManifestResourceStream($"{assembly.GetName().Name}.Assets.{IconFile(kind)}");
+        if (stream is null)
+        {
+            return IntPtr.Zero;
+        }
+
+        var ico = new byte[stream.Length];
+        stream.ReadExactly(ico);
+        int desired = Math.Max(GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON));
+        return CreateIconFromIco(ico, desired);
+    }
+
+    /// <summary>ico 文件 = 6 字节 ICONDIR 头 + 每帧 16 字节 ICONDIRENTRY（宽高各 1 字节，256 记 0）+ 各帧位图数据。
+    /// 选帧：不小于 desired 的最小帧，没有则最大帧。不走系统 LookupIconIdFromDirectoryEx——它带约 75% 容差，
+    /// 托盘 20px（125% 缩放）时会选 16 帧再放大。</summary>
+    private static unsafe IntPtr CreateIconFromIco(byte[] ico, int desired)
+    {
+        int count = ico.Length >= 6 ? BitConverter.ToUInt16(ico, 4) : 0;
+        int dirEnd = 6 + 16 * count;
+        if (count == 0 || dirEnd > ico.Length)
+        {
+            return IntPtr.Zero;
+        }
+
+        int fit = -1;
+        int fitWidth = int.MaxValue;
+        int largest = 0;
+        int largestWidth = 0;
+        for (int i = 0; i < count; i++)
+        {
+            int entry = 6 + 16 * i;
+            int width = ico[entry] == 0 ? 256 : ico[entry];
+            int height = ico[entry + 1] == 0 ? 256 : ico[entry + 1];
+            if (width >= desired && height >= desired && width < fitWidth)
+            {
+                fit = i;
+                fitWidth = width;
+            }
+
+            if (width > largestWidth)
+            {
+                largest = i;
+                largestWidth = width;
+            }
+        }
+
+        int pick = fit >= 0 ? fit : largest;
+        int size = BitConverter.ToInt32(ico, 6 + 16 * pick + 8);
+        int offset = BitConverter.ToInt32(ico, 6 + 16 * pick + 12);
+        if (size <= 0 || offset < dirEnd || offset + size > ico.Length)
+        {
+            return IntPtr.Zero;
+        }
+
+        fixed (byte* icoBits = ico)
+        {
+            return CreateIconFromResourceEx(
+                icoBits + offset, (uint)size, true, 0x00030000, 0, 0, LR_DEFAULTCOLOR);
+        }
+    }
+
     public bool ShowBalloon(string title, string text)
     {
         if (_hwnd == IntPtr.Zero)
@@ -159,23 +227,24 @@ internal sealed class TrayIconNative : IDisposable
         return Shell_NotifyIconW(NIM_MODIFY, in data);
     }
 
-    public bool Initialize(string icoPath, string tooltip)
+    public bool Initialize(string tooltip)
     {
         try
         {
-            _hIcon = LoadImageW(IntPtr.Zero, icoPath, IMAGE_ICON, 0, 0, LR_LOADFROMFILE);
+            _hIcon = LoadIconHandle(TrayIconKind.Logo);
             if (_hIcon == IntPtr.Zero)
             {
-                FatalLog.Report("TrayIcon", new InvalidOperationException(
-                    $"LoadImageW 失败 Win32Error={Marshal.GetLastWin32Error()} path={icoPath}"));
+                FatalLog.Report("TrayIcon", new InvalidOperationException("Initialize 加载嵌入图标失败"));
                 return false;
             }
 
+            _iconCache[TrayIconKind.Logo] = _hIcon; // 先入缓存：后续任一失败路径经 Dispose 统一销毁
             _hwnd = CreateMessageWindow();
             if (_hwnd == IntPtr.Zero)
             {
                 FatalLog.Report("TrayIcon", new InvalidOperationException(
                     $"CreateWindowExW 失败 Win32Error={Marshal.GetLastWin32Error()}"));
+                Dispose();
                 return false;
             }
 
@@ -199,7 +268,6 @@ internal sealed class TrayIconNative : IDisposable
                 return false;
             }
 
-            _iconCache[TrayIconKind.Logo] = _hIcon; // 初装句柄即 Logo 态缓存，SetKind 换态复用
             return true;
         }
         catch (Exception ex)
@@ -376,9 +444,13 @@ internal sealed class TrayIconNative : IDisposable
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr DefWindowProcW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "LoadImageW")]
-    private static extern IntPtr LoadImageW(
-        IntPtr hInstance, string lpFileName, uint type, int cx, int cy, uint fuLoad);
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern int GetSystemMetrics(int nIndex);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static unsafe extern IntPtr CreateIconFromResourceEx(
+        byte* pbIconBits, uint cbIconBits, [MarshalAs(UnmanagedType.Bool)] bool fIcon,
+        int dwVersion, int cxDesired, int cyDesired, uint uFlags);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
