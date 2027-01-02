@@ -534,10 +534,18 @@ struct RegionLockEnableConsentView: TranslatingView {
     @State private var groupOptions: [String] = []
     @State private var regionOptions: [RegionLockRegionOption] = []
 
+    /// 件L 追加D：期望国家自动推导——所选地区能推导只读展示，推导不出才手填；
+    /// 地区切换时随 option 状态同步刷新。
+    private var countryResolution: RegionLockCountryResolution {
+        RegionLockCountryResolution(
+            displayedCountry: self.appViewModel.regionLockSuggestedCountry(for: self.option),
+            draft: self.country)
+    }
+
     private var canConfirm: Bool {
         guard !self.group.isEmpty,
               !self.option.isEmpty,
-              !self.country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+              self.countryResolution.isCountryFilled
         else { return false }
         // v1.5 件L L2.3c1 评审 M2：选项必须存在于当前区域列表、非空池且可判定
         // （目录不可解析时不可确认，与编排启用复核同口径）。
@@ -593,12 +601,27 @@ struct RegionLockEnableConsentView: TranslatingView {
                 }
             }
 
-            SettingsTextFieldRow(
-                symbol: "flag",
-                title: self.tr("ui.settings.region_lock_expected_country"),
-                placeholder: self.tr("ui.settings.region_lock_country_placeholder"),
-                text: self.$country,
-                fieldWidth: 96)
+            if let displayed = self.countryResolution.displayedCountry {
+                SettingsValueRow(
+                    symbol: "flag",
+                    title: self.tr("ui.settings.region_lock_expected_country"),
+                    value: AppViewModel.regionLockCountryDisplayText(displayed, language: self.language))
+            } else {
+                SettingsTextFieldRow(
+                    symbol: "flag",
+                    title: self.tr("ui.settings.region_lock_expected_country"),
+                    placeholder: self.tr("ui.settings.region_lock_country_manual_placeholder"),
+                    text: self.$country,
+                    fieldWidth: 96)
+            }
+
+            // 件L 接合点：归一失败等拦截提示在弹层内可见（设置页区既有渲染保留）。
+            if let notice = self.appViewModel.regionLockSettingsNotice {
+                Text(notice)
+                    .font(.app(size: T.FontSize.caption, weight: .regular))
+                    .foregroundStyle(nativeSecondaryLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             HStack(spacing: T.space4) {
                 Button {
@@ -613,7 +636,7 @@ struct RegionLockEnableConsentView: TranslatingView {
 
                 Button {
                     self.appViewModel.confirmRegionLockEnable(
-                        group: self.group, option: self.option, country: self.country)
+                        group: self.group, option: self.option, country: self.countryResolution.effectiveCountry)
                 } label: {
                     Label(self.tr("ui.settings.region_lock_enable_confirm"), systemImage: "lock.shield")
                 }
@@ -665,10 +688,20 @@ struct RegionLockChangeConfirmView: TranslatingView {
             : "\(self.request.oldOption) (\(self.request.oldCountry))"
     }
 
+    /// 件L 追加D：换选项按新选项推导只读；同选项只读沿用请求草稿（设置页已手填，
+    /// 裁决点：保留仅改期望国家路径）；推导不出才手填。
+    private var countryResolution: RegionLockCountryResolution {
+        AppViewModel.regionLockChangeCountryResolution(
+            request: self.request,
+            suggestedCountry: self.appViewModel.regionLockSuggestedCountry(for: self.request.newOption),
+            draft: self.country)
+    }
+
     /// 同选项仅改期望国家时用专用文案（避免「X → X」的切换口径歧义）。
     private var confirmMessageText: String {
         if self.request.newOption == self.request.oldOption {
-            let draft = self.country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            let draft = self.countryResolution.effectiveCountry
+                .trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
             return self.tr(
                 "ui.proxy.region_lock_country_change_confirm",
                 self.request.oldOption,
@@ -681,7 +714,8 @@ struct RegionLockChangeConfirmView: TranslatingView {
     /// v1.5 件L L2.3c1 第三轮复验：同选项且草稿国家与现值相同＝幂等无变化不可确认
     /// （换选项同国家不受影响）；空国家码同判（与确认入口同口径）。
     private var canConfirm: Bool {
-        AppViewModel.regionLockChangeConfirmable(request: self.request, country: self.country)
+        AppViewModel.regionLockChangeConfirmable(
+            request: self.request, country: self.countryResolution.effectiveCountry)
     }
 
     var body: some View {
@@ -691,12 +725,27 @@ struct RegionLockChangeConfirmView: TranslatingView {
                 .foregroundStyle(nativePrimaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
 
-            SettingsTextFieldRow(
-                symbol: "flag",
-                title: self.tr("ui.settings.region_lock_expected_country"),
-                placeholder: self.tr("ui.settings.region_lock_country_placeholder"),
-                text: self.$country,
-                fieldWidth: 96)
+            if let displayed = self.countryResolution.displayedCountry {
+                SettingsValueRow(
+                    symbol: "flag",
+                    title: self.tr("ui.settings.region_lock_expected_country"),
+                    value: AppViewModel.regionLockCountryDisplayText(displayed, language: self.language))
+            } else {
+                SettingsTextFieldRow(
+                    symbol: "flag",
+                    title: self.tr("ui.settings.region_lock_expected_country"),
+                    placeholder: self.tr("ui.settings.region_lock_country_manual_placeholder"),
+                    text: self.$country,
+                    fieldWidth: 96)
+            }
+
+            // 件L 接合点：归一失败等拦截提示在弹层内可见（设置页区既有渲染保留）。
+            if let notice = self.appViewModel.regionLockSettingsNotice {
+                Text(notice)
+                    .font(.app(size: T.FontSize.caption, weight: .regular))
+                    .foregroundStyle(nativeSecondaryLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             HStack(spacing: T.space4) {
                 Button {
@@ -711,7 +760,7 @@ struct RegionLockChangeConfirmView: TranslatingView {
 
                 Button {
                     guard self.canConfirm else { return }
-                    self.appViewModel.confirmRegionLockChange(country: self.country)
+                    self.appViewModel.confirmRegionLockChange(country: self.countryResolution.effectiveCountry)
                 } label: {
                     Label(self.tr("ui.proxy.region_lock_change"), systemImage: "lock.rotation")
                 }

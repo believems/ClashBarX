@@ -1129,6 +1129,7 @@
 "ui.settings.region_lock_enable_notice" = "开启前请确认：核验将按设置的频率向第三方 IP／地区查询服务请求节点出口 IP 及地区；无合格节点时将阻断受保护路径；控制器失联时记为「保护未确认」并持续告警。";
 "ui.settings.region_lock_enable_confirm" = "开启";
 "ui.settings.region_lock_country_placeholder" = "国家码（如 US）";
+"ui.settings.region_lock_country_manual_placeholder" = "该地区名无法自动识别国家，请填写国家代码或中文名";
 "ui.settings.region_lock_probe_notice" = "开启后将按设置向第三方查询节点出口 IP 及地区，不会自动访问 AI 服务页面。";
 "ui.proxy.region_lock_badge" = "已锁定 %@";
 "ui.proxy.region_lock_switch_confirm" = "AI 出口已锁定为 `%1$@`，切换到 `%2$@` 会把锁定改为 `%2$@`。";

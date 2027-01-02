@@ -103,6 +103,28 @@ struct SettingsMenuRow<Options: View>: View {
     }
 }
 
+/// 只读值行（件L 追加D：期望国家推导态）——图标标签左＋值文本右，值样式取
+/// 设置页持续状态区 valueRow 先例（body regular 主色、单行截断）。
+struct SettingsValueRow: View {
+    let symbol: String
+    let title: String
+    let value: String
+
+    var body: some View {
+        HStack(spacing: T.space8) {
+            SettingsRowLabel(symbol: self.symbol, title: self.title)
+                .layoutPriority(1)
+            Spacer(minLength: 0)
+            Text(self.value)
+                .font(.app(size: T.FontSize.body, weight: .regular))
+                .foregroundStyle(self.nativePrimaryLabel)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .menuRowPadding(vertical: T.space4)
+    }
+}
+
 struct SettingsTextFieldRow: View {
     let symbol: String
     let title: String
