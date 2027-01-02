@@ -37,6 +37,13 @@ extension AppViewModel {
 
     func restoreSavedConfigDirectory() {
         configService.setConfigDirectory(workingDirectoryManager.configDirectoryURL)
+        // 目录扫描在无选择时兜底取排序第一个——先按持久化的所选文件名恢复用户
+        // 选择，恢复不到才接受兜底，不让兜底抢先写盘覆盖用户选择。
+        if let selectedName = defaults.string(forKey: selectedConfigKey),
+           let restored = configService.availableConfigs.first(where: { $0.lastPathComponent == selectedName })
+        {
+            configService.selectConfig(restored)
+        }
         if let selected = configService.selectedConfig {
             _ = self.syncSelectedConfigSelection(selected)
         }
