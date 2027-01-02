@@ -53,7 +53,7 @@ AI 地区」块，核验只出现在该块的「锁定核验」子块**，设置
 | # | 反馈 | 现状（代码位置） | 问题实质 |
 |---|---|---|---|
 | P1 | 「一堆开关看不懂」「不是只管 AI 吗」 | 已启用后一次渲染 19 行：11 行设置（分组、地区、期望国家、落地实测频率、校验 IPv6、偏离时、粘性出口、严格模式、通用代理出口与 AI 同国、通用组无节点时阻断、账号所属地区）＋8 个分组开关（`regionLockConfigRows`，`SystemTabView+RegionLock.swift:128-247`） | 常用项与调优项无层级；8 个分组开关在「通用代理出口与 AI 同国」默认开（`RegionLockPolicyRecord.alignGeneralExit`，`RegionLockPolicyStore.swift:54`）时无条件展开（:218-227），把非 AI 的分组名直接列在 AI 出口设置里；标签用术语（粘性出口、偏离时、落地实测频率），说明只在悬停提示里 |
-| P2 | 「锁定状态区跟出口检测啥关系，有没有重复」「一键检测与重新检测并列」 | 出口面板有「检测时间」（`ExitRegionSectionView.swift:179-181`）与「一键检测」（:61-76）；状态区有「上次核验」「实测国家」「期望国家」（`SystemTabView+RegionLock.swift:351-361`）与「重新检测」（:379-385） | 两块各有一套时间、实测与动作，用词相同（检测／核验／重测／复核混用）；状态区的「期望国家」与设置行「期望国家」（:160-169）重复；「实测国家」是节点集合，与出口面板的「位置」含义不同却都叫实测 |
+| P2 | 「锁定状态区跟出口检测啥关系，有没有重复」「一键检测与重新检测并列」 | 出口面板有「检测时间」（`ExitRegionSectionView.swift:176-178`）与「一键检测」（:61-76）；状态区有「上次核验」「实测国家」「期望国家」（`SystemTabView+RegionLock.swift:351-361`）与「重新检测」（:379-385） | 两块各有一套时间、实测与动作，用词相同（检测／核验／重测／复核混用）；状态区的「期望国家」与设置行「期望国家」（:160-169）重复；「实测国家」是节点集合，与出口面板的「位置」含义不同却都叫实测 |
 | P3 | 阻断时只看到「出口未知」 | 阻断徽标统一为「已阻断：节点出口尚未核验通过」（`regionLockGroupBadgeKey` `.blocked` 分支，`AppViewModel+RegionLockSettings.swift:502-503`）；五种阻断原因里只有「环境不可证」与「尚无核验记录」在状态区有提示行（`regionLockBlockedReasonHintKey`，:513-523；状态区渲染 `SystemTabView+RegionLock.swift:334-350`） | 状态行没有把原因写出来；用户不知道该改配置、改锁还是重试 |
 | P4 | 启用后才发现 AI 被阻断 | 启用弹层只有固定说明（`SystemTabView+RegionLock.swift:558-568`）；环境等价性不可证要到首次核验（`AppViewModel+RegionLockOrchestration.swift:892`）才暴露，结果为拒绝产物 | 用户在毫不知情的情况下进入阻断态 |
 | P5 | 期望国家行显示代码「US」的可编辑框，与启用弹层显示国家名不一致 | 已由国家选择器件解决：设置页期望国家行与账号所属地区行均为 `RegionLockCountryPickerRow`（`SystemTabView+RegionLock.swift:160-169`、:236-246），启用弹层同（:600-606） | 本稿以其落地后的状态为基线 |
@@ -374,7 +374,7 @@ static func regionLockEnablePreflight(
 
 **弹层形态**：判定为 `willBlock` 时，在固定说明两段（`SystemTabView+RegionLock.swift:558-568`）与
 「锁定分组」行（:570）之间插入一个警示块：圆角矩形（`nativeControlFill` 底，先例
-`ExitRegionSectionView.swift:367-370`），内含：
+`ExitRegionSectionView.swift:365-368`），内含：
 
 | 元素 | 样式 | 文案 |
 |---|---|---|
@@ -503,7 +503,7 @@ integration ← 环境摘要修复（wt/l4-envsummary，已合入 5f77682b）
 新增 `Tests/ClashBarTests/RegionLockSettingsUXTests.swift`，并修改 `RegionLockSettingsUITests.swift`
 的 key 数组。纯设计稿不运行测试；以下为实施时的用例清单。
 
-### 6.1 源码扫描式契约测试（先例 `UpgradeAndExitRegionWordingTests.swift:45-84`）
+### 6.1 源码扫描式契约测试（先例 `UpgradeAndExitRegionWordingTests.swift:45-85`）
 
 | 用例 | 断言 |
 |---|---|
@@ -714,3 +714,4 @@ integration ← 环境摘要修复（wt/l4-envsummary，已合入 5f77682b）
 | N1′ | integration 前进到 `b4fd7631`（弹层底色统一已合入，与本稿改动面重叠：发丝分隔抽为公共组件） | **成立**（主仓 HEAD 即该提交）。①头部与 §5.1 基准改为 `b4fd7631`，并注明「实施时 integration 继续前进则以符号名定位、行号仅作索引」；受影响行号按该提交重校——`ExitRegionSectionView.swift`：`HairlineSeparator()` :134（:133 为注释）、AI 小标题 :137-139、检测时间 :177、按钮行 :180-202、`reportRows` :109-203、`valueRow` :205-229、警示块先例 :367、`ExitCheckSitesPanelView` :398；`UpgradeAndExitRegionWordingTests.swift` 先例测试 :45-84；`AppMaterialStyle.appBorderedButtonStyle` :114-122（该文件新增 75 行）；`SystemTabView+RegionLock.swift` 行数不变（仅 `.sheet`→`.appSheet` 一处，:53）。②§3.2 发丝分隔行与 §3.5「锁定核验」子块、§5.1 的分隔写法改为 `HairlineSeparator()`，不再用 `Rectangle().fill(nativeSeparator)`；§5.2 依赖表补该组件；§6.1 增「发丝分隔用公共组件」扫描断言 | 已修 |
 | N12 | 「留痕 :1101-1114」应为 :1101-1113 | **成立**（:1114 是 `return sample`，:1115 为闭合括号）。§3.7 与 §5.1 更正 | 已修 |
 | N13 | §6.1 新断言标题「状态区两条提示不依赖检测报告」与内容不对应 | **成立**（断言只查存在与条件）。标题改为「状态区两条提示的存在与条件」；「手选目标不可用」允许「经 `regionLockHintText`」或「直接 `tr`」两种实现形态 | 已修 |
+| q1 | 第四轮复验新提：三处正文行号未随 `b4fd7631` 重校（§2 P2、§3.7、§6.1 先例） | **成立**（协调席实读：检测时间 :176-178、警示块 :365-368、先例函数 :45-85）。已更正 | 已修 |
