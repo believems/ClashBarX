@@ -78,28 +78,57 @@ public class TrayIconNativeTests
     {
         foreach (var (_, file) in Icons)
         {
-            byte[] ico = ReadEmbeddedIcon(file);
-            Assert.Equal(new[] { 16, 32 }, FrameWidths(ico));
-            int count = BitConverter.ToUInt16(ico, 4);
-            for (int i = 0; i < count; i++)
-            {
-                int entry = 6 + 16 * i;
-                int size = BitConverter.ToInt32(ico, entry + 8);
-                int offset = BitConverter.ToInt32(ico, entry + 12);
-                int width = ico[entry];
-                int xor = width * width * 4;
-                int mask = (width + 31) / 32 * 4 * width;
+            AssertBmpDoubleFrames(ReadEmbeddedIcon(file), file);
+        }
+    }
 
-                // CreateIconFromResourceEx 只认 BMP 帧：40 字节头、高 = 像素×2（含掩码）、32bpp、未压缩
-                Assert.Equal(40, BitConverter.ToInt32(ico, offset));
-                Assert.Equal(width, BitConverter.ToInt32(ico, offset + 4));
-                Assert.Equal(width * 2, BitConverter.ToInt32(ico, offset + 8));
-                Assert.Equal(32, BitConverter.ToUInt16(ico, offset + 14));
-                Assert.Equal(0, BitConverter.ToInt32(ico, offset + 16));
-                Assert.Equal(40 + xor + mask, size);
-                Assert.All(ico.AsSpan(offset + 40 + xor, mask).ToArray(), b => Assert.Equal(0, b));
+    [Fact]
+    public void 样图目录内四枚ico同样为BMP双帧()
+    {
+        string sampleDir = FindSampleDir();
+        Assert.False(string.IsNullOrEmpty(sampleDir), "未找到 windows/tray-state-samples 目录");
+        foreach (var (_, file) in Icons)
+        {
+            AssertBmpDoubleFrames(File.ReadAllBytes(Path.Combine(sampleDir, file)), file);
+        }
+    }
+
+    // CreateIconFromResourceEx 只认 BMP 帧：40 字节头、高 = 像素×2（含掩码）、32bpp、未压缩、掩码全零；帧为 16/32 双帧
+    private static void AssertBmpDoubleFrames(byte[] ico, string name)
+    {
+        Assert.True(new[] { 16, 32 }.SequenceEqual(FrameWidths(ico)), $"{name} 的帧尺寸应为 16/32");
+        int count = BitConverter.ToUInt16(ico, 4);
+        for (int i = 0; i < count; i++)
+        {
+            int entry = 6 + 16 * i;
+            int size = BitConverter.ToInt32(ico, entry + 8);
+            int offset = BitConverter.ToInt32(ico, entry + 12);
+            int width = ico[entry];
+            int xor = width * width * 4;
+            int mask = (width + 31) / 32 * 4 * width;
+
+            Assert.Equal(40, BitConverter.ToInt32(ico, offset));
+            Assert.Equal(width, BitConverter.ToInt32(ico, offset + 4));
+            Assert.Equal(width * 2, BitConverter.ToInt32(ico, offset + 8));
+            Assert.Equal(32, BitConverter.ToUInt16(ico, offset + 14));
+            Assert.Equal(0, BitConverter.ToInt32(ico, offset + 16));
+            Assert.Equal(40 + xor + mask, size);
+            Assert.All(ico.AsSpan(offset + 40 + xor, mask).ToArray(), b => Assert.Equal(0, b));
+        }
+    }
+
+    private static string FindSampleDir()
+    {
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            string candidate = Path.Combine(dir.FullName, "tray-state-samples");
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
             }
         }
+
+        return string.Empty;
     }
 
     private static byte[] ReadEmbeddedIcon(string file)
