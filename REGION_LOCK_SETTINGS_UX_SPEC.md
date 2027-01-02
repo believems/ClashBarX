@@ -1,10 +1,10 @@
 # 「锁定 AI 出口地区」设置区界面重整设计稿
 
 > 状态：**评审意见已处置（§11）；决策点 D-1／D-2 已拍板（2027-01-02，§8）；待复验定稿，定稿前不得派实施**。
-> 基准：`integration` `09fe83b0` 实读。并行件以合入后的状态为基线：环境摘要修复（分支
-> `wt/l4-envsummary` 提交 `3414a4bd`，本稿引用其函数与行号均按该提交实读）与国家选择器
-> （`COUNTRY_PICKER_SPEC.md` `40d07a15`；其决策点 D-a／D-c／D-d 尚待拍板，本稿按「期望国家行与
-> 账号所属地区行均为国家选择器」书写，D-d 的列表范围不影响本稿结构）。
+> 基准：`integration` `45d5ba62` 实读（已含环境摘要修复 `5f77682b` 与国家选择器 `45d5ba62` 两件合入
+> 结果；本稿全部代码位置均按该提交实读）。国家选择器设计稿 `COUNTRY_PICKER_SPEC.md` `628c8eee` 已定稿
+> （D-a／D-c／D-d 均已拍板，D-d＝复用选择器＋精简列表），本稿以「期望国家行与账号所属地区行均为
+> 国家选择器」为基线书写。
 > 已拍板口径：Q5＝A（分「常用」与「高级」两层，两块检测合并成一块）；Q6＝A（保持「核验不通过就
 > 阻断」，另加启用前检查与阻断原因写明）；D-1＝两个按钮；D-2＝设置卡在上、检测块在下。
 > 本稿不重列 Q5／Q6。
@@ -16,7 +16,7 @@
 | 术语 | 指什么 | 对应代码 | 耗时 |
 |---|---|---|---|
 | **检测** | 查「此刻」本机经当前路径的出口 IP 与 ChatGPT／Claude／Gemini 可用性；只由用户点击触发 | `requestExitRegionCheck()`（`AppViewModel+ExitRegion.swift:78`） | 秒级 |
-| **核验** | 逐个检查锁定地区各节点的实际落地国家，决定哪些节点可进入锁定范围 | `regionLockRequestManualProbe()`（`AppViewModel+RegionLockOrchestration.swift:245-247`） | 分钟级（分批、单节点超时 8 秒） |
+| **核验** | 逐个检查锁定地区各节点的实际落地国家，决定哪些节点可进入锁定范围 | `regionLockRequestManualProbe()`（`AppViewModel+RegionLockOrchestration.swift:249-251`） | 分钟级（分批、单节点超时 8 秒） |
 
 现状里两个按钮都叫「检测」是 BOSS 反馈「并列看不懂」的直接来源；重整后**检测只出现在「出口与
 AI 地区」块，核验只出现在该块的「锁定核验」子块**，设置卡的状态行用「核验」说明自身依据。
@@ -39,7 +39,7 @@ AI 地区」块，核验只出现在该块的「锁定核验」子块**，设置
 
 | 不做 | 原因 |
 |---|---|
-| 删除或合并任何策略字段、改变任何默认值 | Q6＝A 与「可以不用不能没有」；字段见 `RegionLockPolicyRecord`（`RegionLockPolicyStore.swift:26-63`） |
+| 删除或合并任何策略字段、改变任何默认值 | Q6＝A 与「可以不用不能没有」；字段见 `RegionLockPolicyRecord`（`RegionLockPolicyStore.swift:26-64`，默认值 :44-60） |
 | 把「立即检测」与「重新核验节点」合成一个按钮 | D-1 已拍板为两个按钮。两者耗时、隐私口径与在途互斥都不同（检测有首次隐私确认；核验有在途禁用）；合成会把分钟级操作藏在秒级操作后面 |
 | 改变「核验不通过就阻断」的既有行为 | Q6＝A |
 | 改锁时也做启用前检查 | 环境不可证是配置级问题，与地区无关；此时锁定已处于阻断态并显示原因（§3.6），无需再弹 |
@@ -51,12 +51,12 @@ AI 地区」块，核验只出现在该块的「锁定核验」子块**，设置
 
 | # | 反馈 | 现状（代码位置） | 问题实质 |
 |---|---|---|---|
-| P1 | 「一堆开关看不懂」「不是只管 AI 吗」 | 已启用后一次渲染 19 行：11 行设置（分组、地区、期望国家、落地实测频率、校验 IPv6、偏离时、粘性出口、严格模式、通用代理出口与 AI 同国、通用组无节点时阻断、账号所属地区）＋8 个分组开关（`regionLockConfigRows`，`SystemTabView+RegionLock.swift:128-238`） | 常用项与调优项无层级；8 个分组开关在「通用代理出口与 AI 同国」默认开（`RegionLockPolicyRecord.alignGeneralExit`，`RegionLockPolicyStore.swift:54`）时无条件展开（:209-218），把非 AI 的分组名直接列在 AI 出口设置里；标签用术语（粘性出口、偏离时、落地实测频率），说明只在悬停提示里 |
-| P2 | 「锁定状态区跟出口检测啥关系，有没有重复」「一键检测与重新检测并列」 | 出口面板有「检测时间」（`ExitRegionSectionView.swift:168-170`）与「一键检测」（:61-76）；状态区有「上次核验」「实测国家」「期望国家」（`SystemTabView+RegionLock.swift:334-344`）与「重新检测」（:362-369） | 两块各有一套时间、实测与动作，用词相同（检测／核验／重测／复核混用）；状态区的「期望国家」与设置行「期望国家」（:160）重复；「实测国家」是节点集合，与出口面板的「位置」含义不同却都叫实测 |
-| P3 | 阻断时只看到「出口未知」 | 阻断徽标按 `blockedReason` 只取「出口未知」或「无合格节点，已阻断」两种文案（`regionLockGroupBadgeKey`，`AppViewModel+RegionLockSettings.swift:537-540`）；五种阻断原因在状态区都没有说明（环境摘要修复后只为「环境不可证」与「尚无核验记录」两种补了提示行，:331 之后的插入） | 状态行没有把原因写出来；用户不知道该改配置、改锁还是重试 |
-| P4 | 启用后才发现 AI 被阻断 | 启用弹层只有固定说明（`SystemTabView+RegionLock.swift:562-577`）；环境等价性不可证要到首次核验（`AppViewModel+RegionLockOrchestration.swift:877`）才暴露，结果为拒绝产物 | 用户在毫不知情的情况下进入阻断态 |
-| P5 | 期望国家行显示代码「US」的可编辑框，与启用弹层显示国家名不一致 | 设置页为文本输入行（`RegionLockCountryRow`，`SystemTabView+RegionLock.swift:471-491`）；账号所属地区行只列代码（:258-265） | 由国家选择器件解决；本稿以其落地后的状态为基线 |
-| P6 | 状态行在「仅核验 IPv4」时只显示「仅核验 IPv4」 | `regionLockGroupBadgeKey` 在 locked 且 ipv4Only 时返回 `ui.proxy.region_lock_ipv4_only`（`AppViewModel+RegionLockSettings.swift:544`）；设置页状态区按 key 直接取文案（`SystemTabView+RegionLock.swift:319-321`） | 代理页徽标受宽度限制只显示短文案，设置页不该同样丢掉「已锁定 X」 |
+| P1 | 「一堆开关看不懂」「不是只管 AI 吗」 | 已启用后一次渲染 19 行：11 行设置（分组、地区、期望国家、落地实测频率、校验 IPv6、偏离时、粘性出口、严格模式、通用代理出口与 AI 同国、通用组无节点时阻断、账号所属地区）＋8 个分组开关（`regionLockConfigRows`，`SystemTabView+RegionLock.swift:128-247`） | 常用项与调优项无层级；8 个分组开关在「通用代理出口与 AI 同国」默认开（`RegionLockPolicyRecord.alignGeneralExit`，`RegionLockPolicyStore.swift:54`）时无条件展开（:218-227），把非 AI 的分组名直接列在 AI 出口设置里；标签用术语（粘性出口、偏离时、落地实测频率），说明只在悬停提示里 |
+| P2 | 「锁定状态区跟出口检测啥关系，有没有重复」「一键检测与重新检测并列」 | 出口面板有「检测时间」（`ExitRegionSectionView.swift:179-181`）与「一键检测」（:61-76）；状态区有「上次核验」「实测国家」「期望国家」（`SystemTabView+RegionLock.swift:351-361`）与「重新检测」（:379-385） | 两块各有一套时间、实测与动作，用词相同（检测／核验／重测／复核混用）；状态区的「期望国家」与设置行「期望国家」（:160-169）重复；「实测国家」是节点集合，与出口面板的「位置」含义不同却都叫实测 |
+| P3 | 阻断时只看到「出口未知」 | 阻断徽标统一为「已阻断：节点出口尚未核验通过」（`regionLockGroupBadgeKey` `.blocked` 分支，`AppViewModel+RegionLockSettings.swift:502-503`）；五种阻断原因里只有「环境不可证」与「尚无核验记录」在状态区有提示行（`regionLockBlockedReasonHintKey`，:513-523；状态区渲染 `SystemTabView+RegionLock.swift:334-350`） | 状态行没有把原因写出来；用户不知道该改配置、改锁还是重试 |
+| P4 | 启用后才发现 AI 被阻断 | 启用弹层只有固定说明（`SystemTabView+RegionLock.swift:558-568`）；环境等价性不可证要到首次核验（`AppViewModel+RegionLockOrchestration.swift:892`）才暴露，结果为拒绝产物 | 用户在毫不知情的情况下进入阻断态 |
+| P5 | 期望国家行显示代码「US」的可编辑框，与启用弹层显示国家名不一致 | 已由国家选择器件解决：设置页期望国家行与账号所属地区行均为 `RegionLockCountryPickerRow`（`SystemTabView+RegionLock.swift:160-169`、:236-246），启用弹层同（:600-606） | 本稿以其落地后的状态为基线 |
+| P6 | 状态行在「仅核验 IPv4」时只显示「仅核验 IPv4」 | `regionLockGroupBadgeKey` 在 locked 且 ipv4Only 时返回 `ui.proxy.region_lock_ipv4_only`（`AppViewModel+RegionLockSettings.swift:507`）；设置页状态区按 key 直接取文案（`SystemTabView+RegionLock.swift:319-321`） | 代理页徽标受宽度限制只显示短文案，设置页不该同样丢掉「已锁定 X」 |
 
 ## 3. 目标形态
 
@@ -90,7 +90,7 @@ AI 地区」块，核验只出现在该块的「锁定核验」子块**，设置
 | D3 | 锁定分组 | 菜单行，禁用只显示 | 已启用且本地 | `ui.settings.region_lock_group`（不变） | |
 | D4 | 锁定地区 | 菜单行 | 已启用且本地 | `ui.settings.region_lock_region`（不变） | 改选走改锁确认（D16，不变） |
 | D5 | 期望国家 | 国家选择器行（国家选择器件） | 已启用且本地 | 见 `COUNTRY_PICKER_SPEC.md` §2.3 | |
-| — | 发丝分隔线 | `Rectangle().fill(nativeSeparator).frame(height: T.stroke)` | 已启用且本地 | — | 先例 `ExitRegionSectionView.swift:134-136` |
+| — | 发丝分隔线 | `Rectangle().fill(nativeSeparator).frame(height: T.stroke)` | 已启用且本地 | — | 先例 `ExitRegionSectionView.swift:135-137` |
 | D6 | 状态行 | 图标＋单行文字，相位着色 | 已启用且本地 | §3.6 | 一行，不换行；文字超长尾部截断，悬停提示为同文案 |
 | D7 | 原因／待办提示行（0～n 行） | 提示行（`regionLockHintRow` 形态） | 已启用且本地，条件见 §3.6 | §3.6 | 只在需要用户知道或处理时出现 |
 | D8 | 操作行 | `[确认恢复]`（条件）… `[解除锁定]`，`appBorderedButtonStyle()` 普通中性样式，`controlSize(.small)` | 已启用且本地 | `ui.proxy.region_lock_confirm_recovery`／`ui.proxy.region_lock_unlock`（不变） | 「确认恢复」只在偏离待确认时出现 |
@@ -107,26 +107,26 @@ AI 地区」块，核验只出现在该块的「锁定核验」子块**，设置
 折叠内容是一组普通设置行，直接排在页面滚动区内，**不含 ScrollView**。每行由「设置行＋其下的
 一行白话说明」组成；说明行样式：caption、次要色、左侧缩进到标签文字起点（16＋`T.space6`），
 `.frame(maxWidth: .infinity, alignment: .leading)`＋`fixedSize(horizontal: false, vertical: true)`
-（与 `regionLockHintRow` 的 Text 写法一致，`SystemTabView+RegionLock.swift:439-443`）。悬停沿用既有
+（与 `regionLockHintRow` 的 Text 写法一致，`SystemTabView+RegionLock.swift:456-460`）。悬停沿用既有
 `.help` key（正式说明），说明行是白话版；A6b 分组行的悬停提示改用 `…general_groups_hint`
 （§9.2）。
 
 | 序 | 行标签（zh／en） | 控件 | 选项与默认值 | 白话说明（zh） | 变更生效方式 |
 |---|---|---|---|---|---|
-| A1 | 自动核验频率／Auto-verify frequency | 菜单行 | 仅手动／每 6 小时／每 12 小时／每 24 小时；默认**每 6 小时**（`probeIntervalHours = 6`） | 每隔多久自动逐个检查锁定地区节点的实际出口国家；选「仅手动」后只在你点「重新核验节点」时检查。 | 只写策略并重排周期（`updateRegionLockSettings`，`AppViewModel+RegionLockSettings.swift:141-147`） |
-| A2 | 同时核验 IPv6 出口／Also verify IPv6 exit | Toggle | 默认**开**（`probeIPv6 = true`） | 开启时节点要同时通过 IPv4 和 IPv6 两项检查才算合格；网络没有 IPv6 时可以关闭，状态会标注「仅核验 IPv4」。 | 重合成（`regionLockSettingsRequireResynthesis`，:112） |
+| A1 | 自动核验频率／Auto-verify frequency | 菜单行 | 仅手动／每 6 小时／每 12 小时／每 24 小时；默认**每 6 小时**（`probeIntervalHours = 6`） | 每隔多久自动逐个检查锁定地区节点的实际出口国家；选「仅手动」后只在你点「重新核验节点」时检查。 | 只写策略并重排周期（`updateRegionLockSettings`，`AppViewModel+RegionLockSettings.swift:130-136`） |
+| A2 | 同时核验 IPv6 出口／Also verify IPv6 exit | Toggle | 默认**开**（`probeIPv6 = true`） | 开启时节点要同时通过 IPv4 和 IPv6 两项检查才算合格；网络没有 IPv6 时可以关闭，状态会标注「仅核验 IPv4」。 | 重合成（`regionLockSettingsRequireResynthesis`，:101） |
 | A3 | 节点落到其他国家时／When a node exits another country | 菜单行 | 仅提示／提示并重新核验／提示并保持阻断直到我确认；默认**提示并重新核验**（`driftAction = .notifyAndRecheck`） | 核验发现某个节点实际落在别的国家时怎么办。无论选哪项，该节点都会立刻被移出锁定范围，AI 不会改走其他国家。 | 只写策略 |
-| A4 | 优先保持当前节点／Keep the current node when healthy | Toggle | 默认**开**（`sticky = true`） | 当前节点正常就一直用它，避免 AI 服务看到频繁变化的 IP；关闭后由内核按延迟自动挑选同国家的节点。 | 重合成（:107） |
-| A5 | 严格模式（关闭将解除锁定）／Strict mode (turning off unlocks) | Toggle | 默认**开**（`strict = true`） | 锁定期间，不符合条件的节点一律阻断，AI 分组不会改走其他国家。关闭会解除锁定并改为「仅提醒」。 | 关闭走既有确认（`applyRegionLockStrictToggle`，:352-361） |
-| A6 | 其他代理分组也走同一国家／Route other groups through the same country | Toggle | 默认**开**（`alignGeneralExit = true`） | 让 AI 以外的代理分组（如 Google、Telegram）也只用锁定国家的节点；下面可以按分组单独设置。 | 重合成（:108） |
+| A4 | 优先保持当前节点／Keep the current node when healthy | Toggle | 默认**开**（`sticky = true`） | 当前节点正常就一直用它，避免 AI 服务看到频繁变化的 IP；关闭后由内核按延迟自动挑选同国家的节点。 | 重合成（:96） |
+| A5 | 严格模式（关闭将解除锁定）／Strict mode (turning off unlocks) | Toggle | 默认**开**（`strict = true`） | 锁定期间，不符合条件的节点一律阻断，AI 分组不会改走其他国家。关闭会解除锁定并改为「仅提醒」。 | 关闭走既有确认（`applyRegionLockStrictToggle`，:316-325） |
+| A6 | 其他代理分组也走同一国家／Route other groups through the same country | Toggle | 默认**开**（`alignGeneralExit = true`） | 让 AI 以外的代理分组（如 Google、Telegram）也只用锁定国家的节点；下面可以按分组单独设置。 | 重合成（:97） |
 | A6a | 参与的分组（子标题＋计数）＋`[全部参与]` `[全部不参与]` | 子标题行＋两个小按钮 | 仅 A6 开启时显示；计数 n＝**当前参与的分组数**（不在 `generalExcludedGroups` 内的分组数） | 开：只使用锁定国家的节点；关：保持该分组原来的走法。 | 两个按钮分别把当前全部分组设为参与／不参与 |
-| A6b | 〈分组名〉× N（BOSS 配置为 8 个） | Toggle（缩进子行，无图标） | 默认**全部参与**（`generalExcludedGroups = []`） | 同上（悬停提示） | 重合成（:110） |
-| A7 | 分组没有同国节点时阻断／Block groups with no same-country node | Toggle | 默认**关**（`generalBlockWhenEmpty = false`）；A6 关闭时整行禁用 | 开启：某个参与的分组在锁定国家没有可用节点时直接阻断它，绝不改走其他国家。关闭：保持它原来的走法并持续提醒。 | 重合成（:109） |
-| A8 | 账号所在国家或地区（可选）／Account country or region (optional) | 国家选择器行（国家选择器件 D-d） | 默认**未填写**（`accountRegion = nil`） | 填写 AI 账号注册地的国家或地区后，当前出口与它不一致时会提醒；只作比较，不会自动改锁。 | 只写策略 |
+| A6b | 〈分组名〉× N（BOSS 配置为 8 个） | Toggle（缩进子行，无图标） | 默认**全部参与**（`generalExcludedGroups = []`） | 同上（悬停提示） | 重合成（:99） |
+| A7 | 分组没有同国节点时阻断／Block groups with no same-country node | Toggle | 默认**关**（`generalBlockWhenEmpty = false`）；A6 关闭时整行禁用 | 开启：某个参与的分组在锁定国家没有可用节点时直接阻断它，绝不改走其他国家。关闭：保持它原来的走法并持续提醒。 | 重合成（:98） |
+| A8 | 账号所在国家或地区（可选）／Account country or region (optional) | 国家选择器行（国家选择器件，精简列表＋首位「不设置」，`usesTableList: true, allowsNone: true`，现状 `SystemTabView+RegionLock.swift:236-246`） | 默认**未填写**（`accountRegion = nil`） | 填写 AI 账号注册地的国家或地区后，当前出口与它不一致时会提醒；只作比较，不会自动改锁。 | 只写策略 |
 
 要点：
 
-- A6b 的子行顺序沿用 `runningLaunch?.launch.regionLockMapping?.generalGroups`（`SystemTabView+RegionLock.swift:210`），与配置里的分组顺序一致。
+- A6b 的子行顺序沿用 `runningLaunch?.launch.regionLockMapping?.generalGroups`（`SystemTabView+RegionLock.swift:219`），与配置里的分组顺序一致。
 - A7 在 A6 关闭时禁用并把说明换成「需要先打开「其他代理分组也走同一国家」」（`ui.settings.region_lock_general_block_when_empty.disabled`）；现状里它在任何情况下都可改，但没有 A6 时该字段没有作用。
 - 「已修改 n 项」的 n 由纯函数 `regionLockAdvancedModifiedCount(_:)` 计算：A1～A8 中与 `RegionLockPolicyRecord()` 默认值不同的字段数（`generalExcludedGroups` 非空计 1，`accountRegion` 非 nil 计 1）；n 为 0 时不显示后缀。目的：让用户知道高级层里有自己改过的东西。
 
@@ -171,7 +171,7 @@ content
 
 | 方案 | 做法 | 对本稿的影响 |
 |---|---|---|
-| a 冻结上报 | 折叠头点击时置 `appViewModel.regionLockFoldAnimating = true`，0.5 秒后复位（`Task.sleep`，覆盖 spring 的 0.30 秒响应）；`MenuBarRoot+Layout.updateCurrentTabContentHeight` 在该标记为真时忽略上报，复位后按最终高度上报一次 | §6.1 增加「冻结标记的置位与复位」断言；`PopoverLayoutModel` 不改 |
+| a 冻结上报 | 折叠头点击时置 `appViewModel.regionLockFoldAnimating = true`，0.5 秒后复位（`Task.sleep`，覆盖 spring 的 0.30 秒响应）。冻结期间 `MenuBarRoot+Layout.updateCurrentTabContentHeight` 不采纳测量值，但把每个被忽略的测量值缓存为最后值 `appViewModel.regionLockFoldLastMeasuredHeight`。**复位处显式补报**：`HeightReportingModifier` 的 `.task(id: height)` 只在高度变化时回调，动画结束后复位不会再触发回调，因此复位处必须直接调用 `updateCurrentTabContentHeight(regionLockFoldLastMeasuredHeight, for: .network)`（非 network 页复位时跳过，不改其它页的高度） | §6.1 增加「冻结标记的置位与复位」「缓存最后测量值并在复位处上报」两条断言；`PopoverLayoutModel` 不改 |
 | b 去掉高度动画 | 折叠容器的 `.animation(.spring…)` 只作用于折叠头的 `chevron` 旋转，内容高度一步到位（单次上报） | §6.1「折叠隐藏写法」断言中的 `.animation(.spring…)` 改为只允许出现在折叠头 |
 
 **状态记忆**：三处折叠状态都用 `@AppStorage` 持久化，键名沿用仓库先例
@@ -221,11 +221,11 @@ content
 | 检测站点面板 | 折叠内容，随主折叠收起 | 现状：与报告区同在一个 `maxHeight` 折叠容器内（:18-28） |
 | **锁定核验子块** | 折叠内容；**在 `content` 里报告分支（`if let report … else …`）之后同层独立渲染**，不放进 `reportRows`；守卫 `regionLockPolicy?.enabled == true && !isRemoteTarget` | 开启锁定不产出检测报告：若放进 `reportRows`，「已启用但从未点过立即检测」时「重新核验节点」「链路图」入口会整体消失；远程态不显示上一台机器的结果（既有口径） |
 | 节点上次核验 | 子块内常驻 | `regionLockState.lastVerifiedAt`；为 nil 显示「尚未核验」 |
-| 下次自动核验 | 子块内，`probeIntervalHours > 0` 时显示 | 现状条件（`SystemTabView+RegionLock.swift:345`） |
+| 下次自动核验 | 子块内，`probeIntervalHours > 0` 时显示 | 现状条件（`SystemTabView+RegionLock.swift:362`） |
 | 核验进度 | **不在此处显示**；并入设置卡状态行（§3.6 S3） | 一处一事 |
-| 重新核验节点 | 子块内按钮；核验在途时禁用 | 在途判定 `regionLockControl.activeProbe != nil`，并读取 `regionLockProbeActivityTick`（`AppViewModel.swift:926`）驱动刷新；先例 `AppViewModel+RegionLockLinkGraph.swift:110,611` |
+| 重新核验节点 | 子块内按钮；核验在途时禁用 | 在途判定 `regionLockControl.activeProbe != nil`，并读取 `regionLockProbeActivityTick`（`AppViewModel.swift:928`）驱动刷新；先例 `AppViewModel+RegionLockLinkGraph.swift:110,613` |
 | 链路图 | 子块内按钮 | 既有 `presentRegionLockLinkGraph()` |
-| 通用分组提示（收窄／未同国／阻断／排除） | 子块内提示行 | `regionLockHintText`（`AppViewModel+RegionLockSettings.swift:565-580`）；是核验结果对通用分组的影响，归明细 |
+| 通用分组提示（收窄／未同国／阻断／排除） | 子块内提示行 | `regionLockHintText`（`AppViewModel+RegionLockSettings.swift:542-557`）；是核验结果对通用分组的影响，归明细 |
 | 期望国家、实测国家 | **删除独立行** | 期望国家已是设置行 D5；实测国家集合只在「偏离」原因行里以「期望 X，实测 Y」出现（§3.6），AI 三行的括号国家已是用户关心的「此刻出口」 |
 | 手选冲突、手选目标不可用、账号地区不一致 | 移到设置卡状态行下（D7） | 都需要用户处理，归状态（§3.6 S4 行） |
 
@@ -234,18 +234,20 @@ content
 | 现状 | 重整后 | key |
 |---|---|---|
 | 一键检测 | **立即检测**（Check now） | `ui.exit_region.action.check`（改值；`ui.exit_region.empty` 中引用的按钮名同步改） |
-| 重新检测 | **重新核验节点**（Re-verify nodes） | `ui.proxy.region_lock_recheck`（改值；代理页锁定组右键菜单共用此 key，`ProxyTabView+RegionLock.swift:160`，同步生效） |
+| 重新检测 | **重新核验节点**（Re-verify nodes） | `ui.proxy.region_lock_recheck`（改值；代理页锁定组右键菜单共用此 key，`ProxyTabView+RegionLock.swift:159`，同步生效） |
 | 上次核验（本机） | 节点上次核验（Nodes last verified） | `ui.settings.region_lock_last_verified`（改值） |
 | 下次复核 | 下次自动核验（Next auto-verify） | `ui.settings.region_lock_next_recheck`（改值） |
-| （无） | 锁定核验（Lock verification）小标题，样式同「AI 出口」小标题（`ExitRegionSectionView.swift:139-141`） | `ui.settings.region_lock_verify_subtitle`（新增） |
+| （无） | 锁定核验（Lock verification）小标题，样式同「AI 出口」小标题（`ExitRegionSectionView.swift:140-142`） | `ui.settings.region_lock_verify_subtitle`（新增） |
 | （无） | 尚未核验（Not yet） | `ui.settings.region_lock_never_verified`（新增） |
 
 ### 3.6 状态行
 
-**文案来源**：相位→key 沿用 `regionLockGroupBadgeKey`（`AppViewModel+RegionLockSettings.swift:524-546`；
-环境摘要修复 `3414a4bd` 后 `.blocked` 统一返回 `ui.proxy.region_lock_reject_blocked`，该提交中位于
-:526-548）；设置卡的状态行文字由新增纯函数 `regionLockSettingsStatusLine` 组装，与代理页徽标共用 key
-但允许拼接后缀：
+**文案来源**：相位→key 沿用 `regionLockGroupBadgeKey`（`AppViewModel+RegionLockSettings.swift:489-509`；
+`.blocked` 统一返回 `ui.proxy.region_lock_reject_blocked`，:502-503），**只有一处有意偏离**：该函数在
+locked 且 ipv4Only 时主 key 返回 `ui.proxy.region_lock_ipv4_only`（:507），这是代理页徽标受宽度限制的
+短文案口径；设置卡状态行的 locked 分支**主 key 恒为 `ui.proxy.region_lock_badge`**，`ipv4Only` 只决定
+是否追加 `suffixKey`（否则会得到「仅核验 IPv4 · 仅核验 IPv4」并丢失「已锁定 X」）。代理页徽标仍用
+原函数，不受影响。设置卡的状态行由新增纯函数 `regionLockSettingsStatusLine` 组装：
 
 ```swift
 struct RegionLockStatusLine: Equatable {
@@ -265,12 +267,13 @@ static func regionLockSettingsStatusLine(
     expectedCountry: String) -> RegionLockStatusLine?
 ```
 
-**函数只覆盖 S3～S9**（已启用且本地目标下的七个相位态）：`.idle` 返回 nil（S0）；`pendingVerification`
-且 `progress != nil` 时主文案 key 取 `ui.proxy.region_lock_pending_progress`。S1（仅提醒）与 S2（远程
-目标）没有相位语义，不由该函数产出：S1 由 D11 仅提醒区的第一行承担（`ui.settings.region_lock_notify_only`，
-`regionLockNotifyOnlyArea`，`SystemTabView+RegionLock.swift:59-63`），S2 由 D2 远程提示行承担
-（`ui.settings.region_lock_remote_unavailable`，同文件 :36-40）。下表列出全部十种状态是为了对照完整，
-S0～S2 行的「文案 key」只说明其来源行。
+**函数只覆盖 S3～S9**（已启用且本地目标下，五种相位 `pendingVerification`／`locked`／`blocked`／
+`applyFailed`／`protectionUnconfirmed` 的七个状态形态）：`.idle` 返回 nil（S0）；`pendingVerification`
+且 `progress != nil` 时主文案 key 取 `ui.proxy.region_lock_pending_progress`；`locked` 的主文案 key 恒为
+`ui.proxy.region_lock_badge`（见上）。S1（仅提醒）与 S2（远程目标）没有相位语义，不由该函数产出：
+S1 由 D11 仅提醒区的第一行承担（`ui.settings.region_lock_notify_only`，`regionLockNotifyOnlyArea`，
+`SystemTabView+RegionLock.swift:59-63`），S2 由 D2 远程提示行承担（`ui.settings.region_lock_remote_unavailable`，
+同文件 :36-40）。下表列出全部十种状态是为了对照完整，S0～S2 行的「文案 key」只说明其来源行。
 
 | # | 条件 | 状态行文字（zh） | 颜色语义 | 图标 | 其下的提示行（D7） | 操作（D8） |
 |---|---|---|---|---|---|---|
@@ -280,7 +283,7 @@ S0～S2 行的「文案 key」只说明其来源行。
 | S3 | `pendingVerification` | 正在核验出口；有进度时「正在核验出口 n/m」 | 中性 | `arrow.triangle.2.circlepath` | — | `[解除锁定]` |
 | S4 | `locked` | 已锁定 `美国 (US)`；ipv4Only 时后缀「· 仅核验 IPv4」 | 正向 | `lock.fill` | 与相位无关、存在即显示的两条：手选目标不可用（`app.regionlock.manual_target_unavailable`，来自 `hints` 中 `kind == .manualTargetUnavailable`）；账号地区不一致（`ui.proxy.region_lock_account_mismatch`，`regionLockAccountRegionMismatch` 为真） | `[解除锁定]` |
 | S5 | `locked`／`pendingVerification` 且存在锁定组的手选冲突 | 与手动选择冲突，请核对 | 警示 | `exclamationmark.circle` | 冲突明细：组「X」的手选「Y」与锁定目标冲突，请核对；S4 的两条存在即显示的提示同样适用 | `[解除锁定]` |
-| S6 | `blocked` 且 `driftPendingConfirmation` | 已阻断：节点出口尚未核验通过 | 危险 | `exclamationmark.octagon` | 重测已通过，保持阻断至确认（`ui.settings.region_lock_drift_pending`） | `[确认恢复]` `[解除锁定]` |
+| S6 | `blocked` 且 `driftPendingConfirmation`（函数输入与 S7 相同：`.blocked`；两行的区分只体现在 D7 提示与 D8 按钮） | 已阻断：节点出口尚未核验通过 | 危险 | `exclamationmark.octagon` | 重测已通过，保持阻断至确认（`ui.settings.region_lock_drift_pending`） | `[确认恢复]` `[解除锁定]` |
 | S7 | `blocked`（其余） | 已阻断：节点出口尚未核验通过 | 危险 | `exclamationmark.octagon` | **原因行**（见下表，必有） | `[解除锁定]` |
 | S8 | `applyFailed` | 无法应用地区锁定 | 危险 | `xmark.octagon` | 地区锁定的配置未能生效。首次启用失败会自动撤销，改锁失败会恢复原锁定；请检查内核连接后重试。 | `[解除锁定]` |
 | S9 | `protectionUnconfirmed` | 未能确认保护生效，请检查连接 | 警示 | `exclamationmark.shield` | 控制器失联或产物无法验证，正在持续告警；可点「重新核验节点」重试，或解除锁定。 | `[解除锁定]` |
@@ -294,18 +297,18 @@ S7 的原因行按 `blockedReason` 与环境采样结果取文案（图标 `excl
 
 | 判定顺序 | 条件 | 文案（zh） | key |
 |---|---|---|---|
-| 1 | `environmentUnequivalenceReason != nil` | 检测环境无法与主核一致：〈字段级原因〉。 | `ui.settings.region_lock_blocked_reason.environment`（环境摘要修复新增，`3414a4bd` zh :1132；%@ 为 `failure.reasonText(t:)`） |
+| 1 | `environmentUnequivalenceReason != nil` | 检测环境无法与主核一致：〈字段级原因〉。 | `ui.settings.region_lock_blocked_reason.environment`（zh :1132；%@ 为 `failure.reasonText(t:)`） |
 | 2 | `.unverified` | 还没有核验过节点；核验通过前 AI 分组保持阻断。 | `ui.settings.region_lock_blocked_reason.pending`（环境摘要修复新增，改值） |
 | 3 | `.unknown` | 上次核验没有得到可信结果（查询服务异常或超时），节点暂不采信；点「重新核验节点」再试。 | `…blocked_reason.unknown`（新增） |
 | 4 | `.deviated` | 有节点实测落在其他国家（期望 `%1$@`，实测 `%2$@`），已被移出锁定范围；锁定不会改走其他国家。 | `…blocked_reason.deviated`（新增；参数取 `expectedCountry` 与 `measuredCountries` 排序拼接） |
 | 5 | `.unavailable` | 锁定地区「`%1$@`」目前没有落地在 `%2$@` 的节点；锁定保持，不会改走其他国家。 | `…blocked_reason.unavailable`（新增；参数取 `policy.option` 与 `expectedCountry`） |
 | 6 | `.optionInvalid` | 锁定地区不可用，或所在分组无法判定；请改选锁定地区，或解除锁定。 | `…blocked_reason.option_invalid`（新增） |
 
-原因判定扩展自环境摘要修复的 `regionLockBlockedReasonHintKey`（`3414a4bd` 中 :550-560；该函数对
-`.unknown`／`.deviated`／`.unavailable`／`.optionInvalid` 返回 nil）：本稿要求阻断时必有原因行，故四种
-原因各补一个 key；判定函数改为返回「key＋参数」的结构，便于测试逐格核对。环境分支的参数是
+原因判定扩展自 `regionLockBlockedReasonHintKey`（`AppViewModel+RegionLockSettings.swift:513-523`；该
+函数对 `.unknown`／`.deviated`／`.unavailable`／`.optionInvalid` 返回 nil）：本稿要求阻断时必有原因行，
+故四种原因各补一个 key；判定函数改为返回「key＋参数」的结构，便于测试逐格核对。环境分支的参数是
 `failure.reasonText(t:)` 的结果，`t` 由调用方注入（与状态区现有写法一致，`SystemTabView+RegionLock.swift`
-`3414a4bd` :334-350），函数本身不做本地化：
+:334-350），函数本身不做本地化：
 
 ```swift
 struct RegionLockBlockedReasonLine: Equatable {
@@ -322,16 +325,17 @@ static func regionLockBlockedReasonLine(
     t: (String, [CVarArg]) -> String) -> RegionLockBlockedReasonLine?
 ```
 
-S8 的说明行依据协调器：首次启用应用失败会撤销策略（`RegionLockCoordinator.swift:732-740`），因此
+S8 的说明行依据协调器：首次启用应用失败会撤销策略（`RegionLockCoordinator.swift:733-741`），因此
 S8 只在改锁失败恢复原锁等路径上短暂可见。
 
-颜色语义固定为四档，与现状一致（`regionLockPhaseTint`，`SystemTabView+RegionLock.swift:459-466`）：
-正向＝`nativePositive`、警示＝`nativeWarning`、危险＝`nativeCritical`、中性＝`nativeSecondaryLabel`。
+颜色语义固定为四档，与现状一致（`regionLockPhaseTint`，`SystemTabView+RegionLock.swift:476-483`）：
+正向＝`nativePositive`、警示＝`nativeWarning`、危险＝`nativeCritical`、中性＝`nativeSecondaryLabel`；
+`hasManualConflict` 为真时 tint 恒为 `.warning`（S5，优先于相位色）。
 
 ### 3.7 启用前检查
 
 **触发时机**：用户点总开关或代理页「一键开启」时，`requestRegionLockEnable()`
-（`AppViewModel+RegionLockSettings.swift:155-162`）在打开启用弹层前计算一次判定，结果存
+（`AppViewModel+RegionLockSettings.swift:144-151`）在打开启用弹层前计算一次判定，结果存
 `regionLockEnablePreflight`（非发布属性，弹层 `onAppear` 读取）。弹层打开期间不重复计算；
 用户在弹层内切换分组或地区不改变判定（判定与地区无关）。
 
@@ -357,20 +361,19 @@ static func regionLockEnablePreflight(
 
 | 顺序 | 条件 | 含义 |
 |---|---|---|
-| 1 | `sample.failure != nil` | 环境摘要采不成（DNS 字段形态无法摘要、企业代理节点缺失或残缺、运行产物不可读或无法解析）→ 核验实例不会发起出站连接，节点全部未知，锁定分组被改写为只剩 REJECT（`RegionLockEnvironmentSampler`，`RegionLockProbeGlue.swift`；采样入口 `AppViewModel+RegionLockOrchestration.swift:877-883`） |
-| 2 | `!probeBinaryAvailable` | 核验用的是本机托管内核（`:882`）；缺失则核验会话无法启动。取值用既有 `hasInstalledManagedMihomoCore()`（`AppViewModel+Initialization.swift:173-175`） |
+| 1 | `sample.failure != nil` | 环境摘要采不成（DNS 字段形态无法摘要、企业代理节点缺失或残缺、运行产物不可读或无法解析）→ 核验实例不会发起出站连接，节点全部未知，锁定分组被改写为只剩 REJECT（`RegionLockEnvironmentSampler`，`RegionLockProbeGlue.swift`；采样入口 `AppViewModel+RegionLockOrchestration.swift:892-898`） |
+| 2 | `!probeBinaryAvailable` | 核验用的是本机托管内核（:897）；缺失则核验会话无法启动。取值用既有 `hasInstalledManagedMihomoCore()`（`AppViewModel+Initialization.swift:173-175`） |
 | — | 其余 | `ok` |
 
-输入装配：环境采样必须**无副作用**。环境摘要修复的 `regionLockProbeEnvironmentSample()`
-（`3414a4bd`，`AppViewModel+RegionLockOrchestration.swift:1079-1103`）会写
-`regionLockState.environmentUnequivalenceReason` 并记日志，启用前不应改写运行态；本稿把其中的采样
-部分（:1081-1089）抽成 `regionLockEnvironmentSample()`（纯读：取运行产物内容→`RegionLockEnvironmentSampler.sample`，
+输入装配：环境采样必须**无副作用**。`regionLockProbeEnvironmentSample()`（`AppViewModel+RegionLockOrchestration.swift:1090-1115`）
+会写 `regionLockState.environmentUnequivalenceReason` 并记日志，启用前不应改写运行态；本稿把其中的采样
+部分（:1092-1100）抽成 `regionLockEnvironmentSample()`（纯读：取运行产物内容→`RegionLockEnvironmentSampler.sample`，
 取不到内容时为 `RegionLockEnvironmentSample(summary: nil, failure: .productUnreadable)`），
-`regionLockProbeEnvironmentSample()` 改为先调它再做留痕（:1090-1102），行为不变。启用弹层只用纯读版本。
+`regionLockProbeEnvironmentSample()` 改为先调它再做留痕（:1101-1114），行为不变。启用弹层只用纯读版本。
 
-**弹层形态**：判定为 `willBlock` 时，在固定说明两段（`SystemTabView+RegionLock.swift:567-577`）与
-「锁定分组」行（:579）之间插入一个警示块：圆角矩形（`nativeControlFill` 底，先例
-`ExitRegionSectionView.swift:345-348`），内含：
+**弹层形态**：判定为 `willBlock` 时，在固定说明两段（`SystemTabView+RegionLock.swift:558-568`）与
+「锁定分组」行（:570）之间插入一个警示块：圆角矩形（`nativeControlFill` 底，先例
+`ExitRegionSectionView.swift:367-370`），内含：
 
 | 元素 | 样式 | 文案 |
 |---|---|---|
@@ -380,7 +383,7 @@ static func regionLockEnablePreflight(
 | 补充 | caption 三级色 | `你仍然可以开启，开启后按上述状态运行。` |
 
 按钮不变：`[取消]` ＋ 确认按钮；**确认按钮保持可用**（由用户决定是否继续），可用条件仍为既有
-`canConfirm`（`SystemTabView+RegionLock.swift:548-557`）。判定为 `willBlock` 时确认按钮的文字由
+`canConfirm`（`SystemTabView+RegionLock.swift:539-548`）。判定为 `willBlock` 时确认按钮的文字由
 「开启」改为「**继续启用**」（`ui.settings.region_lock_enable_confirm_despite_block`），让后果写在
 按钮上；判定为 `ok` 时弹层与现状一致（按钮仍为「开启」）。
 字段级原因文案沿用环境摘要修复的 `app.regionlock.environment_*` 六个 key，经 `reasonText(t:)` 生成，
@@ -411,7 +414,7 @@ static func regionLockEnablePreflight(
 | 条件 | 结果 |
 |---|---|
 | A6 关 | 不渲染 A6a／A6b；A7 禁用并显示禁用说明 |
-| A6 开 | 渲染 A6a 子标题行与 A6b 全部分组子行；分组来自 `generalGroups`（现状 `SystemTabView+RegionLock.swift:209-218` 的守卫不变） |
+| A6 开 | 渲染 A6a 子标题行与 A6b 全部分组子行；分组来自 `generalGroups`（现状 `SystemTabView+RegionLock.swift:218-227` 的守卫不变） |
 | A6 开、分组列表为空 | A6a 显示「参与的分组（0）」，不显示两个按钮，并加一行「当前配置没有可参与的代理分组」 |
 
 **呈现方式**
@@ -438,53 +441,48 @@ static func regionLockEnablePreflight(
 - **分组子行**：无图标；左侧缩进 16＋`T.space6`（与父行标签文字对齐）；标签为分组原名（不改写、
   不翻译，分组名是用户配置的数据）；右侧 Toggle；悬停提示同说明行。开关语义不变：开＝参与同国收
   窄（从 `generalExcludedGroups` 移除），关＝排除（加入 `generalExcludedGroups`），经
-  `regionLockGeneralGroupBinding`（`SystemTabView+RegionLock.swift:240-256`）。
+  `regionLockGeneralGroupBinding`（`SystemTabView+RegionLock.swift:249-265`）。
 - **全部参与／全部不参与**：一次性写入 `generalExcludedGroups`（参与＝移除当前列表中的全部分组；
   不参与＝追加当前列表中的全部分组），经 `updateRegionLockSettings`，触发现有的重合成路径
-  （`regionLockSettingsRequireResynthesis`，`AppViewModel+RegionLockSettings.swift:110`）。
+  （`regionLockSettingsRequireResynthesis`，`AppViewModel+RegionLockSettings.swift:99`）。
 - 分组列表不在 ScrollView 内，行数再多也只是页面滚动区里的普通行。
 
 ## 5. 改动面与合并顺序
 
-### 5.1 改动面（行号按 `09fe83b0`）
+### 5.1 改动面（行号按 `45d5ba62`）
 
 | 文件 | 改动 | 锚点 |
 |---|---|---|
-| `Views/MenuBar/SystemTabView+RegionLock.swift` | ① `regionLockSection`：默认层重排——D1～D11；② `regionLockConfigRows` 拆为「默认层行」（分组、地区、期望国家）与「高级层行」（A1～A8）；③ 删除 `regionLockStatusArea` 中的时间行、进度行、重新检测／链路图按钮与通用分组提示，保留状态行、原因／待办提示与操作行；④ 新增折叠组件与说明行组件、`RegionLockUIStateKeys`；⑤ `RegionLockBoundaryView` 改用统一折叠组件；⑥ `RegionLockEnableConsentView` 增加警示块 | `regionLockSection` :22-56；`regionLockConfigRows` :128-238；`regionLockStatusArea` :309-417；`regionLockValueRow` :419-433；`RegionLockBoundaryView` :495-528；启用弹层 :532-684（说明 :562-577，按钮 :633-653，`onAppear` :659-668） |
-| `Views/MenuBar/ExitRegionSectionView.swift` | ① 标题按钮文案 key 改值（代码不变）；② `isExpanded` 改 `@AppStorage`；③ **在 `content` 的报告分支（`if let report … else …`）之后、同一 `VStack` 内独立渲染「锁定核验」子块**（不进 `reportRows`）：发丝分隔＋小标题＋两行时间＋按钮行＋通用分组提示；守卫 `regionLockPolicy?.enabled == true && !isRemoteTarget`；④ 检测站点面板位置不变（仍在折叠容器内） | `isExpanded` :12；折叠容器 :18-28；`content` :80-106（报告分支 :92-103）；`reportRows` :108-195；`valueRow` :197-221（复用）；小标题样式 :139-141 |
+| `Views/MenuBar/SystemTabView+RegionLock.swift` | ① `regionLockSection`：默认层重排——D1～D11；② `regionLockConfigRows` 拆为「默认层行」（分组、地区、期望国家）与「高级层行」（A1～A8）；③ 删除 `regionLockStatusArea` 中的时间行、进度行、重新检测／链路图按钮与通用分组提示，保留状态行、原因／待办提示与操作行；④ 新增折叠组件与说明行组件、`RegionLockUIStateKeys`；⑤ `RegionLockBoundaryView` 改用统一折叠组件；⑥ `RegionLockEnableConsentView` 增加警示块 | `regionLockSection` :22-56；`regionLockConfigRows` :128-247（期望国家选择器行 :160-169，分组开关 :218-227，账号地区选择器行 :236-246；辅助函数 `regionLockGeneralGroupBinding` :249-265、`regionLockSelectionRow` :285-304）；`regionLockStatusArea` :309-434（状态行 :313-332，阻断原因提示 :334-350，时间行 :351-366，进度 :367-371，按钮 :378-418）；`regionLockValueRow` :436-450；`regionLockHintRow` :452-463；`regionLockPhaseSymbol` :465-474；`regionLockPhaseTint` :476-483；`RegionLockBoundaryView` :488-521；启用弹层 :525-670（`canConfirm` :539-548，说明 :558-568，分组行 :570，按钮 :619-641，`onAppear` :645-654） |
+| `Views/MenuBar/ExitRegionSectionView.swift` | ① 标题按钮文案 key 改值（代码不变）；② `isExpanded` 改 `@AppStorage`；③ **在 `content` 的报告分支（`if let report … else …`）之后、同一 `VStack` 内独立渲染「锁定核验」子块**（不进 `reportRows`；可抽成独立私有函数）：发丝分隔＋小标题＋两行时间＋按钮行＋通用分组提示；守卫 `regionLockPolicy?.enabled == true && !isRemoteTarget`；④ 检测站点面板位置不变（仍在折叠容器内） | `isExpanded` :12；折叠容器 :18-28；标题行 :36-78（检测按钮 :61-76）；`content` :80-107（报告分支 :92-103）；`reportRows` :109-205；发丝分隔 :135-137；小标题 :140-142；`valueRow` :207-231（复用）；`ExitCheckSitesPanelView` :400 |
 | `Views/MenuBar/SystemTabView.swift` | 网络页两张卡先后对调 | :734-737 |
-| `ViewModels/AppViewModel+RegionLockSettings.swift` | ① 新增 `RegionLockStatusLine` 与 `regionLockSettingsStatusLine(…)`（相位→文案 key＋参数＋后缀，含 ipv4Only 后缀与进度）；② 新增 `RegionLockBlockedReasonLine` 与 `regionLockBlockedReasonLine(…)`（扩展并替代环境摘要修复的 `regionLockBlockedReasonHintKey`，`3414a4bd` :550-560）；③ 新增 `regionLockAdvancedModifiedCount`；④ 新增 `RegionLockEnablePreflight`／`RegionLockEnableBlockReason`／`regionLockEnablePreflight(sample:probeBinaryAvailable:)`；⑤ `requestRegionLockEnable` 计算并保存判定；⑥ 新增 `setRegionLockGeneralGroupsAll(_ included: Bool)` | `requestRegionLockEnable` :155-162；`regionLockGroupBadgeKey` :524-546（不改；`3414a4bd` :526-548）；`regionLockHintText` :565-580 |
-| `ViewModels/AppViewModel+RegionLockOrchestration.swift` | 抽出无副作用的 `regionLockEnvironmentSample()`；`regionLockProbeEnvironmentSample()` 改为先调它再留痕 | `3414a4bd`：`regionLockProbeEnvironmentSample()` :1079-1103（采样 :1081-1089，留痕 :1090-1102）；`regionLockProbeEnvironmentSummary()` :1073-1076；`environmentUnequivalenceReason` :104 |
-| `Services/RegionLockProbeGlue.swift` | 无改动；本稿引用 `RegionLockEnvironmentSample`／`RegionLockEnvironmentSampleFailure.reasonText(t:)` | `3414a4bd` :143-146／:149-183（`reasonText` :169-182） |
-| `Views/MenuBar/SystemTabView+RegionLock.swift`（环境摘要修复已落地的部分） | 本稿重排状态区时保留其阻断原因提示行逻辑，改调 `regionLockBlockedReasonLine` | `3414a4bd` :334-350 |
-| `ViewModels/AppViewModel.swift` | 新增 `var regionLockEnablePreflight: RegionLockEnablePreflight = .ok`；兜底 a 启用时另加 `var regionLockFoldAnimating = false`（§3.4） | `regionLockState` :357 附近 |
-| `Views/MenuBar/ProxyTabView+RegionLock.swift` | 无代码改动；右键菜单「重新检测」随 key 改值显示为「重新核验节点」 | :160-162 |
-| `Resources/Localization/{zh-Hans,en}.lproj/Localizable.strings` | 新增 30 个 key、改值 17 个、删除 2 个（§9） | zh :844-880（exit_region）、:1093-1181（region_lock） |
-| `Tests/ClashBarTests/RegionLockSettingsUITests.swift` | key 数组增删 | :1481-1572 |
+| `ViewModels/AppViewModel+RegionLockSettings.swift` | ① 新增 `RegionLockStatusLine` 与 `regionLockSettingsStatusLine(…)`（相位→文案 key＋参数＋后缀，含 ipv4Only 后缀与进度；locked 主 key 恒为 badge）；② 新增 `RegionLockBlockedReasonLine` 与 `regionLockBlockedReasonLine(…)`（扩展并替代 `regionLockBlockedReasonHintKey` :513-523）；③ 新增 `regionLockAdvancedModifiedCount`；④ 新增 `RegionLockEnablePreflight`／`RegionLockEnableBlockReason`／`regionLockEnablePreflight(sample:probeBinaryAvailable:)`；⑤ `requestRegionLockEnable` 计算并保存判定；⑥ 新增 `setRegionLockGeneralGroupsAll(_ included: Bool)` | `requestRegionLockEnable` :144-151；`updateRegionLockSettings` :108-138；`regionLockSettingsRequireResynthesis` :93-103；`applyRegionLockStrictToggle` :316-325；`regionLockGroupBadgeKey` :489-509（不改）；`regionLockAccountRegionMismatch` :527-533；`regionLockHintText` :542-557 |
+| `ViewModels/AppViewModel+RegionLockOrchestration.swift` | 抽出无副作用的 `regionLockEnvironmentSample()`；`regionLockProbeEnvironmentSample()` 改为先调它再留痕 | `regionLockProbeEnvironmentSample()` :1090-1115（采样 :1092-1100，留痕 :1101-1114）；`regionLockProbeEnvironmentSummary()` :1084-1086；`regionLockRunningProductContent()` :1118-1125；`environmentUnequivalenceReason` :104 |
+| `Services/RegionLockProbeGlue.swift` | 无改动；本稿引用 `RegionLockEnvironmentSample`／`RegionLockEnvironmentSampleFailure.reasonText(t:)` | :162-165／:168-202（`reasonText` :188-201） |
+| `ViewModels/AppViewModel.swift` | 新增 `var regionLockEnablePreflight: RegionLockEnablePreflight = .ok`；兜底 a 启用时另加 `var regionLockFoldAnimating = false` 与 `var regionLockFoldLastMeasuredHeight: CGFloat = 0`（§3.4） | `regionLockState` :357 附近；`regionLockProbeActivityTick` :928 |
+| `Views/MenuBar/ProxyTabView+RegionLock.swift` | 无代码改动；右键菜单「重新检测」随 key 改值显示为「重新核验节点」 | :159-161 |
+| `Resources/Localization/{zh-Hans,en}.lproj/Localizable.strings` | 新增 30 个 key、改值 17 个、删除 2 个（§9） | zh :845-901（exit_region）、:1095-1196（region_lock）；en 同 key |
+| `Tests/ClashBarTests/RegionLockSettingsUITests.swift` | key 数组增删 | :1529-1635（`measured_country` :1561，`progress` :1564） |
 | `Tests/ClashBarTests/RegionLockSettingsUXTests.swift`（新） | §6 | — |
 | `CHANGELOG.md` | Unreleased 增一条 | — |
 
-### 5.2 合并顺序约束
+### 5.2 合并顺序
 
 ```
-integration ← 环境摘要修复（wt/l4-envsummary，提交 3414a4bd，待合入）
-           ← 国家选择器（wt/l4-picker，待 D-a／D-c／D-d 拍板后实施）
-           ← 本稿
+integration ← 环境摘要修复（wt/l4-envsummary，已合入 5f77682b）
+           ← 国家选择器（wt/l4-picker，已合入 45d5ba62）
+           ← 本稿（最后合入，基于 45d5ba62 实施）
 ```
 
-本稿依赖前两者的产物，必须最后合入：
+本稿依赖的前两件均已合入，不再有并行合并冲突；本稿直接在其合入结果上实施：
 
-| 依赖 | 来自 | 本稿用到的符号（行号按 `3414a4bd`） |
+| 依赖 | 来自 | 本稿用到的符号（行号按 `45d5ba62`） |
 |---|---|---|
-| 带原因的环境采样 | 环境摘要修复 | `RegionLockEnvironmentSample`／`.failure`（`RegionLockProbeGlue.swift:143-146`）、`RegionLockEnvironmentSampleFailure.reasonText(t:)`（:169-182）、`regionLockState.environmentUnequivalenceReason`（`AppViewModel+RegionLockOrchestration.swift:104`）、`regionLockProbeEnvironmentSample()`（:1079-1103）、`ui.proxy.region_lock_reject_blocked`（zh :1146）、`ui.settings.region_lock_blocked_reason.environment／.pending`（zh :1132-1133）、`isExitRegionAIBlockedByRegionLock`（`AppViewModel+ExitRegion.swift:151`） |
-| 期望国家行与账号所属地区行的选择器 | 国家选择器 | `RegionLockCountryPickerRow`（替代 `RegionLockCountryRow` :471-491）、D-d 的账号地区选择器 |
+| 带原因的环境采样 | 环境摘要修复 | `RegionLockEnvironmentSample`／`.failure`（`RegionLockProbeGlue.swift:162-165`）、`RegionLockEnvironmentSampleFailure.reasonText(t:)`（:188-201）、`regionLockState.environmentUnequivalenceReason`（`AppViewModel+RegionLockOrchestration.swift:104`）、`regionLockProbeEnvironmentSample()`（:1090-1115）、`ui.proxy.region_lock_reject_blocked`（zh :1152）、`ui.settings.region_lock_blocked_reason.environment／.pending`（zh :1132-1133）、`isExitRegionAIBlockedByRegionLock`（`AppViewModel+ExitRegion.swift:151`） |
+| 期望国家行与账号所属地区行的选择器 | 国家选择器 | `RegionLockCountryPickerRow`（设置页 :160-169、:236-246；启用弹层 :600-606；改锁弹层 :712）、`RegionLockCountryHintRow`（:608） |
 
-可预见的合并冲突点（三方都改同一文件）：`regionLockConfigRows`（选择器替换 :160 与 :227-237）、
-`regionLockStatusArea`（环境摘要修复在 :334-350 插入原因提示行）、`AppViewModel+RegionLockSettings.swift`
-的 `regionLockGroupBadgeKey` 邻域、两份语言包的 region_lock 段、测试 key 数组。处置口径：以
-`09fe83b0` 之后的前两者合入结果为底，本稿在其上重排；本稿的 `regionLockBlockedReasonLine` 替代
-环境摘要修复的 `regionLockBlockedReasonHintKey`，覆盖其「其余原因不展开」口径（依据 Q6 ②），
-其余保持。
+本稿对已合入代码的唯一口径覆盖：`regionLockBlockedReasonLine` 替代 `regionLockBlockedReasonHintKey`
+（:513-523），覆盖其「其余原因不展开」口径（依据 Q6 ②）；其余保持。
 
 ### 5.3 实施前置步骤：真机实测内容高度
 
@@ -506,11 +504,12 @@ integration ← 环境摘要修复（wt/l4-envsummary，提交 3414a4bd，待合
 
 | 用例 | 断言 |
 |---|---|
-| 折叠隐藏写法 | `SystemTabView+RegionLock.swift` 中每个折叠容器的修饰链（`.frame(maxHeight:` 起）依次含 `.clipped()`、`.opacity(`；容器所在 `VStack` 带 `.animation(.spring(response: 0.30, dampingFraction: 0.80), value:`；**容器自身的修饰链上不出现 `fixedSize(`**；内容行 `Text` 允许 `fixedSize(horizontal: false, vertical: true)`（现有先例）。若启用 §3.4 兜底 b，则 `.animation(.spring…` 只允许出现在折叠头的 `chevron` 上 |
-| 兜底 a 的冻结标记（仅启用 a 时） | 折叠头点击处理内同时存在置真与 0.5 秒后复位的写法；`MenuBarRoot+Layout.swift` 的 `updateCurrentTabContentHeight` 在标记为真时提前返回 |
+| 折叠隐藏写法 | 对 `SystemTabView+RegionLock.swift` 与 `ExitRegionSectionView.swift` 两个文件中每个折叠容器（修饰链以 `.frame(maxHeight:` 起）断言：其后依次含 `.clipped()`、`.opacity(`；容器所在 `VStack` 带 `.animation(.spring(response: 0.30, dampingFraction: 0.80), value:`；**容器自身的修饰链上不出现 `fixedSize(`**；内容行 `Text` 允许 `fixedSize(horizontal: false, vertical: true)`（现有先例）。若启用 §3.4 兜底 b，则 `.animation(.spring…` 只允许出现在折叠头的 `chevron` 上 |
+| 兜底 a 的冻结标记（仅启用 a 时） | 折叠头点击处理内同时存在置真与 0.5 秒后复位的写法；`MenuBarRoot+Layout.swift` 的 `updateCurrentTabContentHeight` 在标记为真时把测量值写入 `regionLockFoldLastMeasuredHeight` 后返回（不采纳）；复位处显式调用 `updateCurrentTabContentHeight(regionLockFoldLastMeasuredHeight, for: .network)`（缓存最后测量值并在复位处上报） |
 | 无蓝色突出按钮 | 两个视图文件中 `.appBorderedButtonStyle(` 出现次数 ≥ 现状，且不含 `prominent: true` 与 `.borderedProminent` |
 | 分组开关只在 A6 开时渲染 | `regionLockConfigRows` 窗口内 `ForEach(generalGroups` 之前存在 `if policy.alignGeneralExit`（或等价守卫） |
-| 锁定核验子块不依赖检测报告 | `ExitRegionSectionView.swift` 中 `ui.settings.region_lock_verify_subtitle` 的出现位置不得位于 `if let report` 包裹之内：断言其在源码中的位置晚于 `private var content` 且早于 `private func reportRows`（即写在 `content` 内、报告分支之外），且其前 600 字符内存在 `isRemoteTarget` 判定 |
+| 锁定核验子块不依赖检测报告 | `ExitRegionSectionView.swift` 中 `ui.settings.region_lock_verify_subtitle` **不得出现在 `reportRows` 函数体内**（从 `private func reportRows` 起到其闭合括号为止的区间），且其前 600 字符内存在 `isRemoteTarget` 判定；子块写在 `content` 内或抽成独立私有函数均可 |
+| 状态区两条提示不依赖检测报告 | `SystemTabView+RegionLock.swift` 状态区内存在 `regionLockHintText(hint)` 调用，且 `AppViewModel+RegionLockSettings.swift` 的 `regionLockHintText` 内含 `app.regionlock.manual_target_unavailable`；`ui.proxy.region_lock_account_mismatch` 出现在 `SystemTabView+RegionLock.swift` 状态区内，且其前 400 字符内存在 `regionLockAccountRegionMismatch` 判定 |
 | 折叠状态持久化 | 三个 `@AppStorage(` 声明的键与 `RegionLockUIStateKeys` 常量逐字相等，默认值分别为 `false`／`false`／`true` |
 | 卡片顺序 | `SystemTabView.swift` 网络分支中 `self.regionLockSection` 出现在 `ExitRegionSectionView()` 之前 |
 | 旧按钮名不残留 | 语言包中不再有值为「一键检测」「重新检测」「上次核验（本机）」「下次复核」的条目 |
@@ -522,7 +521,7 @@ integration ← 环境摘要修复（wt/l4-envsummary，提交 3414a4bd，待合
 | S3 无进度 | `.pendingVerification`，progress nil | `ui.proxy.region_lock_pending` |
 | S3 有进度 | progress (12, 64) | 主文案 key 为 `ui.proxy.region_lock_pending_progress`，参数 `["12", "64"]` |
 | S4 | `.locked`，ipv4Only false，`expectedCountry = "US"` | 「已锁定 %@」，参数 `["US"]`，`suffixKey == nil`，tint `.positive` |
-| S4 仅 IPv4 | `.locked`，ipv4Only true | 参数 `["US"]`，`suffixKey == "ui.proxy.region_lock_ipv4_only"` |
+| S4 仅 IPv4 | `.locked`，ipv4Only true，`expectedCountry = "US"` | **主文案 key 仍为 `ui.proxy.region_lock_badge`**（有意偏离 `regionLockGroupBadgeKey` 的 `ui.proxy.region_lock_ipv4_only`），参数 `["US"]`，`suffixKey == "ui.proxy.region_lock_ipv4_only"`，tint `.positive` |
 | S5 | `.locked`＋冲突 | `ui.proxy.region_lock_conflict`，tint `.warning` |
 | S6 | `.blocked`＋`driftPendingConfirmation` | 函数结果为 `ui.proxy.region_lock_reject_blocked`、tint `.critical`；「重测已通过」提示与「确认恢复」按钮由视图层按 `driftPendingConfirmation` 渲染，函数不产出 |
 | S7 × 6 种原因 | 环境不可证／`.unverified`／`.unknown`／`.deviated`／`.unavailable`／`.optionInvalid` | 原因行 key 与 §3.6 表逐格一致；`.deviated` 参数为期望与排序拼接的实测；`.unavailable` 参数为选项与期望国家；环境不可证优先于其余 |
@@ -584,8 +583,8 @@ integration ← 环境摘要修复（wt/l4-envsummary，提交 3414a4bd，待合
 | D-1 | 「立即检测」与「重新核验节点」是两个按钮还是一个 | ① 两个按钮：检测放检测块标题行，核验放「锁定核验」子块，名称用「检测／核验」区分；② 一个按钮「全部检测」先检测再核验 | **已拍板 ①（2027-01-02）**。两者耗时差两个量级，隐私确认与在途互斥口径不同；§3.5 按此定稿 |
 | D-2 | 两张卡的先后 | ① 设置卡在上、检测块在下；② 保持现状（检测块在上） | **已拍板 ①（2027-01-02）**。状态摘要在上、明细在下；§3.1 按此定稿 |
 
-已拍板的 Q5／Q6 不重列；国家选择器的 D-a／D-c／D-d 在 `COUNTRY_PICKER_SPEC.md` 待拍板，本稿结构
-不依赖其结果。本稿无其它待拍板事项。
+已拍板的 Q5／Q6 不重列；国家选择器的 D-a／D-c／D-d 已在 `COUNTRY_PICKER_SPEC.md` `628c8eee` 拍板，
+本稿以其定稿为基线。本稿无其它待拍板事项。
 
 ## 9. 文案 key 清单
 
@@ -656,8 +655,8 @@ integration ← 环境摘要修复（wt/l4-envsummary，提交 3414a4bd，待合
 
 | key | 原用途 | 处置 |
 |---|---|---|
-| `ui.settings.region_lock_progress` | 状态区「核验进度 %d/%d」提示行 | 全仓唯一调用方是状态区（`SystemTabView+RegionLock.swift:352`）；进度并入状态行（`ui.proxy.region_lock_pending_progress`）后删除，并从测试 key 数组（`RegionLockSettingsUITests.swift:1516`）移除 |
-| `ui.settings.region_lock_measured_country` | 状态区「实测国家」行 | 全仓唯一调用方是状态区（`SystemTabView+RegionLock.swift:338`）；该行删除后无调用方，删除并从测试 key 数组（`RegionLockSettingsUITests.swift:1513`）移除 |
+| `ui.settings.region_lock_progress` | 状态区「核验进度 %d/%d」提示行 | 全仓唯一调用方是状态区（`SystemTabView+RegionLock.swift:369`）；进度并入状态行（`ui.proxy.region_lock_pending_progress`）后删除，并从测试 key 数组（`RegionLockSettingsUITests.swift:1564`）移除 |
+| `ui.settings.region_lock_measured_country` | 状态区「实测国家」行 | 全仓唯一调用方是状态区（`SystemTabView+RegionLock.swift:355`）；该行删除后无调用方，删除并从测试 key 数组（`RegionLockSettingsUITests.swift:1561`）移除 |
 
 被删除的独立行中，「期望国家」所用 key `ui.settings.region_lock_expected_country` 仍由选择器行
 使用，不删。
@@ -668,15 +667,15 @@ integration ← 环境摘要修复（wt/l4-envsummary，提交 3414a4bd，待合
 |---|---|---|
 | 网络页内容高度是否恒高于可用高（折叠不改变面板高度） | 按行数估算，未真机实测 | §5.3 实施前置步骤（两种屏幕 × 三态）；不通过则按 §3.4 兜底 |
 | 折叠动画期间 `reportHeight` 的中间值是否引起往返抖动 | 按代码路径推断为不会（`PanelLayoutSizing.panelHeight` 取 `min`），未实测 | §5.3 步骤 2～3 |
-| 国家选择器 D-d 的账号地区列表范围 | 待拍板（`COUNTRY_PICKER_SPEC.md`） | 不影响本稿结构；A8 的选项以选择器件为准 |
+| 国家选择器 D-d 的账号地区列表范围 | **已拍板**（`COUNTRY_PICKER_SPEC.md` `628c8eee` 定稿）：复用选择器＋精简列表（随包表补键后 30 个国家＋首位「不设置」），`45d5ba62` 已落地（`SystemTabView+RegionLock.swift:236-246`，`usesTableList: true, allowsNone: true`） | 本稿 A8 行沿用，不再有待定项 |
 
-本稿引用的 `09fe83b0` 代码位置均按该提交实读；环境摘要修复的函数、行号与文案 key 按 `3414a4bd`
-实读。
+本稿引用的全部代码位置均按 `45d5ba62` 实读。
 
 ## 11. 评审处置台账
 
-来源：对 `5748f06f` 的评审结论（修后可通过：1 Critical＋7 Important＋4 Minor＋2 处行号），以及
-BOSS 同日拍板 D-1＝①、D-2＝①。逐条先在代码上核实，再处置；全部采纳，无反驳。
+来源：对 `5748f06f` 的评审结论（修后可通过：1 Critical＋7 Important＋4 Minor＋2 处行号），BOSS 同日
+拍板 D-1＝①、D-2＝①；以及对 `45465c72` 的聚焦复验结论（上一轮全部闭环；新提 3 Important＋8 Minor）。
+逐条先在代码上核实，再处置；除 N4 中一处行号外全部采纳（见该行说明）。
 
 | 编号 | 意见摘要 | 核实结果与处置 | 状态 |
 |---|---|---|---|
@@ -696,3 +695,14 @@ BOSS 同日拍板 D-1＝①、D-2＝①。逐条先在代码上核实，再处�
 | 行号 2 | 「重新检测」实为 :362-369 | **成立**。§2 P2 更正 | 已修 |
 | D-1／D-2 | BOSS 拍板均为 ① | §8 改为「已拍板（2027-01-02）」；§1.2、§3.1、§3.5 据此定稿；本稿无其它待拍板事项 | 已修 |
 | 补充 | 环境摘要修复已提交 `3414a4bd` | 头部基准、§3.6、§3.7、§5.1、§5.2 中的函数名与行号按该提交实读更新（`regionLockProbeEnvironmentSample()` :1079-1103、`regionLockBlockedReasonHintKey` :550-560、`regionLockGroupBadgeKey` :526-548、`RegionLockEnvironmentSample` :143-146、`reasonText` :169-182、状态区提示行 :334-350） | 已修 |
+| N1 | 基线脱节：integration 已前进到 `45d5ba62` | **成立**（主仓 HEAD 即该提交，环境摘要修复 `5f77682b` 与国家选择器 `45d5ba62` 均已合入）。头部基准改为 `45d5ba62`，删去「待合入／尚待拍板」；§5.2 改为「envsummary（已合入）→ picker（已合入）→ 本稿最后合入」并删去并行冲突段；§10 D-d 改为已拍板（`628c8eee`：复用选择器＋精简列表，补键后 30 个）；§5.1 全部锚点按 `45d5ba62` 重新实读（见该表；复验例证 `canConfirm` :539、启用说明 :558、弹层 `onAppear` :645、`reportRows` :109、`valueRow` :207、UITests keys 数组 :1529 均与实读一致；`regionLockConfigRows` 实为 :128-247，:303-304 是其辅助函数 `regionLockSelectionRow` 的闭合） | 已修 |
+| N2 | §3.6「沿用 `regionLockGroupBadgeKey`」与 S4 不自洽 | **成立**（该函数 locked 且 ipv4Only 时主 key 为 `ui.proxy.region_lock_ipv4_only`，:507）。§3.6 写明 statusLine 的 locked 分支主 key 恒为 `ui.proxy.region_lock_badge`、`ipv4Only` 只决定 suffixKey，是对徽标函数的有意偏离，代理页徽标不受影响；§6.2 S4 仅 IPv4 用例补主文案 key 与 tint 断言 | 已修 |
+| N3 | 兜底 a「复位后按最终高度上报一次」缺触发机制 | **成立**（`HeightReportingModifier` 的 `.task(id: height)` 只在高度变化时回调，`HeightReportingModifier.swift:10-12`）。§3.4 兜底 a 补全：冻结期间把被忽略的测量值缓存为 `regionLockFoldLastMeasuredHeight`（与 `regionLockFoldAnimating` 一并放 `AppViewModel`，§5.1 同步），复位处显式调用 `updateCurrentTabContentHeight(regionLockFoldLastMeasuredHeight, for: .network)`；§6.1 兜底 a 断言补「缓存最后测量值并在复位处上报」 | 已修 |
+| N4 | 行号群 | **除一处外均成立**。UITests keys 数组改 :1529-1635（§5.1）、删除表 :1561／:1564（§9.3）、警示块先例改 `ExitRegionSectionView.swift:367-370`（§3.7）、环境摘要四个函数行号按 `45d5ba62`（§5.1、§5.2、§10）、§2 P5 账号行改为选择器行 :160-169／:236-246（`regionLockAccountRegionOptions` 已由国家选择器删除，实读确认不存在）、zh region_lock 段改 :1095-1196、exit_region 段 :845-901（§5.1）。**一处不成立**：`StatusItemController.swift` 的 `updateMaximumPanelHeight` 在 `45d5ba62` 实读为 :663（:662 是其上一行注释「超高屏上面板保持菜单尺寸」），保留 :663 | 已修（一处按实读保留） |
+| N5 | §6.1 子块位置断言过约束 | **成立**。改为「`ui.settings.region_lock_verify_subtitle` 不得出现在 `reportRows` 函数体内」＋前 600 字符内有 `isRemoteTarget` 判定，接受抽成独立私有函数；§5.1 同步注明 | 已修 |
+| N6 | §6.2 S4 提示用例的指向句无对应断言 | **成立**。§6.1 新增「状态区两条提示不依赖检测报告」扫描断言（状态区内 `regionLockHintText(hint)` 调用＋视图模型 `regionLockHintText` 含 `manual_target_unavailable` key；`region_lock_account_mismatch` 在状态区内且前 400 字符内有 `regionLockAccountRegionMismatch` 判定） | 已修 |
+| N7 | 颜色段补「`hasManualConflict` 为真时 tint 恒为 `.warning`」 | **成立**。§3.6 颜色段补入 | 已修 |
+| N8 | S6 行注明函数输入同 S7 | **成立**。§3.6 S6 条件列补「函数输入与 S7 相同：`.blocked`；区分只体现在 D7 提示与 D8 按钮」 | 已修 |
+| N9 | 「七个相位态」改为「五种相位下的七个状态形态」 | **成立**。§3.6 改写 | 已修 |
+| N10 | §6.1 折叠断言范围扩到 `ExitRegionSectionView` | **成立**。§6.1「折叠隐藏写法」改为对两个文件的所有折叠容器断言，措辞与 §3.4 模板对齐 | 已修 |
+| N11 | 头部锚定 `COUNTRY_PICKER_SPEC.md` 改为 `628c8eee` | **成立**。头部、§8、§10 改为 `628c8eee` | 已修 |
