@@ -182,7 +182,8 @@ enum RegionLockLinkGraphAssembler {
         }
     }
 
-    /// 改锁选项（原始目录顺序；空池计数 0／目录不可判定 nil 均不可新选；国家仅取建议表）。
+    /// 改锁选项（原始目录顺序；空池计数 0／目录不可判定 nil 均不可新选；国家取
+    /// 建议表的选项名推导）。
     static func changeLockOptions(
         originalOptions: [String],
         catalog: RegionCandidateCatalog?,
@@ -197,7 +198,7 @@ enum RegionLockLinkGraphAssembler {
             return RegionLockLinkGraphOption(
                 option: option,
                 displayName: displayName(option),
-                country: countryTable?.countryCode(for: option),
+                country: countryTable?.suggestedCountryCode(forOption: option),
                 candidateCount: count,
                 isCurrent: option == lockedOption)
         }

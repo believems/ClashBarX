@@ -278,7 +278,7 @@ extension AppViewModel {
             .first { !RegionCandidateResolver.builtinPolicyNames.contains($0.displayName) }?
             .displayName
         let option = snapshotNow ?? fallbackMember
-        let country = option.flatMap { RegionCountryTable.load()?.countryCode(for: $0) }
+        let country = option.flatMap { RegionCountryTable.load()?.suggestedCountryCode(forOption: $0) }
         return RegionLockCandidateSuggestion(group: group, option: option, suggestedCountry: country)
     }
 
