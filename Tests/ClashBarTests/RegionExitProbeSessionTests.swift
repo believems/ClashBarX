@@ -1,6 +1,7 @@
 import Foundation
 import ProxyHelperShared
 import XCTest
+import Yams
 @testable import ClashBar
 
 /// v1.5 件L L2.2：隔离探测实例——蓝图 YAML 生成、端口规划、三态判定、会话编排
@@ -49,7 +50,8 @@ final class RegionExitProbeSessionTests: XCTestCase {
     }
 
     /// 等价环境嵌入：DNS（nameserver、proxy-server 通道、既有按域策略）与企业代理节点
-    /// （dialer-proxy 引用可解析）；按域策略与生产注入器同形并合并既有条目（I-3）。
+    /// （dialer-proxy 引用可解析）；按域策略按地址列表形态复刻主核既有条目并合并
+    /// 前置代理域名导向 system（I-3）。
     func testComposerEmbedsEnvironment() {
         let blueprint = self.makeBlueprint(nodeNames: ["N1"])
         let environment = RegionProbeEnvironmentSummary(
@@ -57,7 +59,7 @@ final class RegionExitProbeSessionTests: XCTestCase {
                 isEnabled: true,
                 nameservers: ["192.0.2.53", "198.51.100.53"],
                 proxyServerNameservers: ["198.51.100.53"],
-                nameserverPolicy: ["existing.example": "8.8.4.4"],
+                nameserverPolicy: ["existing.example": ["8.8.4.4"]],
                 proxyServerNameserverPolicy: nil),
             corpProxy: .active(RegionProbeCorpProxySummary(
                 nodeName: "clashbarx-corp-forward-proxy",
@@ -71,16 +73,44 @@ final class RegionExitProbeSessionTests: XCTestCase {
         XCTAssertTrue(yaml.contains("    - '198.51.100.53'"))
         // proxy-server 解析通道与主核有效值一致。
         XCTAssertTrue(yaml.contains("  proxy-server-nameserver:\n    - '198.51.100.53'"))
-        // 按域策略（与生产注入器同形）：主核既有条目合并＋前置代理域名导向 system。
+        // 按域策略（列表形态复刻）：主核既有条目合并＋前置代理域名导向 system。
         XCTAssertTrue(yaml.contains("  nameserver-policy:"))
-        XCTAssertTrue(yaml.contains("    'existing.example': '8.8.4.4'"))
-        XCTAssertTrue(yaml.contains("    'proxy.corp.example': 'system'"))
+        XCTAssertTrue(yaml.contains("    'existing.example':\n      - '8.8.4.4'"))
+        XCTAssertTrue(yaml.contains("    'proxy.corp.example':\n      - 'system'"))
         XCTAssertTrue(yaml.contains("  proxy-server-nameserver-policy:"))
-        XCTAssertTrue(yaml.contains("    'proxy.corp.example': 'system'"))
+        XCTAssertTrue(yaml.contains("    'proxy.corp.example':\n      - 'system'"))
         XCTAssertTrue(yaml.contains("  - name: 'clashbarx-corp-forward-proxy'"))
         XCTAssertTrue(yaml.contains("    server: 'proxy.corp.example'"))
         XCTAssertTrue(yaml.contains("    port: 8080"))
         XCTAssertTrue(yaml.contains("    username: 'u'"))
+    }
+
+    /// 列表形态按域策略的完整复刻：单元素列表（单地址归一）与多元素列表逐条写入，
+    /// 与主核摘要逐值一致（l4-envsummary）。
+    func testComposerEmbedsListPolicyValues() {
+        let blueprint = self.makeBlueprint(nodeNames: ["N1"])
+        let environment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53"],
+                proxyServerNameservers: ["198.51.100.53"],
+                nameserverPolicy: [
+                    "scalar.example": ["8.8.4.4"],
+                    "pool.example": ["198.51.100.53", "203.0.113.53"],
+                ],
+                proxyServerNameserverPolicy: ["pool.example": ["198.51.100.53", "203.0.113.53"]]),
+            corpProxy: .absent)
+        let yaml = RegionExitProbeConfigComposer.compose(blueprint: blueprint, environment: environment)
+        XCTAssertTrue(yaml.contains("  nameserver-policy:"))
+        XCTAssertTrue(yaml.contains("    'scalar.example':\n      - '8.8.4.4'"))
+        XCTAssertTrue(yaml.contains("    'pool.example':\n      - '198.51.100.53'\n      - '203.0.113.53'"))
+        XCTAssertTrue(yaml.contains("  proxy-server-nameserver-policy:"))
+        XCTAssertTrue(yaml.contains("    'pool.example':\n      - '198.51.100.53'\n      - '203.0.113.53'"))
+        // 复刻后经 Yams 回读：按域策略与主核摘要逐值一致（列表形态）。
+        let dnsSection = (try? Yams.load(yaml: yaml) as? [String: Any])?["dns"] as? [String: Any]
+        let reparsed = RegionLockEnvironmentSampler.addressListPolicy(
+            dnsSection?["nameserver-policy"] as? [String: Any] ?? [:])
+        XCTAssertEqual(reparsed, environment.dns?.nameserverPolicy)
     }
 
     /// 主核未设 proxy-server 通道时探测实例同样不设置该字段（等价）。
@@ -106,7 +136,7 @@ final class RegionExitProbeSessionTests: XCTestCase {
                 nameservers: ["192.0.2.53"],
                 proxyServerNameservers: nil,
                 nameserverPolicy: nil,
-                proxyServerNameserverPolicy: ["stale.example": "system"]),
+                proxyServerNameserverPolicy: ["stale.example": ["system"]]),
             corpProxy: .active(RegionProbeCorpProxySummary(
                 nodeName: "corp",
                 host: "proxy.corp.example",
@@ -115,7 +145,7 @@ final class RegionExitProbeSessionTests: XCTestCase {
                 password: nil)))
         let yaml = RegionExitProbeConfigComposer.compose(blueprint: blueprint, environment: environment)
         XCTAssertTrue(yaml.contains("  nameserver-policy:"))
-        XCTAssertTrue(yaml.contains("    'proxy.corp.example': 'system'"))
+        XCTAssertTrue(yaml.contains("    'proxy.corp.example':\n      - 'system'"))
         XCTAssertFalse(yaml.contains("proxy-server-nameserver-policy"))
         XCTAssertFalse(yaml.contains("proxy-server-nameserver:"))
     }
@@ -253,7 +283,7 @@ final class RegionExitProbeSessionTests: XCTestCase {
                 isEnabled: true,
                 nameservers: ["192.0.2.53"],
                 proxyServerNameservers: nil,
-                proxyServerNameserverPolicy: ["a.example": "system"]),
+                proxyServerNameserverPolicy: ["a.example": ["system"]]),
             corpProxy: .absent)
         XCTAssertFalse(RegionProbeEquivalence.assess(main: inconsistent).isProven)
         // 摘要可用且比对通过 → 可证并嵌入。

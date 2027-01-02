@@ -35,26 +35,26 @@ struct RegionProbeTargetNode: Equatable, Sendable {
 }
 
 /// 主核有效 DNS 摘要：调用方拿不到时传 nil（等价性不可证 → 节点全未知）；
-/// 「主核已禁用 DNS」用 isEnabled: false 显式表达，不用 nil。按域策略只承载字符串值
-/// 形态（生产注入器写入的 `system` 即此形态）；列表值形态的主核条目无法如实摘要，
-/// 由调用方判不可证。
+/// 「主核已禁用 DNS」用 isEnabled: false 显式表达，不用 nil。按域策略值为地址列表
+/// 形态（mihomo 允许「单个地址」或「地址列表」两种写法，采集时单地址归一为单元素
+/// 列表）；既非地址字符串也非地址列表的条目无法如实摘要，由调用方判不可证。
 struct RegionProbeDNSSummary: Equatable, Sendable {
     var isEnabled: Bool
     var nameservers: [String]
     /// 主核 proxy-server-nameserver 有效值（前置代理与节点服务器域名的解析通道；
     /// nil＝主核未设置该字段）。
     var proxyServerNameservers: [String]?
-    /// 主核既有 nameserver-policy（nil＝未设置）。
-    var nameserverPolicy: [String: String]?
-    /// 主核既有 proxy-server-nameserver-policy（nil＝未设置）。
-    var proxyServerNameserverPolicy: [String: String]?
+    /// 主核既有 nameserver-policy（nil＝未设置；值为归一后的地址列表）。
+    var nameserverPolicy: [String: [String]]?
+    /// 主核既有 proxy-server-nameserver-policy（nil＝未设置；值为归一后的地址列表）。
+    var proxyServerNameserverPolicy: [String: [String]]?
 
     init(
         isEnabled: Bool,
         nameservers: [String],
         proxyServerNameservers: [String]? = nil,
-        nameserverPolicy: [String: String]? = nil,
-        proxyServerNameserverPolicy: [String: String]? = nil)
+        nameserverPolicy: [String: [String]]? = nil,
+        proxyServerNameserverPolicy: [String: [String]]? = nil)
     {
         self.isEnabled = isEnabled
         self.nameservers = nameservers
@@ -349,17 +349,18 @@ enum RegionExitProbeConfigComposer {
                     lines.append("    - \(self.yamlSingleQuoted(server))")
                 }
             }
-            // 按域策略与生产注入器同形（nameserver-policy＋proxy-server-nameserver-policy，
-            // 按域导向）：合并主核既有条目，前置代理域名导向系统 DNS（主核注入④；
+            // 按域策略（nameserver-policy＋proxy-server-nameserver-policy，按域导向）：
+            // 合并主核既有条目（统一按地址列表形态复刻，mihomo 对单地址与列表两种
+            // 写法等价接受），前置代理域名导向系统 DNS（主核注入④；
             // proxy-server-nameserver 独立通道不经 nameserver-policy，两个策略都要写）。
             // mihomo 实测约束：proxy-server-nameserver-policy 非空时必须同时写非空
             // proxy-server-nameserver 列表（否则 -t 拒载），故该策略仅在列表存在时写。
             var nameserverPolicy = dns.nameserverPolicy ?? [:]
             var proxyServerNameserverPolicy = dns.proxyServerNameserverPolicy ?? [:]
             if case let .active(corp)? = environment?.corpProxy, isDNSName(corp.host) {
-                nameserverPolicy[corp.host] = "system"
+                nameserverPolicy[corp.host] = ["system"]
                 if carriesProxyServerChannel {
-                    proxyServerNameserverPolicy[corp.host] = "system"
+                    proxyServerNameserverPolicy[corp.host] = ["system"]
                 }
             }
             self.appendDomainPolicy(into: &lines, key: "nameserver-policy", policy: nameserverPolicy)
@@ -380,12 +381,15 @@ enum RegionExitProbeConfigComposer {
     private static func appendDomainPolicy(
         into lines: inout [String],
         key: String,
-        policy: [String: String])
+        policy: [String: [String]])
     {
         guard !policy.isEmpty else { return }
         lines.append("  \(key):")
         for domain in policy.keys.sorted() {
-            lines.append("    \(self.yamlSingleQuoted(domain)): \(self.yamlSingleQuoted(policy[domain] ?? ""))")
+            lines.append("    \(self.yamlSingleQuoted(domain)):")
+            for address in policy[domain] ?? [] {
+                lines.append("      - \(self.yamlSingleQuoted(address))")
+            }
         }
     }
 

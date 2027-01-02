@@ -65,8 +65,7 @@ extension ProxyTabView {
     private func regionLockBadgeSymbol(_ key: String) -> String {
         switch key {
         case "ui.proxy.region_lock_pending": "arrow.triangle.2.circlepath"
-        case "ui.proxy.region_lock_unknown": "questionmark.circle"
-        case "ui.proxy.region_lock_blocked": "exclamationmark.octagon"
+        case "ui.proxy.region_lock_reject_blocked": "exclamationmark.octagon"
         case "ui.proxy.region_lock_ipv4_only": "4.circle"
         case "ui.proxy.region_lock_conflict": "exclamationmark.circle"
         case "ui.proxy.region_lock_apply_failed": "xmark.octagon"

@@ -55,9 +55,14 @@ struct ExitRegionCheckReport: Equatable, Sendable {
         return false
     }
 
-    /// 可复制的纯文本摘要；本地化文案经 `t` 注入，`timestamp` 为已格式化的检测时间。
+    /// 可复制的纯文本摘要；本地化文案经 `t` 注入，`timestamp` 为已格式化的检测时间，
+    /// `regionLockedHosts` 为被地区锁定阻断的 AI 站点主机（该行与面板同文案）。
     /// 文本只包含上表字段，不包含任何跳转地址（Gemini 跳转地址可能携带出口 IP）。
-    func copyableText(t: (String) -> String, timestamp: String?) -> String {
+    func copyableText(
+        t: (String) -> String,
+        timestamp: String?,
+        regionLockedHosts: Set<String> = []) -> String
+    {
         let unknown = t("ui.exit_region.status.unknown")
         var lines: [String] = []
 
@@ -73,9 +78,15 @@ struct ExitRegionCheckReport: Equatable, Sendable {
         } ?? unknown
         lines.append("\(t("ui.exit_region.label.hosting")): \(hostingText)")
 
-        lines.append("\(t("ui.exit_region.label.chatgpt")): \(Self.statusText(self.chatgpt, t: t))")
-        lines.append("\(t("ui.exit_region.label.claude")): \(Self.statusText(self.claude, t: t))")
-        lines.append("\(t("ui.exit_region.label.gemini")): \(Self.statusText(self.gemini, t: t))")
+        func aiStatusText(_ status: AIRegionStatus, host: String?) -> String {
+            Self.statusText(status, t: t, regionLocked: host.map { regionLockedHosts.contains($0) } ?? false)
+        }
+        let chatgptStatus = aiStatusText(self.chatgpt, host: ExitRegionCheckConfig.chatgptHost)
+        let claudeStatus = aiStatusText(self.claude, host: ExitRegionCheckConfig.claudeHost)
+        let geminiStatus = aiStatusText(self.gemini, host: ExitRegionCheckConfig.geminiHost)
+        lines.append("\(t("ui.exit_region.label.chatgpt")): \(chatgptStatus)")
+        lines.append("\(t("ui.exit_region.label.claude")): \(claudeStatus)")
+        lines.append("\(t("ui.exit_region.label.gemini")): \(geminiStatus)")
 
         for site in self.customSiteResults {
             let value = site.ip ?? unknown
@@ -123,14 +134,20 @@ struct ExitRegionCheckReport: Equatable, Sendable {
         }
     }
 
-    private static func statusText(_ status: AIRegionStatus, t: (String) -> String) -> String {
+    private static func statusText(
+        _ status: AIRegionStatus, t: (String) -> String, regionLocked: Bool = false) -> String
+    {
         switch status {
         case let .available(region):
             region.map { "\(t("ui.exit_region.status.available")) (\($0))" } ?? t("ui.exit_region.status.available")
         case let .restricted(region):
             region.map { "\(t("ui.exit_region.status.restricted")) (\($0))" } ?? t("ui.exit_region.status.restricted")
         case .unknown:
-            t("ui.exit_region.status.unknown")
+            if regionLocked {
+                t("ui.exit_region.status.region_locked")
+            } else {
+                t("ui.exit_region.status.unknown")
+            }
         }
     }
 }

@@ -143,15 +143,21 @@ struct ExitRegionSectionView: TranslatingView {
         self.statusRow(
             self.tr("ui.exit_region.label.chatgpt"),
             status: report.chatgpt,
-            route: report.routePaths[ExitRegionCheckConfig.chatgptHost ?? ""])
+            route: report.routePaths[ExitRegionCheckConfig.chatgptHost ?? ""],
+            regionLocked: self.appViewModel.isExitRegionAIBlockedByRegionLock(
+                status: report.chatgpt, host: ExitRegionCheckConfig.chatgptHost))
         self.statusRow(
             self.tr("ui.exit_region.label.claude"),
             status: report.claude,
-            route: report.routePaths[ExitRegionCheckConfig.claudeHost ?? ""])
+            route: report.routePaths[ExitRegionCheckConfig.claudeHost ?? ""],
+            regionLocked: self.appViewModel.isExitRegionAIBlockedByRegionLock(
+                status: report.claude, host: ExitRegionCheckConfig.claudeHost))
         self.statusRow(
             self.tr("ui.exit_region.label.gemini"),
             status: report.gemini,
-            route: report.routePaths[ExitRegionCheckConfig.geminiHost ?? ""])
+            route: report.routePaths[ExitRegionCheckConfig.geminiHost ?? ""],
+            regionLocked: self.appViewModel.isExitRegionAIBlockedByRegionLock(
+                status: report.gemini, host: ExitRegionCheckConfig.geminiHost))
 
         ForEach(report.customSiteResults, id: \.urlString) { site in
             self.valueRow(
@@ -161,7 +167,11 @@ struct ExitRegionSectionView: TranslatingView {
                 monospaced: true)
         }
 
-        if report.needsGeminiVerificationHint {
+        // 被地区锁定阻断的未知行归因明确，不再叠加人机验证猜测提示。
+        if report.needsGeminiVerificationHint,
+           !self.appViewModel.isExitRegionAIBlockedByRegionLock(
+               status: report.gemini, host: ExitRegionCheckConfig.geminiHost)
+        {
             self.hintRow(self.tr("ui.exit_region.gemini.hint"), symbol: "questionmark.circle")
         }
 
@@ -220,7 +230,12 @@ struct ExitRegionSectionView: TranslatingView {
         }
     }
 
-    private func statusRow(_ title: String, status: AIRegionStatus, route: ExitRouteKind? = nil) -> some View {
+    private func statusRow(
+        _ title: String,
+        status: AIRegionStatus,
+        route: ExitRouteKind? = nil,
+        regionLocked: Bool = false) -> some View
+    {
         HStack(spacing: T.space6) {
             Text(title)
                 .font(.app(size: T.FontSize.body, weight: .medium))
@@ -230,9 +245,9 @@ struct ExitRegionSectionView: TranslatingView {
 
             self.routeTag(route)
 
-            Text(self.statusTextText(status))
+            Text(self.statusTextText(status, regionLocked: regionLocked))
                 .font(.app(size: T.FontSize.body, weight: .regular))
-                .foregroundStyle(self.statusColor(status))
+                .foregroundStyle(self.statusColor(status, regionLocked: regionLocked))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .layoutPriority(1)
@@ -287,7 +302,7 @@ struct ExitRegionSectionView: TranslatingView {
         }
     }
 
-    private func statusTextText(_ status: AIRegionStatus) -> String {
+    private func statusTextText(_ status: AIRegionStatus, regionLocked: Bool = false) -> String {
         switch status {
         case let .available(region):
             region.map { "\(self.tr("ui.exit_region.status.available")) (\($0))" }
@@ -296,15 +311,22 @@ struct ExitRegionSectionView: TranslatingView {
             region.map { "\(self.tr("ui.exit_region.status.restricted")) (\($0))" }
                 ?? self.tr("ui.exit_region.status.restricted")
         case .unknown:
-            self.tr("ui.exit_region.status.unknown")
+            if regionLocked {
+                self.tr("ui.exit_region.status.region_locked")
+            } else {
+                self.tr("ui.exit_region.status.unknown")
+            }
         }
     }
 
-    private func statusColor(_ status: AIRegionStatus) -> Color {
+    private func statusColor(_ status: AIRegionStatus, regionLocked: Bool = false) -> Color {
         switch status {
         case .available: nativePositive.opacity(T.Opacity.solid)
         case .restricted: nativeCritical.opacity(T.Opacity.solid)
-        case .unknown: nativeTertiaryLabel
+        case .unknown:
+            regionLocked
+                ? nativeCritical.opacity(T.Opacity.solid)
+                : nativeTertiaryLabel
         }
     }
 }

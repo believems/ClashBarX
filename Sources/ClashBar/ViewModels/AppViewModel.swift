@@ -359,6 +359,8 @@ final class AppViewModel: ObservableObject {
     var regionLockControl = RegionLockControlState()
     /// 候选目录 issues 留痕去重（上次已记的「配置＋issues」签名；相同不重复刷屏）。
     var regionLockLastLoggedCatalogIssues: String?
+    /// 环境摘要不可证留痕去重（上次已记的采集失败原因；相同不重复刷屏）。
+    var regionLockLastLoggedEnvironmentFailure: RegionLockEnvironmentSampleFailure?
     /// v1.5 件L L2.3a：效果注入位（生产为 nil 走 live 实现；测试注入替身驱动全流程）。
     var regionLockEffectsOverride: RegionLockEffects?
     /// 在途探测任务（作废旧探测＝取消任务并递增代次）。

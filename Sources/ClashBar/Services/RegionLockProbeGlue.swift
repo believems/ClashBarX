@@ -5,9 +5,10 @@ import Foundation
 // 未核验的，来自 RegionCandidateResolver 目录；提供者叶子用目录 payload 作 nodeJSON，
 // 静态节点取配置原文）；identity 用目录的 RegionNodeIdentity.mark；portHint 取账本
 // portHints（仅作下次尝试顺序）。环境摘要从主核有效运行配置采集，形态以
-// RegionProbeDNSSummary／RegionProbeCorpProxySummary 字段为准；采不成（列表值形态的
-// DNS 条目无法如实表达、应注入的企业代理节点缺失等）即 nil＝等价性不可证——此时
-// runner 不会发起出站连接、节点结果为不可判定（r16 B18），不为「有结果」而放宽。
+// RegionProbeDNSSummary／RegionProbeCorpProxySummary 字段为准；采不成（无法摘要的
+// 字段形态、应注入的企业代理节点缺失等）＝等价性不可证并携带字段级原因（供日志与
+// 状态区提示）——此时 runner 不会发起出站连接、节点结果为不可判定（r16 B18），
+// 不为「有结果」而放宽。
 
 // MARK: - 探测请求与运行器注入
 
@@ -137,66 +138,162 @@ enum RegionLockProbeTargetCollector {
 
 // MARK: - 环境摘要采集
 
+/// 一次环境采样的结果：summary 为 nil＝等价性不可证，failure 携带字段级原因
+/// （字段名＋形态，不含任何地址值，供日志与状态区提示消费）；可证时 failure 为 nil。
+struct RegionLockEnvironmentSample: Equatable, Sendable {
+    let summary: RegionProbeEnvironmentSummary?
+    let failure: RegionLockEnvironmentSampleFailure?
+}
+
+/// 环境摘要采集不可证的原因（字段名＋形态；不含任何地址值）。
+enum RegionLockEnvironmentSampleFailure: Equatable, Sendable {
+    /// 主核运行产物内容不可得（读取失败，编排层产生）。
+    case productUnreadable
+    /// 主核运行配置无法解析为 YAML 映射。
+    case yamlUnparsable
+    /// DNS 字段值形态无法摘要（字段名＋形态）。
+    case dnsField(field: String, shape: Shape)
+    /// 预期注入的企业代理节点在运行产物中缺失。
+    case corpProxyNodeMissing
+    /// 企业代理节点定义缺 server/port。
+    case corpProxyNodeIncomplete
+
+    enum Shape: Equatable, Sendable {
+        /// 字段值无法摘要为地址列表。
+        case notAddressList
+        /// 按域策略值无法摘要为地址或地址列表。
+        case notAddressOrAddressList
+    }
+
+    /// 字段级原因文案（经 t 注入本地化；只含字段名与形态，不含地址值）。
+    func reasonText(t: (String, [CVarArg]) -> String) -> String {
+        switch self {
+        case .productUnreadable:
+            t("app.regionlock.environment_product_unreadable", [])
+        case .yamlUnparsable:
+            t("app.regionlock.environment_yaml_unparsable", [])
+        case let .dnsField(field, .notAddressList):
+            t("app.regionlock.environment_field_not_address_list", [field])
+        case let .dnsField(field, .notAddressOrAddressList):
+            t("app.regionlock.environment_field_not_address_or_list", [field])
+        case .corpProxyNodeMissing:
+            t("app.regionlock.environment_corp_node_missing", [])
+        case .corpProxyNodeIncomplete:
+            t("app.regionlock.environment_corp_node_incomplete", [])
+        }
+    }
+}
+
 /// 主核有效运行配置 → 环境摘要（纯函数）。采集口径（以摘要字段为准）：
 /// - 无 dns 段或 enable 非 true：内核用系统解析，摘要 isEnabled=false（可证）。
-/// - enable true：nameserver 必须为非空字符串列表；proxy-server-nameserver 与两个
-///   按域策略必须为字符串标量形态——列表值形态（如按域策略值为数组）无法如实摘要，
-///   判不可证（nil）。
+/// - enable true：nameserver 必须为非空字符串列表；proxy-server-nameserver 为字符串
+///   列表；两个按域策略的值允许「单个地址字符串」或「地址字符串列表」（mihomo 两种
+///   写法等价，单地址归一为单元素列表）；既非字符串也非字符串列表的形态无法如实
+///   摘要，判不可证并携带字段级原因。
 /// - 企业代理：运行产物内存在注入节点（server／port／凭据齐全）＝active；未注入且
 ///   不预期＝absent；预期注入却找不到节点＝不可证。
 /// - 未入摘要的 DNS 字段（enhanced-mode、fake-ip、default-nameserver 等）不参与判定，
 ///   以 L2.2 摘要模型为准。
 enum RegionLockEnvironmentSampler {
     static func sample(
-        yaml: String, corpProxyNodeName: String, corpProxyExpected: Bool) -> RegionProbeEnvironmentSummary?
+        yaml: String, corpProxyNodeName: String, corpProxyExpected: Bool) -> RegionLockEnvironmentSample
     {
-        guard let root = RegionProviderContentLoader.parse(yaml), let dns = dnsSummary(root["dns"]),
-              let corp = corpProxyState(
-                  root,
-                  nodeName: corpProxyNodeName,
-                  expected: corpProxyExpected)
-        else { return nil }
-        return RegionProbeEnvironmentSummary(dns: dns, corpProxy: corp)
+        guard let root = RegionProviderContentLoader.parse(yaml) else {
+            return RegionLockEnvironmentSample(summary: nil, failure: .yamlUnparsable)
+        }
+        let dns: RegionProbeDNSSummary?
+        switch self.dnsSummary(root["dns"]) {
+        case let .summary(value):
+            dns = value
+        case let .unprovable(failure):
+            return RegionLockEnvironmentSample(summary: nil, failure: failure)
+        }
+        let corp: RegionProbeCorpProxyState
+        switch self.corpProxyState(root, nodeName: corpProxyNodeName, expected: corpProxyExpected) {
+        case let .state(value):
+            corp = value
+        case let .unprovable(failure):
+            return RegionLockEnvironmentSample(summary: nil, failure: failure)
+        }
+        return RegionLockEnvironmentSample(
+            summary: RegionProbeEnvironmentSummary(dns: dns, corpProxy: corp), failure: nil)
     }
 
-    static func dnsSummary(_ raw: Any?) -> RegionProbeDNSSummary? {
+    private enum DNSSummaryOutcome {
+        case summary(RegionProbeDNSSummary)
+        case unprovable(RegionLockEnvironmentSampleFailure)
+    }
+
+    private static func dnsSummary(_ raw: Any?) -> DNSSummaryOutcome {
         guard let section = raw as? [String: Any], section["enable"] as? Bool == true else {
-            return RegionProbeDNSSummary(isEnabled: false, nameservers: [])
+            return .summary(RegionProbeDNSSummary(isEnabled: false, nameservers: []))
         }
         guard let nameserverRaw = section["nameserver"] as? [Any], !nameserverRaw.isEmpty,
               let nameservers = nameserverRaw as? [String]
-        else { return nil }
+        else {
+            return .unprovable(.dnsField(field: "dns.nameserver", shape: .notAddressList))
+        }
         var summary = RegionProbeDNSSummary(isEnabled: true, nameservers: nameservers)
-        // 各可选通道：空列表／空表按「未设置」处理；存在但非字符串标量形态判不可证。
+        // 各可选通道：空列表／空表按「未设置」处理；存在但非字符串列表形态判不可证。
         if let raw = section["proxy-server-nameserver"] as? [Any], !raw.isEmpty {
-            guard let list = raw as? [String] else { return nil }
+            guard let list = raw as? [String] else {
+                return .unprovable(.dnsField(field: "dns.proxy-server-nameserver", shape: .notAddressList))
+            }
             summary.proxyServerNameservers = list
         }
         if let raw = section["nameserver-policy"] as? [String: Any], !raw.isEmpty {
-            guard let policy = raw as? [String: String] else { return nil }
+            guard let policy = addressListPolicy(raw) else {
+                return .unprovable(.dnsField(field: "dns.nameserver-policy", shape: .notAddressOrAddressList))
+            }
             summary.nameserverPolicy = policy
         }
         if let raw = section["proxy-server-nameserver-policy"] as? [String: Any], !raw.isEmpty {
-            guard let policy = raw as? [String: String] else { return nil }
+            guard let policy = addressListPolicy(raw) else {
+                return .unprovable(
+                    .dnsField(field: "dns.proxy-server-nameserver-policy", shape: .notAddressOrAddressList))
+            }
             summary.proxyServerNameserverPolicy = policy
         }
-        return summary
+        return .summary(summary)
     }
 
-    static func corpProxyState(
-        _ root: [String: Any], nodeName: String, expected: Bool) -> RegionProbeCorpProxyState?
+    /// 按域策略表 → 地址列表表（单个地址字符串归一为单元素列表；值既非字符串也非
+    /// 字符串列表返回 nil）。
+    static func addressListPolicy(_ raw: [String: Any]) -> [String: [String]]? {
+        var policy: [String: [String]] = [:]
+        for (domain, value) in raw {
+            if let scalar = value as? String {
+                policy[domain] = [scalar]
+            } else if let list = value as? [Any], let addresses = list as? [String] {
+                policy[domain] = addresses
+            } else {
+                return nil
+            }
+        }
+        return policy
+    }
+
+    private enum CorpProxyStateOutcome {
+        case state(RegionProbeCorpProxyState)
+        case unprovable(RegionLockEnvironmentSampleFailure)
+    }
+
+    private static func corpProxyState(
+        _ root: [String: Any], nodeName: String, expected: Bool) -> CorpProxyStateOutcome
     {
         let proxies = root["proxies"] as? [[String: Any]] ?? []
         guard let node = proxies.first(where: { $0["name"] as? String == nodeName }) else {
             // 主核确认无企业代理＝absent；预期注入却找不到＝不可证。
-            return expected ? nil : .absent
+            return expected ? .unprovable(.corpProxyNodeMissing) : .state(.absent)
         }
-        guard let host = node["server"] as? String, let port = node["port"] as? Int else { return nil }
-        return .active(RegionProbeCorpProxySummary(
+        guard let host = node["server"] as? String, let port = node["port"] as? Int else {
+            return .unprovable(.corpProxyNodeIncomplete)
+        }
+        return .state(.active(RegionProbeCorpProxySummary(
             nodeName: nodeName,
             host: host,
             port: port,
             username: node["username"] as? String,
-            password: node["password"] as? String))
+            password: node["password"] as? String)))
     }
 }
