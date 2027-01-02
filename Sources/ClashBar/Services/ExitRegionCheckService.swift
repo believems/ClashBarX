@@ -168,6 +168,24 @@ enum ExitRegionCheckEntry {
     }
 }
 
+/// B40：无报告分支文案判定（纯函数）——首次检测（无报告）且检测中用「正在检测中…」
+/// 占位（与有报告分支的占位同 key），非检测中保持「尚未检测」提示；有报告走
+/// reportRows、远程不显示，均归 nil。返回带语义的 Display（key＋isChecking），
+/// 视图按 isChecking 取色，不比对 key 字符串（key 改名不静默失效）。
+enum ExitRegionEmptyState {
+    struct Display: Equatable {
+        let key: String
+        let isChecking: Bool
+    }
+
+    static func display(hasReport: Bool, isChecking: Bool, isRemoteTarget: Bool) -> Display? {
+        guard !hasReport, !isRemoteTarget else { return nil }
+        return isChecking
+            ? Display(key: "ui.exit_region.checking", isChecking: true)
+            : Display(key: "ui.exit_region.empty", isChecking: false)
+    }
+}
+
 // MARK: - 探测目标与判定清单（常量表，便于增减）
 
 enum ExitRegionCheckConfig {

@@ -482,7 +482,7 @@ final class RegionLockInterplayTests: XCTestCase {
             runningProductContent: { "restricted-stale-content" },
             submit: { _ in .submitted },
             readback: { _ in .consistent },
-            probe: { _ in
+            probe: { _, _ in
                 RegionExitProbeRunResult(outcomes: [], didComplete: false, interruption: .cancelled)
             },
             prepareCleanupScopes: { _ in [] },
@@ -554,7 +554,7 @@ final class RegionLockInterplayTests: XCTestCase {
             runningProductContent: { nil },
             submit: { _ in .submitted },
             readback: { _ in .consistent },
-            probe: { _ in
+            probe: { _, _ in
                 RegionExitProbeRunResult(outcomes: [], didComplete: false, interruption: .cancelled)
             },
             prepareCleanupScopes: { _ in [] },
@@ -671,7 +671,7 @@ final class RegionLockInterplayTests: XCTestCase {
             runningProductContent: { "restricted-stale-content" },
             submit: { _ in .submitted },
             readback: { _ in .consistent },
-            probe: { _ in
+            probe: { _, _ in
                 RegionExitProbeRunResult(outcomes: [], didComplete: false, interruption: .cancelled)
             },
             prepareCleanupScopes: { _ in [] },
@@ -820,7 +820,7 @@ final class RegionLockInterplayTests: XCTestCase {
                     _ = expectations
                     return .consistent
                 },
-                probe: { [weak self] request in
+                probe: { [weak self] request, _ in
                     guard let self else {
                         return RegionExitProbeRunResult(outcomes: [], didComplete: false, interruption: .cancelled)
                     }

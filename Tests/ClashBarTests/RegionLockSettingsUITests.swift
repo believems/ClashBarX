@@ -215,7 +215,7 @@ final class RegionLockSettingsUITests: XCTestCase {
                     self?.readbackExpectations.append(expectations)
                     return .consistent
                 },
-                probe: { [weak self] request in
+                probe: { [weak self] request, _ in
                     self?.probeRequests.append(request)
                     return Self.qualifiedResult(for: request, at: self?.now ?? Date())
                 },

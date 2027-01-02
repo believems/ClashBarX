@@ -43,16 +43,23 @@ extension ProxyTabView {
             help: help)
     }
 
-    func regionLockGroupBadgeView(_ badge: RegionLockGroupBadgeDisplay) -> some View {
+    /// B42：showsText=false 为仅图标降级形态（名称列空间不足时），help 与无障碍
+    /// 标签保留全文。
+    func regionLockGroupBadgeView(
+        _ badge: RegionLockGroupBadgeDisplay,
+        showsText: Bool = true) -> some View
+    {
         HStack(spacing: T.space1) {
             Image(systemName: "lock.fill")
                 .font(.system(size: T.FontSize.caption - 2, weight: .semibold))
                 .foregroundStyle(badge.tint)
-            Text(badge.text)
-                .font(.app(size: T.FontSize.caption - 1, weight: .medium))
-                .foregroundStyle(badge.tint)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            if showsText {
+                Text(badge.text)
+                    .font(.app(size: T.FontSize.caption - 1, weight: .medium))
+                    .foregroundStyle(badge.tint)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
         }
         .padding(.horizontal, T.space2)
         .padding(.vertical, T.space1)

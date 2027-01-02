@@ -346,6 +346,19 @@ enum RegionLockCoordinator {
         return intents
     }
 
+    /// 作废在途探测（B41 同族根因收口）：代次 +1、清在途登记、清进度。凡作废在途
+    /// 探测的路径（解除／切远程／settle 作废／设置指纹变更／改锁）统一走此函数，
+    /// 保证不变量「progress 非空当且仅当有在途探测或刚登记的新轮」——忙循环交错
+    /// （作废事件先消化、settle 后消化走作废分支）不再残留「核验中 6/6」。
+    fileprivate static func invalidateActiveProbe(
+        control: inout RegionLockControlState,
+        runtime: inout RegionLockRuntimeState)
+    {
+        control.probeGenerationSequence += 1
+        control.activeProbe = nil
+        runtime.progress = nil
+    }
+
     // MARK: 启用
 
     private static func handleEnable(
@@ -402,9 +415,8 @@ enum RegionLockCoordinator {
         notifyOnly: RegionLockNotifyOnlyRecord? = nil) -> [RegionLockIntent]
     {
         guard let policy = world.policy, policy.enabled, !policy.group.isEmpty else { return [] }
-        // 作废在途探测：旧回包不得重锁或覆盖新选择。
-        control.probeGenerationSequence += 1
-        control.activeProbe = nil
+        // 作废在途探测：旧回包不得重锁或覆盖新选择（连带清进度，B41）。
+        self.invalidateActiveProbe(control: &control, runtime: &runtime)
         control.pendingDriftRecheck = false
         control.awaitingDriftConfirmation = false
         // v1.5 件L L2.3c1 评审 I2：解除即作废设置待重测（重开后不得消费陈旧标记）。
@@ -489,13 +501,11 @@ enum RegionLockCoordinator {
         runtime.measuredCountries = []
         runtime.driftPendingConfirmation = false
         runtime.blockedReason = nil
-        runtime.progress = nil
         runtime.lastVerifiedAt = nil
         runtime.nextRecheckAt = nil
         runtime.phase = .pendingVerification
-        // 作废在途探测（停核／运行两路都要：旧回包不得覆盖新目标）。
-        control.probeGenerationSequence += 1
-        control.activeProbe = nil
+        // 作废在途探测（停核／运行两路都要：旧回包不得覆盖新目标；连带清进度，B41）。
+        self.invalidateActiveProbe(control: &control, runtime: &runtime)
         control.pendingDriftRecheck = false
         control.awaitingDriftConfirmation = false
         // 停核：只写新意愿，不提交（与启用同口径）；下次启动 launch 链按新意愿带上
@@ -636,8 +646,7 @@ enum RegionLockCoordinator {
     {
         if isRemote {
             // 预览远程：取消本机探测任务、不触发重载；本机内核维持受限产物与到期保护（:332）。
-            control.probeGenerationSequence += 1
-            control.activeProbe = nil
+            self.invalidateActiveProbe(control: &control, runtime: &runtime)
             control.pendingDriftRecheck = false
             return [.cancelActiveProbe, .cancelScheduledCheck]
         }
@@ -927,9 +936,9 @@ enum RegionLockCoordinator {
               world.submitSequence == active.submitBaseline
         else {
             // 结果过期作废（代次／配置稳定 ID／策略指纹／提交代次任一不符，:327）。
-            // 同代探测已结束：清掉在途登记，不得永久阻塞后续「每代单任务」。
+            // 同代探测已结束：作废在途登记（连带清进度，B41），不得永久阻塞后续「每代单任务」。
             if control.activeProbe?.generation == generation {
-                control.activeProbe = nil
+                self.invalidateActiveProbe(control: &control, runtime: &runtime)
             }
             return [RegionLockNotice(level: "info", key: "log.region_lock.probe_result_discarded").intent]
         }
@@ -1423,10 +1432,9 @@ extension RegionLockCoordinator {
         }
         var intents: [RegionLockIntent] = []
         if fingerprintChanged {
-            // 旧判定结论作废：作废在途探测（旧回包按指纹不符自然作废，这里一并取消），
-            // 应用完成后发起一轮重新核验（用户请求语义）。
-            control.probeGenerationSequence += 1
-            control.activeProbe = nil
+            // 旧判定结论作废：作废在途探测（旧回包按指纹不符自然作废，这里一并取消，
+            // 连带清进度，B41），应用完成后发起一轮重新核验（用户请求语义）。
+            self.invalidateActiveProbe(control: &control, runtime: &runtime)
             control.pendingSettingsRecheck = true
             intents.append(.cancelActiveProbe)
         }

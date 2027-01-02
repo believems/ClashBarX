@@ -231,7 +231,7 @@ final class RegionLockOrchestrationTests: XCTestCase {
                     }
                     return .consistent
                 },
-                probe: { [weak self] request in
+                probe: { [weak self] request, _ in
                     guard let self else {
                         return RegionExitProbeRunResult(outcomes: [], didComplete: false, interruption: .cancelled)
                     }
@@ -1167,18 +1167,132 @@ final class RegionLockOrchestrationTests: XCTestCase {
     }
 
     /// M2：探测进度节流——中间值不逐节点发布，终值与新轮发布。
+    /// B41 守卫后进度只在有在途探测时受理：先登记一轮探测再投递。
     func testProbeProgressPublishesThrottled() throws {
-        let (model, _) = try self.preparedModel()
-        model.regionLockNoteProbeProgress(completed: 1, total: 100)
+        let (model, configID) = try self.preparedModel()
+        model.regionLockControl.activeProbe = RegionLockControlState.ActiveProbe(
+            generation: 1,
+            reason: .manual,
+            configID: configID,
+            policyFingerprint: "",
+            submitBaseline: 0,
+            identities: nil)
+        model.regionLockNoteProbeProgress(generation: 1, completed: 1, total: 100)
         XCTAssertEqual(model.regionLockState.progress?.completed, 1, "首个进度发布")
-        model.regionLockNoteProbeProgress(completed: 5, total: 100)
+        model.regionLockNoteProbeProgress(generation: 1, completed: 5, total: 100)
         XCTAssertEqual(model.regionLockState.progress?.completed, 1, "中间进度节流不发布")
-        model.regionLockNoteProbeProgress(completed: 26, total: 100)
+        model.regionLockNoteProbeProgress(generation: 1, completed: 26, total: 100)
         XCTAssertEqual(model.regionLockState.progress?.completed, 26, "跨步长发布")
-        model.regionLockNoteProbeProgress(completed: 100, total: 100)
+        model.regionLockNoteProbeProgress(generation: 1, completed: 100, total: 100)
         XCTAssertEqual(model.regionLockState.progress?.completed, 100, "终值发布")
-        model.regionLockNoteProbeProgress(completed: 2, total: 50)
+        model.regionLockNoteProbeProgress(generation: 1, completed: 2, total: 50)
         XCTAssertEqual(model.regionLockState.progress?.completed, 2, "新轮（total 变化）发布")
+    }
+
+    /// B41：收尾后到达的终值进度必须丢弃——AsyncStream 回投是独立任务，终值 (6,6)
+    /// 可能晚于 probeSettled 收尾；无在途探测时不得写回「核验中 6/6」残留。
+    func testLateTerminalProgressAfterSettleIsDiscarded() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        XCTAssertNil(model.regionLockState.progress)
+        model.regionLockNoteProbeProgress(generation: 1, completed: 6, total: 6)
+        XCTAssertNil(model.regionLockState.progress, "无在途探测时终值进度必须丢弃")
+    }
+
+    /// B41：过期收尾（提交代次插队）走 reducer 作废分支，不清 progress——
+    /// 任务体收尾后仍无在途探测时须显式清空，残留不得永久显示。
+    func testStaleProbeSettleClearsResidualProgress() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        recorder.probeHandler = { request in
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            return Recorder.qualifiedResult(for: request, at: recorder.now)
+        }
+        await model.regionLockHandle(
+            .manualProbeRequested(identities: nil), effects: recorder.effects(for: model))
+        XCTAssertNotNil(model.regionLockControl.activeProbe, "手动重测应登记在途探测")
+        let generation = try XCTUnwrap(model.regionLockControl.activeProbe?.generation)
+        model.regionLockNoteProbeProgress(generation: generation, completed: 6, total: 6)
+        XCTAssertEqual(model.regionLockState.progress?.completed, 6, "在途进度正常发布")
+        model.configSubmitSequence += 1
+        await self.waitUntil("在途探测应完成") { model.regionLockControl.activeProbe == nil }
+        XCTAssertNil(model.regionLockState.progress, "过期收尾后进度必须显式清空")
+    }
+
+    /// B41 窄窗口：收尾→新一轮已开始（activeProbe 重新非 nil）→上一轮终值才投递。
+    /// 仅「无在途即丢弃」守卫挡不住此窗口——进度事件须与探测代次绑定，旧代次终值
+    /// 不得污染新轮进度。
+    func testOldGenerationTerminalProgressDoesNotPolluteNewRound() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        recorder.probeHandler = { request in
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            return Recorder.qualifiedResult(for: request, at: recorder.now)
+        }
+        // 第一轮（旧代次）在途并发布进度。
+        await model.regionLockHandle(
+            .manualProbeRequested(identities: nil), effects: recorder.effects(for: model))
+        let oldGeneration = try XCTUnwrap(model.regionLockControl.activeProbe?.generation)
+        model.regionLockNoteProbeProgress(generation: oldGeneration, completed: 3, total: 6)
+        XCTAssertEqual(model.regionLockState.progress?.completed, 3)
+        // 旧轮收尾（进度清空）后立刻开新轮。
+        await self.waitUntil("旧轮探测应完成") { model.regionLockControl.activeProbe == nil }
+        await model.regionLockHandle(
+            .manualProbeRequested(identities: nil), effects: recorder.effects(for: model))
+        let newGeneration = try XCTUnwrap(model.regionLockControl.activeProbe?.generation)
+        XCTAssertNotEqual(newGeneration, oldGeneration)
+        // 旧代次终值此刻才投递：必须丢弃，新轮进度保持为空。
+        model.regionLockNoteProbeProgress(generation: oldGeneration, completed: 6, total: 6)
+        XCTAssertNil(model.regionLockState.progress, "旧代次终值不得污染新轮进度")
+        // 新代次进度正常受理。
+        model.regionLockNoteProbeProgress(generation: newGeneration, completed: 1, total: 6)
+        XCTAssertEqual(model.regionLockState.progress?.completed, 1, "新代次进度正常发布")
+        await self.waitUntil("新轮探测应完成") { model.regionLockControl.activeProbe == nil }
+    }
+
+    /// B41 忙循环交错：主循环忙→「切远程预览」先入队→probeSettled 后入队；任务体
+    /// 此刻检查 activeProbe 仍非 nil（切换尚未消化）跳过清空，循环随后先消化切换
+    /// （远程预览只清 activeProbe、保留受限产物与相位，无下游 idle 复位）再消化 settle
+    /// 走作废分支——作废路径若不连带清进度，「核验中 6/6」永久残留。覆盖 :640 切远程
+    /// 作废点（共用函数同时收口解除／settle 作废／设置指纹变更三处）。白盒置
+    /// regionLockProcessing 模拟忙碌，隔离 reducer 路径（不启真实探测任务）。
+    func testBusyLoopRemoteSwitchBeforeSettleClearsProgress() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        // 登记一轮在途探测并发布终值进度。
+        let generation = model.regionLockControl.probeGenerationSequence + 1
+        model.regionLockControl.probeGenerationSequence = generation
+        model.regionLockControl.activeProbe = RegionLockControlState.ActiveProbe(
+            generation: generation,
+            reason: .manual,
+            configID: configID,
+            policyFingerprint: "",
+            submitBaseline: model.configSubmitSequence,
+            identities: nil)
+        model.regionLockNoteProbeProgress(generation: generation, completed: 6, total: 6)
+        XCTAssertEqual(model.regionLockState.progress?.completed, 6)
+        // 忙循环：切远程与 settle 依次入队（FIFO），任务体的收尾清空在此刻被跳过。
+        model.regionLockProcessing = true
+        await model.regionLockHandle(.remoteTargetChanged(isRemote: true))
+        await model.regionLockHandle(
+            .probeSettled(generation: generation, result: Recorder.qualifiedResult(
+                for: recorder.probeRequests[0], at: recorder.currentNow())))
+        XCTAssertEqual(model.regionLockPendingEvents.count, 2, "忙碌时两事件应入队待消化")
+        model.regionLockProcessing = false
+        // 以过期代次 settle 作驱动事件，FIFO 消化「切远程→settle 作废」。
+        await model.regionLockHandle(
+            .probeSettled(generation: 999, result: Recorder.qualifiedResult(
+                for: recorder.probeRequests[0], at: recorder.currentNow())))
+        XCTAssertNil(model.regionLockControl.activeProbe)
+        XCTAssertNil(model.regionLockState.progress, "切远程先消化、settle 走作废分支后进度不得残留")
     }
 
     /// M4：意愿落盘失败（state 目录只读）→ 拒绝推进，运行态回到策略实际状态。
