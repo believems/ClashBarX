@@ -85,9 +85,7 @@ struct RulesTabView: TranslatingView {
     }
 
     private var hairline: some View {
-        Rectangle()
-            .fill(nativeSeparator)
-            .frame(height: T.stroke)
+        HairlineSeparator()
     }
 
     private func refreshData() {
