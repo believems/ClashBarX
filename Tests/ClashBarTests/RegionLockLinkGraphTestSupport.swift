@@ -230,7 +230,7 @@ enum RegionLockLinkGraphFixture {
                     }
                     return .consistent
                 },
-                probe: { [weak self] request in
+                probe: { [weak self] request, _ in
                     guard let self else {
                         return RegionExitProbeRunResult(outcomes: [], didComplete: false, interruption: .cancelled)
                     }

@@ -196,8 +196,9 @@ struct RegionLockEffects {
     var submit: @MainActor (CoreLaunchConfig) async -> RegionLockSubmitEffectOutcome
     /// 逐组读回核对（note.readback；经本机上下文客户端）。
     var readback: @MainActor ([RegionRestrictionNote.ReadbackExpectation]) async -> RegionLockReadbackEffectOutcome
-    /// 运行一轮探测（经 AppDependencies 注入的运行器）。
-    var probe: @MainActor (RegionLockProbeRequest) async -> RegionExitProbeRunResult
+    /// 运行一轮探测（经 AppDependencies 注入的运行器）；generation 为本轮探测代次，
+    /// 进度回投须携带它做代次绑定（B41：旧代次终值不得污染新轮）。
+    var probe: @MainActor (RegionLockProbeRequest, _ generation: Int) async -> RegionExitProbeRunResult
     /// 件F 清理范围准备（重载前快照旧路径与连接）。
     var prepareCleanupScopes: @MainActor ([String]) async -> [FailoverForcedCleanupScope]
     /// 件F 强制清理执行（不受普通开关控制）。
@@ -906,12 +907,18 @@ extension AppViewModel {
             // C1（复验）：主核 -d 目录＝geodata 供给源（与内核同目录约定）。
             geodataDirectory: context?.workingDirectory)
         self.regionLockProbeTask = Task { [weak self, effects] in
-            let result = await effects.probe(request)
+            let result = await effects.probe(request, generation)
             guard let self else { return }
             self.regionLockLogProbeStartupDiagnostics(result.startupDiagnostics)
             await self.regionLockHandle(
                 .probeSettled(generation: generation, result: result),
                 effects: effects)
+            // B41 双保险：过期收尾走 reducer 作废分支不清进度——收尾后仍无在途
+            // 探测时显式清空，避免「核验中 6/6」残留。
+            if self.regionLockControl.activeProbe == nil, self.regionLockState.progress != nil {
+                self.regionLockState.progress = nil
+                self.regionLockLinkGraphModelCache = nil
+            }
         }
         return []
     }
@@ -919,8 +926,10 @@ extension AppViewModel {
     /// 探测进度回投（生产效果内经 AsyncStream 转回主线程）。M2：@Published 不逐节点
     /// 发布（高频数据纪律）——只在终值（completed == total）、新轮（total 变化）或
     /// 距上次发布推进 ≥25 个节点时发布。
-    func regionLockNoteProbeProgress(completed: Int, total: Int) {
-        guard total > 0 else { return }
+    func regionLockNoteProbeProgress(generation: Int, completed: Int, total: Int) {
+        // B41：终值回投可能晚于 probeSettled 收尾（独立任务）——无在途探测即丢弃；
+        // 且只受理与在途探测同代次的事件——收尾后新一轮已开始时，旧代次终值不得污染新轮。
+        guard self.regionLockControl.activeProbe?.generation == generation, total > 0 else { return }
         if let current = self.regionLockState.progress,
            current.total == total,
            completed != total,
@@ -1237,15 +1246,17 @@ extension AppViewModel {
                     return .inconsistent(detail: error.localizedDescription)
                 }
             },
-            probe: { [weak self] request in
+            probe: { [weak self] request, generation in
                 guard let self else {
                     return RegionExitProbeRunResult(outcomes: [], didComplete: false, interruption: .cancelled)
                 }
-                // 进度回投：runner 的 onProgress 是 @Sendable，经 AsyncStream 转回主线程。
-                let (stream, continuation) = AsyncStream<(Int, Int)>.makeStream()
+                // 进度回投：runner 的 onProgress 是 @Sendable，经 AsyncStream 转回主线程；
+                // 元素携带本轮代次（B41：收尾后旧代次终值不得污染新轮进度）。
+                let (stream, continuation) = AsyncStream<(Int, Int, Int)>.makeStream()
                 let progressTask = Task { @MainActor [weak self] in
-                    for await (completed, total) in stream {
-                        self?.regionLockNoteProbeProgress(completed: completed, total: total)
+                    for await (progressGeneration, completed, total) in stream {
+                        self?.regionLockNoteProbeProgress(
+                            generation: progressGeneration, completed: completed, total: total)
                     }
                 }
                 defer {
@@ -1253,7 +1264,7 @@ extension AppViewModel {
                     progressTask.cancel()
                 }
                 return await self.regionExitProbing.run(request) { completed, total in
-                    continuation.yield((completed, total))
+                    continuation.yield((generation, completed, total))
                 }
             },
             prepareCleanupScopes: { [weak self] groups in

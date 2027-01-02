@@ -1163,7 +1163,7 @@ final class RegionLockEvidenceTests: XCTestCase {
                 failSubmit ? .failed(reason: "stub") : .submitted
             },
             readback: { _ in .consistent },
-            probe: { _ in
+            probe: { _, _ in
                 RegionExitProbeRunResult(outcomes: [], didComplete: true, interruption: nil)
             },
             prepareCleanupScopes: { _ in [] },
