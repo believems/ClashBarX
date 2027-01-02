@@ -117,7 +117,7 @@
 
 - 开关是代码级常量，不做成用户可见设置：它是开发期的退路，不是产品能力；用户换语言、换配置都不应触发。
 - 退路 A、B1、B2 都只改 `sheetSurface` 内部，五个挂点与 `appSheet` 包装不需要变化；B1／B2 不预先实现，触发时再启用。
-- B1 启用前须真机确认其自身引入的变化：内层宿主视图内的 `.alert` 呈现（链路图两处）、`@FocusState`（编辑表单名称栏，`RemoteMachineManagerView.swift:334`）、`dismiss` 转发生效、五个弹层尺寸经 `sizeThatFits` 保持不变。
+- B1 启用前须真机确认其自身引入的变化：内层宿主视图内的 `.alert` 呈现（链路图两处）、`@FocusState`（编辑表单名称栏，`RemoteMachineManagerView.swift:334`）、`dismiss` 转发生效（父视图 `:125` 转发、子视图 `:154` 调用）、五个弹层尺寸经 `sizeThatFits` 保持不变。
 
 ## 3. 弹层内控件与文字适配
 
