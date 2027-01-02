@@ -867,10 +867,12 @@
 "ui.exit_region.hosting.yes" = "是";
 "ui.exit_region.hosting.no" = "否";
 "ui.exit_region.status.available" = "可用";
+"ui.exit_region.status.available_challenge" = "可用（需人机验证）";
 "ui.exit_region.status.restricted" = "受限";
 "ui.exit_region.status.unknown" = "未知";
 "ui.exit_region.status.region_locked" = "已被地区锁定阻断";
 "ui.exit_region.checking" = "正在检测中…";
+"ui.exit_region.claude.challenge_hint" = "当前 AI 出口访问 Claude 被要求人机验证（出口 IP 信誉信号），不影响地区判定，可考虑在锁定地区内换节点。";
 "ui.exit_region.gemini.hint" = "Gemini 结果未知，可能触发了 Google 人机验证。";
 "log.exit_region.checked" = "出口与 AI 地区检测完成。";
 "ui.exit_region.route.direct" = "直连";

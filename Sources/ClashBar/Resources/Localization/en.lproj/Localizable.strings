@@ -867,10 +867,12 @@
 "ui.exit_region.hosting.yes" = "Yes";
 "ui.exit_region.hosting.no" = "No";
 "ui.exit_region.status.available" = "Available";
+"ui.exit_region.status.available_challenge" = "Available (human verification required)";
 "ui.exit_region.status.restricted" = "Restricted";
 "ui.exit_region.status.unknown" = "Unknown";
 "ui.exit_region.status.region_locked" = "Blocked by region lock";
 "ui.exit_region.checking" = "Checking…";
+"ui.exit_region.claude.challenge_hint" = "The AI exit is being challenged with a human verification page when reaching Claude (an exit IP reputation signal). The region verdict is unaffected; consider switching nodes within the locked region.";
 "ui.exit_region.gemini.hint" = "Gemini result is unknown; a Google verification page may have been triggered.";
 "log.exit_region.checked" = "Exit IP and AI region check finished.";
 "ui.exit_region.route.direct" = "Direct";
