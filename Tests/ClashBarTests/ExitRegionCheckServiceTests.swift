@@ -51,39 +51,109 @@ final class ExitRegionDecisionTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(regions.count, 180)
     }
 
-    // MARK: Claude
+    // MARK: Claude（r20 修订 B：落点＋状态码＋验证标志三态细分）
 
-    func testClaudeLandingAtHomeIsAvailable() {
-        XCTAssertEqual(
-            ExitRegionCheckService.claudeStatus(landingURL: "https://claude.ai/"),
-            .available(region: nil))
+    /// /login 落点 2xx＝可用（正常登录页即便内嵌验证组件也判可用，正文标志不参与）。
+    func testClaudeLoginLandingWith2xxIsAvailable() {
+        let outcome = ExitRegionCheckService.claudeStatus(
+            landingURL: "https://claude.ai/login", statusCode: 200, body: "<html>login</html>")
+        XCTAssertEqual(outcome.status, .available(region: nil))
+        XCTAssertFalse(outcome.challengeRequired)
     }
 
-    func testClaudeLandingAtUnavailablePageIsRestricted() {
-        XCTAssertEqual(
-            ExitRegionCheckService.claudeStatus(
-                landingURL: "https://www.anthropic.com/app-unavailable-in-region"),
-            .restricted(region: nil))
+    func testClaudeHomeLandingWith2xxIsAvailable() {
+        let outcome = ExitRegionCheckService.claudeStatus(
+            landingURL: "https://claude.ai/", statusCode: 200, body: nil)
+        XCTAssertEqual(outcome.status, .available(region: nil))
+        XCTAssertFalse(outcome.challengeRequired)
     }
 
-    /// 其余任何落点（含落点缺失）归「未知」，不判成受限。
-    func testClaudeLandingElsewhereOrMissingIsUnknown() {
-        XCTAssertEqual(
-            ExitRegionCheckService.claudeStatus(landingURL: "https://claude.ai/login"),
-            .unknown)
-        XCTAssertEqual(
-            ExitRegionCheckService.claudeStatus(landingURL: "https://example.com/"),
-            .unknown)
-        XCTAssertEqual(ExitRegionCheckService.claudeStatus(landingURL: nil), .unknown)
+    /// claude.ai 落点 403＋Cloudflare 验证标志＝可用且需人机验证（四个标志都识别）。
+    func testClaude403WithChallengeMarkersIsAvailableWithChallenge() {
+        for marker in ExitRegionCheckService.claudeChallengeMarkers {
+            let outcome = ExitRegionCheckService.claudeStatus(
+                landingURL: "https://claude.ai/login", statusCode: 403, body: "<html>\(marker)</html>")
+            XCTAssertEqual(outcome.status, .available(region: nil), "标志 \(marker) 应判可用")
+            XCTAssertTrue(outcome.challengeRequired, "标志 \(marker) 应判需人机验证")
+        }
     }
 
-    // MARK: Gemini
+    /// 403 无验证标志归未知。
+    func testClaude403WithoutMarkersIsUnknown() {
+        let outcome = ExitRegionCheckService.claudeStatus(
+            landingURL: "https://claude.ai/login", statusCode: 403, body: "<html>Access denied</html>")
+        XCTAssertEqual(outcome.status, .unknown)
+        XCTAssertFalse(outcome.challengeRequired)
+    }
 
-    func testGeminiRegionFlagIsAvailable() {
-        let html = #"data=[,2,1,200,"USA",45631641,null,true,]"#
+    /// 429（限流≠人机验证）与 5xx 归未知，即便正文含验证标志。
+    func testClaudeRateLimitAndServerErrorsAreUnknown() {
+        for code in [429, 500, 503] {
+            let outcome = ExitRegionCheckService.claudeStatus(
+                landingURL: "https://claude.ai/", statusCode: code, body: "<html>cf-chl</html>")
+            XCTAssertEqual(outcome.status, .unknown, "状态码 \(code) 应归未知")
+            XCTAssertFalse(outcome.challengeRequired, "状态码 \(code) 不得判需人机验证")
+        }
+    }
+
+    /// 官方受限页＝受限（challenge 恒为 false）。
+    func testClaudeRestrictedLandingIsRestricted() {
+        let outcome = ExitRegionCheckService.claudeStatus(
+            landingURL: "https://www.anthropic.com/app-unavailable-in-region",
+            statusCode: 200,
+            body: nil)
+        XCTAssertEqual(outcome.status, .restricted(region: nil))
+        XCTAssertFalse(outcome.challengeRequired)
+    }
+
+    /// 其他域名落点（即便 2xx）与无响应归「未知」，不判成受限。
+    func testClaudeOtherDomainOrMissingResponseIsUnknown() {
+        let otherDomain = ExitRegionCheckService.claudeStatus(
+            landingURL: "https://example.com/", statusCode: 200, body: nil)
+        let missingLanding = ExitRegionCheckService.claudeStatus(
+            landingURL: nil, statusCode: 200, body: nil)
+        let missingStatus = ExitRegionCheckService.claudeStatus(
+            landingURL: "https://claude.ai/", statusCode: nil, body: nil)
+        XCTAssertEqual(otherDomain.status, .unknown)
+        XCTAssertEqual(missingLanding.status, .unknown)
+        XCTAssertEqual(missingStatus.status, .unknown)
+        XCTAssertFalse(otherDomain.challengeRequired)
+        XCTAssertFalse(missingLanding.challengeRequired)
+        XCTAssertFalse(missingStatus.challengeRequired)
+    }
+
+    /// 2xx 正文含验证标志＝纯可用（标志只在 403 场景参与判定）。
+    func testClaude2xxBodyWithMarkersStaysPlainAvailable() {
+        let outcome = ExitRegionCheckService.claudeStatus(
+            landingURL: "https://claude.ai/login", statusCode: 200, body: "<html>Just a moment</html>")
+        XCTAssertEqual(outcome.status, .available(region: nil))
+        XCTAssertFalse(outcome.challengeRequired)
+    }
+
+    // MARK: Gemini（r20 修订 C：三字码归一为两字码）
+
+    /// 三字码归一：已知对照归一两字码；未知三字码与非三字码原样返回。
+    func testGeminiAlpha2CodeNormalization() {
+        XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "USA"), "US")
+        XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "GBR"), "GB")
+        XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "TWN"), "TW")
+        XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "XYZ"), "XYZ", "未知三字码原样保留")
+        XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "CHN"), "CHN", "未入对照表的三字码原样保留")
+        XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "US"), "US", "非三字码原样返回")
+        XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: ""), "")
+    }
+
+    /// 页面三字码返回前归一为两字码（可用与受限行都归一；blocked 判定用原始三字码）。
+    func testGeminiRegionFlagIsAlpha2() {
         XCTAssertEqual(
-            ExitRegionCheckService.geminiStatus(statusCode: 200, html: html),
-            .available(region: "USA"))
+            ExitRegionCheckService.geminiStatus(statusCode: 200, html: #"data=[,2,1,200,"USA",45631641,null,true,]"#),
+            .available(region: "US"))
+        XCTAssertEqual(
+            ExitRegionCheckService.geminiStatus(statusCode: 200, html: #"data=[,2,1,200,"HKG",45631641,null,true,]"#),
+            .restricted(region: "HK"))
+        XCTAssertEqual(
+            ExitRegionCheckService.geminiStatus(statusCode: 200, html: #"data=[,2,1,200,"XYZ",45631641,null,true,]"#),
+            .available(region: "XYZ"), "未知三字码原样保留")
     }
 
     func testGeminiDenialTextIsRestricted() {
@@ -194,6 +264,22 @@ final class ExitRegionCheckServiceTests: XCTestCase {
 
         XCTAssertEqual(report.chatgpt, .restricted(region: "CN"))
         XCTAssertEqual(report.claude, .available(region: nil))
+        XCTAssertFalse(report.claudeChallengeRequired)
+    }
+
+    /// r20 修订 B：/login 落点＋403＋Cloudflare 验证标志接通服务主体（真机形态）。
+    func testServiceYieldsClaudeChallengeOutcome() async {
+        let fetcher = StubExitRegionFetcher()
+        fetcher.route(
+            host: "claude.ai",
+            body: Data(#"<script src="/cdn-cgi/challenge-platform/h/b/orchestrate/challenge_page/"></script>"#.utf8),
+            finalURL: "https://claude.ai/login",
+            statusCode: 403)
+
+        let report = await ExitRegionCheckService.run(fetcher: fetcher)
+
+        XCTAssertEqual(report.claude, .available(region: nil))
+        XCTAssertTrue(report.claudeChallengeRequired)
     }
 
     /// 无可用本地代理端口：整项置为「未知」，不发起任何请求。
@@ -264,6 +350,28 @@ final class ExitRegionCheckServiceTests: XCTestCase {
         XCTAssertEqual(
             text.components(separatedBy: "ui.exit_region.status.unknown").count - 1, 1,
             "仅未入集合的 gemini 行保持未知文案")
+    }
+
+    /// r20 修订 B：challenge 行的复制文本用「可用（需人机验证）」文案（与面板同源 key）。
+    func testCopyableTextUsesChallengeWordingForClaude() {
+        let report = ExitRegionCheckReport(
+            exitInfo: .empty,
+            chatgpt: .unknown,
+            claude: .available(region: nil),
+            gemini: .unknown,
+            checkedAt: Date(timeIntervalSince1970: 1000),
+            claudeChallengeRequired: true)
+
+        let text = report.copyableText(t: { $0 }, timestamp: "T0")
+
+        XCTAssertTrue(
+            text.contains("ui.exit_region.status.available_challenge"),
+            "Claude challenge 行应用验证文案 key")
+        let withoutChallenge = text.replacingOccurrences(
+            of: "ui.exit_region.status.available_challenge", with: "")
+        XCTAssertFalse(
+            withoutChallenge.contains("ui.exit_region.status.available"),
+            "challenge 行不得回落到普通可用文案")
     }
 
     /// Gemini 跳转地址携带的出口 IP 不得出现在报告任何输出文本里（出口信息自身的 IP 允许展示）。
@@ -369,9 +477,9 @@ private final class StubExitRegionFetcher: ExitRegionFetching, @unchecked Sendab
     private var failures: Set<String> = []
     private var requested: [String] = []
 
-    func route(host: String, body: Data, finalURL: String) {
+    func route(host: String, body: Data, finalURL: String, statusCode: Int = 200) {
         let response = ExitRegionFetchResponse(
-            statusCode: 200,
+            statusCode: statusCode,
             body: body,
             finalURL: URL(string: finalURL)!)
         self.lock.withLock { self.responses[host] = response }

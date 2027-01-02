@@ -252,7 +252,8 @@ struct ExitRegionSectionView: TranslatingView {
                 status: report.claude,
                 route: report.routePaths[ExitRegionCheckConfig.claudeHost ?? ""],
                 regionLocked: self.appViewModel.isExitRegionAIBlockedByRegionLock(
-                    status: report.claude, host: ExitRegionCheckConfig.claudeHost))
+                    status: report.claude, host: ExitRegionCheckConfig.claudeHost),
+                challenge: report.claudeChallengeRequired)
             self.statusRow(
                 self.tr("ui.exit_region.label.gemini"),
                 status: report.gemini,
@@ -268,6 +269,12 @@ struct ExitRegionSectionView: TranslatingView {
                 route: checking ? nil : report.routePaths[site.urlString],
                 monospaced: !checking,
                 isPlaceholder: checking)
+        }
+
+        // r20 修订 B：Claude 需人机验证时附提示（出口 IP 信誉信号说明）；检测中不显示
+        // （与 Gemini 提示同款 !checking，不残留旧结论）。
+        if report.claudeChallengeRequired, !checking {
+            self.hintRow(self.tr("ui.exit_region.claude.challenge_hint"), symbol: "exclamationmark.circle")
         }
 
         // 被地区锁定阻断的未知行归因明确，不再叠加人机验证猜测提示；检测中不显示
@@ -344,7 +351,8 @@ struct ExitRegionSectionView: TranslatingView {
         _ title: String,
         status: AIRegionStatus,
         route: ExitRouteKind? = nil,
-        regionLocked: Bool = false) -> some View
+        regionLocked: Bool = false,
+        challenge: Bool = false) -> some View
     {
         HStack(spacing: T.space6) {
             Text(title)
@@ -355,9 +363,9 @@ struct ExitRegionSectionView: TranslatingView {
 
             self.routeTag(route)
 
-            Text(self.statusTextText(status, regionLocked: regionLocked))
+            Text(self.statusTextText(status, regionLocked: regionLocked, challenge: challenge))
                 .font(.app(size: T.FontSize.body, weight: .regular))
-                .foregroundStyle(self.statusColor(status, regionLocked: regionLocked))
+                .foregroundStyle(self.statusColor(status, regionLocked: regionLocked, challenge: challenge))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .layoutPriority(1)
@@ -412,26 +420,32 @@ struct ExitRegionSectionView: TranslatingView {
         }
     }
 
-    private func statusTextText(_ status: AIRegionStatus, regionLocked: Bool = false) -> String {
+    private func statusTextText(
+        _ status: AIRegionStatus, regionLocked: Bool = false, challenge: Bool = false) -> String
+    {
         switch status {
         case let .available(region):
-            region.map { "\(self.tr("ui.exit_region.status.available")) (\($0))" }
-                ?? self.tr("ui.exit_region.status.available")
+            let key = challenge ? "ui.exit_region.status.available_challenge" : "ui.exit_region.status.available"
+            return region.map { "\(self.tr(key)) (\($0))" } ?? self.tr(key)
         case let .restricted(region):
-            region.map { "\(self.tr("ui.exit_region.status.restricted")) (\($0))" }
+            return region.map { "\(self.tr("ui.exit_region.status.restricted")) (\($0))" }
                 ?? self.tr("ui.exit_region.status.restricted")
         case .unknown:
             if regionLocked {
-                self.tr("ui.exit_region.status.region_locked")
+                return self.tr("ui.exit_region.status.region_locked")
             } else {
-                self.tr("ui.exit_region.status.unknown")
+                return self.tr("ui.exit_region.status.unknown")
             }
         }
     }
 
-    private func statusColor(_ status: AIRegionStatus, regionLocked: Bool = false) -> Color {
+    private func statusColor(
+        _ status: AIRegionStatus, regionLocked: Bool = false, challenge: Bool = false) -> Color
+    {
         switch status {
-        case .available: nativePositive.opacity(T.Opacity.solid)
+        case .available:
+            // 需人机验证用次要标签色，与纯可用的绿色区分（r20 修订 B）。
+            challenge ? nativeSecondaryLabel : nativePositive.opacity(T.Opacity.solid)
         case .restricted: nativeCritical.opacity(T.Opacity.solid)
         case .unknown:
             regionLocked

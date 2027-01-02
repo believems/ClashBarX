@@ -38,6 +38,8 @@ struct ExitRegionCheckReport: Equatable, Sendable {
     var requestRecords: [ExitCheckRequestRecord] = []
     /// 自持连接期间 /connections 命中的 chains（辅助交叉印证；键同 routePaths）。
     var routeChainsEvidence: [String: [String]] = [:]
+    /// r20 修订 B：Claude 落点为 claude.ai 且 403 且正文含 Cloudflare 验证标志（仅此场景置 true）。
+    var claudeChallengeRequired: Bool = false
 
     /// 不发起任何请求时的整项未知（无可用本地代理端口等情形）。
     static func allUnknown(checkedAt: Date = Date()) -> ExitRegionCheckReport {
@@ -78,11 +80,16 @@ struct ExitRegionCheckReport: Equatable, Sendable {
         } ?? unknown
         lines.append("\(t("ui.exit_region.label.hosting")): \(hostingText)")
 
-        func aiStatusText(_ status: AIRegionStatus, host: String?) -> String {
-            Self.statusText(status, t: t, regionLocked: host.map { regionLockedHosts.contains($0) } ?? false)
+        func aiStatusText(_ status: AIRegionStatus, host: String?, challenge: Bool = false) -> String {
+            Self.statusText(
+                status,
+                t: t,
+                regionLocked: host.map { regionLockedHosts.contains($0) } ?? false,
+                challenge: challenge)
         }
         let chatgptStatus = aiStatusText(self.chatgpt, host: ExitRegionCheckConfig.chatgptHost)
-        let claudeStatus = aiStatusText(self.claude, host: ExitRegionCheckConfig.claudeHost)
+        let claudeStatus = aiStatusText(
+            self.claude, host: ExitRegionCheckConfig.claudeHost, challenge: self.claudeChallengeRequired)
         let geminiStatus = aiStatusText(self.gemini, host: ExitRegionCheckConfig.geminiHost)
         lines.append("\(t("ui.exit_region.label.chatgpt")): \(chatgptStatus)")
         lines.append("\(t("ui.exit_region.label.claude")): \(claudeStatus)")
@@ -135,18 +142,20 @@ struct ExitRegionCheckReport: Equatable, Sendable {
     }
 
     private static func statusText(
-        _ status: AIRegionStatus, t: (String) -> String, regionLocked: Bool = false) -> String
+        _ status: AIRegionStatus, t: (String) -> String, regionLocked: Bool = false, challenge: Bool = false) -> String
     {
         switch status {
         case let .available(region):
-            region.map { "\(t("ui.exit_region.status.available")) (\($0))" } ?? t("ui.exit_region.status.available")
+            let key = challenge ? "ui.exit_region.status.available_challenge" : "ui.exit_region.status.available"
+            return region.map { "\(t(key)) (\($0))" } ?? t(key)
         case let .restricted(region):
-            region.map { "\(t("ui.exit_region.status.restricted")) (\($0))" } ?? t("ui.exit_region.status.restricted")
+            return region
+                .map { "\(t("ui.exit_region.status.restricted")) (\($0))" } ?? t("ui.exit_region.status.restricted")
         case .unknown:
             if regionLocked {
-                t("ui.exit_region.status.region_locked")
+                return t("ui.exit_region.status.region_locked")
             } else {
-                t("ui.exit_region.status.unknown")
+                return t("ui.exit_region.status.unknown")
             }
         }
     }
@@ -198,7 +207,6 @@ enum ExitRegionCheckConfig {
 
     /// Claude 首页：带浏览器 UA 跟随跳转，按最终落点三态判定。
     static let claudeEntryURLString = "https://claude.ai/"
-    static let claudeAvailableLanding = "https://claude.ai/"
     static let claudeRestrictedLanding = "https://www.anthropic.com/app-unavailable-in-region"
 
     /// Gemini 应用页（页面反复跳转，跳转地址可能携带出口 IP）。
@@ -563,13 +571,14 @@ enum ExitRegionCheckService {
         return ExitRegionCheckReport(
             exitInfo: exitInfoValue.info,
             chatgpt: chatgptValue,
-            claude: claudeValue,
+            claude: claudeValue.status,
             gemini: geminiValue,
             checkedAt: Date(),
             exitInfoSourceHost: exitInfoValue.sourceHost,
             customSiteResults: customValue.results,
             requestRecords: context.recorder.collected,
-            routeChainsEvidence: customValue.chains)
+            routeChainsEvidence: customValue.chains,
+            claudeChallengeRequired: claudeValue.challengeRequired)
     }
 
     /// 一条检测请求的统一入口：同主机串行＋起止时间记录＋「已拒绝」跳过。
@@ -623,19 +632,40 @@ enum ExitRegionCheckService {
         return .restricted(region: loc)
     }
 
-    /// Claude：按最终落点三态判定（claude.ai 首页＝可用；官方受限页＝受限；其余归未知）。
-    static func claudeStatus(landingURL: String?) -> AIRegionStatus {
-        guard let landingURL else { return .unknown }
-        if landingURL == ExitRegionCheckConfig.claudeAvailableLanding {
-            return .available(region: nil)
-        }
+    /// Claude：按最终落点＋状态码＋验证标志判定（r20 修订 B）——claude.ai 落点（任意
+    /// 路径，含 /login）2xx＝可用（登录页内嵌验证组件不参与判定）；claude.ai 落点 403 且
+    /// 正文含 Cloudflare 验证标志＝可用但需人机验证；403 无标志、429、5xx、超时、落点为
+    /// 其他域名、无响应归未知；官方受限页＝受限。
+    static func claudeStatus(landingURL: String?, statusCode: Int?, body: String?)
+        -> (status: AIRegionStatus, challengeRequired: Bool)
+    {
+        guard let landingURL else { return (status: .unknown, challengeRequired: false) }
         if landingURL == ExitRegionCheckConfig.claudeRestrictedLanding {
-            return .restricted(region: nil)
+            return (status: .restricted(region: nil), challengeRequired: false)
         }
-        return .unknown
+        guard let landingHost = URL(string: landingURL)?.host?.lowercased(),
+              landingHost == ExitRegionCheckConfig.claudeHost,
+              let statusCode
+        else { return (status: .unknown, challengeRequired: false) }
+        if (200...299).contains(statusCode) {
+            return (status: .available(region: nil), challengeRequired: false)
+        }
+        if statusCode == 403, Self.claudeBodyContainsChallengeMarker(body) {
+            return (status: .available(region: nil), challengeRequired: true)
+        }
+        return (status: .unknown, challengeRequired: false)
     }
 
-    /// Gemini：读取应用页里的地区标志（三字码 + 可用标志 + 拒绝文案）。
+    /// Cloudflare 人机验证页标志（r20 修订 B）：只判布尔，正文片段不进报告与日志。
+    static let claudeChallengeMarkers = ["cf-chl", "cf_chl_opt", "Just a moment", "challenge-platform"]
+
+    private static func claudeBodyContainsChallengeMarker(_ body: String?) -> Bool {
+        guard let body else { return false }
+        return Self.claudeChallengeMarkers.contains { body.range(of: $0, options: .caseInsensitive) != nil }
+    }
+
+    /// Gemini：读取应用页里的地区标志（三字码 + 可用标志 + 拒绝文案），
+    /// 返回前经 `geminiAlpha2Code(from:)` 把三字码归一为两字码（r20 修订 C）。
     static func geminiStatus(statusCode: Int?, html: String?) -> AIRegionStatus {
         guard let statusCode, statusCode == 200,
               let html, !html.isEmpty
@@ -647,23 +677,44 @@ enum ExitRegionCheckService {
         let regionPattern = #/,\s*2\s*,\s*1\s*,\s*200\s*,\s*"([A-Z]{3})"/#
         let regions = Set(unescaped.matches(of: regionPattern).map { String($0.output.1) })
         let region = regions.count == 1 ? regions.first : nil
+        // r20 修订 C：返回前把三字码归一为两字码（blocked 清单与哨兵码判定仍用原始三字码）。
+        let normalizedRegion = region.map { Self.geminiAlpha2Code(from: $0) }
 
         let denial = "(?i)Gemini\\s*(?:(?:currently\\s+)?is(?:n't| (?:currently )?not)\\s+"
             + "(?:(?:currently|yet)\\s+)?(?:supported|available)\\s+in\\s+your\\s+(?:country|region|location))"
         if unescaped.range(of: denial, options: .regularExpression) != nil {
-            return .restricted(region: region)
+            return .restricted(region: normalizedRegion)
         }
         if let region, ExitRegionCheckConfig.geminiBlockedRegions.contains(region) {
-            return .restricted(region: region)
+            return .restricted(region: normalizedRegion)
         }
         if let region, !["ZZZ", "XXX", "UNK"].contains(region) {
             let negativeFlag = #"(?:\b45631641\s*,\s*null\s*,\s*false\b|"45631641"\s*:\s*false\b)"#
             if unescaped.range(of: negativeFlag, options: .regularExpression) != nil {
-                return .restricted(region: region)
+                return .restricted(region: normalizedRegion)
             }
-            return .available(region: region)
+            return .available(region: normalizedRegion)
         }
         return .unknown
+    }
+
+    /// ISO 3166-1 alpha-3 → alpha-2 对照（r20 修订 C；官方表 2027-01 快照，覆盖 AI
+    /// 服务常用国家与地区约 45 项；查不到则原样保留三字码）。
+    static let geminiAlpha3ToAlpha2: [String: String] = [
+        "USA": "US", "GBR": "GB", "JPN": "JP", "KOR": "KR", "TWN": "TW", "SGP": "SG",
+        "DEU": "DE", "FRA": "FR", "NLD": "NL", "CAN": "CA", "AUS": "AU", "HKG": "HK",
+        "IND": "IN", "BRA": "BR", "ITA": "IT", "ESP": "ES", "SWE": "SE", "CHE": "CH",
+        "AUT": "AT", "BEL": "BE", "IRL": "IE", "DNK": "DK", "NOR": "NO", "FIN": "FI",
+        "POL": "PL", "PRT": "PT", "CZE": "CZ", "GRC": "GR", "HUN": "HU", "ROU": "RO",
+        "ISR": "IL", "ARE": "AE", "SAU": "SA", "TUR": "TR", "MEX": "MX", "ARG": "AR",
+        "CHL": "CL", "COL": "CO", "IDN": "ID", "MYS": "MY", "PHL": "PH", "THA": "TH",
+        "VNM": "VN", "NZL": "NZ", "ZAF": "ZA",
+    ]
+
+    /// 三字码归一为两字码（纯函数）：非三字码与查不到的三字码原样返回。
+    static func geminiAlpha2Code(from code: String) -> String {
+        guard code.count == 3 else { return code }
+        return self.geminiAlpha3ToAlpha2[code] ?? code
     }
 
     // MARK: 探测
@@ -769,19 +820,23 @@ enum ExitRegionCheckService {
 
     private static func probeClaude(
         _ fetcher: any ExitRegionFetching,
-        context: ExitCheckRequestContext) async -> AIRegionStatus
+        context: ExitCheckRequestContext) async -> (status: AIRegionStatus, challengeRequired: Bool)
     {
         guard let url = URL(string: ExitRegionCheckConfig.claudeEntryURLString),
-              let host = url.host else { return .unknown }
+              let host = url.host else { return (status: .unknown, challengeRequired: false) }
         var request = URLRequest(url: url)
         request.setValue(ExitRegionCheckConfig.browserUserAgent, forHTTPHeaderField: "User-Agent")
         request.setValue("en-US,en;q=0.9", forHTTPHeaderField: "Accept-Language")
 
         guard let response = await self.gatedFetch(
             fetcher, context: context, siteKey: host, host: host, request: request)
-        else { return .unknown }
-        // 只把最终落点交给判定函数；落点地址本身不进入报告与日志。
-        return self.claudeStatus(landingURL: response.finalURL.absoluteString)
+        else { return (status: .unknown, challengeRequired: false) }
+        // 只把状态码、正文与最终落点交给判定函数；落点地址与正文片段不进入报告与日志。
+        let body = String(data: response.body, encoding: .utf8)
+        return self.claudeStatus(
+            landingURL: response.finalURL.absoluteString,
+            statusCode: response.statusCode,
+            body: body)
     }
 
     private static func probeGemini(
