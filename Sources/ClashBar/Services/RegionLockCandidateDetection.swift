@@ -91,6 +91,72 @@ struct RegionCountryTable: Equatable, Sendable {
     }
 }
 
+// MARK: - 期望国家输入归一（一个国家的多种写法）
+
+/// 期望国家用户输入的归一结果（v1.5 件L 易用性改进）。
+enum RegionLockCountryInputResolution: Equatable, Sendable {
+    /// 全部写法归一为唯一国家（两位大写码）。
+    case resolved(country: String)
+    /// 无有效输入（空、纯空白或纯分隔符）。
+    case empty
+    /// 含无法识别的写法（携带原始段，供提示）。
+    case unrecognized(segments: [String])
+    /// 归一出多个不同国家（携带去重后的国家码，供提示）。
+    case multipleCountries(countries: [String])
+}
+
+extension RegionCountryTable {
+    /// 期望国家输入分隔符：英文／中文逗号、顿号、分号、斜杠、竖线与换行；
+    /// 不按空格切分（英文名如 United States 含空格）。
+    private static let inputSeparators: Set<Character> = [
+        ",", "，", "、", ";", "；", "/", "／", "|", "｜", "\n", "\r",
+    ]
+
+    /// 期望国家多写法归一（纯函数）：按分隔符切段，每段先查建议表（normalize 口径：
+    /// 小写、去空白），表内无匹配再按两位字母码大小写不敏感回退——仅 ISO 3166-1
+    /// alpha-2 登记码放行（表外国家的合法登记码如 NZ 仍可用；未登记两位串属手误，
+    /// 按无法识别报告、不静默入策略）；全部段归一后去重唯一才通过。含无法识别段或
+    /// 归一出多个国家即失败（无法识别优先报告，修正后若仍多国再报多国）。table 缺失
+    /// 时退化为仅两位码归一。
+    static func resolveCountryInput(
+        _ text: String, table: RegionCountryTable?) -> RegionLockCountryInputResolution
+    {
+        let segments = text
+            .split(omittingEmptySubsequences: false, whereSeparator: { Self.inputSeparators.contains($0) })
+            .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        guard !segments.isEmpty else { return .empty }
+        var countries: [String] = []
+        var unrecognized: [String] = []
+        for segment in segments {
+            if let country = table?.countryCode(for: segment) ?? Self.fallbackTwoLetterCode(segment) {
+                if !countries.contains(country) { countries.append(country) }
+            } else {
+                unrecognized.append(segment)
+            }
+        }
+        if !unrecognized.isEmpty { return .unrecognized(segments: unrecognized) }
+        if countries.count > 1 { return .multipleCountries(countries: countries) }
+        return .resolved(country: countries[0])
+    }
+
+    /// 两位码回退白名单：ISO 3166-1 alpha-2 登记码（Locale.Region.isoRegions，集合随
+    /// 系统 CLDR 数据而定，本机实测 292 项；含用户自分配码 XK，TW/HK 为正式登记码，
+    /// 无需另行显式补码）。统一小写存放——回退检查用的是 normalize（小写）后的段。
+    private static let registeredTwoLetterCodes: Set<String> =
+        Set(Locale.Region.isoRegions.map { $0.identifier.lowercased() })
+
+    /// 两位字母码回退（大小写不敏感，沿用 normalize 口径）：仅登记码按大写放行。
+    private static func fallbackTwoLetterCode(_ segment: String) -> String? {
+        let normalized = Self.normalize(segment)
+        guard normalized.count == 2,
+              normalized.allSatisfy({ $0.isASCII && $0.isLetter }),
+              Self.registeredTwoLetterCodes.contains(normalized)
+        else { return nil }
+        return normalized.uppercased()
+    }
+}
+
 // MARK: - 数据文件装载
 
 /// ConfigTemplates 数据文件装载（资源根候选：模块 bundle 与主 bundle；兼容

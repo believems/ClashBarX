@@ -289,6 +289,23 @@ final class RegionLockPolicyStoreTests: XCTestCase {
         XCTAssertEqual(legacy.policy(configID: "/tmp/a.yaml")?.country, "US", "解码边界归一化旧数据")
     }
 
+    func testLegacyUppercaseCountryDecodesUnchanged() throws {
+        let directories = try self.makeDirectories()
+        let fileURL = directories.stateDirectoryURL.appendingPathComponent("region-lock-policy.json")
+        try """
+        {"schemaVersion":1,"configs":{"/tmp/a.yaml":{"schemaVersion":1,"enabled":true,"country":"US"}}}
+        """.data(using: .utf8)?.write(to: fileURL)
+        let legacy = RegionLockPolicyStore(stateDirectory: directories.stateDirectoryURL)
+        let policy = try XCTUnwrap(legacy.policy(configID: "/tmp/a.yaml"))
+        XCTAssertEqual(policy.country, "US", "已存大写码解码保持原值")
+        var fresh = RegionLockPolicyRecord.defaults()
+        fresh.enabled = true
+        fresh.country = "US"
+        XCTAssertEqual(policy, fresh, "解码记录与同值新记录等价")
+        XCTAssertEqual(
+            policy.judgmentFingerprint, fresh.judgmentFingerprint, "比对口径（判定指纹）不变")
+    }
+
     func testAdmissionCountryComparisonIsCaseInsensitive() throws {
         let store = try self.makeAdmissionStore()
         let configID = "/tmp/a.yaml"

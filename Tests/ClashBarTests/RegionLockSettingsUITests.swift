@@ -984,6 +984,213 @@ final class RegionLockSettingsUITests: XCTestCase {
         XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "US")
     }
 
+    // MARK: - 期望国家多写法归一（v1.5 件L 易用性改进）
+
+    func testEnableConfirmNormalizesCountrySpellings() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+
+        model.requestRegionLockEnable()
+        model.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "美国")
+        await self.waitUntil("中文名期望国家应归一为 US 并核验到 locked") {
+            model.regionLockState.phase == .locked
+        }
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "US")
+
+        // 同一国家的多种写法并列：归一为唯一国家码。
+        let (multiModel, multiConfigID) = try self.preparedModel()
+        let multiRecorder = Recorder()
+        multiModel.regionLockEffectsOverride = multiRecorder.effects(for: multiModel)
+        multiModel.requestRegionLockEnable()
+        multiModel.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "US, 美国")
+        await self.waitUntil("多写法同国应归一为 US 并核验到 locked") {
+            multiModel.regionLockState.phase == .locked
+        }
+        XCTAssertEqual(multiModel.regionLockPolicyStore.policy(configID: multiConfigID)?.country, "US")
+    }
+
+    func testEnableConfirmRejectsMultiCountryAndUnrecognizedInput() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+
+        model.requestRegionLockEnable()
+        // 多写法指向多个国家：持续提示、弹层保持打开、不写入策略、不发起确认后的流程。
+        model.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "US, JP")
+        XCTAssertTrue(model.isRegionLockEnableSheetVisible, "异国输入被拒后弹层保持")
+        XCTAssertEqual(
+            model.regionLockSettingsNotice,
+            model.tr("ui.settings.region_lock_country_multiple", "US, JP"))
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID), "异国输入不写入策略")
+        XCTAssertTrue(recorder.submittedLaunches.isEmpty, "不发起确认后的流程")
+
+        // 含无法识别的写法：同口径拒绝。
+        model.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "美国, 火星")
+        XCTAssertTrue(model.isRegionLockEnableSheetVisible)
+        XCTAssertEqual(
+            model.regionLockSettingsNotice,
+            model.tr("ui.settings.region_lock_country_unrecognized", "火星"))
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertNil(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertTrue(recorder.submittedLaunches.isEmpty)
+
+        // 修正为合法输入后确认成功，提示清除。
+        model.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "us, 美国")
+        XCTAssertFalse(model.isRegionLockEnableSheetVisible)
+        await self.waitUntil("合法输入确认后应启用到 locked") {
+            model.regionLockState.phase == .locked
+        }
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "US")
+        XCTAssertNil(model.regionLockSettingsNotice)
+    }
+
+    func testChangeConfirmNormalizesCountrySpelling() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        model.requestRegionLockChange(option: "日本AI")
+        XCTAssertNotNil(model.regionLockChangeRequest)
+        model.confirmRegionLockChange(country: "日本, JP")
+        await self.waitUntil("改锁应完成到 locked") {
+            model.regionLockState.phase == .locked
+                && model.regionLockPolicyStore.policy(configID: configID)?.option == "日本AI"
+        }
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "JP")
+    }
+
+    func testChangeConfirmRejectsInvalidCountrySpelling() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+        let submitsBefore = recorder.submittedLaunches.count
+
+        model.requestRegionLockChange(option: "日本AI")
+        let request = try XCTUnwrap(model.regionLockChangeRequest)
+        model.confirmRegionLockChange(country: "US, JP")
+        XCTAssertEqual(model.regionLockChangeRequest, request, "异国输入被拒后确认弹层保持")
+        XCTAssertEqual(
+            model.regionLockSettingsNotice,
+            model.tr("ui.settings.region_lock_country_multiple", "US, JP"))
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "US")
+        XCTAssertEqual(recorder.submittedLaunches.count, submitsBefore, "不改锁不提交")
+
+        model.confirmRegionLockChange(country: "火星")
+        XCTAssertEqual(model.regionLockChangeRequest, request)
+        XCTAssertEqual(
+            model.regionLockSettingsNotice,
+            model.tr("ui.settings.region_lock_country_unrecognized", "火星"))
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(recorder.submittedLaunches.count, submitsBefore)
+
+        // 修正后确认推进。
+        model.confirmRegionLockChange(country: "jp")
+        XCTAssertNil(model.regionLockChangeRequest)
+        await self.waitUntil("修正后改锁应完成") {
+            model.regionLockState.phase == .locked
+                && model.regionLockPolicyStore.policy(configID: configID)?.option == "日本AI"
+        }
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "JP")
+    }
+
+    /// 请求层草稿归一：同国家别名＝幂等无变化不弹；别名草稿弹确认且携带规范码；
+    /// 异国／无法识别草稿在请求层提示且不弹。
+    func testChangeRequestNormalizesDraftCountry() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        // 现值 US、草稿「美国」：归一后同国＝无变化，沿用「同目标无变化不弹」。
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "美国")
+        XCTAssertNil(model.regionLockChangeRequest, "同国家别名草稿视为无变化不弹")
+        XCTAssertNil(model.regionLockSettingsNotice)
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "US")
+
+        // 草稿「JP」：弹确认且 proposedCountry 携带归一后的两位码。
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "JP")
+        let request = try XCTUnwrap(model.regionLockChangeRequest)
+        XCTAssertEqual(request.proposedCountry, "JP")
+        model.cancelRegionLockChange()
+
+        // 草稿「日本」（中文名）：归一为 JP，确认弹层只读展示规范码。
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "日本")
+        let aliasRequest = try XCTUnwrap(model.regionLockChangeRequest)
+        XCTAssertEqual(aliasRequest.proposedCountry, "JP")
+        model.cancelRegionLockChange()
+
+        // 草稿「US, JP」：指向多个国家，请求层提示且不弹。
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "US, JP")
+        XCTAssertNil(model.regionLockChangeRequest)
+        XCTAssertEqual(
+            model.regionLockSettingsNotice,
+            model.tr("ui.settings.region_lock_country_multiple", "US, JP"))
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "US")
+    }
+
+    /// 归一失败提示的清除点（复验 F1）：改对并确认成功／取消启用／取消改锁／
+    /// 重新打开启用弹层四条路径都不得残留过期失败文案。
+    func testRegionLockNoticeClearedOnSuccessCancelAndReopen() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+
+        // 取消启用：确认归一失败置提示后取消，清除。
+        model.requestRegionLockEnable()
+        model.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "US, JP")
+        XCTAssertNotNil(model.regionLockSettingsNotice)
+        XCTAssertTrue(model.isRegionLockEnableSheetVisible)
+        model.cancelRegionLockEnable()
+        XCTAssertFalse(model.isRegionLockEnableSheetVisible)
+        XCTAssertNil(model.regionLockSettingsNotice, "取消启用清除归一失败提示")
+
+        // 空输入早退分支（防御路径）：同样清提示。
+        model.requestRegionLockEnable()
+        model.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "US, JP")
+        XCTAssertNotNil(model.regionLockSettingsNotice)
+        model.confirmRegionLockEnable(group: "", option: "", country: "")
+        XCTAssertFalse(model.isRegionLockEnableSheetVisible)
+        XCTAssertNil(model.regionLockSettingsNotice, "空输入早退分支同样清除归一失败提示")
+
+        // 取消改锁：确认归一失败置提示后取消，清除。
+        await self.enableUntilLocked(model, recorder: recorder)
+        model.requestRegionLockChange(option: "日本AI")
+        XCTAssertNotNil(model.regionLockChangeRequest)
+        model.confirmRegionLockChange(country: "US, JP")
+        XCTAssertNotNil(model.regionLockSettingsNotice)
+        model.cancelRegionLockChange()
+        XCTAssertNil(model.regionLockChangeRequest)
+        XCTAssertNil(model.regionLockSettingsNotice, "取消改锁清除归一失败提示")
+
+        // 改对并确认成功：再次归一失败置提示后修正确认，清除。
+        model.requestRegionLockChange(option: "日本AI")
+        model.confirmRegionLockChange(country: "火星")
+        XCTAssertNotNil(model.regionLockSettingsNotice)
+        model.confirmRegionLockChange(country: "JP")
+        await self.waitUntil("修正后改锁应完成") {
+            model.regionLockState.phase == .locked
+                && model.regionLockPolicyStore.policy(configID: configID)?.option == "日本AI"
+        }
+        XCTAssertNil(model.regionLockSettingsNotice, "确认成功清除归一失败提示")
+
+        // 重新打开启用弹层：改锁归一失败置提示后解除锁定（解除不清除），重开即清。
+        model.requestRegionLockChange(option: "美国AI")
+        model.confirmRegionLockChange(country: "US, JP")
+        XCTAssertNotNil(model.regionLockSettingsNotice)
+        await model.disableRegionLock()
+        await self.waitUntil("解除应完成") { model.regionLockState.phase == .idle }
+        XCTAssertNotNil(model.regionLockSettingsNotice, "解除本身不清除（残留待打开弹层时清）")
+        model.requestRegionLockEnable()
+        XCTAssertTrue(model.isRegionLockEnableSheetVisible)
+        XCTAssertNil(model.regionLockSettingsNotice, "重新打开启用弹层清除残留提示")
+        model.cancelRegionLockEnable()
+    }
+
     func testNotifyOnlyRestoreSkippedWhenRevisionChanged() async throws {
         let (model, configID) = try self.preparedModel()
         let recorder = Recorder()
@@ -1164,6 +1371,9 @@ final class RegionLockSettingsUITests: XCTestCase {
             "ui.settings.region_lock_enable_notice",
             "ui.settings.region_lock_enable_confirm",
             "ui.settings.region_lock_country_placeholder",
+            "ui.settings.region_lock_expected_country.help",
+            "ui.settings.region_lock_country_unrecognized",
+            "ui.settings.region_lock_country_multiple",
             "ui.settings.region_lock_probe_notice",
             "ui.proxy.region_lock_badge",
             "ui.proxy.region_lock_switch_confirm",
