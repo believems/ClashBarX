@@ -493,7 +493,8 @@ final class RegionLockOrchestrationTests: XCTestCase {
             var result = Recorder.qualifiedResult(for: request, at: recorder.currentNow())
             result.startupDiagnostics = RegionProbeStartupDiagnostics(
                 preflightCoreErrorLines: coreErrorLines,
-                droppedRuleSetPolicyKeyCount: 2)
+                droppedRuleSetPolicyKeyCount: 2,
+                missingGeodataFileNames: ["GeoSite.dat"])
             return result
         }
         await self.enableUntilLocked(model, recorder: recorder)
@@ -502,9 +503,12 @@ final class RegionLockOrchestrationTests: XCTestCase {
             $0.level == "warning" && $0.message.contains("log.region_lock.probe_preflight_failed")
         }
         XCTAssertEqual(warnings.count, 1, "预检失败须记一次 WARNING，实际 \(model.errorLogs)")
-        // 剔除键数同轮留痕（info 级，非失败）。
+        // 剔除键数与缺失 geodata 同轮留痕（info 级，非失败）。
         XCTAssertTrue(model.errorLogs.contains {
             $0.level == "info" && $0.message.contains("log.region_lock.probe_ruleset_policy_dropped")
+        })
+        XCTAssertTrue(model.errorLogs.contains {
+            $0.level == "info" && $0.message.contains("log.region_lock.probe_geodata_missing")
         })
 
         // 去重口径（直接调用，确定性）：同一内容重复投递不重复记；内容变化再记；
@@ -512,7 +516,8 @@ final class RegionLockOrchestrationTests: XCTestCase {
         // 以 key 计数。
         let diagnostics = RegionProbeStartupDiagnostics(
             preflightCoreErrorLines: coreErrorLines,
-            droppedRuleSetPolicyKeyCount: 2)
+            droppedRuleSetPolicyKeyCount: 2,
+            missingGeodataFileNames: ["GeoSite.dat"])
         func warningCount() -> Int {
             model.errorLogs
                 .filter { $0.message.contains("log.region_lock.probe_preflight_failed") }.count
@@ -526,6 +531,13 @@ final class RegionLockOrchestrationTests: XCTestCase {
         model.regionLockLogProbeStartupDiagnostics(nil)
         model.regionLockLogProbeStartupDiagnostics(diagnostics)
         XCTAssertEqual(warningCount(), 3, "无诊断复位后同内容可再记")
+        // M1（复验）：仅内核 time= 时间戳不同的同内容失败不重复记。
+        var timeShifted = diagnostics
+        timeShifted.preflightCoreErrorLines = [
+            #"time="2027-01-02T18:00:00+08:00" level=error msg="not found rule-set: ai""#,
+        ]
+        model.regionLockLogProbeStartupDiagnostics(timeShifted)
+        XCTAssertEqual(warningCount(), 3, "仅时间戳不同视为同一内容")
     }
 
     // MARK: - 准入完成：产物相同只读回不重载

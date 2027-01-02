@@ -257,6 +257,8 @@ struct RegionProbeConfigComposition: Equatable, Sendable {
     let yaml: String
     /// DNS 两个按域策略中被剔除的 rule-set: 键数量（geosite: 与普通域名键保留）。
     var droppedRuleSetPolicyKeyCount: Int = 0
+    /// 合成后的按域策略是否引用 geosite: 键（C1：探测目录需要 geodata 供给）。
+    var referencesGeodata = false
 }
 
 /// 蓝图 → 探测实例 YAML（纯函数）。固定形态：无 TUN、无局域网、无选择缓存
@@ -266,6 +268,8 @@ struct RegionProbeConfigComposition: Equatable, Sendable {
 /// 成员级单成员组才是有效约束，0.6）。DNS 两个按域策略中键以 rule-set: 开头的条目一律
 /// 剔除（l4-probe-dns：探测实例不含 rule-providers，这类键会被 -t 拒载），剔除数量记入
 /// 合成结果（RegionProbeConfigComposition），不静默。
+/// 等价边界（M3 复验）：规则集内容不在探测层读取范围内——若用户规则集恰含节点服务器
+/// 域名，该节点的解析通道可能与主核不一致；接受为可诊断口径（剔除数量 info 留痕）。
 enum RegionExitProbeConfigComposer {
     static func compose(
         blueprint: RegionExitProbeBlueprint,
@@ -290,7 +294,7 @@ enum RegionExitProbeConfigComposer {
         lines.append("  store-selected: false")
         lines.append("tun:")
         lines.append("  enable: false")
-        let droppedRuleSetPolicyKeyCount = self.appendDNS(into: &lines, environment: environment)
+        let dnsDiagnostics = self.appendDNS(into: &lines, environment: environment)
         self.appendCorpProxy(into: &lines, environment: environment)
         lines.append("proxy-providers:")
         lines.append("  \(blueprint.providerName):")
@@ -324,7 +328,8 @@ enum RegionExitProbeConfigComposer {
         lines.append("  - MATCH,REJECT")
         return RegionProbeConfigComposition(
             yaml: lines.joined(separator: "\n") + "\n",
-            droppedRuleSetPolicyKeyCount: droppedRuleSetPolicyKeyCount)
+            droppedRuleSetPolicyKeyCount: dnsDiagnostics.droppedRuleSetPolicyKeyCount,
+            referencesGeodata: dnsDiagnostics.referencesGeodata)
     }
 
     /// 精确匹配节点名的 filter 正则：^＋逐字符转义＋$（空串不用来表达空集，空集走
@@ -353,7 +358,8 @@ enum RegionExitProbeConfigComposer {
 
     private static func appendDNS(
         into lines: inout [String],
-        environment: RegionProbeEnvironmentSummary?) -> Int
+        environment: RegionProbeEnvironmentSummary?)
+        -> (droppedRuleSetPolicyKeyCount: Int, referencesGeodata: Bool)
     {
         // 等价环境按主核摘要嵌入（带回环或字段缺失的摘要已在等价性评估中拒绝嵌入）；
         // 拿不到摘要＝系统解析（等价性已判不可证）。
@@ -403,16 +409,21 @@ enum RegionExitProbeConfigComposer {
             for server in dns.nameservers {
                 lines.append("    - \(self.yamlSingleQuoted(server))")
             }
-            return droppedRuleSetPolicyKeyCount
+            // C1（复验）：剔除后仍保留的 geosite: 键意味着探测内核要加载 geodata
+            // （探测目录须由主核 -d 目录供给，缺失则内核会直连下载）。
+            let referencesGeodata = nameserverPolicy.keys.contains { $0.lowercased().hasPrefix("geosite:") }
+                || proxyServerNameserverPolicy.keys.contains { $0.lowercased().hasPrefix("geosite:") }
+            return (droppedRuleSetPolicyKeyCount, referencesGeodata)
         }
         lines.append("dns:")
         lines.append("  enable: false")
-        return 0
+        return (0, false)
     }
 
-    /// 剔除键以 rule-set: 开头的按域策略条目，返回剔除数量。
+    /// 剔除键以 rule-set: 开头的按域策略条目（前缀大小写不敏感——mihomo 对 `Rule-Set:AI`
+    /// 同样按规则集解析），返回剔除数量。
     private static func dropRuleSetPolicyKeys(_ policy: inout [String: [String]]) -> Int {
-        let ruleSetKeys = policy.keys.filter { $0.hasPrefix("rule-set:") }
+        let ruleSetKeys = policy.keys.filter { $0.lowercased().hasPrefix("rule-set:") }
         guard !ruleSetKeys.isEmpty else { return 0 }
         for key in ruleSetKeys {
             policy.removeValue(forKey: key)

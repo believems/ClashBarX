@@ -71,6 +71,10 @@ final class RegionExitProbeSessionTests: XCTestCase {
         XCTAssertTrue(yaml.contains("  enable: true"))
         XCTAssertTrue(yaml.contains("    - '192.0.2.53'"))
         XCTAssertTrue(yaml.contains("    - '198.51.100.53'"))
+        // 无 geosite: 键时不引用 geodata（C1：无需 geodata 供给）。
+        XCTAssertFalse(
+            RegionExitProbeConfigComposer.composeWithDiagnostics(
+                blueprint: blueprint, environment: environment).referencesGeodata)
         // proxy-server 解析通道与主核有效值一致。
         XCTAssertTrue(yaml.contains("  proxy-server-nameserver:\n    - '198.51.100.53'"))
         // 按域策略（列表形态复刻）：主核既有条目合并＋前置代理域名导向 system。
@@ -205,8 +209,57 @@ final class RegionExitProbeSessionTests: XCTestCase {
         let composition = RegionExitProbeConfigComposer.composeWithDiagnostics(
             blueprint: blueprint, environment: environment)
         XCTAssertEqual(composition.droppedRuleSetPolicyKeyCount, 0)
+        XCTAssertTrue(composition.referencesGeodata, "geosite: 键在即引用 geodata")
         XCTAssertTrue(composition.yaml.contains("    'geosite:cn':\n      - '192.0.2.53'"))
         XCTAssertTrue(composition.yaml.contains("    'example.com':\n      - '198.51.100.53'"))
+    }
+
+    /// I1（复验）：rule-set: 前缀匹配大小写不敏感——mihomo 对 `Rule-Set:AI`／
+    /// `RULE-SET:download` 同样按规则集解析并报 not found rule-set，须一并剔除；
+    /// geosite: 键保留并置 referencesGeodata（C1：探测目录需要 geodata 供给）。
+    func testComposerDropsRuleSetPolicyKeysCaseInsensitivelyAndFlagsGeodata() {
+        let blueprint = self.makeBlueprint(nodeNames: ["N1"])
+        let environment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53"],
+                nameserverPolicy: [
+                    "Rule-Set:AI": ["rcode://success"],
+                    "RULE-SET:download": ["192.0.2.53"],
+                    "geosite:cn": ["192.0.2.53"],
+                ],
+                proxyServerNameserverPolicy: ["Rule-Set:media": ["192.0.2.53"]]),
+            corpProxy: .absent)
+        let composition = RegionExitProbeConfigComposer.composeWithDiagnostics(
+            blueprint: blueprint, environment: environment)
+        XCTAssertEqual(composition.droppedRuleSetPolicyKeyCount, 3, "大小写变体一并剔除")
+        XCTAssertFalse(composition.yaml.lowercased().contains("rule-set:"))
+        XCTAssertTrue(composition.referencesGeodata, "保留 geosite: 键即引用 geodata")
+        XCTAssertTrue(composition.yaml.contains("    'geosite:cn':\n      - '192.0.2.53'"))
+    }
+
+    /// C1：会话把「配置引用 geosite 而未获供给」记入诊断（替身供给为空）。
+    func testSessionRecordsMissingGeodataWhenReferencedButNotSupplied() async throws {
+        let harness = self.makeHarness(nodeNames: ["NodeA"])
+        let environment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53"],
+                nameserverPolicy: ["geosite:cn": ["192.0.2.53"]]),
+            corpProxy: .absent)
+        var options = RegionProbeSessionOptions()
+        options.geodataDirectory = URL(fileURLWithPath: "/nonexistent-geodata")
+        let session = try await RegionExitProbeSession.start(
+            nodes: harness.nodes,
+            binary: URL(fileURLWithPath: "/nonexistent/mihomo"),
+            mainEnvironment: environment,
+            dependencies: harness.dependencies,
+            options: options)
+        XCTAssertEqual(session.entries.count, 1)
+        XCTAssertEqual(
+            session.startupDiagnostics.missingGeodataFileNames, ["GeoSite.dat"],
+            "引用 geosite 而未供给须留痕")
+        await session.close()
     }
 
     /// 预检失败诊断贯通（替身）：会话把 launch 抛出的预检内核错误行带进 startupDiagnostics，
@@ -223,6 +276,31 @@ final class RegionExitProbeSessionTests: XCTestCase {
         XCTAssertEqual(session.nodeReports.first?.state, .unknown(.startupFailed))
         XCTAssertEqual(session.startupDiagnostics.preflightCoreErrorLines, coreErrorLines)
         await session.close()
+    }
+
+    /// M1（复验）：诊断去重签名对内核错误行剥离 time="..." 前缀——同一错误两次失败的
+    /// 时间戳不同仍视为同一内容；内容变化（增行／键数／缺失清单）签名不同。
+    func testStartupDiagnosticsSignatureIgnoresKernelTimestamps() {
+        var first = RegionProbeStartupDiagnostics()
+        first.preflightCoreErrorLines = [
+            #"time="2027-01-02T15:36:12+08:00" level=error msg="not found rule-set: ai""#,
+        ]
+        var second = RegionProbeStartupDiagnostics()
+        second.preflightCoreErrorLines = [
+            #"time="2027-01-02T16:00:00+08:00" level=error msg="not found rule-set: ai""#,
+        ]
+        XCTAssertEqual(
+            first.logDeduplicationSignature, second.logDeduplicationSignature,
+            "仅 time= 时间戳不同视为同一内容")
+        second.preflightCoreErrorLines.append(#"level=error msg="another failure""#)
+        XCTAssertNotEqual(first.logDeduplicationSignature, second.logDeduplicationSignature)
+        var missingOnly = RegionProbeStartupDiagnostics()
+        missingOnly.missingGeodataFileNames = ["GeoSite.dat"]
+        XCTAssertNotEqual(first.logDeduplicationSignature, missingOnly.logDeduplicationSignature)
+        // 无 time 前缀的行原样参与签名。
+        var plain = RegionProbeStartupDiagnostics()
+        plain.preflightCoreErrorLines = [#"level=error msg="not found rule-set: ai""#]
+        XCTAssertEqual(plain.logDeduplicationSignature, first.logDeduplicationSignature)
     }
 
     /// 拿不到环境摘要：DNS 关闭（系统解析），无企业代理段。
@@ -668,10 +746,12 @@ final class RegionExitProbeSessionTests: XCTestCase {
         try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: parent) }
         let process = RegionProbeCoreProcess(parentDirectory: parent)
-        try await process.launch(
+        let supply = try await process.launch(
             binary: script,
             configYAML: "mode: rule\nrules:\n  - MATCH,REJECT\n",
-            preflight: false)
+            preflight: false,
+            geodataDirectory: nil)
+        XCTAssertTrue(supply.isEmpty, "无 geodata 源时供给为空")
         let pid = try XCTUnwrap(process.processIdentifier)
         XCTAssertTrue(process.isRunning)
         XCTAssertTrue(ServiceDirectSession.liveSessionProcessIdentifiers().contains(pid))
@@ -683,6 +763,40 @@ final class RegionExitProbeSessionTests: XCTestCase {
         XCTAssertNil(process.processIdentifier)
         XCTAssertFalse(ServiceDirectSession.liveSessionProcessIdentifiers().contains(pid))
         XCTAssertTrue(self.probeDirectories(in: parent).isEmpty, "terminate 后临时目录应删除")
+    }
+
+    /// C1（复验）：主核 -d 目录内的 geodata 文件复制进探测目录（无关文件不复制）；
+    /// 供给清单返回复制成功的文件名。
+    func testCoreProcessCopiesGeodataFromMainCoreDirectory() async throws {
+        let script = try self.makeSleepScript()
+        let parent = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-probe-parent-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let source = parent.appendingPathComponent("main-core")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try Data([0x00]).write(to: source.appendingPathComponent("GeoSite.dat"))
+        try Data([0x00]).write(to: source.appendingPathComponent("GeoLite2-Country.mmdb"))
+        try Data([0x00]).write(to: source.appendingPathComponent("sub.yaml"))
+
+        let process = RegionProbeCoreProcess(parentDirectory: parent)
+        let supply = try await process.launch(
+            binary: script,
+            configYAML: "mode: rule\n",
+            preflight: false,
+            geodataDirectory: source)
+        XCTAssertEqual(
+            Set(supply.copiedFileNames), ["GeoSite.dat", "GeoLite2-Country.mmdb"], "geodata 文件复制成功")
+        let probeDirectory = try XCTUnwrap(self.probeDirectories(in: parent).first)
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: probeDirectory.appendingPathComponent("GeoSite.dat").path))
+        XCTAssertTrue(
+            FileManager.default.fileExists(
+                atPath: probeDirectory.appendingPathComponent("GeoLite2-Country.mmdb").path))
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: probeDirectory.appendingPathComponent("sub.yaml").path),
+            "非 geodata 文件不复制")
+        await process.terminate()
     }
 
     /// 按身份清理残留（独立扫描目录，M-4）：存活且可执行文件位于目录内 → 终止＋删
@@ -697,7 +811,7 @@ final class RegionExitProbeSessionTests: XCTestCase {
 
         // 1) 存活且 ours（快照返回目录内可执行文件）→ 终止＋删除。
         let owned = RegionProbeCoreProcess(parentDirectory: parent)
-        try await owned.launch(binary: script, configYAML: "mode: rule\n", preflight: false)
+        _ = try await owned.launch(binary: script, configYAML: "mode: rule\n", preflight: false, geodataDirectory: nil)
         let ownedPID = try XCTUnwrap(owned.processIdentifier)
         // 模拟登记表丢失（应用崩溃后进程仍在跑）。
         ServiceDirectSession.untrackLiveSession(pid: ownedPID)

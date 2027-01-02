@@ -716,15 +716,25 @@ struct RegionExitProbeRunner: Sendable {
             startupDiagnostics: startupDiagnostics)
     }
 
-    /// 跨批合并启动诊断（多批共享同一轮探测的留痕口径：错误行拼接、剔除键数取最大）。
+    /// 跨批合并启动诊断（多批共享同一轮探测的留痕口径）：错误行按序去重（I2：同一错误
+    /// 行逐批重复出现只保留一条）、剔除键数取最大、缺失 geodata 取并集。
     private static func merged(
         existing: RegionProbeStartupDiagnostics?,
         adding: RegionProbeStartupDiagnostics) -> RegionProbeStartupDiagnostics
     {
         guard var existing else { return adding }
-        existing.preflightCoreErrorLines.append(contentsOf: adding.preflightCoreErrorLines)
+        for line in adding.preflightCoreErrorLines
+            where !existing.preflightCoreErrorLines.contains(line)
+        {
+            existing.preflightCoreErrorLines.append(line)
+        }
         existing.droppedRuleSetPolicyKeyCount = max(
             existing.droppedRuleSetPolicyKeyCount, adding.droppedRuleSetPolicyKeyCount)
+        for name in adding.missingGeodataFileNames
+            where !existing.missingGeodataFileNames.contains(name)
+        {
+            existing.missingGeodataFileNames.append(name)
+        }
         return existing
     }
 
