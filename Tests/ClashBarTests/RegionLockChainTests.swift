@@ -140,6 +140,8 @@ final class RegionLockChainTests: XCTestCase {
         policy.group = group
         policy.option = option
         policy.country = country
+        // 本夹具验证 D20 开启行为（通用组收窄）；默认值已改关（BOSS 2027-01-02），显式置开。
+        policy.alignGeneralExit = true
         return policy
     }
 

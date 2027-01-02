@@ -153,6 +153,78 @@ final class RegionExitProbeSessionTests: XCTestCase {
         XCTAssertFalse(yaml.contains("proxy-server-nameserver:"))
     }
 
+    /// l4-probe-dns：DNS 按域策略的 rule-set: 键剔除——探测实例不含 rule-providers，引用
+    /// 规则集的策略键会让 mihomo -t 拒载（not found rule-set）→ 预检失败 → 全节点未知；
+    /// geosite: 键与普通域名键原样保留，剔除键数记入合成结果（不静默）。
+    func testComposerDropsRuleSetPolicyKeysAndReportsCount() throws {
+        let blueprint = self.makeBlueprint(nodeNames: ["N1"])
+        let environment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53"],
+                proxyServerNameservers: ["198.51.100.53"],
+                nameserverPolicy: [
+                    "geosite:cn": ["192.0.2.53"],
+                    "rule-set:ai": ["rcode://success"],
+                    "rule-set:download,safe,google,media,proxy-lite": ["192.0.2.53"],
+                    "example.com": ["198.51.100.53"],
+                ],
+                proxyServerNameserverPolicy: [
+                    "rule-set:media": ["192.0.2.53"],
+                    "geosite:private": ["system"],
+                ]),
+            corpProxy: .absent)
+        let composition = RegionExitProbeConfigComposer.composeWithDiagnostics(
+            blueprint: blueprint, environment: environment)
+        // 三个 rule-set: 键（nameserver-policy 两个＋proxy-server-nameserver-policy 一个）。
+        XCTAssertEqual(composition.droppedRuleSetPolicyKeyCount, 3)
+        XCTAssertFalse(composition.yaml.contains("rule-set:"))
+        XCTAssertTrue(composition.yaml.contains("    'geosite:cn':\n      - '192.0.2.53'"))
+        XCTAssertTrue(composition.yaml.contains("    'example.com':\n      - '198.51.100.53'"))
+        XCTAssertTrue(composition.yaml.contains("    'geosite:private':\n      - 'system'"))
+        // Yams 回读复核：两个按域策略的键集合均无 rule-set: 前缀，其余键逐值保留。
+        let root = try XCTUnwrap(Yams.load(yaml: composition.yaml) as? [String: Any])
+        let dns = root["dns"] as? [String: Any] ?? [:]
+        let nameserverPolicy = try XCTUnwrap(dns["nameserver-policy"] as? [String: Any])
+        XCTAssertEqual(Set(nameserverPolicy.keys), ["geosite:cn", "example.com"])
+        XCTAssertEqual(nameserverPolicy["geosite:cn"] as? [String], ["192.0.2.53"])
+        XCTAssertEqual(nameserverPolicy["example.com"] as? [String], ["198.51.100.53"])
+        let proxyPolicy = try XCTUnwrap(dns["proxy-server-nameserver-policy"] as? [String: Any])
+        XCTAssertEqual(Set(proxyPolicy.keys), ["geosite:private"])
+    }
+
+    /// 无 rule-set: 键时剔除计数如实为零（不误报），geosite: 与普通域名键逐值保留。
+    func testComposerReportsZeroDroppedRuleSetKeysWhenAbsent() {
+        let blueprint = self.makeBlueprint(nodeNames: ["N1"])
+        let environment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53"],
+                nameserverPolicy: ["geosite:cn": ["192.0.2.53"], "example.com": ["198.51.100.53"]]),
+            corpProxy: .absent)
+        let composition = RegionExitProbeConfigComposer.composeWithDiagnostics(
+            blueprint: blueprint, environment: environment)
+        XCTAssertEqual(composition.droppedRuleSetPolicyKeyCount, 0)
+        XCTAssertTrue(composition.yaml.contains("    'geosite:cn':\n      - '192.0.2.53'"))
+        XCTAssertTrue(composition.yaml.contains("    'example.com':\n      - '198.51.100.53'"))
+    }
+
+    /// 预检失败诊断贯通（替身）：会话把 launch 抛出的预检内核错误行带进 startupDiagnostics，
+    /// 节点结果仍按 unknown(startupFailed) 归账（不改账本口径）。
+    func testSessionCarriesPreflightFailureCoreErrorLines() async throws {
+        let harness = self.makeHarness(nodeNames: ["NodeA"])
+        let coreErrorLines = [#"time="2027-01-02T15:36:12+08:00" level=error msg="not found rule-set: ai""#]
+        harness.processLog.launchError = RegionProbeCoreProcessError.preflightFailed(coreErrorLines: coreErrorLines)
+        let session = try await RegionExitProbeSession.start(
+            nodes: harness.nodes,
+            binary: URL(fileURLWithPath: "/nonexistent/mihomo"),
+            mainEnvironment: harness.environment,
+            dependencies: harness.dependencies)
+        XCTAssertEqual(session.nodeReports.first?.state, .unknown(.startupFailed))
+        XCTAssertEqual(session.startupDiagnostics.preflightCoreErrorLines, coreErrorLines)
+        await session.close()
+    }
+
     /// 拿不到环境摘要：DNS 关闭（系统解析），无企业代理段。
     func testComposerWithoutEnvironmentDisablesDNS() {
         let blueprint = self.makeBlueprint(nodeNames: ["N1"])

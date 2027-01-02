@@ -52,7 +52,7 @@ AI 地区」块，核验只出现在该块的「锁定核验」子块**，设置
 
 | # | 反馈 | 现状（代码位置） | 问题实质 |
 |---|---|---|---|
-| P1 | 「一堆开关看不懂」「不是只管 AI 吗」 | 已启用后一次渲染 19 行：11 行设置（分组、地区、期望国家、落地实测频率、校验 IPv6、偏离时、粘性出口、严格模式、通用代理出口与 AI 同国、通用组无节点时阻断、账号所属地区）＋8 个分组开关（`regionLockConfigRows`，`SystemTabView+RegionLock.swift:128-247`） | 常用项与调优项无层级；8 个分组开关在「通用代理出口与 AI 同国」默认开（`RegionLockPolicyRecord.alignGeneralExit`，`RegionLockPolicyStore.swift:54`）时无条件展开（:218-227），把非 AI 的分组名直接列在 AI 出口设置里；标签用术语（粘性出口、偏离时、落地实测频率），说明只在悬停提示里 |
+| P1 | 「一堆开关看不懂」「不是只管 AI 吗」 | 已启用后一次渲染 19 行：11 行设置（分组、地区、期望国家、落地实测频率、校验 IPv6、偏离时、粘性出口、严格模式、通用代理出口与 AI 同国、通用组无节点时阻断、账号所属地区）＋8 个分组开关（`regionLockConfigRows`，`SystemTabView+RegionLock.swift:128-247`） | 常用项与调优项无层级；8 个分组开关在「通用代理出口与 AI 同国」开启（`RegionLockPolicyRecord.alignGeneralExit`，`RegionLockPolicyStore.swift:54`；设计时默认开，2027-01-02 起默认关）时无条件展开（:218-227），把非 AI 的分组名直接列在 AI 出口设置里；标签用术语（粘性出口、偏离时、落地实测频率），说明只在悬停提示里 |
 | P2 | 「锁定状态区跟出口检测啥关系，有没有重复」「一键检测与重新检测并列」 | 出口面板有「检测时间」（`ExitRegionSectionView.swift:176-178`）与「一键检测」（:61-76）；状态区有「上次核验」「实测国家」「期望国家」（`SystemTabView+RegionLock.swift:351-361`）与「重新检测」（:379-385） | 两块各有一套时间、实测与动作，用词相同（检测／核验／重测／复核混用）；状态区的「期望国家」与设置行「期望国家」（:160-169）重复；「实测国家」是节点集合，与出口面板的「位置」含义不同却都叫实测 |
 | P3 | 阻断时只看到「出口未知」 | 阻断徽标统一为「已阻断：节点出口尚未核验通过」（`regionLockGroupBadgeKey` `.blocked` 分支，`AppViewModel+RegionLockSettings.swift:502-503`）；五种阻断原因里只有「环境不可证」与「尚无核验记录」在状态区有提示行（`regionLockBlockedReasonHintKey`，:513-523；状态区渲染 `SystemTabView+RegionLock.swift:334-350`） | 状态行没有把原因写出来；用户不知道该改配置、改锁还是重试 |
 | P4 | 启用后才发现 AI 被阻断 | 启用弹层只有固定说明（`SystemTabView+RegionLock.swift:558-568`）；环境等价性不可证要到首次核验（`AppViewModel+RegionLockOrchestration.swift:892`）才暴露，结果为拒绝产物 | 用户在毫不知情的情况下进入阻断态 |
@@ -119,7 +119,7 @@ AI 地区」块，核验只出现在该块的「锁定核验」子块**，设置
 | A3 | 节点落到其他国家时／When a node exits another country | 菜单行 | 仅提示／提示并重新核验／提示并保持阻断直到我确认；默认**提示并重新核验**（`driftAction = .notifyAndRecheck`） | 核验发现某个节点实际落在别的国家时怎么办。无论选哪项，该节点都会立刻被移出锁定范围，AI 不会改走其他国家。 | 只写策略 |
 | A4 | 优先保持当前节点／Keep the current node when healthy | Toggle | 默认**开**（`sticky = true`） | 当前节点正常就一直用它，避免 AI 服务看到频繁变化的 IP；关闭后由内核按延迟自动挑选同国家的节点。 | 重合成（:96） |
 | A5 | 严格模式（关闭将解除锁定）／Strict mode (turning off unlocks) | Toggle | 默认**开**（`strict = true`） | 锁定期间，不符合条件的节点一律阻断，AI 分组不会改走其他国家。关闭会解除锁定并改为「仅提醒」。 | 关闭走既有确认（`applyRegionLockStrictToggle`，:316-325） |
-| A6 | 其他代理分组也走同一国家／Route other groups through the same country | Toggle | 默认**开**（`alignGeneralExit = true`） | 让 AI 以外的代理分组（如 Google、Telegram）也只用锁定国家的节点；下面可以按分组单独设置。 | 重合成（:97） |
+| A6 | 其他代理分组也走同一国家／Route other groups through the same country | Toggle | 默认**关**（`alignGeneralExit = false`；BOSS 2027-01-02：默认只影响 AI 分组，其他分组保持原有走法） | 让 AI 以外的代理分组（如 Google、Telegram）也只用锁定国家的节点；下面可以按分组单独设置。 | 重合成（:97） |
 | A6a | 参与的分组（子标题＋计数）＋`[全部参与]` `[全部不参与]` | 子标题行＋两个小按钮 | 仅 A6 开启时显示；计数 n＝**当前参与的分组数**（不在 `generalExcludedGroups` 内的分组数） | 开：只使用锁定国家的节点；关：保持该分组原来的走法。 | 两个按钮分别把当前全部分组设为参与／不参与 |
 | A6b | 〈分组名〉× N（BOSS 配置为 8 个） | Toggle（缩进子行，无图标） | 默认**全部参与**（`generalExcludedGroups = []`） | 同上（悬停提示） | 重合成（:99） |
 | A7 | 分组没有同国节点时阻断／Block groups with no same-country node | Toggle | 默认**关**（`generalBlockWhenEmpty = false`）；A6 关闭时整行禁用 | 开启：某个参与的分组在锁定国家没有可用节点时直接阻断它，绝不改走其他国家。关闭：保持它原来的走法并持续提醒。 | 重合成（:98） |
@@ -410,6 +410,9 @@ static func regionLockEnablePreflight(
 | 添加检测站点 | 检测块「检测站点」折叠 | 展开 → 输入 → 添加 | 非远程目标 |
 
 ## 4. 「其他代理分组也走同一国家」的展开规则与分组开关呈现
+
+A6 默认**关**（BOSS 2027-01-02：默认只影响 AI 分组，其他分组保持原有走法），默认状态
+即处于下表「A6 关」分支；能力保留，用户显式开启后按下列规则展开。
 
 **展开规则**
 

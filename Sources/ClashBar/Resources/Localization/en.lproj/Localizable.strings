@@ -864,6 +864,7 @@
 "ui.exit_region.status.restricted" = "Restricted";
 "ui.exit_region.status.unknown" = "Unknown";
 "ui.exit_region.status.region_locked" = "Blocked by region lock";
+"ui.exit_region.checking" = "Checking…";
 "ui.exit_region.gemini.hint" = "Gemini result is unknown; a Google verification page may have been triggered.";
 "log.exit_region.checked" = "Exit IP and AI region check finished.";
 "ui.exit_region.route.direct" = "Direct";
@@ -1090,6 +1091,8 @@
 "ui.regionlock.linkgraph.unknown_reason.generic" = "Unknown";
 "ui.regionlock.linkgraph.drifts.title" = "Deviation records";
 "log.region_lock.probe_busy" = "A verification round is already in progress; this retest was not started. Try again after it completes.";
+"log.region_lock.probe_preflight_failed" = "Region-lock probe core preflight test failed (node verification did not start this round), core reason: %@";
+"log.region_lock.probe_ruleset_policy_dropped" = "Region-lock probe config dropped %d DNS domain-policy keys referencing rule-sets (the probe instance carries no rule-set definitions; node resolution still uses the probe channel, leaving the verification basis unchanged).";
 "log.region_lock.linkgraph_copied" = "Region lock link graph report copied (user-triggered; contains no IPs or credentials).";
 // v1.5 件L L2.3c1: AI exit region lock — UI and copy (L3 table + supplementary UI keys)
 "ui.section.region_lock" = "AI Exit";

@@ -44,7 +44,7 @@ final class RegionLockPolicyStoreTests: XCTestCase {
         XCTAssertEqual(record.driftAction, .notifyAndRecheck, "偏离处置默认提示＋重测准入（D14）")
         XCTAssertTrue(record.sticky, "粘性出口默认开（D15）")
         XCTAssertTrue(record.strict, "严格模式默认开（D17）")
-        XCTAssertTrue(record.alignGeneralExit, "通用出口同国默认开（D20）")
+        XCTAssertFalse(record.alignGeneralExit, "通用出口同国默认关（BOSS 2027-01-02：默认只影响 AI 分组）")
         XCTAssertFalse(record.generalBlockWhenEmpty, "通用组空池阻断默认关")
         XCTAssertNil(record.accountRegion, "账号所属地区默认未填写")
         XCTAssertFalse(record.firstCheckDone, "首次核对提示默认未显示")

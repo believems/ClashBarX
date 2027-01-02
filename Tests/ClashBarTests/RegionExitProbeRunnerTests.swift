@@ -360,6 +360,32 @@ final class RegionExitProbeRunnerTests: XCTestCase {
         XCTAssertEqual(harness.processLog.totalLaunchCount, 2)
     }
 
+    /// l4-probe-dns：启动类失败的诊断外发（替身）——预检内核错误行与合成配置剔除的
+    /// rule-set: 键数随 RegionExitProbeRunResult 外发（供编排层留痕 WARNING），节点仍按未知归账。
+    func testRunnerCarriesStartupDiagnosticsFromSession() async {
+        let harness = RegionProbeHarness(nodeNames: ["NodeA"], fixedCredential: self.fixedCredential)
+        let coreErrorLines = [#"time="2027-01-02T15:36:12+08:00" level=error msg="not found rule-set: ai""#]
+        harness.processLog.launchError = RegionProbeCoreProcessError.preflightFailed(coreErrorLines: coreErrorLines)
+        let environment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53"],
+                nameserverPolicy: ["rule-set:ai": ["rcode://success"], "example.com": ["198.51.100.53"]]),
+            corpProxy: .absent)
+        let runner = RegionExitProbeRunner(
+            binary: URL(fileURLWithPath: "/nonexistent/mihomo"),
+            expectedCountry: "US",
+            mainEnvironment: environment,
+            fetcherFactory: { [stub] _ in stub },
+            dependencies: harness.dependencies)
+        let result = await runner.run(nodes: harness.nodes)
+        XCTAssertEqual(result.outcomes.count, 1)
+        XCTAssertEqual(result.outcomes.first?.status, .unknown)
+        XCTAssertEqual(result.outcomes.first?.nodeName, "NodeA")
+        XCTAssertEqual(result.startupDiagnostics?.preflightCoreErrorLines, coreErrorLines)
+        XCTAssertEqual(result.startupDiagnostics?.droppedRuleSetPolicyKeyCount, 1)
+    }
+
     /// 批内并发不超过 4。
     func testRunnerConcurrencyBoundedByFour() async {
         let harness = RegionProbeHarness(nodeNames: (0..<9).map { "Node\($0)" }, fixedCredential: self.fixedCredential)
