@@ -3,18 +3,6 @@ import SwiftUI
 // swiftlint:disable:next type_name
 private typealias T = MenuBarLayoutTokens
 
-extension View {
-    /// 悬停提示（nil 时不注册 tooltip）——SDK 的 help 无 Optional 重载，这里条件挂载。
-    @ViewBuilder
-    fileprivate func settingsHelp(_ text: String?) -> some View {
-        if let text {
-            self.help(text)
-        } else {
-            self
-        }
-    }
-}
-
 private struct SettingsSelectionRowConfiguration<Option: Hashable> {
     let title: String
     let symbol: String
@@ -82,17 +70,7 @@ struct SystemTabView: TranslatingView {
     }
 
     func settingsRowLabel(symbol: String, title: String) -> some View {
-        HStack(spacing: T.space6) {
-            Image(systemName: symbol)
-                .font(.system(size: T.FontSize.callout, weight: .regular))
-                .foregroundStyle(nativeSecondaryLabel)
-                .frame(width: 16, alignment: .center)
-            Text(title)
-                .font(.app(size: T.FontSize.body, weight: .medium))
-                .foregroundStyle(nativePrimaryLabel)
-                .lineLimit(1)
-                .truncationMode(.tail)
-        }
+        SettingsRowLabel(symbol: symbol, title: title)
     }
 
     func settingsToggleRow(
@@ -259,8 +237,7 @@ struct SystemTabView: TranslatingView {
     }
 
     var settingsMenuControlWidth: CGFloat {
-        let contentWidth = T.panelWidth - (T.space8 * 2)
-        return min(152, max(118, contentWidth * 0.43))
+        SettingsRowMetrics.menuControlWidth
     }
 
     var settingsPortFieldWidth: CGFloat {
@@ -1091,33 +1068,14 @@ extension SystemTabView {
         help: String? = nil,
         @ViewBuilder options: @escaping (_ dismiss: @escaping () -> Void) -> some View) -> some View
     {
-        let resolvedControlWidth = controlWidth ?? self.settingsMenuControlWidth
-
-        return HStack(spacing: T.space8) {
-            self.settingsRowLabel(symbol: symbol, title: title)
-                .layoutPriority(1)
-            Spacer(minLength: 0)
-            AttachedPopoverMenu(width: popoverWidth ?? resolvedControlWidth) { _ in
-                HStack(spacing: T.space2) {
-                    Text(valueText)
-                        .foregroundStyle(nativeSecondaryLabel)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    Image(systemName: "chevron.right")
-                        .font(.app(size: T.FontSize.caption, weight: .semibold))
-                        .foregroundStyle(nativeTertiaryLabel)
-                }
-                .font(.app(size: T.FontSize.caption, weight: .medium))
-                .frame(maxWidth: .infinity, alignment: .trailing)
-            } content: { dismiss in
-                options(dismiss)
-            }
-            .frame(width: resolvedControlWidth, alignment: .trailing)
-            .appBorderedButtonStyle()
-            .controlSize(.small)
-        }
-        .settingsHelp(help)
-        .menuRowPadding(vertical: T.space4)
+        SettingsMenuRow(
+            title: title,
+            symbol: symbol,
+            valueText: valueText,
+            controlWidth: controlWidth,
+            popoverWidth: popoverWidth,
+            help: help,
+            options: options)
     }
 
     func settingsPortFieldRow(
