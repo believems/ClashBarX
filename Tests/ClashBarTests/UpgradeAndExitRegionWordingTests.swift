@@ -37,4 +37,42 @@ final class UpgradeAndExitRegionWordingTests: XCTestCase {
         XCTAssertFalse(en["ui.exit_region.ai_subtitle"]?.isEmpty ?? true)
         XCTAssertTrue(zh["ui.exit_region.ai_subtitle"]?.contains("AI") == true)
     }
+
+    /// BOSS 2027-01-02 真机目检修正的样式契约：AI 出口小标题字号与通用出口行标签一致
+    /// （body semibold、次要色），通用出口块与 AI 块之间有发丝分隔（沿用 RulesTabView hairline 写法）。
+    func testExitRegionAISubtitleStyleAndBlockSeparation() throws {
+        let source = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/ClashBar/Views/MenuBar/ExitRegionSectionView.swift")
+        let text = try String(contentsOf: source, encoding: .utf8)
+
+        guard let hostingRange = text.range(of: "ui.exit_region.label.hosting"),
+              let subtitleRange = text.range(of: "ui.exit_region.ai_subtitle"),
+              hostingRange.upperBound < subtitleRange.lowerBound
+        else {
+            return XCTFail("hosting row must precede AI subtitle")
+        }
+
+        let between = text[hostingRange.upperBound..<subtitleRange.lowerBound]
+        XCTAssertTrue(between.contains("Rectangle()"), "通用出口块与 AI 块之间须有发丝分隔")
+        XCTAssertTrue(between.contains(".fill(nativeSeparator)"), "分隔须用 nativeSeparator 发丝线")
+        XCTAssertTrue(between.contains(".frame(height: T.stroke)"), "分隔高度须为 T.stroke")
+
+        let tail = text[subtitleRange.upperBound...]
+        guard let nextFont = tail.range(of: ".font(") else {
+            return XCTFail("AI subtitle must declare a font")
+        }
+        let fontDecl = tail[nextFont.lowerBound...]
+        XCTAssertTrue(
+            fontDecl.hasPrefix(".font(.app(size: T.FontSize.body, weight: .semibold))"),
+            "AI 小标题字号须与行标签一致（body semibold）")
+        guard let nextStyle = tail.range(of: ".foregroundStyle(") else {
+            return XCTFail("AI subtitle must declare a foreground style")
+        }
+        XCTAssertTrue(
+            tail[nextStyle.lowerBound...].hasPrefix(".foregroundStyle(nativeSecondaryLabel)"),
+            "AI 小标题颜色须沿用次要文字色")
+    }
 }

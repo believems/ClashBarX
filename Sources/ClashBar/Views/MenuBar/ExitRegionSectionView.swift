@@ -130,9 +130,14 @@ struct ExitRegionSectionView: TranslatingView {
                 self.tr(value ? "ui.exit_region.hosting.yes" : "ui.exit_region.hosting.no")
             } ?? unknown)
 
-        // 件L 追加C：AI 三行小标题——与上方通用出口信息区分（BOSS 误读实证）。
+        // BOSS 目检修正：两块之间加发丝分隔（沿用 RulesTabView hairline 写法），避免堆叠误读。
+        Rectangle()
+            .fill(nativeSeparator)
+            .frame(height: T.stroke)
+
+        // 件L 追加C：AI 三行小标题——与上方通用出口信息区分（BOSS 误读实证）；字号与行标签一致。
         Text(self.tr("ui.exit_region.ai_subtitle"))
-            .font(.app(size: T.FontSize.caption, weight: .semibold))
+            .font(.app(size: T.FontSize.body, weight: .semibold))
             .foregroundStyle(nativeSecondaryLabel)
 
         self.statusRow(
