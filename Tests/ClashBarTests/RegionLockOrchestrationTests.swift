@@ -1071,6 +1071,60 @@ final class RegionLockOrchestrationTests: XCTestCase {
             .manualOnly)
     }
 
+    /// D36③ 真机更正（轮收尾复采样收口接线）：运行产物带 proxy-server 通道
+    /// 「#直接连接」片段、轮首快照判直连等价（now=DIRECT）→ 轮收尾经本机控制器
+    /// 复采样 /proxies；复采样失败（测试控制器不可达）→ 本轮全部节点结果改
+    /// unknown（environmentUnequivalent），不据此放行任何节点，warning 留痕。
+    func testProbeRoundSealedWhenDNSResampleFails() async throws {
+        try self.makeEnvironment()
+        let model = self.makeModel()
+        // 配置原文带出口片段的 DNS 段（BOSS 形态）；运行产物内容回退选中配置原文。
+        let dnsYAML = self.configYAML + """
+
+        dns:
+          enable: true
+          nameserver: [192.0.2.53]
+          proxy-server-nameserver:
+            - 'udp://192.0.2.11:5300#直接连接&h3=true'
+        """
+        let dnsURL = self.directories.configDirectoryURL.appendingPathComponent("wt-l4-dns.yaml")
+        try dnsYAML.data(using: .utf8)?.write(to: dnsURL, options: .atomic)
+        model.configService.setConfigDirectory(self.directories.configDirectoryURL)
+        _ = model.configService.reloadConfigs()
+        model.configService.selectConfig(dnsURL)
+        let configID = try XCTUnwrap(model.manualSelectionConfigID)
+        // 轮首快照：「直接连接」＝多成员 selector、当前选中 DIRECT → 直连等价、轮可证。
+        model.proxyGroups = [
+            ProxyGroup(name: "直接连接", type: "select", now: "DIRECT", all: ["DIRECT", "REJECT", "美国AI"]),
+        ]
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国AI"
+        policy.country = "US"
+        model.regionLockPolicyStore.replacePolicy(configID: configID, policy)
+        // 替身探测默认返回全员合格；封口后不得据此放行任何节点。
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("复采样失败的封口轮应登记零证据阶梯") {
+            model.regionLockState.zeroEvidenceRetryCount == 1
+        }
+        XCTAssertEqual(recorder.probeRequests.count, 1)
+        XCTAssertEqual(recorder.probeRequests[0].nodes.map(\.name), ["US-A", "US-B"])
+        let records = model.regionAdmissionStore.records(configID: configID, group: "国外AI")
+        XCTAssertEqual(records.count, 2)
+        for record in records {
+            XCTAssertEqual(record.status, .unknown, "封口轮不据此放行任何节点")
+            XCTAssertEqual(record.unknownReason, RegionProbeUnknownReason.environmentUnequivalent.rawValue)
+        }
+        XCTAssertTrue(
+            model.errorLogs.contains {
+                $0.level == "warning" && $0.message.contains("log.region_lock.probe_dns_resample_failed")
+            },
+            "复采样失败应留痕 warning：\(model.errorLogs.map(\.message))")
+    }
+
     // MARK: - 保护未确认
 
     func testAdmissionApplyReadbackInconsistentGivesProtectionUnconfirmed() async throws {
