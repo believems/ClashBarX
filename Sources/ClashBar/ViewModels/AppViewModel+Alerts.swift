@@ -90,6 +90,13 @@ extension AppViewModel {
             alert.addButton(withTitle: title)
         }
         configure?(alert)
+        // 测试进程不弹真实窗口：swift-test 宿主没有本地化资源包，弹窗会把未翻译的 key
+        // 直接显示在桌面上并抢前台（与 ProxyGuardNotifier 的测试环境判定同口径）；
+        // 呈现探针回调照常发出，测试据此断言。
+        if NSClassFromString("XCTestCase") != nil {
+            self.nonModalAlertPresentedHandler?(probeKind)
+            return
+        }
         self.prepareModalWindowPresentation()
         self.configureModalWindow(alert.window)
         let presenter = NonModalAlertPresenter(alert: alert, onDismiss: onDismiss)
