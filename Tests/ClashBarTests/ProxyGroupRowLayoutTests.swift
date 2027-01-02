@@ -98,6 +98,9 @@ final class ProxyGroupRowLayoutTests: XCTestCase {
             backing: .buffered,
             defer: false)
         window.appearance = NSAppearance(named: .aqua)
+        // 窗口只用于触发布局：移到屏幕外且不上屏，测试期间不在桌面显示（BOSS 目检反馈）。
+        window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
+        window.isExcludedFromWindowsMenu = true
         window.contentView = hosting
         hosting.frame = NSRect(x: 0, y: 0, width: contentWidth, height: 900)
         hosting.layoutSubtreeIfNeeded()
