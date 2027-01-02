@@ -1471,7 +1471,7 @@ final class RegionLockOrchestrationTests: XCTestCase {
     }
 
     /// 选项名推导（suggestedCountryCode）：代理组选项名带后缀／装饰的降级推导与
-    /// 歧义口径——旗帜表情优先，其次精确、词边界、包含匹配；任一步多国即歧义。
+    /// 歧义口径——旗帜表情优先，其次精确，词边界与包含匹配合并判歧义。
     func testSuggestedCountryCodeDerivesFromDecoratedOptionNames() throws {
         let table = try XCTUnwrap(RegionCountryTable.load())
         let cases: [(option: String, expected: String?)] = [
@@ -1493,6 +1493,19 @@ final class RegionLockOrchestrationTests: XCTestCase {
             ("united states", "US"),
             ("United States 2", "US"),
             ("United Kingdom 3", "GB"),
+            // 两位码形态约束（宁漏勿错）：全大写或与数字原文连写才采信，
+            // 与普通英文单词同形的首字母大写（In/It/My）与全小写（in）一律拒绝。
+            ("US 01", "US"),
+            ("IN 01", "IN"),
+            ("us01", "US"),
+            ("U.S. 01", "US"),
+            ("Do It", nil),
+            ("Check In", nil),
+            ("Node In", nil),
+            ("Media In 01", nil),
+            ("In 01", nil),
+            ("My AI", nil),
+            ("My 02", nil),
             // 最长匹配吸收（印度 ⊂ 印度尼西亚）
             ("印度", "IN"),
             ("印度尼西亚", "ID"),
@@ -1501,6 +1514,9 @@ final class RegionLockOrchestrationTests: XCTestCase {
             // 歧义与不命中
             ("香港/日本", nil),
             ("美国/日本", nil),
+            ("美国AI 日本", nil),
+            ("美国AI|日本", nil),
+            ("香港HK 新加坡", nil),
             ("AI-Pool", nil),
             ("RUS", nil),
             ("rus", nil),

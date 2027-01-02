@@ -3,8 +3,8 @@ import Foundation
 // v1.5 件L L2.3a（CORE_UPGRADE_SPEC 件L 配置项表「锁定分组」）：候选分组发现。
 // 锁定分组默认＝名称匹配候选模式表（数据文件 Resources/ConfigTemplates/
 // ai-exit-group-patterns.json）的第一个 select 组；锁定地区默认＝该组当前选中项；
-// 期望国家取 region-country-codes.json 的建议（选项名→国家码，旗帜、词边界、包含
-// 降级推导），无匹配或有歧义必须手选。无匹配由用户手选（返回空建议）。
+// 期望国家取 region-country-codes.json 的建议（选项名→国家码，旗帜优先、词边界与
+// 包含匹配合并判歧义），无匹配或有歧义必须手选。无匹配由用户手选（返回空建议）。
 // 模式表可更新（改数据文件即可）。
 
 // MARK: - 候选模式表
@@ -85,18 +85,16 @@ struct RegionCountryTable: Equatable, Sendable {
 
     /// 选项名推导国家码建议（供代理组选项名自动推导「期望国家」；组名常带后缀或
     /// 装饰——「美国AI」「🇺🇸 美国 01」「US-ChatGPT」——不做完全相等比对，按优先级
-    /// 降级推导：旗帜表情 → 精确匹配 → 英文与代码类键词边界匹配 → 中文类键包含
-    /// 匹配；任一步得到多于一个不同国家即有歧义返回 nil（须手选）。用户手输解析
-    /// 仍走 countryCode(for:) 的每段精确匹配语义。
+    /// 推导：旗帜表情 → 精确匹配（命中即短路）→ 词边界与包含匹配合并去重；任一层
+    /// 得到多于一个不同国家即有歧义返回 nil（须手选）。用户手输解析仍走
+    /// countryCode(for:) 的每段精确匹配语义。
     func suggestedCountryCode(forOption option: String) -> String? {
         let flagCountries = Self.flagEmojiCountryCodes(in: option)
         if !flagCountries.isEmpty { return Self.uniqueCountry(flagCountries) }
         if let exact = self.regions[Self.normalize(option)] { return exact }
-        let wordBoundaryCountries = Self.wordBoundaryCountryCodes(in: option, regions: self.regions)
-        if !wordBoundaryCountries.isEmpty { return Self.uniqueCountry(wordBoundaryCountries) }
-        let containedCountries = Self.containedCJKCountryCodes(in: option, regions: self.regions)
-        if !containedCountries.isEmpty { return Self.uniqueCountry(containedCountries) }
-        return nil
+        var candidates = Self.wordBoundaryCountryCodes(in: option, regions: self.regions)
+        candidates += Self.containedCJKCountryCodes(in: option, regions: self.regions)
+        return candidates.isEmpty ? nil : Self.uniqueCountry(candidates)
     }
 
     /// 多候选去歧义：去重后唯一返回该国家，多于一个不同国家返回 nil。
@@ -137,38 +135,61 @@ struct RegionCountryTable: Equatable, Sendable {
         return countries
     }
 
-    /// 词边界推导（英文与代码类键）：小写组名按「非字母非数字」切 token（连字符、
-    /// 下划线、竖线、斜杠、括号、emoji、空格一律视作边界，字母与数字之间亦为
-    /// 边界——「US01」切出 US），对 token 连续窗口的拼接串查表（兼容「united
-    /// states」拼为「unitedstates」的键形态；两位码仅作为独立窗口整体命中，
-    /// 「RUS」「Plus」不误命中 us）。返回全部命中国家（由调用方判歧义）。
+    /// 词边界推导（英文与代码类键）：组名按「非字母非数字」切原始词（连字符、下
+    /// 划线、竖线、斜杠、括号、emoji、空格一律为边界），词内再按字母段与数字段切
+    /// token（保留原文大小写），对 token 连续窗口的拼接串查表（兼容「united
+    /// states」拼为「unitedstates」的键形态；「U.S. 01」经单字符 token「U」「S」
+    /// 拼接命中「us」是期望特性；「RUS」「Plus」整体不等于两位码键，不误命中）。
+    /// 两位码键与普通英文单词同形（In／It／My／in），命中需满足形态约束之一：窗口
+    /// 原文全大写（US、IN、U.S. 的 US），或窗口 token 所在原始词为字母数字混写
+    /// （us01、US01 切出的段与数字连写）；其余形态一律拒绝——宁漏勿错，推导不出
+    /// 的退回用户手选，不可认错国家。返回全部命中国家（由调用方判歧义）。
     private static func wordBoundaryCountryCodes(in option: String, regions: [String: String]) -> [String] {
-        var tokens: [String] = []
+        struct Token {
+            let text: String
+            let gluedToNumber: Bool
+        }
+        var tokens: [Token] = []
         var current = ""
         var currentIsLetter = false
-        for character in option.lowercased() {
+        var wordMixed = false
+        func flushToken() {
+            if !current.isEmpty {
+                tokens.append(Token(text: current, gluedToNumber: wordMixed))
+                current = ""
+            }
+        }
+        for character in option {
             guard character.isLetter || character.isNumber else {
-                if !current.isEmpty {
-                    tokens.append(current)
-                    current = ""
-                }
+                flushToken()
+                wordMixed = false
                 continue
             }
             if !current.isEmpty, character.isLetter != currentIsLetter {
-                tokens.append(current)
-                current = ""
+                wordMixed = true
+                flushToken()
             }
             currentIsLetter = character.isLetter
             current.append(character)
         }
-        if !current.isEmpty { tokens.append(current) }
+        flushToken()
         guard !tokens.isEmpty else { return [] }
         var countries: [String] = []
         for start in tokens.indices {
-            var combined = ""
+            var combinedLower = ""
+            var combinedOriginal = ""
+            var glued = false
             for end in start..<tokens.count {
-                combined += tokens[end]
-                if let code = regions[combined] { countries.append(code) }
+                combinedLower += tokens[end].text.lowercased()
+                combinedOriginal += tokens[end].text
+                if tokens[end].gluedToNumber { glued = true }
+                guard let code = regions[combinedLower] else { continue }
+                let isTwoLetterCode = combinedLower.count == 2
+                    && combinedLower.allSatisfy { $0.isASCII && $0.isLetter }
+                let looksLikeCode = combinedOriginal == combinedOriginal.uppercased() || glued
+                if !isTwoLetterCode || looksLikeCode {
+                    countries.append(code)
+                }
             }
         }
         return countries
@@ -176,8 +197,8 @@ struct RegionCountryTable: Equatable, Sendable {
 
     /// 包含推导（中文类键，无词边界）：表中含非 ASCII 字符的键作为归一化组名的
     /// 子串出现即候选；短命中区间被更长命中区间完全覆盖时按最长匹配吸收（「印度」
-    /// 在「印度尼西亚」中不误报歧义），吸收后多于一个不同国家仍歧义。返回吸收后
-    /// 的命中国家（由调用方判歧义）。
+    /// 在「印度尼西亚」中不误报歧义）。返回吸收后的命中国家，与词边界层命中合并
+    /// 去重后统一判歧义（分层短路会掩盖「美国AI 日本」这类跨层歧义）。
     private static func containedCJKCountryCodes(in option: String, regions: [String: String]) -> [String] {
         struct Hit {
             let range: Range<String.Index>
@@ -198,9 +219,9 @@ struct RegionCountryTable: Equatable, Sendable {
         let longestFirst = hits.sorted(by: { $0.length > $1.length })
         var kept: [Hit] = []
         for hit in longestFirst {
-            let covered = kept.contains { longer in
-                longer.range.lowerBound <= hit.range.lowerBound
-                    && hit.range.upperBound <= longer.range.upperBound
+            let covered = kept.contains { covering in
+                covering.range.lowerBound <= hit.range.lowerBound
+                    && hit.range.upperBound <= covering.range.upperBound
             }
             if !covered { kept.append(hit) }
         }
@@ -267,12 +288,14 @@ extension RegionCountryTable {
 
     /// 两位码回退白名单：ISO 3166-1 alpha-2 登记码（Locale.Region.isoRegions，集合随
     /// 系统 CLDR 数据而定，本机实测 292 项；含用户自分配码 XK，TW/HK 为正式登记码，
-    /// 无需另行显式补码）。异常保留码 UN／EU／EZ／QO 不是国家、排除在外（避免手填
-    /// 或旗帜推导把它们当合法国家码写入策略）；集合中的三位数字区域码（001／419 等）
-    /// 长度不同天然进不了两位码检查。统一小写存放——回退检查用的是 normalize（小写）
-    /// 后的段；旗帜表情推导（suggestedCountryCode(forOption:)）同样采信此白名单，
-    /// 非国家的旗帜组合不作数。
-    private static let exceptionallyReservedCodes: Set<String> = ["un", "eu", "ez", "qo"]
+    /// 无需另行显式补码）。异常保留码 UN／EU／EZ／QO／AC／CP／DG／EA／IC／TA 不是
+    /// 国家、排除在外（避免手填或旗帜推导把它们当合法国家码写入策略）；集合中的
+    /// 三位数字区域码（001／419 等）长度不同天然进不了两位码检查。统一小写存放——
+    /// 回退检查用的是 normalize（小写）后的段；旗帜表情推导
+    /// （suggestedCountryCode(forOption:)）同样采信此白名单，非国家的旗帜组合不作数。
+    private static let exceptionallyReservedCodes: Set<String> = [
+        "un", "eu", "ez", "qo", "ac", "cp", "dg", "ea", "ic", "ta",
+    ]
 
     private static let registeredTwoLetterCodes: Set<String> =
         Set(Locale.Region.isoRegions.map { $0.identifier.lowercased() })
