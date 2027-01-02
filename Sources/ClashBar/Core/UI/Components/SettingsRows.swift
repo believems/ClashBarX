@@ -131,6 +131,7 @@ struct SettingsTextFieldRow: View {
     let placeholder: String
     @Binding var text: String
     let fieldWidth: CGFloat
+    var help: String?
     var onSubmit: (() -> Void)?
 
     var body: some View {
@@ -143,6 +144,7 @@ struct SettingsTextFieldRow: View {
                 .frame(width: self.fieldWidth, alignment: .trailing)
                 .onSubmit { self.onSubmit?() }
         }
+        .settingsHelp(self.help)
         .menuRowPadding(vertical: T.space4)
     }
 }

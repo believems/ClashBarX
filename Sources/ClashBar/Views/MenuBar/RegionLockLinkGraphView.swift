@@ -214,7 +214,7 @@ struct RegionLockLinkGraphView: TranslatingView {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .menuRowPadding(vertical: T.space2)
+        .padding(.vertical, T.space2)
     }
 
     /// 偏离明细：期望与实测分列；实测未知如实标未知（不是不合格）。
@@ -289,7 +289,7 @@ struct RegionLockLinkGraphView: TranslatingView {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .menuRowPadding(vertical: T.space4)
+        .padding(.vertical, T.space4)
     }
 
     /// 节点明细：期望与实测分列、地址族、上次核验与有效期、未知原因（有则显示）。
@@ -359,7 +359,7 @@ struct RegionLockLinkGraphView: TranslatingView {
                     .truncationMode(.tail)
             }
         }
-        .menuRowPadding(vertical: T.space2)
+        .padding(.vertical, T.space2)
     }
 
     // MARK: - 操作区

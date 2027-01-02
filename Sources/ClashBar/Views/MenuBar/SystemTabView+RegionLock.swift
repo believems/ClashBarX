@@ -88,8 +88,9 @@ extension SystemTabView {
                 .appBorderedButtonStyle()
                 .controlSize(.small)
             }
+            .padding(.horizontal, T.space6)
         }
-        .menuRowPadding(vertical: T.space4)
+        .padding(.vertical, T.space4)
     }
 
     private var regionLockEnabledBinding: Binding<Bool> {
@@ -329,6 +330,7 @@ extension SystemTabView {
                         .foregroundStyle(self.regionLockPhaseTint(state.phase))
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.horizontal, T.space6)
             }
 
             self.regionLockValueRow(
@@ -398,6 +400,7 @@ extension SystemTabView {
                 .appBorderedButtonStyle()
                 .controlSize(.small)
             }
+            .padding(.horizontal, T.space6)
 
             // 通用组提示：收窄／未同国／手选不可用／阻断／豁免（持续展示）。
             ForEach(Array(state.hints.enumerated()), id: \.offset) { _, hint in
@@ -412,7 +415,7 @@ extension SystemTabView {
                     symbol: "exclamationmark.circle")
             }
         }
-        .menuRowPadding(vertical: T.space4)
+        .padding(.vertical, T.space4)
     }
 
     private func regionLockValueRow(_ title: String, value: String) -> some View {
@@ -428,6 +431,7 @@ extension SystemTabView {
                 .truncationMode(.tail)
                 .layoutPriority(1)
         }
+        .menuRowPadding(vertical: 0)
     }
 
     private func regionLockHintRow(_ text: String, symbol: String) -> some View {
@@ -610,9 +614,10 @@ struct RegionLockEnableConsentView: TranslatingView {
                 SettingsTextFieldRow(
                     symbol: "flag",
                     title: self.tr("ui.settings.region_lock_expected_country"),
-                    placeholder: self.tr("ui.settings.region_lock_country_manual_placeholder"),
+                    placeholder: self.tr("ui.settings.region_lock_country_placeholder"),
                     text: self.$country,
-                    fieldWidth: 96)
+                    fieldWidth: 96,
+                    help: self.tr("ui.settings.region_lock_expected_country.help"))
             }
 
             // 件L 接合点：归一失败等拦截提示在弹层内可见（设置页区既有渲染保留）。
@@ -734,9 +739,10 @@ struct RegionLockChangeConfirmView: TranslatingView {
                 SettingsTextFieldRow(
                     symbol: "flag",
                     title: self.tr("ui.settings.region_lock_expected_country"),
-                    placeholder: self.tr("ui.settings.region_lock_country_manual_placeholder"),
+                    placeholder: self.tr("ui.settings.region_lock_country_placeholder"),
                     text: self.$country,
-                    fieldWidth: 96)
+                    fieldWidth: 96,
+                    help: self.tr("ui.settings.region_lock_expected_country.help"))
             }
 
             // 件L 接合点：归一失败等拦截提示在弹层内可见（设置页区既有渲染保留）。

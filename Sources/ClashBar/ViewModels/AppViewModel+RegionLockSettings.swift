@@ -245,7 +245,7 @@ extension AppViewModel {
         if request.newOption == request.oldOption {
             let proposed = request.proposedCountry.trimmingCharacters(in: .whitespacesAndNewlines)
             return RegionLockCountryResolution(
-                displayedCountry: proposed.isEmpty ? nil : request.proposedCountry,
+                displayedCountry: proposed.isEmpty ? nil : proposed,
                 draft: draft)
         }
         return RegionLockCountryResolution(displayedCountry: suggestedCountry, draft: draft)

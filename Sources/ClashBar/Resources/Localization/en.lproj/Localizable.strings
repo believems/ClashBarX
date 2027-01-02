@@ -1119,6 +1119,7 @@
 "ui.settings.region_lock_account_region.help" = "Local comparison only: reminds you when it differs from the measured exit. No account data is collected and the lock is never changed automatically. Can be cleared.";
 "ui.settings.region_lock_empty_pool" = "No nodes currently";
 "ui.settings.region_lock_expected_country" = "Expected country";
+"ui.settings.region_lock_expected_country.help" = "This region name cannot be matched to a country automatically. Enter a country code or country name.";
 "ui.settings.region_lock_measured_country" = "Measured country";
 "ui.settings.region_lock_last_verified" = "Last checked (this Mac)";
 "ui.settings.region_lock_next_recheck" = "Next recheck";
@@ -1128,8 +1129,7 @@
 "ui.settings.region_lock_boundary" = "Node names do not prove the actual landing; providers may switch exits after sampling. This app manages managed routes only — it never reads or modifies browser fingerprints, timezone, language, or WebRTC. It cannot prove every app uses the managed DNS path; check your browser's secure DNS settings. Sniffing is only an aid and cannot guarantee recovering domains from every real IP, encrypted handshake, or traffic flow. This check represents this Mac's configuration at check time only; phones, other computers, or other sessions of the same account cannot be verified.";
 "ui.settings.region_lock_enable_notice" = "Before enabling, confirm: checks query third-party IP and region services for node exit IPs and regions at the configured interval; protected paths are blocked when no eligible node exists; an unreachable controller is reported as \"protection not verified\" with a persistent alert.";
 "ui.settings.region_lock_enable_confirm" = "Enable";
-"ui.settings.region_lock_country_placeholder" = "Country code (e.g. US)";
-"ui.settings.region_lock_country_manual_placeholder" = "This region name cannot be matched to a country automatically. Enter a country code or country name.";
+"ui.settings.region_lock_country_placeholder" = "Country code or Chinese name, e.g. US, 美国";
 "ui.settings.region_lock_probe_notice" = "When enabled, checks use third-party IP and region services, not AI service pages.";
 "ui.proxy.region_lock_badge" = "Locked to %@";
 "ui.proxy.region_lock_switch_confirm" = "AI exit is locked to `%1$@`; switching to `%2$@` moves the lock to `%2$@`.";

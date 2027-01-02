@@ -183,6 +183,7 @@ struct SystemTabView: TranslatingView {
                 .foregroundStyle(nativeSecondaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .menuRowPadding(vertical: 0)
     }
 
     func settingsFeedbackBanner(text: String, color: Color, symbol: String) -> some View {
@@ -479,7 +480,7 @@ struct SystemTabView: TranslatingView {
                                 help: item.help)
                         }
                     }
-                    .menuRowPadding(vertical: T.space4)
+                    .padding(.vertical, T.space4)
                 }
 
                 self.settingsSection(systemProxyExceptionsTitle) {
@@ -623,12 +624,13 @@ struct SystemTabView: TranslatingView {
                             .appBorderedButtonStyle()
                             .controlSize(.small)
                             .disabled(!self.appViewModel.isRuntimeRunning || self.appViewModel.isProxyGuardProbing)
+                            .padding(.horizontal, T.space6)
 
                             if let outcome = self.appViewModel.proxyGuardLastProbeOutcome {
                                 self.proxyGuardOutcomeRow(outcome)
                             }
                         }
-                        .menuRowPadding(vertical: T.space4)
+                        .padding(.vertical, T.space4)
                     } else {
                         HStack(spacing: T.space6) {
                             Image(systemName: "info.circle")
@@ -678,6 +680,7 @@ struct SystemTabView: TranslatingView {
                                         Task { await self.appViewModel.reloadForCorpProxyChange() }
                                     }
                             }
+                            .padding(.horizontal, T.space6)
 
                             self.settingsPortFieldRow(
                                 self.tr("ui.settings.corp_proxy_port"),
@@ -699,6 +702,7 @@ struct SystemTabView: TranslatingView {
                                         Task { await self.appViewModel.reloadForCorpProxyChange() }
                                     }
                             }
+                            .padding(.horizontal, T.space6)
 
                             HStack(spacing: T.space8) {
                                 self.settingsRowLabel(
@@ -715,8 +719,9 @@ struct SystemTabView: TranslatingView {
                                         Task { await self.appViewModel.reloadForCorpProxyChange() }
                                     }
                             }
+                            .padding(.horizontal, T.space6)
                         }
-                        .menuRowPadding(vertical: T.space4)
+                        .padding(.vertical, T.space4)
                     }
                 }
                 .onChange(of: self.appViewModel.corpProxyEnabled) { _ in
@@ -1136,6 +1141,8 @@ extension SystemTabView {
                 }
         }
         .settingsHelp(help)
+        // 件L 追加E：水平内边距与开关／菜单行同口径（起点一致）；纵向节奏仍由容器提供。
+        .menuRowPadding(vertical: 0)
     }
 }
 

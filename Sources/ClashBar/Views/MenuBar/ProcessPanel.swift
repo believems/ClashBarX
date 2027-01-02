@@ -325,7 +325,7 @@ struct ProcessPanel: TranslatingView {
                                         .font(.app(size: T.FontSize.caption))
                                         .foregroundStyle(nativeSecondaryLabel)
                                         .textSelection(.enabled)
-                                        .menuRowPadding(vertical: T.space2)
+                                        .padding(.vertical, T.space2)
                                 }
                             }
                         }

@@ -52,6 +52,12 @@ final class RegionLockCountryResolutionTests: XCTestCase {
         XCTAssertEqual(resolution.effectiveCountry, "JP", "同选项只读沿用请求草稿（设置页已手填）")
         XCTAssertTrue(AppViewModel.regionLockChangeConfirmable(
             request: request, country: resolution.effectiveCountry))
+        // 复验 F2：只读展示值传已修剪的草稿，不带原串首尾空白。
+        let padded = self.makeRequest(newOption: "美国AI", proposedCountry: " JP ")
+        let paddedResolution = AppViewModel.regionLockChangeCountryResolution(
+            request: padded, suggestedCountry: nil, draft: "")
+        XCTAssertEqual(paddedResolution.displayedCountry, "JP")
+        XCTAssertEqual(paddedResolution.effectiveCountry, "JP")
         // 防御：同选项请求草稿为空时退回输入态（正常流程不会出现）。
         let emptyProposed = self.makeRequest(newOption: "美国AI", proposedCountry: "")
         let fallback = AppViewModel.regionLockChangeCountryResolution(
@@ -89,9 +95,9 @@ final class RegionLockCountryResolutionTests: XCTestCase {
         XCTAssertEqual(AppViewModel.regionLockCountryDisplayText("", language: .zhHans), "")
     }
 
-    // MARK: - 手填占位文案 key 成对
+    // MARK: - 期望国家 help 文案 key 成对（复验 F3：长句挂输入行 help，与并行席共用）
 
-    func testManualCountryPlaceholderKeyPaired() throws {
+    func testExpectedCountryHelpKeyPaired() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -105,8 +111,8 @@ final class RegionLockCountryResolutionTests: XCTestCase {
             let plist = try PropertyListSerialization.propertyList(from: data, options: [], format: nil)
             let table = try XCTUnwrap(plist as? [String: String])
             XCTAssertFalse(
-                table["ui.settings.region_lock_country_manual_placeholder"]?.isEmpty ?? true,
-                "\(language) 缺手填占位 key")
+                table["ui.settings.region_lock_expected_country.help"]?.isEmpty ?? true,
+                "\(language) 缺期望国家 help key")
         }
     }
 }

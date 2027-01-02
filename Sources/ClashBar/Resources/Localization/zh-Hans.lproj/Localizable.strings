@@ -1119,6 +1119,7 @@
 "ui.settings.region_lock_account_region.help" = "仅本地比较：与实测出口不一致时提醒；不采集账号、不自动改锁，可清空。";
 "ui.settings.region_lock_empty_pool" = "当前无节点";
 "ui.settings.region_lock_expected_country" = "期望国家";
+"ui.settings.region_lock_expected_country.help" = "该地区名无法自动识别国家，请填写国家代码或中文名";
 "ui.settings.region_lock_measured_country" = "实测国家";
 "ui.settings.region_lock_last_verified" = "上次核验（本机）";
 "ui.settings.region_lock_next_recheck" = "下次复核";
@@ -1128,8 +1129,7 @@
 "ui.settings.region_lock_boundary" = "节点名不能证明实际落地，供应商可能在采样后切换出口；本应用只管理受管路由，不读取或修改浏览器指纹，也不控制时区、语言或 WebRTC；不能证明所有应用都使用受管 DNS 路径，建议检查浏览器安全 DNS 设置；嗅探只是辅助，不能保证从所有真实 IP、加密握手或流量中恢复域名；本次检测仅代表检测时本机的配置，无法验证手机、其他电脑或同账号的其他会话。";
 "ui.settings.region_lock_enable_notice" = "开启前请确认：核验将按设置的频率向第三方 IP／地区查询服务请求节点出口 IP 及地区；无合格节点时将阻断受保护路径；控制器失联时记为「保护未确认」并持续告警。";
 "ui.settings.region_lock_enable_confirm" = "开启";
-"ui.settings.region_lock_country_placeholder" = "国家码（如 US）";
-"ui.settings.region_lock_country_manual_placeholder" = "该地区名无法自动识别国家，请填写国家代码或中文名";
+"ui.settings.region_lock_country_placeholder" = "国家代码或中文名，如 US、美国";
 "ui.settings.region_lock_probe_notice" = "开启后将按设置向第三方查询节点出口 IP 及地区，不会自动访问 AI 服务页面。";
 "ui.proxy.region_lock_badge" = "已锁定 %@";
 "ui.proxy.region_lock_switch_confirm" = "AI 出口已锁定为 `%1$@`，切换到 `%2$@` 会把锁定改为 `%2$@`。";
