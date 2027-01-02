@@ -205,11 +205,41 @@ final class RegionProviderLinkDecoderTests: XCTestCase {
         XCTAssertEqual(vpOpts?["tls"] as? Bool, true)
     }
 
-    func testSSUnknownMethodFallsBackAndKeepsNode() {
-        // 内核 VerifyMethod 失败后回退 RawStd；失败仍保留节点（cipher/password 可能为空串）。
-        let result = self.decode("ss://enp6LWNpcGhlcjpwYXNzd29yZA@example.invalid:8388#ss-unknown")
-        XCTAssertEqual(result.nodes.count, 1, "未知方法回退后节点保留（与内核转换器一致）")
-        XCTAssertEqual(result.nodes[0]["name"] as? String, "ss-unknown")
+    /// 复验 M1：方法表校验失败且 RawStd 回退也解不出「cipher:password」的行按跳过计数
+    /// （稿口径：不能确定的变体一律跳过、不猜；内核转换器保留空凭据节点，但该节点
+    /// 在提供者装载层必然初始化失败，等价于内核实载集为空）。
+    func testSSUnknownMethodEmptyFallbackSkipsLine() {
+        // 凭据段含 `-`（URL 安全表独有字符）：RawURL 能解出「unknown-cipher:pa~ss」，
+        // RawStd 回退整体解码失败 → 凭据为空 → 按跳过计数。
+        let result = self.decode("ss://dW5rbm93bi1jaXBoZXI6cGF-c3M@example.invalid:8388#ss-unknown")
+        XCTAssertEqual(result.nodes.count, 0, "回退解不出凭据＝该行跳过，不保留空凭据节点")
+        XCTAssertEqual(result.skippedLineCount, 1)
+    }
+
+    /// 复验 M1：回退 RawStd 解出非空凭据的行仍保留（与内核转换器一致——内核侧该
+    /// 节点会致提供者初始化失败，App 侧交探测核验拒绝，方向一致不猜）。
+    func testSSUppercaseMethodFallbackKeepsNode() {
+        let result = self.decode("ss://QUVTLTI1Ni1HQ006cGFzc3dvcmQ@example.invalid:8388#ss-upper")
+        XCTAssertEqual(result.nodes.count, 1)
+        XCTAssertEqual(result.nodes[0]["cipher"] as? String, "AES-256-GCM")
+        XCTAssertEqual(result.nodes[0]["password"] as? String, "password")
+    }
+
+    /// 复验 M1：方法表对齐内核二进制字面值（aegis-128l 非 aegis-128-l；含 2022 ccm 变体）。
+    func testSSMethodTableAcceptsAegis128LAndCCMVariants() {
+        let links = [
+            "ss://YWVnaXMtMTI4bDpwYXNzd29yZA@example.invalid:8388#ss-aegis-128l",
+            "ss://MjAyMi1ibGFrZTMtYWVzLTEyOC1jY206cGFzc3dvcmQ@example.invalid:8388#ss-ccm-128",
+            "ss://MjAyMi1ibGFrZTMtYWVzLTI1Ni1jY206cGFzc3dvcmQ@example.invalid:8388#ss-ccm-256",
+        ].joined(separator: "\n")
+        let result = self.decode(links)
+
+        XCTAssertEqual(result.nodes.count, 3, "方法表命中不进回退分支")
+        XCTAssertEqual(result.skippedLineCount, 0)
+        XCTAssertEqual(result.nodes[0]["cipher"] as? String, "aegis-128l")
+        XCTAssertEqual(result.nodes[0]["password"] as? String, "password")
+        XCTAssertEqual(result.nodes[1]["cipher"] as? String, "2022-blake3-aes-128-ccm")
+        XCTAssertEqual(result.nodes[2]["cipher"] as? String, "2022-blake3-aes-256-ccm")
     }
 
     // MARK: - T8 重名后缀／T9 空名

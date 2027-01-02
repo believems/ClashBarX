@@ -126,9 +126,13 @@ enum RegionLockProbeTargetCollector {
 
     /// 节点内容 → inline 快照 JSON（JSON 是 YAML 子集，嵌入 payload 不被节点字段值
     /// 解释为 YAML 语法；不能还原真实有效参数的节点不予准入——跳过）。
+    /// withoutEscapingSlashes：Foundation 默认把 `/` 转义为 `\/`，mihomo 依赖的
+    /// go-yaml 双引号转义表不含 `\/`（libyaml 才接受），含斜杠字段（ws／xhttp path、
+    /// 含 `/` 的名字或凭据）的 payload 须不转义，否则内核整体加载失败。
     static func nodeJSON(_ payload: [String: Any]) -> String? {
         guard JSONSerialization.isValidJSONObject(payload),
-              let data = try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]),
+              let data = try? JSONSerialization.data(
+                  withJSONObject: payload, options: [.sortedKeys, .withoutEscapingSlashes]),
               let text = String(data: data, encoding: .utf8)
         else { return nil }
         return text

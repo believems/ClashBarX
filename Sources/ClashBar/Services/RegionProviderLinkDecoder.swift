@@ -202,10 +202,15 @@ extension RegionProviderLinkDecoder {
             cipher = cut.head
             password = cut.tail
             if !Self.verifySSMethod(cipher, password) {
-                // 回退 RawStd 解码；失败仍保留节点（cipher/password 可能为空串，与内核转换器一致）。
+                // 回退 RawStd 解码；回退后仍解不出「cipher:password」的行按跳过计数
+                // （内核转换器保留空凭据节点，但该节点在提供者装载层必然初始化失败；
+                // 稿口径：不能确定的变体一律跳过、不猜——回退解出非空凭据的仍保留）。
                 let fallback = GoBase64.decodeRawStdEncoding(Array(cipherRaw.utf8))
                 let fallbackText = fallback.flatMap { String(bytes: $0, encoding: .utf8) } ?? ""
                 let fallbackCut = Self.cutFirst(fallbackText, ":")
+                guard fallbackCut.found, !fallbackCut.head.isEmpty, !fallbackCut.tail.isEmpty else {
+                    return nil
+                }
                 cipher = fallbackCut.head
                 password = fallbackCut.tail
             }
@@ -271,8 +276,9 @@ extension RegionProviderLinkDecoder {
     private static let ssMethods: Set<String> = [
         "aes-128-gcm", "aes-192-gcm", "aes-256-gcm",
         "chacha20-ietf-poly1305", "xchacha20-ietf-poly1305", "xchacha20-poly1305",
-        "aegis-128-l", "aegis-256",
+        "aegis-128l", "aegis-256",
         "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305",
+        "2022-blake3-aes-128-ccm", "2022-blake3-aes-256-ccm",
         "none", "plain",
     ]
 
@@ -1101,6 +1107,10 @@ private enum GoBase64 {
 
     /// tryDecodeBase64（Go base64.go 24：RawStd 后 Std——合并语义＝标准表、可选合法
     /// 填充、\r\n 忽略；长度模 4 余 1 即失败）。
+    /// 已知差异（复验 M2 记档）：内核为「先 RawStd 再 Std」两步串联，本实现合并为
+    /// 单一「可选合法尾填充」解码——接受集为两步之并集，对内核两步均拒绝的输入同样
+    /// 拒绝、RawStd 接受的无填充收尾等价，仅在对「两步接受集边界」的理论边角上略宽，
+    /// 实测夹具（E2／E15／T11）下行为一致。
     static func tryDecodeBase64Standard(_ input: [UInt8]) -> [UInt8]? {
         self.decode(input, map: self.standardMap, padRequired: false)
     }
@@ -1137,7 +1147,7 @@ private enum GoBase64 {
 /// net/url.Parse 的子集：scheme://形态的 userinfo（解码后）、host（未转义、IPv6 保留
 /// 方括号）、path／rawPath、rawQuery 与 fragment（解码后）；CTL 字节、非法端口、
 /// 非法 userinfo 与非法 %XX 序列按 Go 口径判失败。URL 各分量内的无效 UTF-8 字节按
-/// U+FFFD 替换（内核按原始字节处理，见文件头有意差异说明）。
+/// 解析失败处理（内核按原始字节解析可能保留节点——后果有界，见文件头差异说明）。
 private struct GoURL {
     let scheme: String
     let user: GoUserinfo?
