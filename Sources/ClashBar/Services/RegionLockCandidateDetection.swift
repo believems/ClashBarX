@@ -140,9 +140,9 @@ extension RegionCountryTable {
         return .resolved(country: countries[0])
     }
 
-    /// 两位码回退白名单：ISO 3166-1 alpha-2 登记码（Locale.Region.isoRegions；实测
-    /// 292 项，含用户自分配码 XK 与 TW/HK 特例域，无需另行显式补码）。统一小写存
-    /// 放——回退检查用的是 normalize（小写）后的段。
+    /// 两位码回退白名单：ISO 3166-1 alpha-2 登记码（Locale.Region.isoRegions，集合随
+    /// 系统 CLDR 数据而定，本机实测 292 项；含用户自分配码 XK，TW/HK 为正式登记码，
+    /// 无需另行显式补码）。统一小写存放——回退检查用的是 normalize（小写）后的段。
     private static let registeredTwoLetterCodes: Set<String> =
         Set(Locale.Region.isoRegions.map { $0.identifier.lowercased() })
 

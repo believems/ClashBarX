@@ -129,6 +129,7 @@ extension AppViewModel {
         let normalized = country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         guard !group.isEmpty, !option.isEmpty, !normalized.isEmpty else {
             self.isRegionLockEnableSheetVisible = false
+            self.regionLockSettingsNotice = nil
             return
         }
         guard let resolvedCountry = self.resolveRegionLockCountryInput(country) else { return }

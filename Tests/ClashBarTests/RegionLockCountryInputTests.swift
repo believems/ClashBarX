@@ -152,7 +152,7 @@ final class RegionLockCountryInputTests: XCTestCase {
             .resolved(country: "TW"))
         XCTAssertEqual(
             RegionCountryTable.resolveCountryInput("香港", table: live), .resolved(country: "HK"))
-        // 表内全部两位码都须在 ISO 登记集合内（经回退路径逐一放行，含 TW/HK 特例域）。
+        // 表内全部两位码都须在 ISO 登记集合内（经回退路径逐一放行，TW/HK 为正式登记码）。
         for code in Set(live.regions.values) {
             XCTAssertEqual(
                 RegionCountryTable.resolveCountryInput(code.lowercased(), table: nil),

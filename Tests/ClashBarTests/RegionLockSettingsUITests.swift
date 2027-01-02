@@ -1149,6 +1149,14 @@ final class RegionLockSettingsUITests: XCTestCase {
         XCTAssertFalse(model.isRegionLockEnableSheetVisible)
         XCTAssertNil(model.regionLockSettingsNotice, "取消启用清除归一失败提示")
 
+        // 空输入早退分支（防御路径）：同样清提示。
+        model.requestRegionLockEnable()
+        model.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "US, JP")
+        XCTAssertNotNil(model.regionLockSettingsNotice)
+        model.confirmRegionLockEnable(group: "", option: "", country: "")
+        XCTAssertFalse(model.isRegionLockEnableSheetVisible)
+        XCTAssertNil(model.regionLockSettingsNotice, "空输入早退分支同样清除归一失败提示")
+
         // 取消改锁：确认归一失败置提示后取消，清除。
         await self.enableUntilLocked(model, recorder: recorder)
         model.requestRegionLockChange(option: "日本AI")
