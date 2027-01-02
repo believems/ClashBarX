@@ -113,10 +113,11 @@ extension RegionCountryTable {
     ]
 
     /// 期望国家多写法归一（纯函数）：按分隔符切段，每段先查建议表（normalize 口径：
-    /// 小写、去空白），表内无匹配再按两位字母码大小写不敏感回退——表外国家码仍可用，
-    /// 与旧的自由文本输入兼容；全部段归一后去重唯一才通过。含无法识别段或归一出多个
-    /// 国家即失败（无法识别优先报告，修正后若仍多国再报多国）。table 缺失时退化为
-    /// 仅两位码归一。
+    /// 小写、去空白），表内无匹配再按两位字母码大小写不敏感回退——仅 ISO 3166-1
+    /// alpha-2 登记码放行（表外国家的合法登记码如 NZ 仍可用；未登记两位串属手误，
+    /// 按无法识别报告、不静默入策略）；全部段归一后去重唯一才通过。含无法识别段或
+    /// 归一出多个国家即失败（无法识别优先报告，修正后若仍多国再报多国）。table 缺失
+    /// 时退化为仅两位码归一。
     static func resolveCountryInput(
         _ text: String, table: RegionCountryTable?) -> RegionLockCountryInputResolution
     {
@@ -139,12 +140,19 @@ extension RegionCountryTable {
         return .resolved(country: countries[0])
     }
 
-    /// 两位字母码回退（大小写不敏感，沿用 normalize 口径；表外国家码按原码大写放行）。
+    /// 两位码回退白名单：ISO 3166-1 alpha-2 登记码（Locale.Region.isoRegions；实测
+    /// 292 项，含用户自分配码 XK 与 TW/HK 特例域，无需另行显式补码）。统一小写存
+    /// 放——回退检查用的是 normalize（小写）后的段。
+    private static let registeredTwoLetterCodes: Set<String> =
+        Set(Locale.Region.isoRegions.map { $0.identifier.lowercased() })
+
+    /// 两位字母码回退（大小写不敏感，沿用 normalize 口径）：仅登记码按大写放行。
     private static func fallbackTwoLetterCode(_ segment: String) -> String? {
         let normalized = Self.normalize(segment)
-        guard normalized.count == 2, normalized.allSatisfy({ $0.isASCII && $0.isLetter }) else {
-            return nil
-        }
+        guard normalized.count == 2,
+              normalized.allSatisfy({ $0.isASCII && $0.isLetter }),
+              Self.registeredTwoLetterCodes.contains(normalized)
+        else { return nil }
         return normalized.uppercased()
     }
 }

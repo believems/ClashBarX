@@ -110,12 +110,14 @@ extension AppViewModel {
     // MARK: - 开启确认（系统页开关与代理页一键开启共用）
 
     /// 打开开启确认弹层：默认组／地区／国家取候选发现；无匹配由用户手选。取消＝不开。
+    /// 复验 F1：打开弹层即清残留的归一失败提示——新一轮开启意图使旧拦截提示失效。
     func requestRegionLockEnable() {
         guard !self.isRemoteTarget, !self.isRemoteOnly,
               self.regionLockPolicy?.enabled != true
         else { return }
         self.regionLockEnableDraftSuggestion = self.detectRegionLockCandidates()
         self.isRegionLockEnableSheetVisible = true
+        self.regionLockSettingsNotice = nil
     }
 
     /// 开启确认后才调编排启用入口（读回成功才标记生效由编排保证）。
@@ -169,6 +171,7 @@ extension AppViewModel {
     /// 取消开启：零写入。
     func cancelRegionLockEnable() {
         self.isRegionLockEnableSheetVisible = false
+        self.regionLockSettingsNotice = nil
     }
 
     // MARK: - 改锁确认（D16）
@@ -237,12 +240,14 @@ extension AppViewModel {
             country: country),
             let resolvedCountry = self.resolveRegionLockCountryInput(country) else { return }
         self.regionLockChangeRequest = nil
+        self.regionLockSettingsNotice = nil
         Task { await self.changeRegionLock(option: request.newOption, country: resolvedCountry) }
     }
 
     /// 取消改锁：零写入。
     func cancelRegionLockChange() {
         self.regionLockChangeRequest = nil
+        self.regionLockSettingsNotice = nil
     }
 
     // MARK: - 期望国家多写法归一（v1.5 件L 易用性改进）

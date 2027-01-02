@@ -5,8 +5,8 @@ import XCTest
 /// v1.5 件L 易用性改进（BOSS 真机目检拍板）：期望国家输入「一个国家的多种写法」归一
 /// 纯函数——单写法（两位码／中文名／英文名／大小写混合）、多写法同国（逗号／顿号／
 /// 分号／斜杠／竖线／换行分隔）、多写法异国被拒、含无法识别段被拒（优先于多国报告）、
-/// 含空格英文名不被切坏、空输入、表外两位码兼容（旧自由文本输入不断供）、表缺失退化。
-/// 另含随包数据表的抽验（含本批补齐的繁体写法）。
+/// 含空格英文名不被切坏、空输入、表外两位码（ISO 登记码放行／未登记串被拒）、表缺失
+/// 退化。另含随包数据表的抽验（含本批补齐的繁体写法与表内码白名单守卫）。
 @MainActor
 final class RegionLockCountryInputTests: XCTestCase {
     private let table = RegionCountryTable(regions: [
@@ -104,12 +104,19 @@ final class RegionLockCountryInputTests: XCTestCase {
         }
     }
 
-    // MARK: - 表外两位码兼容（旧自由文本输入不断供）
+    // MARK: - 表外两位码（ISO 登记码放行，未登记串被拒）
 
+    /// 表外但 ISO 登记的两位码通过（表外国家不断供）；未登记两位串按无法识别报告
+    /// （手误如 `XA`／`SU` 不得静默入策略）；用户自分配码 XK 在登记集合内照常放行。
     func testTwoLetterCodeOutsideTableAccepted() {
         XCTAssertEqual(self.resolve("nz"), .resolved(country: "NZ"))
         XCTAssertEqual(self.resolve("NZ"), .resolved(country: "NZ"))
         XCTAssertEqual(self.resolve("Nz"), .resolved(country: "NZ"))
+    }
+
+    func testUnregisteredTwoLetterCodeRejected() {
+        XCTAssertEqual(self.resolve("xa"), .unrecognized(segments: ["xa"]))
+        XCTAssertEqual(self.resolve("SU"), .unrecognized(segments: ["SU"]))
         XCTAssertEqual(self.resolve("xk"), .resolved(country: "XK"))
     }
 
@@ -145,5 +152,11 @@ final class RegionLockCountryInputTests: XCTestCase {
             .resolved(country: "TW"))
         XCTAssertEqual(
             RegionCountryTable.resolveCountryInput("香港", table: live), .resolved(country: "HK"))
+        // 表内全部两位码都须在 ISO 登记集合内（经回退路径逐一放行，含 TW/HK 特例域）。
+        for code in Set(live.regions.values) {
+            XCTAssertEqual(
+                RegionCountryTable.resolveCountryInput(code.lowercased(), table: nil),
+                .resolved(country: code), "表内码应可经回退归一：\(code)")
+        }
     }
 }

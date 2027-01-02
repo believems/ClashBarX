@@ -1133,6 +1133,56 @@ final class RegionLockSettingsUITests: XCTestCase {
         XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "US")
     }
 
+    /// 归一失败提示的清除点（复验 F1）：改对并确认成功／取消启用／取消改锁／
+    /// 重新打开启用弹层四条路径都不得残留过期失败文案。
+    func testRegionLockNoticeClearedOnSuccessCancelAndReopen() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+
+        // 取消启用：确认归一失败置提示后取消，清除。
+        model.requestRegionLockEnable()
+        model.confirmRegionLockEnable(group: "国外AI", option: "美国AI", country: "US, JP")
+        XCTAssertNotNil(model.regionLockSettingsNotice)
+        XCTAssertTrue(model.isRegionLockEnableSheetVisible)
+        model.cancelRegionLockEnable()
+        XCTAssertFalse(model.isRegionLockEnableSheetVisible)
+        XCTAssertNil(model.regionLockSettingsNotice, "取消启用清除归一失败提示")
+
+        // 取消改锁：确认归一失败置提示后取消，清除。
+        await self.enableUntilLocked(model, recorder: recorder)
+        model.requestRegionLockChange(option: "日本AI")
+        XCTAssertNotNil(model.regionLockChangeRequest)
+        model.confirmRegionLockChange(country: "US, JP")
+        XCTAssertNotNil(model.regionLockSettingsNotice)
+        model.cancelRegionLockChange()
+        XCTAssertNil(model.regionLockChangeRequest)
+        XCTAssertNil(model.regionLockSettingsNotice, "取消改锁清除归一失败提示")
+
+        // 改对并确认成功：再次归一失败置提示后修正确认，清除。
+        model.requestRegionLockChange(option: "日本AI")
+        model.confirmRegionLockChange(country: "火星")
+        XCTAssertNotNil(model.regionLockSettingsNotice)
+        model.confirmRegionLockChange(country: "JP")
+        await self.waitUntil("修正后改锁应完成") {
+            model.regionLockState.phase == .locked
+                && model.regionLockPolicyStore.policy(configID: configID)?.option == "日本AI"
+        }
+        XCTAssertNil(model.regionLockSettingsNotice, "确认成功清除归一失败提示")
+
+        // 重新打开启用弹层：改锁归一失败置提示后解除锁定（解除不清除），重开即清。
+        model.requestRegionLockChange(option: "美国AI")
+        model.confirmRegionLockChange(country: "US, JP")
+        XCTAssertNotNil(model.regionLockSettingsNotice)
+        await model.disableRegionLock()
+        await self.waitUntil("解除应完成") { model.regionLockState.phase == .idle }
+        XCTAssertNotNil(model.regionLockSettingsNotice, "解除本身不清除（残留待打开弹层时清）")
+        model.requestRegionLockEnable()
+        XCTAssertTrue(model.isRegionLockEnableSheetVisible)
+        XCTAssertNil(model.regionLockSettingsNotice, "重新打开启用弹层清除残留提示")
+        model.cancelRegionLockEnable()
+    }
+
     func testNotifyOnlyRestoreSkippedWhenRevisionChanged() async throws {
         let (model, configID) = try self.preparedModel()
         let recorder = Recorder()
