@@ -88,8 +88,9 @@ extension SystemTabView {
                 .appBorderedButtonStyle()
                 .controlSize(.small)
             }
+            .padding(.horizontal, T.space6)
         }
-        .menuRowPadding(vertical: T.space4)
+        .padding(.vertical, T.space4)
     }
 
     private var regionLockEnabledBinding: Binding<Bool> {
@@ -158,12 +159,7 @@ extension SystemTabView {
         }
 
         // 期望国家：可编辑；国家是锁定目标的一部分，提交走改锁确认（无建议须手选）。
-        RegionLockCountryRow(
-            label: self.settingsRowLabel(
-                symbol: "flag",
-                title: self.tr("ui.settings.region_lock_expected_country")),
-            option: policy.option,
-            country: policy.country)
+        RegionLockCountryRow(option: policy.option, country: policy.country)
 
         self.regionLockSelectionRow(.init(
             title: self.tr("ui.settings.region_lock_probe_interval"),
@@ -334,6 +330,7 @@ extension SystemTabView {
                         .foregroundStyle(self.regionLockPhaseTint(state.phase))
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.horizontal, T.space6)
             }
 
             self.regionLockValueRow(
@@ -403,6 +400,7 @@ extension SystemTabView {
                 .appBorderedButtonStyle()
                 .controlSize(.small)
             }
+            .padding(.horizontal, T.space6)
 
             // 通用组提示：收窄／未同国／手选不可用／阻断／豁免（持续展示）。
             ForEach(Array(state.hints.enumerated()), id: \.offset) { _, hint in
@@ -417,7 +415,7 @@ extension SystemTabView {
                     symbol: "exclamationmark.circle")
             }
         }
-        .menuRowPadding(vertical: T.space4)
+        .padding(.vertical, T.space4)
     }
 
     private func regionLockValueRow(_ title: String, value: String) -> some View {
@@ -433,6 +431,7 @@ extension SystemTabView {
                 .truncationMode(.tail)
                 .layoutPriority(1)
         }
+        .menuRowPadding(vertical: 0)
     }
 
     private func regionLockHintRow(_ text: String, symbol: String) -> some View {
@@ -471,28 +470,25 @@ extension SystemTabView {
 
 // MARK: - 期望国家编辑行（提交走改锁确认）
 
-private struct RegionLockCountryRow<Label: View>: TranslatingView {
+private struct RegionLockCountryRow: TranslatingView {
     @EnvironmentObject var appViewModel: AppViewModel
-    let label: Label
     let option: String
     let country: String
     @State private var draft = ""
 
     var body: some View {
-        HStack(spacing: T.space8) {
-            self.label
-                .layoutPriority(1)
-            Spacer(minLength: 0)
-            TextField(self.tr("ui.settings.region_lock_country_placeholder"), text: self.$draft)
-                .appTextField()
-                .frame(width: 96, alignment: .trailing)
-                .onSubmit {
-                    self.appViewModel.requestRegionLockChange(option: self.option, proposedCountry: self.draft)
-                }
-        }
-        .menuRowPadding(vertical: T.space4)
-        .onAppear { self.draft = self.country }
-        .onChange(of: self.country) { newValue in self.draft = newValue }
+        SettingsTextFieldRow(
+            symbol: "flag",
+            title: self.tr("ui.settings.region_lock_expected_country"),
+            placeholder: self.tr("ui.settings.region_lock_country_placeholder"),
+            text: self.$draft,
+            fieldWidth: 96,
+            help: self.tr("ui.settings.region_lock_expected_country.help"),
+            onSubmit: {
+                self.appViewModel.requestRegionLockChange(option: self.option, proposedCountry: self.draft)
+            })
+            .onAppear { self.draft = self.country }
+            .onChange(of: self.country) { newValue in self.draft = newValue }
     }
 }
 
@@ -543,10 +539,18 @@ struct RegionLockEnableConsentView: TranslatingView {
     @State private var groupOptions: [String] = []
     @State private var regionOptions: [RegionLockRegionOption] = []
 
+    /// 件L 追加D：期望国家自动推导——所选地区能推导只读展示，推导不出才手填；
+    /// 地区切换时随 option 状态同步刷新。
+    private var countryResolution: RegionLockCountryResolution {
+        RegionLockCountryResolution(
+            displayedCountry: self.appViewModel.regionLockSuggestedCountry(for: self.option),
+            draft: self.country)
+    }
+
     private var canConfirm: Bool {
         guard !self.group.isEmpty,
               !self.option.isEmpty,
-              !self.country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+              self.countryResolution.isCountryFilled
         else { return false }
         // v1.5 件L L2.3c1 评审 M2：选项必须存在于当前区域列表、非空池且可判定
         // （目录不可解析时不可确认，与编排启用复核同口径）。
@@ -556,55 +560,78 @@ struct RegionLockEnableConsentView: TranslatingView {
 
     var body: some View {
         VStack(alignment: .leading, spacing: T.space4) {
+            // 评审 M3：文本行与组件行同起点（先例件E 弹层单一起点口径；组件行自带 6pt 不动）。
             Text(self.tr("ui.settings.region_lock_enabled"))
                 .font(.app(size: T.FontSize.body, weight: .semibold))
                 .foregroundStyle(nativePrimaryLabel)
+                .padding(.horizontal, T.space6)
 
             Text(self.tr("ui.settings.region_lock_enable_notice"))
                 .font(.app(size: T.FontSize.caption, weight: .regular))
                 .foregroundStyle(nativeSecondaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, T.space6)
 
             Text(self.tr("ui.settings.region_lock_probe_notice"))
                 .font(.app(size: T.FontSize.caption, weight: .regular))
                 .foregroundStyle(nativeSecondaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, T.space6)
 
-            self.pickerRow(self.tr("ui.settings.region_lock_group"), valueText: self.group) {
+            SettingsMenuRow(
+                title: self.tr("ui.settings.region_lock_group"),
+                symbol: "rectangle.3.group",
+                valueText: self.group.isEmpty ? self.tr("ui.common.unknown") : self.group)
+            { dismiss in
                 ForEach(self.groupOptions, id: \.self) { name in
-                    Button {
+                    AttachedPopoverMenuItem(title: name, selected: name == self.group) {
                         self.selectGroup(name)
-                    } label: {
-                        if name == self.group {
-                            Label(name, systemImage: "checkmark")
-                        } else {
-                            Text(name)
-                        }
+                        dismiss()
                     }
                 }
             }
 
-            self.pickerRow(self.tr("ui.settings.region_lock_region"), valueText: self.option) {
+            SettingsMenuRow(
+                title: self.tr("ui.settings.region_lock_region"),
+                symbol: "globe",
+                valueText: self.option.isEmpty ? self.tr("ui.common.unknown") : self.option)
+            { dismiss in
                 ForEach(self.regionOptions, id: \.name) { region in
-                    Button {
-                        self.selectOption(region.name)
-                    } label: {
-                        Text(region.isEmptyPool
+                    AttachedPopoverMenuItem(
+                        title: region.isEmptyPool
                             ? "\(region.name) (\(self.tr("ui.settings.region_lock_empty_pool")))"
-                            : region.name)
+                            : region.name,
+                        selected: region.name == self.option)
+                    {
+                        self.selectOption(region.name)
+                        dismiss()
                     }
                     .disabled(region.isEmptyPool)
                 }
             }
 
-            HStack(spacing: T.space8) {
-                Text(self.tr("ui.settings.region_lock_expected_country"))
-                    .font(.app(size: T.FontSize.body, weight: .medium))
-                    .foregroundStyle(nativePrimaryLabel)
-                Spacer(minLength: 0)
-                TextField(self.tr("ui.settings.region_lock_country_placeholder"), text: self.$country)
-                    .appTextField()
-                    .frame(width: 96, alignment: .trailing)
+            if let displayed = self.countryResolution.displayedCountry {
+                SettingsValueRow(
+                    symbol: "flag",
+                    title: self.tr("ui.settings.region_lock_expected_country"),
+                    value: AppViewModel.regionLockCountryDisplayText(displayed, language: self.language))
+            } else {
+                SettingsTextFieldRow(
+                    symbol: "flag",
+                    title: self.tr("ui.settings.region_lock_expected_country"),
+                    placeholder: self.tr("ui.settings.region_lock_country_placeholder"),
+                    text: self.$country,
+                    fieldWidth: 96,
+                    help: self.tr("ui.settings.region_lock_expected_country.help"))
+            }
+
+            // 件L 接合点：归一失败等拦截提示在弹层内可见（设置页区既有渲染保留）。
+            if let notice = self.appViewModel.regionLockSettingsNotice {
+                Text(notice)
+                    .font(.app(size: T.FontSize.caption, weight: .regular))
+                    .foregroundStyle(nativeSecondaryLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, T.space6)
             }
 
             HStack(spacing: T.space4) {
@@ -620,7 +647,7 @@ struct RegionLockEnableConsentView: TranslatingView {
 
                 Button {
                     self.appViewModel.confirmRegionLockEnable(
-                        group: self.group, option: self.option, country: self.country)
+                        group: self.group, option: self.option, country: self.countryResolution.effectiveCountry)
                 } label: {
                     Label(self.tr("ui.settings.region_lock_enable_confirm"), systemImage: "lock.shield")
                 }
@@ -628,6 +655,7 @@ struct RegionLockEnableConsentView: TranslatingView {
                 .controlSize(.small)
                 .disabled(!self.canConfirm)
             }
+            .padding(.horizontal, T.space6)
             .padding(.top, T.space2)
         }
         .padding(T.space8)
@@ -641,26 +669,6 @@ struct RegionLockEnableConsentView: TranslatingView {
                 ?? self.regionOptions.first(where: { !$0.isEmptyPool })?.name ?? ""
             self.country = suggestion?.suggestedCountry
                 ?? self.appViewModel.regionLockSuggestedCountry(for: self.option) ?? ""
-        }
-    }
-
-    private func pickerRow(
-        _ title: String,
-        valueText: String,
-        @ViewBuilder content: () -> some View) -> some View
-    {
-        HStack(spacing: T.space8) {
-            Text(title)
-                .font(.app(size: T.FontSize.body, weight: .medium))
-                .foregroundStyle(nativePrimaryLabel)
-            Spacer(minLength: 0)
-            Menu {
-                content()
-            } label: {
-                Text(valueText.isEmpty ? self.tr("ui.common.unknown") : valueText)
-                    .foregroundStyle(nativeSecondaryLabel)
-            }
-            .fixedSize()
         }
     }
 
@@ -692,10 +700,20 @@ struct RegionLockChangeConfirmView: TranslatingView {
             : "\(self.request.oldOption) (\(self.request.oldCountry))"
     }
 
+    /// 件L 追加D：换选项按新选项推导只读；同选项只读沿用请求草稿（设置页已手填，
+    /// 裁决点：保留仅改期望国家路径）；推导不出才手填。
+    private var countryResolution: RegionLockCountryResolution {
+        AppViewModel.regionLockChangeCountryResolution(
+            request: self.request,
+            suggestedCountry: self.appViewModel.regionLockSuggestedCountry(for: self.request.newOption),
+            draft: self.country)
+    }
+
     /// 同选项仅改期望国家时用专用文案（避免「X → X」的切换口径歧义）。
     private var confirmMessageText: String {
         if self.request.newOption == self.request.oldOption {
-            let draft = self.country.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            let draft = self.countryResolution.effectiveCountry
+                .trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
             return self.tr(
                 "ui.proxy.region_lock_country_change_confirm",
                 self.request.oldOption,
@@ -708,7 +726,8 @@ struct RegionLockChangeConfirmView: TranslatingView {
     /// v1.5 件L L2.3c1 第三轮复验：同选项且草稿国家与现值相同＝幂等无变化不可确认
     /// （换选项同国家不受影响）；空国家码同判（与确认入口同口径）。
     private var canConfirm: Bool {
-        AppViewModel.regionLockChangeConfirmable(request: self.request, country: self.country)
+        AppViewModel.regionLockChangeConfirmable(
+            request: self.request, country: self.countryResolution.effectiveCountry)
     }
 
     var body: some View {
@@ -717,15 +736,30 @@ struct RegionLockChangeConfirmView: TranslatingView {
                 .font(.app(size: T.FontSize.body, weight: .semibold))
                 .foregroundStyle(nativePrimaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, T.space6)
 
-            HStack(spacing: T.space8) {
-                Text(self.tr("ui.settings.region_lock_expected_country"))
-                    .font(.app(size: T.FontSize.body, weight: .medium))
-                    .foregroundStyle(nativePrimaryLabel)
-                Spacer(minLength: 0)
-                TextField(self.tr("ui.settings.region_lock_country_placeholder"), text: self.$country)
-                    .appTextField()
-                    .frame(width: 96, alignment: .trailing)
+            if let displayed = self.countryResolution.displayedCountry {
+                SettingsValueRow(
+                    symbol: "flag",
+                    title: self.tr("ui.settings.region_lock_expected_country"),
+                    value: AppViewModel.regionLockCountryDisplayText(displayed, language: self.language))
+            } else {
+                SettingsTextFieldRow(
+                    symbol: "flag",
+                    title: self.tr("ui.settings.region_lock_expected_country"),
+                    placeholder: self.tr("ui.settings.region_lock_country_placeholder"),
+                    text: self.$country,
+                    fieldWidth: 96,
+                    help: self.tr("ui.settings.region_lock_expected_country.help"))
+            }
+
+            // 件L 接合点：归一失败等拦截提示在弹层内可见（设置页区既有渲染保留）。
+            if let notice = self.appViewModel.regionLockSettingsNotice {
+                Text(notice)
+                    .font(.app(size: T.FontSize.caption, weight: .regular))
+                    .foregroundStyle(nativeSecondaryLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, T.space6)
             }
 
             HStack(spacing: T.space4) {
@@ -741,7 +775,7 @@ struct RegionLockChangeConfirmView: TranslatingView {
 
                 Button {
                     guard self.canConfirm else { return }
-                    self.appViewModel.confirmRegionLockChange(country: self.country)
+                    self.appViewModel.confirmRegionLockChange(country: self.countryResolution.effectiveCountry)
                 } label: {
                     Label(self.tr("ui.proxy.region_lock_change"), systemImage: "lock.rotation")
                 }
@@ -749,6 +783,7 @@ struct RegionLockChangeConfirmView: TranslatingView {
                 .controlSize(.small)
                 .disabled(!self.canConfirm)
             }
+            .padding(.horizontal, T.space6)
             .padding(.top, T.space2)
         }
         .padding(T.space8)

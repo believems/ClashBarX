@@ -145,17 +145,17 @@ extension MenuBarRootView {
             }
 
             self.compactAsyncIconButton(
-                symbol: self.footerCoreUpgradeButtonSymbolName ?? "arrow.down.circle",
-                label: self.footerCoreUpgradeButtonTitle,
-                tint: self.footerCoreUpgradeButtonTint,
+                symbol: self.coreUpgradeButtonSymbolName ?? "arrow.down.circle",
+                label: self.coreUpgradeButtonTitle,
+                tint: self.coreUpgradeButtonTint,
                 isLoading: self.appViewModel.isCoreUpgradeInFlight,
                 size: 20,
                 showsRestingFill: false)
             {
                 await self.appViewModel.upgradeCore()
             }
-            .disabled(!self.isFooterCoreUpgradeEnabled)
-            .help(self.footerCoreUpgradeButtonHelp)
+            .disabled(!self.isCoreUpgradeActionEnabled)
+            .help(self.coreUpgradeButtonHelp)
         }
     }
 
@@ -165,8 +165,14 @@ extension MenuBarRootView {
             && self.appViewModel.isLocalCoreTransactionCancelable
             && self.appViewModel.hasActiveCoreTransaction
     }
+}
 
-    var isFooterCoreUpgradeEnabled: Bool {
+// MARK: - TranslatingView + CoreUpgradeFeedback
+
+extension TranslatingView {
+    /// 升级内核状态反馈（底部小图标与系统维护区按钮共用）：可用条件、标题、图标、
+    /// 着色与帮助按同一状态机映射，两处入口行为一致。
+    var isCoreUpgradeActionEnabled: Bool {
         if self.appViewModel.isRemoteTarget {
             return self.appViewModel.isRuntimeRunning && !self.appViewModel.isCoreUpgradeInFlight
         }
@@ -177,7 +183,7 @@ extension MenuBarRootView {
         return !self.appViewModel.isCoreUpgradeInFlight
     }
 
-    var footerCoreUpgradeButtonTitle: String {
+    var coreUpgradeButtonTitle: String {
         switch self.appViewModel.coreUpgradeState {
         case .idle:
             tr("ui.action.upgrade_core")
@@ -206,7 +212,7 @@ extension MenuBarRootView {
         }
     }
 
-    var footerCoreUpgradeButtonSymbolName: String? {
+    var coreUpgradeButtonSymbolName: String? {
         switch self.appViewModel.coreUpgradeState {
         case .idle:
             "arrow.down.circle"
@@ -227,7 +233,7 @@ extension MenuBarRootView {
         }
     }
 
-    var footerCoreUpgradeButtonTint: Color? {
+    var coreUpgradeButtonTint: Color? {
         switch self.appViewModel.coreUpgradeState {
         case .idle, .running, .checking, .downloading, .verifying, .installing, .restoring, .rollingBack:
             nil
@@ -244,7 +250,7 @@ extension MenuBarRootView {
         }
     }
 
-    var footerCoreUpgradeButtonHelp: String {
+    var coreUpgradeButtonHelp: String {
         if self.appViewModel.isRemoteTarget {
             if !self.appViewModel.isRuntimeRunning {
                 return tr("ui.footer.core_upgrade.help.disabled")
@@ -293,7 +299,9 @@ extension MenuBarRootView {
             return tr("ui.footer.core_upgrade.help.recovery_failed", message)
         }
     }
+}
 
+extension MenuBarRootView {
     @ViewBuilder
     var footerVersionInfo: some View {
         let currentText = tr("ui.footer.version", self.appViewModel.currentAppVersionText)

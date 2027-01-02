@@ -47,6 +47,29 @@ struct RegionLockNotifyOnlyMismatch: Equatable, Sendable {
     let measured: String
 }
 
+/// 件L 追加D：确认弹层期望国家解析结果——能推导只读展示，推导不出才手填。
+struct RegionLockCountryResolution: Equatable, Sendable {
+    /// 只读展示的国家码（nil＝建议表无此地区，须手填）。
+    let displayedCountry: String?
+    /// 手填草稿（输入态使用）。
+    let draft: String
+
+    var isReadOnly: Bool {
+        self.displayedCountry != nil
+    }
+
+    /// 确认传值：只读态取展示值，输入态取草稿。
+    var effectiveCountry: String {
+        self.displayedCountry ?? self.draft
+    }
+
+    /// 国家已填判定：只读态视为已填；输入态要求去空白后非空。
+    var isCountryFilled: Bool {
+        if self.displayedCountry != nil { return true }
+        return !self.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
 @MainActor
 extension AppViewModel {
     // MARK: - 策略读取与设置变化生效
@@ -230,6 +253,32 @@ extension AppViewModel {
             return normalized != request.oldCountry
         }
         return true
+    }
+
+    /// 件L 追加D：改锁确认的国家解析——换选项按新选项建议推导只读；同选项只读沿用
+    /// 请求草稿（设置页期望国家行已手填，弹层免重复输入；裁决点：保留仅改国家路径）。
+    static func regionLockChangeCountryResolution(
+        request: RegionLockChangeRequest,
+        suggestedCountry: String?,
+        draft: String) -> RegionLockCountryResolution
+    {
+        if request.newOption == request.oldOption {
+            let proposed = request.proposedCountry.trimmingCharacters(in: .whitespacesAndNewlines)
+            return RegionLockCountryResolution(
+                displayedCountry: proposed.isEmpty ? nil : proposed,
+                draft: draft)
+        }
+        return RegionLockCountryResolution(displayedCountry: suggestedCountry, draft: draft)
+    }
+
+    /// 件L 追加D：国家码展示文本——按界面语言取系统地区名（中文名＋代码）；
+    /// 取不到名称回退纯代码。不用 localeIdentifier（en_US_POSIX 无地区 display name）。
+    static func regionLockCountryDisplayText(_ code: String, language: AppLanguage) -> String {
+        let locale = Locale(identifier: language == .zhHans ? "zh-Hans" : "en")
+        guard let name = locale.localizedString(forRegionCode: code), !name.isEmpty, name != code else {
+            return code
+        }
+        return "\(name) (\(code))"
     }
 
     /// 确认改锁：国家码非空且非同选项同国家的幂等无变化才推进；期望国家经多写法归一

@@ -63,7 +63,7 @@
 "ui.action.download_and_install_core" = "Download and Install";
 "ui.action.pause_refresh" = "Pause Refresh";
 "ui.action.resume_refresh" = "Resume Refresh";
-"ui.action.upgrade_dashboard_ui" = "Upgrade Dashboard";
+"ui.action.upgrade_dashboard_ui" = "Update Dashboard";
 
 "ui.mode.rule" = "Rule";
 "ui.mode.global" = "Global";
@@ -846,10 +846,11 @@
 "ui.exit_region.remote_hint" = "The exit check runs through this Mac's local proxy port and is unavailable on a remote target.";
 "ui.exit_region.no_port" = "No usable local proxy port (neither mixed port nor port settings apply). Everything is set to Unknown and no request was sent.";
 "ui.exit_region.empty" = "Not checked yet. Click Check Now to run.";
-"ui.exit_region.label.ip" = "Exit IP";
+"ui.exit_region.label.ip" = "General Exit IP";
 "ui.exit_region.label.location" = "Location";
 "ui.exit_region.label.org" = "Carrier";
 "ui.exit_region.label.hosting" = "Hosting IP";
+"ui.exit_region.ai_subtitle" = "AI exits (via AI routing)";
 "ui.exit_region.label.chatgpt" = "ChatGPT";
 "ui.exit_region.label.claude" = "Claude";
 "ui.exit_region.label.gemini" = "Gemini";

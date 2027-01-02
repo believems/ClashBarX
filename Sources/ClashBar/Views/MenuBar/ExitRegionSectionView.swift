@@ -8,18 +8,26 @@ private typealias T = MenuBarLayoutTokens
 /// 经代理／未知）、首次检测前过隐私确认、站点可配与配置变化静态提示。
 struct ExitRegionSectionView: TranslatingView {
     @EnvironmentObject var appViewModel: AppViewModel
+    /// 件L 追加B：检测面板可折叠（默认展开保持现状）；收起时只留标题行与一键检测按钮。
+    @State private var isExpanded = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: T.space2) {
             self.header
 
-            VStack(alignment: .leading, spacing: 0) {
-                self.content
-            }
-            .groupedSection()
+            VStack(alignment: .leading, spacing: T.space2) {
+                VStack(alignment: .leading, spacing: 0) {
+                    self.content
+                }
+                .groupedSection()
 
-            ExitCheckSitesPanelView(store: self.appViewModel.exitCheckSiteStore)
+                ExitCheckSitesPanelView(store: self.appViewModel.exitCheckSiteStore)
+            }
+            .frame(maxHeight: self.isExpanded ? .infinity : 0, alignment: .top)
+            .clipped()
+            .opacity(self.isExpanded ? 1 : 0)
         }
+        .animation(.spring(response: 0.30, dampingFraction: 0.80), value: self.isExpanded)
         .sheet(isPresented: self.$appViewModel.isExitRegionPrivacySheetVisible) {
             ExitRegionPrivacyConsentView()
         }
@@ -27,12 +35,25 @@ struct ExitRegionSectionView: TranslatingView {
 
     private var header: some View {
         HStack(spacing: T.space4) {
-            Text(self.tr("ui.section.exit_region"))
-                .font(.app(size: T.FontSize.caption, weight: .semibold))
-                .foregroundStyle(nativeSecondaryLabel)
+            // 标题行点击折叠（沿用件L 能力边界折叠形态）；一键检测按钮不受折叠影响。
+            Button {
+                self.isExpanded.toggle()
+            } label: {
+                HStack(spacing: T.space2) {
+                    Text(self.tr("ui.section.exit_region"))
+                        .font(.app(size: T.FontSize.caption, weight: .semibold))
+                        .foregroundStyle(nativeSecondaryLabel)
+                    Image(systemName: "chevron.right")
+                        .font(.app(size: T.FontSize.caption, weight: .semibold))
+                        .foregroundStyle(nativeTertiaryLabel)
+                        .rotationEffect(.degrees(self.isExpanded ? 90 : 0))
+                }
                 .padding(.leading, T.space8)
                 .frame(minHeight: 22)
-                .help(self.tr("ui.exit_region.section_tooltip"))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(RowButtonStyle())
+            .help(self.tr("ui.exit_region.section_tooltip"))
 
             Spacer(minLength: 0)
 
@@ -108,6 +129,11 @@ struct ExitRegionSectionView: TranslatingView {
             value: report.exitInfo.isHosting.map { value in
                 self.tr(value ? "ui.exit_region.hosting.yes" : "ui.exit_region.hosting.no")
             } ?? unknown)
+
+        // 件L 追加C：AI 三行小标题——与上方通用出口信息区分（BOSS 误读实证）。
+        Text(self.tr("ui.exit_region.ai_subtitle"))
+            .font(.app(size: T.FontSize.caption, weight: .semibold))
+            .foregroundStyle(nativeSecondaryLabel)
 
         self.statusRow(
             self.tr("ui.exit_region.label.chatgpt"),
