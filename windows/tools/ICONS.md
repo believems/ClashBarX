@@ -10,7 +10,7 @@
 （`BrandLogo.imageset/logo.png`、`BrandRun.imageset/icon-run.png`、
 `BrandSleep.imageset/icon-sleep.png`、`BrandTun.imageset/icon-tun.png`）。
 
-BrandLogo 是彩色 logo；BrandRun / BrandSleep / BrandTun 是**黑色模板图**（RGB 全 0、仅带 alpha，
+BrandLogo 是品牌图标（白猫）；BrandRun / BrandSleep / BrandTun 是**黑色模板图**（RGB 全 0、仅带 alpha，
 macOS 按菜单栏明暗自动着色）——直接缩放只会得到黑色图形，不能原样用作 Windows 托盘图标。
 
 ## tray.ico（可脚本再生）
@@ -47,10 +47,11 @@ powershell -NoProfile -File windows/scripts/generate-app-icon.ps1 -Verify
 `tray-sleep.ico` 是淡化后的 logo（没有完全不透明的像素）。
 
 它们**不是**从名义源 BrandRun / BrandSleep / BrandTun 派生的（见上，那三张是黑色模板图）。
-实际效果是四态里只有「睡眠」能肉眼分辨，Logo / 运行中 / TUN 三态看起来相同。
+现状：Logo 与运行中两态相同，TUN 右下角带一块粗糙的黑底白纹角标，只有「睡眠」是独立形态。
 
-Windows 状态图若要与 macOS 四态对齐，或要让运行中 / TUN 区别于 Logo，须先定稿 Windows 侧状态图口径
-（模板图的着色或专用图形），再补脚本化；在此之前脚本不会动这三枚文件。
+**2027-01-03 起按「出样图后定稿」推进**：`generate-app-icon.ps1 -StateSamples` 在 `windows/tray-state-samples/`
+生成四态样图与预览图（运行中＝绿色圆点角标，TUN＝蓝色盾牌角标，睡眠沿用现有淡化形态），口径见该目录 README。
+样图不进 `Assets/`，BOSS 看图定稿后再出一版「替换资产」提交；在此之前脚本不会动 `Assets/` 内这三枚文件。
 
 ## `Assets/app.png`（脚本不产，手工口径）
 
@@ -67,5 +68,6 @@ Windows 状态图若要与 macOS 四态对齐，或要让运行中 / TUN 区别�
 
 - 仓库内四枚 ico 的每一帧都必须是 `CreateIconFromResourceEx` 可加载的 BMP 帧。
   `generate-app-icon.ps1 -Verify` 与 `ClashBarX.Tests` 的 `TrayIconNativeTests` 都会校验。
+- 样图目录 `windows/tray-state-samples/` 内的四枚 ico 同样受上述两项校验覆盖。
 - 重生成 `tray.ico` 后以 `-Verify` 报告为准：结构一致、像素差异在上文范围内即可提交；
   结构不一致或任一帧不可加载时不得提交。
