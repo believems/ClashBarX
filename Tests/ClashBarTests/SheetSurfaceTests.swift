@@ -1,10 +1,12 @@
 import AppKit
 import Foundation
+import SwiftUI
 import XCTest
 @testable import ClashBar
 
 /// 弹层底色统一（SHEET_SURFACE_SPEC）的契约测试：表面策略的版本映射与命名常量、
-/// 窗口透明化配置器，以及「新增弹层必须走 appSheet」的防漏闸门。
+/// 窗口透明化配置器（含 26+ 系统背板清除）、B1 玻璃容器变体与环境转发层、
+/// 五个弹层内容的环境依赖清单，以及「新增弹层必须走 appSheet」的防漏闸门。
 final class SheetSurfaceTests: XCTestCase {
     private static let sourcesRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
@@ -88,12 +90,246 @@ final class SheetSurfaceTests: XCTestCase {
     }
 
     @MainActor
+    func testConfiguratorClearsLeafBackdropEffectView() throws {
+        try self.requireGlassBackdropPath()
+        let window = self.makeWindow()
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 200))
+        let backdrop = NSVisualEffectView(frame: root.bounds)
+        root.addSubview(backdrop)
+        let probe = SheetWindowProbeView()
+        root.addSubview(probe)
+        window.contentView = root
+
+        XCTAssertEqual(backdrop.alphaValue, 0, "系统不透明背板应被清为不绘制")
+    }
+
+    @MainActor
+    func testConfiguratorKeepsContentCarryingBackdropVisible() throws {
+        try self.requireGlassBackdropPath()
+        let window = self.makeWindow()
+        let backdrop = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 340, height: 200))
+        let probe = SheetWindowProbeView()
+        backdrop.addSubview(probe)
+        window.contentView = backdrop
+
+        XCTAssertEqual(backdrop.alphaValue, 1, "承载内容的背板不能整体隐藏")
+        XCTAssertEqual(backdrop.state, .inactive)
+        XCTAssertEqual(backdrop.blendingMode, .behindWindow)
+    }
+
+    @MainActor
+    func testConfiguratorSkipsGlassContainerSubtree() throws {
+        try self.requireGlassBackdropPath()
+        guard #available(macOS 26.0, *) else { return }
+        let window = self.makeWindow()
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 200))
+        let glass = NSGlassEffectView()
+        let inner = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 340, height: 200))
+        glass.contentView = inner
+        root.addSubview(glass)
+        let probe = SheetWindowProbeView()
+        root.addSubview(probe)
+        window.contentView = root
+
+        XCTAssertEqual(inner.alphaValue, 1, "玻璃容器内部渲染视图不受背板清除影响")
+    }
+
+    @MainActor
+    func testConfiguratorDoesNotTouchOtherWindows() throws {
+        try self.requireGlassBackdropPath()
+        let sheet = self.makeWindow()
+        let other = self.makeWindow()
+        let otherBackdrop = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 340, height: 200))
+        other.contentView = otherBackdrop
+        let probe = SheetWindowProbeView()
+        sheet.contentView = probe
+
+        XCTAssertTrue(other.isOpaque, "只作用于探针所在弹层窗口，不触碰其它窗口")
+        XCTAssertEqual(otherBackdrop.alphaValue, 1)
+    }
+
+    private func requireGlassBackdropPath() throws {
+        guard #available(macOS 26.0, *) else {
+            throw XCTSkip("背板清除仅在 macOS 26+ 玻璃路径生效")
+        }
+        guard SheetSurfacePolicy.resolve(for: ProcessInfo.processInfo.operatingSystemVersion) == .glass else {
+            throw XCTSkip("材质退路下不清背板")
+        }
+    }
+
+    @MainActor
     private func makeWindow() -> NSWindow {
         NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 200),
             styleMask: [.titled],
             backing: .buffered,
             defer: true)
+    }
+
+    // MARK: - B1 玻璃容器变体与环境转发层
+
+    func testGlassContainerVariantIsEnabled() {
+        XCTAssertTrue(SheetSurfacePolicy.useGlassContainer, "26+ 弹层须走 B1 玻璃容器变体")
+        XCTAssertEqual(
+            SheetSurfacePolicy.resolve(for: OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)),
+            .glass)
+    }
+
+    func testGlassBranchRoutesThroughGlassContainer() throws {
+        let source = try String(
+            contentsOf: Self.sourcesRoot.appendingPathComponent(Self.appSheetDefinitionFile), encoding: .utf8)
+        XCTAssertTrue(
+            source.contains("if SheetSurfacePolicy.useGlassContainer"),
+            "26+ 玻璃分支须经 B1 容器开关路由")
+        XCTAssertTrue(
+            source.contains("SheetGlassSurface(cornerRadius:"),
+            "26+ 玻璃分支须走容器变体的环境转发层")
+        XCTAssertTrue(
+            source.contains(".glassEffect(.regular, in: shape)"),
+            "一行开关须可退回现行 glassEffect 路径（旧链保留）")
+    }
+
+    func testGlassContainerMirrorsPanelGlassStructure() throws {
+        let source = try String(
+            contentsOf: Self.sourcesRoot.appendingPathComponent("Core/UI/SheetGlassContainer.swift"), encoding: .utf8)
+        XCTAssertTrue(source.contains("NSGlassEffectView"), "B1 须用 AppKit 玻璃容器")
+        XCTAssertTrue(
+            source.contains("self.glass.contentView = self.hostingView"),
+            "容器结构须与主面板一致：宿主视图作为 glass.contentView")
+        XCTAssertTrue(source.contains("self.glass.style = .regular"))
+        XCTAssertTrue(source.contains("fittingSize"), "尺寸须经 sizeThatFits 取内层宿主视图 fittingSize 回传")
+    }
+
+    func testForwardingLayerReinjectsAppViewModel() throws {
+        let source = try String(
+            contentsOf: Self.sourcesRoot.appendingPathComponent("Core/UI/SheetGlassContainer.swift"), encoding: .utf8)
+        XCTAssertTrue(
+            source.contains("@EnvironmentObject private var appViewModel: AppViewModel"),
+            "转发层须捕获 appViewModel")
+        XCTAssertTrue(
+            source.contains(".environmentObject(self.appViewModel)"),
+            "转发层须向内层宿主视图再注入 appViewModel")
+    }
+
+    func testForwardingLayerReinjectsDismiss() throws {
+        let source = try String(
+            contentsOf: Self.sourcesRoot.appendingPathComponent("Core/UI/SheetGlassContainer.swift"), encoding: .utf8)
+        XCTAssertTrue(
+            source.contains("@Environment(\\.dismiss) private var dismiss"),
+            "转发层须捕获外层 sheet 的 dismiss")
+        XCTAssertTrue(
+            source.contains(".environment(\\.sheetDismissProxy, SheetDismissProxy(dismiss: { self.dismiss() }))"),
+            "系统 dismiss 环境键只读，须经 sheetDismissProxy 代理键把外层 dismiss 传入内层宿主视图")
+    }
+
+    func testSheetDismissProxyDefaultsToNil() {
+        XCTAssertNil(EnvironmentValues()[keyPath: \.sheetDismissProxy], "非 B1 路径代理须为 nil，内容沿用系统 dismiss")
+    }
+
+    @MainActor
+    func testSheetDismissProxyCrossesHostingBoundaryWhenInjected() throws {
+        let recorder = SheetDismissProxyRecorder()
+        let probe = SheetDismissProxyProbe(recorder: recorder)
+            .environment(\.sheetDismissProxy, SheetDismissProxy(dismiss: { recorder.invoked = true }))
+        let hosting = NSHostingView(rootView: probe)
+        let window = self.makeWindow()
+        window.contentView = hosting
+        hosting.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+
+        let proxy = try XCTUnwrap(recorder.proxy, "B1 注入的代理须跨宿主边界在内层内容可见")
+        proxy()
+        XCTAssertTrue(recorder.invoked, "调用代理即执行外层传入的关闭动作")
+    }
+
+    func testRemoteMachineManagerUsesClosureDismiss() throws {
+        let source = try String(
+            contentsOf: Self.sourcesRoot.appendingPathComponent("Views/MenuBar/Root/RemoteMachineManagerView.swift"),
+            encoding: .utf8)
+        XCTAssertFalse(source.contains("DismissAction"), "行视图 dismiss 参数须为闭包，不再依赖 DismissAction 类型")
+        XCTAssertTrue(source.contains("let dismiss: () -> Void"))
+        XCTAssertTrue(
+            source.contains("if let dismissProxy = self.dismissProxy"),
+            "有效 dismiss 须为代理优先")
+        XCTAssertTrue(
+            source.contains("return { self.dismiss() }"),
+            "有效 dismiss 须以系统 dismiss 兜底")
+    }
+
+    func testSheetContentEnvironmentDependencyInventory() throws {
+        // 五个弹层内容树（含私有子视图与共享的国家选择行）的全部环境声明清单。
+        // 任一内容新增环境依赖都会在此失败，提示同步 sheetSurface 的转发层。
+        let contentTypes: [(file: String, type: String, isSheetRoot: Bool)] = [
+            ("Views/MenuBar/SystemTabView+RegionLock.swift", "RegionLockEnableConsentView", true),
+            ("Views/MenuBar/SystemTabView+RegionLock.swift", "RegionLockChangeConfirmView", true),
+            ("Views/MenuBar/SystemTabView+RegionLock.swift", "RegionLockCountryHintRow", false),
+            ("Views/MenuBar/RegionLockLinkGraphView.swift", "RegionLockLinkGraphView", true),
+            ("Views/MenuBar/ExitRegionSectionView.swift", "ExitRegionPrivacyConsentView", true),
+            ("Views/MenuBar/Root/RemoteMachineManagerView.swift", "RemoteMachineManagerView", true),
+            ("Views/MenuBar/Root/RemoteMachineManagerView.swift", "RemoteMachineRowView", false),
+            ("Views/MenuBar/Root/RemoteMachineManagerView.swift", "RemoteMachineEditorView", false),
+            ("Core/UI/Components/CountryPickerPopoverContent.swift", "RegionLockCountryPickerRow", false),
+        ]
+        var objectTypes = Set<String>()
+        var dismissDeclarers: [String] = []
+        var proxyDeclarers: [String] = []
+        var unexpectedKeys: [String] = []
+        for entry in contentTypes {
+            let body = try Self.structBody(file: entry.file, type: entry.type)
+            let objects = Self.environmentObjectTypes(in: body)
+            if entry.isSheetRoot {
+                XCTAssertTrue(objects.contains("AppViewModel"), "\(entry.type) 应声明 appViewModel 环境对象")
+            }
+            objectTypes.formUnion(objects)
+            let keys = Self.environmentKeys(in: body)
+            if keys.contains("dismiss") {
+                dismissDeclarers.append(entry.type)
+            }
+            if keys.contains("sheetDismissProxy") {
+                proxyDeclarers.append(entry.type)
+            }
+            unexpectedKeys.append(contentsOf: keys
+                .filter { $0 != "dismiss" && $0 != "sheetDismissProxy" }
+                .map { "\(entry.type).\($0)" })
+        }
+        XCTAssertEqual(objectTypes, ["AppViewModel"], "弹层内容出现新的环境对象依赖，须在转发层补注入")
+        XCTAssertEqual(dismissDeclarers, ["RemoteMachineManagerView"], "dismiss 依赖面变化，须同步转发层")
+        XCTAssertEqual(proxyDeclarers, ["RemoteMachineManagerView"], "dismiss 代理依赖面变化，须同步转发层")
+        XCTAssertTrue(unexpectedKeys.isEmpty, "弹层内容出现新的环境值依赖：\(unexpectedKeys.joined(separator: "、"))")
+    }
+
+    /// 取顶层 struct 声明到其首个零缩进闭合花括号之间的源码（本仓顶层结构体闭合花括号均在列 0）。
+    private static func structBody(file: String, type: String) throws -> String {
+        let source = try String(contentsOf: Self.sourcesRoot.appendingPathComponent(file), encoding: .utf8)
+        let lines = source.components(separatedBy: "\n")
+        let start = try XCTUnwrap(
+            lines.firstIndex { $0.hasPrefix("struct \(type)") || $0.hasPrefix("private struct \(type)") },
+            "\(file) 中未找到 \(type) 声明")
+        var collected: [String] = []
+        for line in lines[start...] {
+            collected.append(line)
+            if line == "}" { break }
+        }
+        return collected.joined(separator: "\n")
+    }
+
+    private static func environmentObjectTypes(in body: String) -> [String] {
+        self.matches(
+            for: "@EnvironmentObject\\s+(?:private\\s+)?var\\s+\\w+\\s*:\\s*([A-Za-z_][A-Za-z0-9_]*)",
+            in: body)
+    }
+
+    private static func environmentKeys(in body: String) -> [String] {
+        self.matches(for: "@Environment\\(\\\\\\.(\\w+)\\)", in: body)
+    }
+
+    private static func matches(for pattern: String, in text: String) -> [String] {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let range = NSRange(text.startIndex..., in: text)
+        return regex.matches(in: text, range: range).compactMap { result in
+            guard result.numberOfRanges > 1, let capture = Range(result.range(at: 1), in: text) else { return nil }
+            return String(text[capture])
+        }
     }
 
     // MARK: - 防漏闸门
@@ -375,5 +611,22 @@ final class SheetSurfaceTests: XCTestCase {
         case string(hashes: Int, multiline: Bool)
         case interpolation(depth: Int)
         case blockComment(depth: Int)
+    }
+}
+
+/// 跨宿主边界探针的记录盒（仅主线程使用）。
+private final class SheetDismissProxyRecorder {
+    var proxy: SheetDismissProxy?
+    var invoked = false
+}
+
+/// 在 body 求值时记录内层宿主视图实际收到的 dismiss 代理。
+private struct SheetDismissProxyProbe: View {
+    @Environment(\.sheetDismissProxy) private var proxy
+    let recorder: SheetDismissProxyRecorder
+
+    var body: some View {
+        self.recorder.proxy = self.proxy
+        return Color.clear.frame(width: 10, height: 10)
     }
 }

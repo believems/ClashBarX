@@ -103,6 +103,8 @@
 | T6 | 远程机器编辑表单的 `.roundedBorder` 输入框在深色玻璃上不闪白 | 深色下打开编辑表单无白色闪帧即通过 | §3 表：改用 `appTextField()` |
 | T7 | 浅色玻璃上正文与状态色对比度足够；外观随主面板切换；「增强对比度」「降低透明度」辅助功能下的表现；D2 采纳后远程机器管理行底色的悬停可辨性 | 深浅两色下正文、次级文字、状态色均可读；切换外观弹层同步；两项辅助功能各开一次无不可读；静止行与悬停行一眼可分即通过 | §2 A（材质）；悬停不可辨则加强静止与悬停两档填充的差距 |
 | T8 | 弹层内侧挂弹出菜单在透明 sheet 上的定位与外观不变 | 启用确认弹层的两个下拉菜单贴锚点弹出、外观与主面板内一致即通过 | 不变更；若异常，宿主窗口取 `window.sheetParent ?? window` |
+| T11 | B1 内层宿主视图内的侧挂弹出菜单锚点定位（启用／改锁确认的国家选择器下拉行） | 下拉菜单贴锚点弹出、位置与 B1 启用前一致即通过 | 目检；失败则核 `AttachedPopoverMenu` 的窗口查找在内层宿主下的落点 |
+| T12 | 弹层窗口的系统背板确被清除且内容未被误隐藏（`disableSystemBackdrop` 的叶子／承载分类依赖运行时层级，静态无法验证） | 弹层呈玻璃质感且内容完整可见即通过；若内容消失或仍不透明，用 Xcode View Debugger 抓取弹层窗口视图层级截图交协调席 | 目检；失败按截图调整分类判定 |
 | T9 | macOS 13–25 材质路径的实机观感 | 与主面板在 13–25 的材质面板同源同参数、观感一致即通过；白色实底或后方内容不可见判失败 → 按 §2「按系统分支」映射或退回不透明 | §2「按系统分支」 |
 | T10 | macOS 13.0–13.2（无呈现 API）仅靠窗口透明化配置器能否让弹层透明 | 弹层后方内容可见即通过；白底即失败 → 该区间退回 D4 方案②（保持系统默认不透明底） | D4 方案② |
 
@@ -111,7 +113,7 @@
 | 档 | 触发条件 | 做法 | 改动量 | 退回后观感 |
 |---|---|---|---|---|
 | **A（最终退路）材质** | 玻璃在弹层内发黑、不透明、边缘异常或文字对比度不足，且 B 档无效 | `SheetSurfacePolicy.forceMaterial = true`：全部系统走 `.regularMaterial` ＋ `nativeSeparator` 描边（即 13.3–25 的现有分支），窗口透明化配置器保留 | 一行开关＋一条单测断言更新 | 与主面板在 macOS 13–25 的材质面板同源同参数，浅色为半透明浅灰、深色为半透明深灰；在 26+ 上与玻璃主面板并排时材质比玻璃略「实」，但不再是白色实底，仍明显优于现状 |
-| **B1（玻璃内保，容器变体）** | 玻璃可用但有 T1／T2 类瑕疵 | 26 分支改为用 `SheetGlassContainer: NSViewRepresentable` 承载内容：创建 `NSGlassEffectView`（`cornerRadius`＝`defaultCornerRadius`，`.regular`），把它的 `contentView` 设为 `NSHostingView(rootView: 内容)`——与主面板 `PanelGlassContainerController.swift:45–57` 同一容器结构（宿主视图作为 `glass.contentView`）。SwiftUI 内容经内层 `NSHostingView` 嵌入时，环境对象与 `dismiss` 不会自动跨宿主传递，须由 `sheetSurface` 的转发层显式再注入：五个弹层的实际依赖面只有 `appViewModel`，`RemoteMachineManagerView` 另需 `dismiss`（`RemoteMachineManagerView.swift:38、63、125、219`）；尺寸经 `sizeThatFits` 取内层宿主视图的 `fittingSize` 回传，保持弹层尺寸不变。若阴影仍被裁，再按 `PanelGlassContainerController.shadowMargin`（20）给内容加透明边距并关闭窗口阴影 | 新文件约 55 行＋转发层约 25 行＋分支替换约 5 行，共约 85 行；五个挂点不动 | 与主面板完全同一路径（容器结构） |
+| **B1（玻璃内保，容器变体）** | 玻璃可用但有 T1／T2 类瑕疵 | 26 分支改为用 `SheetGlassContainer: NSViewRepresentable` 承载内容：创建 `NSGlassEffectView`（`cornerRadius`＝`defaultCornerRadius`，`.regular`），把它的 `contentView` 设为 `NSHostingView(rootView: 内容)`——与主面板 `PanelGlassContainerController.swift:45–57` 同一容器结构（宿主视图作为 `glass.contentView`）。SwiftUI 内容经内层 `NSHostingView` 嵌入时，环境对象与 `dismiss` 不会自动跨宿主传递，须由 `sheetSurface` 的转发层显式再注入：五个弹层的实际依赖面只有 `appViewModel`，`RemoteMachineManagerView` 另需 `dismiss`——`dismiss` 经自定义环境键 `sheetDismissProxy` 转发；系统 `\.dismiss` 为只读键不可注入（2027-01-02 实施期实证，SDK 27.3：`EnvironmentValues.dismiss` 仅 getter、`DismissAction` 无公开构造器），B1 转发层注入 `SheetDismissProxy(dismiss: { dismiss() })` 捕获外层 sheet 的真实 DismissAction（键值为包装闭包的结构体，`@Entry` 对裸闭包类型会告警），内容三处使用点改走「proxy ?? 系统 dismiss」的有效 dismiss，`RemoteMachineRowView` 的 `dismiss` 参数由 `DismissAction` 改为 `() -> Void` 闭包；非 B1 路径 proxy 为 nil、行为与现状一致；尺寸经 `sizeThatFits` 取内层宿主视图的 `fittingSize` 回传，保持弹层尺寸不变。若阴影仍被裁，再按 `PanelGlassContainerController.shadowMargin`（20）给内容加透明边距并关闭窗口阴影 | 新文件约 55 行＋转发层约 25 行＋分支替换约 5 行，共约 85 行；五个挂点不动 | 与主面板完全同一路径（容器结构） |
 | **B2（玻璃内保，背景变体）** | B1 不便启用且仍要保玻璃 | `.background { NSGlassEffectView() }`（不设 `contentView`，圆角同上）作为内容背后的玻璃层，SwiftUI 内容仍由系统 `.sheet` 直接承载，无需转发环境 | 约 10–15 行；五个挂点不动 | 预期与主面板观感一致，但这是仓内未运行过的新形态，启用前须先真机确认玻璃取样（T1）与阴影（T2） |
 | **按系统分支** | 仅某个系统大版本异常 | 在 `SheetSurfacePolicy.resolve` 内把该版本映射为 `.material` | 一行＋单测 | 同 A |
 
@@ -305,6 +307,7 @@ macOS 13.3–25 的材质路径需在对应系统的机器上目检弹层 1 与 
 | M-8 | Minor | §3 补远程机器管理弹层核查结论 | 成立：无独立错误提示区，空态仅 `localMachineRow`（`RemoteMachineManagerView.swift:103–146`），表单校验失败只是禁用「保存」（`:336–340、392`） | §3 补一段核查结论 | 已处置 |
 | M-9 | Minor | D2 采纳后的悬停可辨性并入 T7 | 采纳 | §1.5 T7、§8.3 第 5 行、§6 同步 | 已处置 |
 | M-10 | Minor | D1 的规定出处 | 协调席补充：BOSS 2026-12-27 真机目检定下的约定；仓库各设计稿中无该约定的文字记录（全仓 `.md` 检索未见），按转达注明；「全仓仅两处使用」经实测成立（`prominent: true` 仅 `RemoteMachineManagerView.swift:141、390`） | §3 与 §10 D1 注明出处并保留实测 | 已处置 |
+| B1-1 | Important | B1 的 dismiss 转发机制不可公开实现（实施期实证，2027-01-02） | 成立：SDK 27.3 中 `EnvironmentValues.dismiss` 仅 getter、`DismissAction` 无公开构造器，`swiftc -typecheck` 证实 `.environment(\.dismiss, ...)` 不可编译；内层 `NSHostingView` 是新的 SwiftUI 图根，系统 dismiss 默认空操作，不能押注未验证行为 | 协调席裁决（2027-01-02）按方案①：自定义环境键 `sheetDismissProxy`（Core/UI，默认 nil，键值为包装闭包的结构体）转发，B1 转发层注入 `SheetDismissProxy(dismiss: { dismiss() })`；`RemoteMachineManagerView` 三处使用点改走有效 dismiss（proxy ?? 系统），`RemoteMachineRowView` dismiss 参数改闭包；非 B1 路径行为不变；§2 B1 行同步回写 | 已处置 |
 
 ## 12. Windows 对等
 

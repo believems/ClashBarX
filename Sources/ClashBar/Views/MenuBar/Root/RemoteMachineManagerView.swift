@@ -36,9 +36,19 @@ struct RemoteMachineManagerView: TranslatingView {
     let onSwitchTarget: (MachineTarget) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.sheetDismissProxy) private var dismissProxy
 
     @State private var editorMode: EditorMode?
     @State private var isHoveringLocalRow = false
+
+    /// B1 容器变体把内容嵌入内层宿主视图后系统 dismiss 不再跨宿主生效，优先走转发层注入的
+    /// 代理；非 B1 路径代理为 nil，行为与现状一致。
+    private var effectiveDismiss: () -> Void {
+        if let dismissProxy = self.dismissProxy {
+            return { dismissProxy() }
+        }
+        return { self.dismiss() }
+    }
 
     private var headerTitle: String {
         if let editorMode {
@@ -60,7 +70,7 @@ struct RemoteMachineManagerView: TranslatingView {
                     if self.editorMode != nil {
                         self.editorMode = nil
                     } else {
-                        self.dismiss()
+                        self.effectiveDismiss()
                     }
                 } label: {
                     Image(systemName: self.editorMode != nil ? "chevron.left.circle.fill" : "xmark.circle.fill")
@@ -121,7 +131,7 @@ struct RemoteMachineManagerView: TranslatingView {
                                 }
                             },
                             onSwitchTarget: self.onSwitchTarget,
-                            dismiss: self.dismiss)
+                            dismiss: self.effectiveDismiss)
                     }
                 }
                 .padding(.horizontal, contentPadding)
@@ -150,7 +160,7 @@ struct RemoteMachineManagerView: TranslatingView {
         return Button {
             guard !isActive else { return }
             self.onSwitchTarget(.local)
-            self.dismiss()
+            self.effectiveDismiss()
         } label: {
             HStack(spacing: rowContentSpacing) {
                 Image(systemName: "desktopcomputer")
@@ -204,7 +214,7 @@ private struct RemoteMachineRowView: View {
     let canDelete: Bool
     let onDelete: () -> Void
     let onSwitchTarget: (MachineTarget) -> Void
-    let dismiss: DismissAction
+    let dismiss: () -> Void
 
     @State private var isHoveringRow = false
     @State private var isHoveringEdit = false
