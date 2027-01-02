@@ -97,10 +97,16 @@ struct ExitRegionSectionView: TranslatingView {
                     self.hintRow(self.tr("ui.exit_region.no_proxy_hint"), symbol: "person.crop.circle.badge.xmark")
                 }
                 self.reportRows(report)
-            } else if !self.appViewModel.isRemoteTarget {
-                Text(self.tr("ui.exit_region.empty"))
+            } else if let emptyKey = ExitRegionEmptyState.textKey(
+                hasReport: false,
+                isChecking: self.appViewModel.isExitRegionChecking,
+                isRemoteTarget: self.appViewModel.isRemoteTarget)
+            {
+                // B40：首次检测（无报告）进行中同样用占位文案，三级色与 reportRows 占位一致。
+                Text(self.tr(emptyKey))
                     .font(.app(size: T.FontSize.body, weight: .regular))
-                    .foregroundStyle(nativeSecondaryLabel)
+                    .foregroundStyle(
+                        emptyKey == "ui.exit_region.checking" ? nativeTertiaryLabel : nativeSecondaryLabel)
             }
 
             // 锁定核验子块：在报告分支之后同层独立渲染（有无检测报告都显示；远程不显示）。

@@ -168,6 +168,16 @@ enum ExitRegionCheckEntry {
     }
 }
 
+/// B40：无报告分支文案判定（纯函数）——首次检测（无报告）且检测中用「正在检测中…」
+/// 占位（与有报告分支的占位同 key），非检测中保持「尚未检测」提示；有报告走
+/// reportRows、远程不显示，均归 nil。
+enum ExitRegionEmptyState {
+    static func textKey(hasReport: Bool, isChecking: Bool, isRemoteTarget: Bool) -> String? {
+        guard !hasReport, !isRemoteTarget else { return nil }
+        return isChecking ? "ui.exit_region.checking" : "ui.exit_region.empty"
+    }
+}
+
 // MARK: - 探测目标与判定清单（常量表，便于增减）
 
 enum ExitRegionCheckConfig {

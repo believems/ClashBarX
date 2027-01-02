@@ -311,6 +311,33 @@ final class ExitRegionEntryTests: XCTestCase {
     }
 }
 
+// MARK: - ExitRegionEmptyStateTests
+
+/// B40：无报告分支的占位判定——首次检测（无报告）＋检测中必须用「正在检测中…」
+/// 占位 key，不得停留在「尚未检测」提示；非检测中保持原文；有报告或远程不显示。
+final class ExitRegionEmptyStateTests: XCTestCase {
+    func testNoReportWhileCheckingUsesCheckingPlaceholder() {
+        XCTAssertEqual(
+            ExitRegionEmptyState.textKey(hasReport: false, isChecking: true, isRemoteTarget: false),
+            "ui.exit_region.checking")
+    }
+
+    func testNoReportIdleKeepsEmptyPrompt() {
+        XCTAssertEqual(
+            ExitRegionEmptyState.textKey(hasReport: false, isChecking: false, isRemoteTarget: false),
+            "ui.exit_region.empty")
+    }
+
+    func testReportOrRemoteSuppressesEmptyState() {
+        XCTAssertNil(
+            ExitRegionEmptyState.textKey(hasReport: true, isChecking: true, isRemoteTarget: false))
+        XCTAssertNil(
+            ExitRegionEmptyState.textKey(hasReport: false, isChecking: true, isRemoteTarget: true))
+        XCTAssertNil(
+            ExitRegionEmptyState.textKey(hasReport: false, isChecking: false, isRemoteTarget: true))
+    }
+}
+
 // MARK: - URLSessionExitRegionFetcherTests
 
 /// URLSession 实现层：跳转次数限制（Gemini 反复跳转场景），经 URLProtocol 桩驱动。
