@@ -3,12 +3,14 @@ import SwiftUI
 // swiftlint:disable:next type_name
 private typealias T = MenuBarLayoutTokens
 
-/// B42 布局契约测量：名称列坐标空间内组名与徽标容器的 frame。布局单测经
-/// onPreferenceChange 消费；生产不读取，零视觉影响。
+/// B42 布局契约测量：名称列坐标空间内组名、徽标容器与名称列自身的 frame。
+/// 布局单测经 onPreferenceChange 消费（列宽用实测值，不靠内边距 token 推导）；
+/// 生产不读取，零视觉影响。
 struct ProxyGroupNameColumnFrames: Equatable {
     static let coordinateSpaceName = "ProxyGroupNameColumn"
     var name: CGRect?
     var badges: CGRect?
+    var column: CGRect?
 }
 
 struct ProxyGroupNameColumnFramesKey: PreferenceKey {
@@ -17,6 +19,7 @@ struct ProxyGroupNameColumnFramesKey: PreferenceKey {
         let next = nextValue()
         value.name = next.name ?? value.name
         value.badges = next.badges ?? value.badges
+        value.column = next.column ?? value.column
     }
 }
 
@@ -409,6 +412,7 @@ extension ProxyTabView {
                 .background(self.reportNameColumnFrame(\.badges))
         }
         .frame(width: width, alignment: .leading)
+        .background(self.reportNameColumnFrame(\.column))
         // B42：名称列不得溢出到当前选择列；组名自身完整在列内，不会被裁。
         .clipped()
         .coordinateSpace(name: ProxyGroupNameColumnFrames.coordinateSpaceName)
