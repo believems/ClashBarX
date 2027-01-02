@@ -98,7 +98,7 @@ extension AppViewModel {
                     : nil)
 
             await self.completeCoreBootstrap(
-                configPath: configPath,
+                sourceConfigPath: configPath,
                 settingsOverlay: settingsOverlay,
                 options: CoreBootstrapOptions(
                     overlaySyncingKey: "start-overlay",
@@ -384,7 +384,7 @@ extension AppViewModel {
         }
 
         await self.completeCoreBootstrap(
-            configPath: file.path,
+            sourceConfigPath: file.path,
             settingsOverlay: settingsOverlay,
             options: CoreBootstrapOptions(
                 overlaySyncingKey: "restart-overlay",
@@ -659,8 +659,10 @@ extension AppViewModel {
     /// 引导完成单次段（件B B3「恢复并核对」的原入口段）：状态置运行、恢复客户端与
     /// 轮询、overlay 同步、TUN 校验与恢复、提供者刷新与系统代理 postflight。
     /// 事务（新核验收与旧核恢复）直接复用本段，不走会吞错的公共入口。
+    /// sourceConfigPath 一律传源配置路径（用户配置目录内的文件）——「上次成功
+    /// 配置」只按源路径记账，运行态合成产物路径经落盘护栏回退到当前选中源配置。
     func completeCoreBootstrap(
-        configPath: String,
+        sourceConfigPath: String,
         settingsOverlay: EditableSettingsSnapshot,
         options: CoreBootstrapOptions) async
     {
@@ -687,7 +689,9 @@ extension AppViewModel {
             refreshStatusBeforeOverlay: options.refreshSystemProxyBeforeOverlay,
             refreshStatusAfterBootstrap: options.refreshSystemProxyAfterBootstrap)
 
-        defaults.set(configPath, forKey: lastSuccessfulConfigPathKey)
+        if let persistablePath = self.persistableLastSuccessfulConfigPath(for: sourceConfigPath) {
+            defaults.set(persistablePath, forKey: lastSuccessfulConfigPathKey)
+        }
         startupErrorMessage = nil
         await self.restoreCoreFeaturesAfterStartupIfNeeded()
         enforceNetworkManagedCorePolicyIfNeeded()
@@ -703,6 +707,20 @@ extension AppViewModel {
                 await self?.refreshAllGroupLatencies()
             }
         }
+    }
+
+    /// 「上次成功配置」落盘护栏：传入路径与当前选中源配置（归一比较）一致才记
+    /// 传入值；不一致（调用方误传运行态合成产物路径）回退记当前选中路径；无选中
+    /// 则不写——运行态临时文件路径不得被记成「上次成功配置」（启动恢复匹配不上
+    /// 会让用户选择被排序兜底覆盖）。
+    private func persistableLastSuccessfulConfigPath(for sourceConfigPath: String) -> String? {
+        guard let selectedPath = self.configService.selectedConfig?.path else { return nil }
+        if ConfigCommitIdentity.canonicalPath(sourceConfigPath)
+            == ConfigCommitIdentity.canonicalPath(selectedPath)
+        {
+            return sourceConfigPath
+        }
+        return selectedPath
     }
 
     enum CoreReadinessOutcome: Equatable {

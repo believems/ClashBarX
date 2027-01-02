@@ -442,7 +442,7 @@ extension AppViewModel {
             }
 
             await self.completeCoreBootstrap(
-                configPath: configPath,
+                sourceConfigPath: configPath,
                 settingsOverlay: overlay,
                 options: CoreBootstrapOptions(
                     overlaySyncingKey: "crash-recovery-overlay",

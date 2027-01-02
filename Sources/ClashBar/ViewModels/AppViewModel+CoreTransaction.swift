@@ -273,6 +273,9 @@ extension AppViewModel {
         let stagedBinary: URL
         let stagedFacts: ManagedCoreFileFacts
         let launchProduct: CoreLaunchConfig?
+        /// 试跑所用源配置路径（launchProduct 非 nil 时必非 nil）——提交路径的
+        /// 「上次成功配置」按它记账，不记 launchProduct 的合成产物路径。
+        let sourceConfigPath: String?
     }
 
     /// B4 失败恢复上下文。
@@ -419,7 +422,9 @@ extension AppViewModel {
                 service: service, managedURL: managedURL, stagedBinary: staged.stagedBinary, record: record)
 
             // 用新核与冻结产物启动（单次启动段），就绪握手精确比对候选版本。
-            guard let launchProduct = staged.launchProduct else {
+            // sourceConfigPath 与 launchProduct 成对（试跑有产物必有源配置）——
+            // 提交路径的「上次成功配置」按源配置路径记账，不记合成产物路径。
+            guard let launchProduct = staged.launchProduct, let sourceConfigPath = staged.sourceConfigPath else {
                 throw CoreTransactionOrchestrationError.noConfigToValidate
             }
             try await self.launchVerifiedProductForTransaction(
@@ -430,7 +435,7 @@ extension AppViewModel {
 
             // B3 步 7：验收后提交（B6 设置恢复由 completeCoreBootstrap 承接）。
             await self.completeCoreBootstrap(
-                configPath: launchProduct.path,
+                sourceConfigPath: sourceConfigPath,
                 settingsOverlay: settingsOverlay,
                 options: CoreBootstrapOptions(
                     overlaySyncingKey: "core-upgrade-overlay",
@@ -532,18 +537,21 @@ extension AppViewModel {
         // 首装／停核无选中配置时只显示待验证，不宣称可运行（跳过试跑继续安装）。
         self.coreUpgradeState = .verifying(version: candidate.version)
         let launchProduct: CoreLaunchConfig?
+        let sourceConfigPath: String?
         if let configPath = await self.resolveSelectedConfigPath() {
             launchProduct = try await self.validateCandidateProduct(
                 candidate: candidate,
                 configPath: configPath,
                 stagedBinary: stagedBinary,
                 stagedFacts: stagedFacts)
+            sourceConfigPath = configPath
         } else {
             guard mode != .runningCoreUpdate else {
                 service.removeStageDirectory(stageDirectory)
                 throw CoreTransactionOrchestrationError.noConfigToValidate
             }
             launchProduct = nil
+            sourceConfigPath = nil
         }
         try Task.checkCancellation()
 
@@ -559,7 +567,8 @@ extension AppViewModel {
             stageDirectory: stageDirectory,
             stagedBinary: stagedBinary,
             stagedFacts: stagedFacts,
-            launchProduct: launchProduct)
+            launchProduct: launchProduct,
+            sourceConfigPath: sourceConfigPath)
     }
 
     /// B1 行 2（已停核更新）：交换后核对两边身份再提交——保持原停核状态
@@ -1155,7 +1164,7 @@ extension AppViewModel {
                 sourcePath: configPath,
                 content: launch.isGenerated ? (try? String(contentsOfFile: launch.path, encoding: .utf8)) : nil)
             await self.completeCoreBootstrap(
-                configPath: configPath,
+                sourceConfigPath: configPath,
                 settingsOverlay: settingsOverlay,
                 options: CoreBootstrapOptions(
                     overlaySyncingKey: "core-rollback-overlay",
