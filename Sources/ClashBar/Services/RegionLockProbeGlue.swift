@@ -19,6 +19,8 @@ struct RegionLockProbeRequest: Sendable {
     let environment: RegionProbeEnvironmentSummary?
     let binary: URL
     let ipv6Enabled: Bool
+    /// 主核 -d 目录（C1 复验：探测目录的 geodata 供给源；nil＝无源跳过复制）。
+    var geodataDirectory: URL?
 }
 
 /// 探测运行器协议：生产包装 RegionExitProbeRunner（.live 默认），测试给替身
@@ -41,6 +43,7 @@ struct RegionExitProbeRunnerAdapter: RegionExitProbeRunning {
             binary: request.binary,
             expectedCountry: request.expectedCountry,
             mainEnvironment: request.environment,
+            sessionOptions: RegionProbeSessionOptions(geodataDirectory: request.geodataDirectory),
             options: RegionExitProbeRunOptions(ipv6Enabled: request.ipv6Enabled),
             onProgress: onProgressParam)
         return await runner.run(nodes: request.nodes)

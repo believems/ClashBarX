@@ -386,6 +386,52 @@ final class RegionExitProbeRunnerTests: XCTestCase {
         XCTAssertEqual(result.startupDiagnostics?.droppedRuleSetPolicyKeyCount, 1)
     }
 
+    /// I2（复验）：同一内核错误行跨批合并去重（65 节点分两批、两批预检失败同错误行，
+    /// 诊断只保留一条）。
+    func testRunnerMergesDuplicateCoreErrorLinesAcrossBatches() async {
+        let harness = RegionProbeHarness(
+            nodeNames: (0..<65).map { "Node\($0)" },
+            fixedCredential: self.fixedCredential,
+            deriveControllerFromConfig: true)
+        let coreErrorLines = [#"time="2027-01-02T15:36:12+08:00" level=error msg="not found rule-set: ai""#]
+        harness.processLog.launchError = RegionProbeCoreProcessError.preflightFailed(coreErrorLines: coreErrorLines)
+        let runner = RegionExitProbeRunner(
+            binary: URL(fileURLWithPath: "/nonexistent/mihomo"),
+            expectedCountry: "US",
+            mainEnvironment: harness.environment,
+            fetcherFactory: { [stub] _ in stub },
+            dependencies: harness.dependencies)
+        let result = await runner.run(nodes: harness.nodes)
+        XCTAssertEqual(harness.processLog.processes.count, 2, "两批各尝试一次起核")
+        XCTAssertEqual(result.startupDiagnostics?.preflightCoreErrorLines, coreErrorLines, "同错误行跨批不重复")
+    }
+
+    /// C1（复验）：配置引用 geosite 而主核目录无 geodata（替身供给为空）→ 诊断随
+    /// RunResult 外发（供编排层 info 留痕）；节点核验照常（替身）。
+    func testRunnerCarriesMissingGeodataDiagnostics() async {
+        let harness = RegionProbeHarness(nodeNames: ["NodeA"], fixedCredential: self.fixedCredential)
+        self.routeQualifiedPath()
+        let environment = RegionProbeEnvironmentSummary(
+            dns: RegionProbeDNSSummary(
+                isEnabled: true,
+                nameservers: ["192.0.2.53"],
+                nameserverPolicy: ["geosite:cn": ["192.0.2.53"]]),
+            corpProxy: .absent)
+        var sessionOptions = RegionProbeSessionOptions()
+        sessionOptions.geodataDirectory = URL(fileURLWithPath: "/nonexistent-geodata")
+        let runner = RegionExitProbeRunner(
+            binary: URL(fileURLWithPath: "/nonexistent/mihomo"),
+            expectedCountry: "US",
+            mainEnvironment: environment,
+            fetcherFactory: { [stub] _ in stub },
+            dependencies: harness.dependencies,
+            sessionOptions: sessionOptions)
+        let result = await runner.run(nodes: harness.nodes)
+        XCTAssertEqual(result.outcomes.count, 1)
+        XCTAssertEqual(result.outcomes.first?.status, .qualified)
+        XCTAssertEqual(result.startupDiagnostics?.missingGeodataFileNames, ["GeoSite.dat"])
+    }
+
     /// 批内并发不超过 4。
     func testRunnerConcurrencyBoundedByFour() async {
         let harness = RegionProbeHarness(nodeNames: (0..<9).map { "Node\($0)" }, fixedCredential: self.fixedCredential)

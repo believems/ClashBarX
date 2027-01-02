@@ -1093,6 +1093,7 @@
 "log.region_lock.probe_busy" = "已有一轮核验在进行中，本次重测未发起，请待当前轮完成后再试。";
 "log.region_lock.probe_preflight_failed" = "地区锁定节点核验的探测内核预检失败（本轮节点核验未启动），内核原因：%@";
 "log.region_lock.probe_ruleset_policy_dropped" = "地区锁定探测配置剔除 %d 条引用规则集的 DNS 按域策略（探测实例不含规则集定义；节点解析仍走探测通道，不影响核验口径）。";
+"log.region_lock.probe_geodata_missing" = "地区锁定探测配置引用 geosite 规则，但主核工作目录未找到 geodata 文件（%@）——探测内核将尝试自行下载（产生计划外外联流量）且预检可能因此失败。";
 "log.region_lock.linkgraph_copied" = "地区锁定链路图报告已复制（用户主动触发，不含 IP 与凭据）。";
 // v1.5 件L L2.3c1：AI 出口地区锁定——界面与文案（L3 表＋界面补充 key）
 "ui.section.region_lock" = "AI 出口";

@@ -54,7 +54,7 @@ final class RegionProbeHarness {
     }
 }
 
-/// 假进程：记录 launch/terminate 次数与配置内容；可注入启动失败。
+/// 假进程：记录 launch/terminate 次数与配置内容；可注入启动失败与 geodata 供给。
 final class FakeProbeProcess: RegionProbeCoreProcessControlling, @unchecked Sendable {
     private nonisolated(unsafe) static var nextPID: Int32 = 4300
 
@@ -62,21 +62,31 @@ final class FakeProbeProcess: RegionProbeCoreProcessControlling, @unchecked Send
     private let pid: Int32
     private var running = false
     var launchError: Error?
+    /// geodata 供给应答（缺省空＝主核目录无 geodata）。
+    var geodataSupply = RegionProbeGeodataSupply()
     private(set) var launchCount = 0
     private(set) var terminatedCount = 0
     private(set) var launchedConfigs: [String] = []
+    private(set) var geodataDirectories: [URL?] = []
 
     init() {
         self.pid = Self.nextPID
         Self.nextPID += 1
     }
 
-    func launch(binary: URL, configYAML: String, preflight: Bool) async throws {
+    func launch(
+        binary: URL,
+        configYAML: String,
+        preflight: Bool,
+        geodataDirectory: URL?) async throws -> RegionProbeGeodataSupply
+    {
         try self.lock.withLock {
             if let launchError = self.launchError { throw launchError }
             self.launchCount += 1
             self.launchedConfigs.append(configYAML)
+            self.geodataDirectories.append(geodataDirectory)
             self.running = true
+            return self.geodataSupply
         }
     }
 
@@ -101,6 +111,8 @@ final class FakeProcessLog: @unchecked Sendable {
     private let lock = NSLock()
     private var items: [FakeProbeProcess] = []
     var launchError: Error?
+    /// geodata 供给应答（缺省空＝主核目录无 geodata）。
+    var geodataSupply = RegionProbeGeodataSupply()
 
     /// 从第 N 个进程（0 基）起注入启动失败（I-1：重试轮起核失败）。
     var failFromProcessIndex: Int?
@@ -121,6 +133,7 @@ final class FakeProcessLog: @unchecked Sendable {
             } else if let failFrom = self.failFromProcessIndex, self.items.count >= failFrom {
                 process.launchError = RegionProbeCoreProcessError.launchFailed
             }
+            process.geodataSupply = self.geodataSupply
             self.items.append(process)
             return process
         }

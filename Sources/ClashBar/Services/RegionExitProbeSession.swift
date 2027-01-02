@@ -13,11 +13,25 @@ import ProxyHelperShared
 
 // MARK: - 依赖协议
 
+/// 探测目录 geodata 供给结果（C1 复验）：复制成功的文件名清单（缺失判定在会话层，
+/// 按配置是否引用 geodata 而定）。
+struct RegionProbeGeodataSupply: Equatable, Sendable {
+    /// 复制进探测目录的 geodata 文件名（源目录实际存在的）。
+    var copiedFileNames: [String] = []
+
+    var isEmpty: Bool { self.copiedFileNames.isEmpty }
+}
+
 /// 探测内核进程控制：一次实例一个（换端口重试＝销毁重建）。目录、副本与登记由实现负责。
 protocol RegionProbeCoreProcessControlling: Sendable {
-    /// 复制无特权内核副本、写配置并启动；preflight 为真时先做与运行同 `-d` 的 `-t` 预检。
-    /// 抛错＝启动失败（调用方按未知处置，不影响主核）。
-    func launch(binary: URL, configYAML: String, preflight: Bool) async throws
+    /// 复制无特权内核副本、写配置并启动；preflight 为真时先做与运行同 `-d` 的 `-t` 预检；
+    /// geodataDirectory 为真时把主核 -d 目录内的 geodata 文件复制进探测目录（缺失跳过）。
+    /// 返回 geodata 供给清单（诊断留痕用）。抛错＝启动失败（调用方按未知处置，不影响主核）。
+    func launch(
+        binary: URL,
+        configYAML: String,
+        preflight: Bool,
+        geodataDirectory: URL?) async throws -> RegionProbeGeodataSupply
 
     var processIdentifier: Int32? { get }
     var isRunning: Bool { get }
@@ -294,17 +308,38 @@ enum RegionProbeCoreProcessError: Error, Equatable {
     case copyCarriesPrivilegeBits
 }
 
-/// 节点核验启动类失败与合成适配的可诊断上下文（l4-probe-dns）：预检失败的内核错误行与
-/// 合成配置剔除的按域策略 rule-set: 键数——节点结果仍按 unknown(startupFailed) 归账，
-/// 诊断只随会话／运行结果外发供编排层留痕，不进账本。
+/// 节点核验启动类失败与合成适配的可诊断上下文（l4-probe-dns）：预检失败的内核错误行、
+/// 合成配置剔除的按域策略 rule-set: 键数与缺失的 geodata 文件——节点结果仍按
+/// unknown(startupFailed) 归账，诊断只随会话／运行结果外发供编排层留痕，不进账本。
 struct RegionProbeStartupDiagnostics: Equatable, Sendable {
     /// mihomo -t 输出中的 `level=error msg=...` 行（末尾若干行；不含凭据）。
     var preflightCoreErrorLines: [String] = []
     /// 合成探测配置时剔除的按域策略 rule-set: 键数量。
     var droppedRuleSetPolicyKeyCount = 0
+    /// 配置引用 geosite 而主核目录未供给的 geodata 文件名（C1：探测内核会自行下载或预检失败）。
+    var missingGeodataFileNames: [String] = []
 
     var isEmpty: Bool {
         self.preflightCoreErrorLines.isEmpty && self.droppedRuleSetPolicyKeyCount == 0
+            && self.missingGeodataFileNames.isEmpty
+    }
+
+    /// 去重签名（M1 复验）：内核错误行剥离 time="..." 前缀后按序拼接——同一错误重复
+    /// 失败的时间戳不同仍视为同一内容；剔除键数与缺失 geodata 一并计入。
+    var logDeduplicationSignature: String {
+        self.preflightCoreErrorLines.map { Self.strippingTimePrefix($0) }
+            .joined(separator: "\u{1F}")
+            + "#\(self.droppedRuleSetPolicyKeyCount)"
+            + "#\(self.missingGeodataFileNames.joined(separator: "\u{1F}"))"
+    }
+
+    /// 剥离内核错误行的 time="..." 前缀及其后空白（时间戳不参与「同一内容」判定）。
+    private static func strippingTimePrefix(_ line: String) -> String {
+        guard line.hasPrefix("time=\""),
+              let closingQuote = line.dropFirst(6).firstIndex(of: "\"")
+        else { return line }
+        return String(line[line.index(after: closingQuote)...])
+            .trimmingCharacters(in: .whitespaces)
     }
 }
 
@@ -339,12 +374,24 @@ final class RegionProbeCoreProcess: RegionProbeCoreProcessControlling, @unchecke
         self.parentDirectory = parentDirectory
     }
 
-    func launch(binary: URL, configYAML: String, preflight: Bool) async throws {
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+    func launch(
+        binary: URL,
+        configYAML: String,
+        preflight: Bool,
+        geodataDirectory: URL?) async throws -> RegionProbeGeodataSupply
+    {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<
+            RegionProbeGeodataSupply,
+            Error,
+        >) in
             self.launchQueue.async {
                 do {
-                    try self.performLaunch(binary: binary, configYAML: configYAML, preflight: preflight)
-                    continuation.resume()
+                    let supply = try self.performLaunch(
+                        binary: binary,
+                        configYAML: configYAML,
+                        preflight: preflight,
+                        geodataDirectory: geodataDirectory)
+                    continuation.resume(returning: supply)
                 } catch {
                     self.teardown(removingDirectory: true)
                     continuation.resume(throwing: error)
@@ -353,7 +400,12 @@ final class RegionProbeCoreProcess: RegionProbeCoreProcessControlling, @unchecke
         }
     }
 
-    private func performLaunch(binary: URL, configYAML: String, preflight: Bool) throws {
+    private func performLaunch(
+        binary: URL,
+        configYAML: String,
+        preflight: Bool,
+        geodataDirectory: URL?) throws -> RegionProbeGeodataSupply
+    {
         let directory = self.parentDirectory
             .appendingPathComponent("\(Self.directoryPrefix)\(UUID().uuidString)")
         try self.fileManager.createDirectory(
@@ -374,6 +426,10 @@ final class RegionProbeCoreProcess: RegionProbeCoreProcessControlling, @unchecke
         guard permissions & 0o6000 == 0, permissions & 0o777 == 0o700 else {
             throw RegionProbeCoreProcessError.copyCarriesPrivilegeBits
         }
+
+        // C1（复验）：主核 -d 目录内的 geodata 复制进探测目录（按域策略可能引用 geosite:，
+        // 目录缺 geodata 时内核会直连下载——设计意图外的外联流量且预检可能失败）。
+        let geodataSupply = Self.copyGeodataFiles(from: geodataDirectory, into: directory)
 
         if preflight {
             try Self.runPreflightTest(copy: copy, configPath: configURL.path, directoryPath: directory.path)
@@ -416,6 +472,33 @@ final class RegionProbeCoreProcess: RegionProbeCoreProcessControlling, @unchecke
             if self.isRunning { kill(self.process?.processIdentifier ?? 0, SIGKILL) }
             self.teardown(removingDirectory: true)
         }
+        return geodataSupply
+    }
+
+    /// geodata 文件判定（C1 复验）：主核 -d 目录内名字以 geo 开头（大小写不敏感）或
+    /// .mmdb 结尾的文件（GeoSite.dat／GeoIP.dat／geoip.metadb／GeoLite2-*.mmdb／
+    /// country.mmdb／ASN.mmdb 全覆盖）；其余文件不复制。
+    private static func isGeodataFileName(_ name: String) -> Bool {
+        let lowercased = name.lowercased()
+        return lowercased.hasPrefix("geo") || lowercased.hasSuffix(".mmdb")
+    }
+
+    /// 主核 -d 目录 → 探测目录的 geodata 复制：源目录缺文件即跳过（缺失判定由会话层
+    /// 按配置是否引用 geodata 记诊断）；复制失败不阻断启动。
+    private static func copyGeodataFiles(from source: URL?, into directory: URL) -> RegionProbeGeodataSupply {
+        guard let source,
+              let names = try? FileManager.default.contentsOfDirectory(atPath: source.path)
+        else { return RegionProbeGeodataSupply() }
+        var supply = RegionProbeGeodataSupply()
+        for name in names where self.isGeodataFileName(name) {
+            let destination = directory.appendingPathComponent(name)
+            if (try? FileManager.default.copyItem(
+                at: source.appendingPathComponent(name), to: destination)) != nil
+            {
+                supply.copiedFileNames.append(name)
+            }
+        }
+        return supply
     }
 
     private struct IdentityFile: Codable {
@@ -550,6 +633,8 @@ struct RegionProbeSessionOptions: Sendable {
     var connectTarget = "ipv4.icanhazip.com:443"
     /// 起核前 `-t` 预检（与运行同 `-d`）。
     var preflightConfigTest = true
+    /// 主核 -d 目录（geodata 供给源；nil＝无源，跳过复制）。
+    var geodataDirectory: URL?
 }
 
 /// 会话依赖集合（生产 `live`；测试逐项替身）。
@@ -883,10 +968,18 @@ final class RegionExitProbeSession: @unchecked Sendable {
         }
         let process = scope.dependencies.makeProcess()
         do {
-            try await process.launch(
+            let geodataSupply = try await process.launch(
                 binary: scope.binary,
                 configYAML: configComposition.yaml,
-                preflight: scope.options.preflightConfigTest)
+                preflight: scope.options.preflightConfigTest,
+                geodataDirectory: scope.options.geodataDirectory)
+            // C1（复验）：配置引用 geosite 而未获 GeoSite.dat 供给（主核 -d 目录缺失或
+            // 无源）→ 诊断留痕（探测内核会自行下载，产生计划外外联流量且预检可能失败）。
+            if configComposition.referencesGeodata,
+               !geodataSupply.copiedFileNames.contains(where: { $0.lowercased() == "geosite.dat" })
+            {
+                scope.startupDiagnostics.missingGeodataFileNames = ["GeoSite.dat"]
+            }
             scope.currentProcess = process
         } catch is CancellationError {
             await process.terminate()

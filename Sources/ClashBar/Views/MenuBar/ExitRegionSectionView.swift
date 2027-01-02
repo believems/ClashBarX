@@ -273,6 +273,7 @@ struct ExitRegionSectionView: TranslatingView {
                 }
                 .appBorderedButtonStyle()
                 .controlSize(.small)
+                .disabled(checking)
             }
 
             Spacer(minLength: 0)
@@ -284,6 +285,7 @@ struct ExitRegionSectionView: TranslatingView {
             }
             .appBorderedButtonStyle()
             .controlSize(.small)
+            .disabled(checking)
         }
     }
 

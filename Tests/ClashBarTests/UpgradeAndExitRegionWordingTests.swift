@@ -128,5 +128,9 @@ final class UpgradeAndExitRegionWordingTests: XCTestCase {
         XCTAssertEqual(body.components(separatedBy: "ui.exit_region.checking").count - 1, 1, "占位 key 读取一次、按行复用")
         XCTAssertTrue(body.contains("ui.exit_region.label.ip"), "通用出口行在占位范围内")
         XCTAssertTrue(body.contains("ui.exit_region.label.gemini"), "AI 出口行在占位范围内")
+        // M2（复验）：检测进行中「复制结果」「查看连接」两按钮禁用（不得操作旧报告）。
+        XCTAssertEqual(
+            body.components(separatedBy: ".disabled(checking)").count - 1, 2,
+            "两个操作按钮须在检测中禁用")
     }
 }

@@ -105,6 +105,8 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
                 nameserverPolicy: [
                     "existing.example": ["198.51.100.53"],
                     "rule-set:ai": ["rcode://success"],
+                    // I1（复验）：mihomo 对前缀大小写不敏感，`Rule-Set:` 变体同样剔除。
+                    "Rule-Set:AI": ["rcode://success"],
                 ],
                 proxyServerNameserverPolicy: [
                     "corp-proxy.test": ["system"],
@@ -120,8 +122,8 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
             blueprint: makeBlueprint(LoopbackTestSupport.freeLoopbackPorts(from: 18700, count: 1)[0]),
             environment: policyEnvironment)
         let policyYAML = policyComposition.yaml
-        XCTAssertEqual(policyComposition.droppedRuleSetPolicyKeyCount, 2, "两个 rule-set: 键须剔除")
-        XCTAssertFalse(policyYAML.contains("rule-set:"), "产出配置不得残留 rule-set: 策略键")
+        XCTAssertEqual(policyComposition.droppedRuleSetPolicyKeyCount, 3, "三个 rule-set: 键（含大小写变体）须剔除")
+        XCTAssertFalse(policyYAML.lowercased().contains("rule-set:"), "产出配置不得残留 rule-set: 策略键（含大小写变体）")
         // 形态自检：通道列表与按域策略确实写入（防静默丢弃导致 -t 空转）。
         XCTAssertTrue(policyYAML.contains("  proxy-server-nameserver:\n    - '198.51.100.53'"))
         XCTAssertTrue(policyYAML.contains("  nameserver-policy:"))
@@ -331,8 +333,8 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         let process = RegionProbeCoreProcess(parentDirectory: parent)
         var capturedLines: [String] = []
         do {
-            try await process.launch(
-                binary: kernelHome, configYAML: configYAML, preflight: true)
+            _ = try await process.launch(
+                binary: kernelHome, configYAML: configYAML, preflight: true, geodataDirectory: nil)
             XCTFail("预检应拒绝引用规则集的探测配置")
             await process.terminate()
         } catch let error as RegionProbeCoreProcessError {
@@ -361,6 +363,117 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         let leftover = (try? FileManager.default.contentsOfDirectory(
             at: parent, includingPropertiesForKeys: nil)) ?? []
         XCTAssertTrue(leftover.isEmpty, "launch 失败后探测目录应回收，实际 \(leftover)")
+    }
+
+    /// C1（复验）：按域策略引用 geosite 时探测目录须有 geodata——顶层 geox-url 指向回环
+    /// 不可达地址（断言不联网）：无 geodata 供给 → 预检失败且诊断携带内核 level=error 行；
+    /// 主核目录提供 GeoSite.dat → 复制进探测目录、`-t` 通过（不触发下载即证明未联网）。
+    func testGeodataSupplyForGeositePolicyKeys() async throws {
+        guard ProcessInfo.processInfo.environment["CLASHBARX_REAL_CORE_TESTS"] == "1" else {
+            throw XCTSkip("Set CLASHBARX_REAL_CORE_TESTS=1 to run the real-core sandbox")
+        }
+        let kernelHome = RealCoreKernelSource.kernelURL()
+        guard let kernelHome else {
+            throw XCTSkip(
+                "No unprivileged mihomo binary (set CLASHBARX_TEST_MIHOMO or provide \(RealCoreKernelSource.defaultUnprivilegedPath))")
+        }
+
+        // 探测形态配置：nameserver-policy 引用 geosite:cn；geox-url 全部指向回环不可达地址
+        // （任何下载尝试都会失败并留下错误行，从而证明有 geodata 时不联网）。
+        let configYAML = """
+        mode: rule
+        log-level: info
+        geox-url:
+          geosite: "http://127.0.0.1:1/GeoSite.dat"
+          geoip: "http://127.0.0.1:1/GeoIP.dat"
+          mmdb: "http://127.0.0.1:1/country.mmdb"
+        external-controller: '127.0.0.1:18999'
+        secret: 'geodata-supply-secret'
+        dns:
+          enable: true
+          listen: ''
+          enhanced-mode: normal
+          use-hosts: false
+          nameserver-policy:
+            'geosite:cn':
+              - '192.0.2.53'
+          nameserver:
+            - '192.0.2.53'
+        proxy-providers:
+          CBX-RP-snapshot:
+            type: inline
+            payload:
+              - {"name":"SandboxNodeA","type":"http","server":"example.invalid","port":8080}
+        proxy-groups:
+          - name: 'CBX-RP-G0'
+            type: select
+            use: ['CBX-RP-snapshot']
+            filter: '^SandboxNodeA$'
+            empty-fallback: REJECT
+            hidden: true
+        listeners:
+          - name: 'CBX-RP-L0'
+            type: mixed
+            listen: 127.0.0.1
+            port: 18599
+            proxy: 'CBX-RP-G0'
+            users:
+              - username: 'geodata-user'
+                password: 'geodata-pass'
+        rules:
+          - MATCH,REJECT
+        """
+        let parent = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-probe-geo-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: parent) }
+        // 主核 -d 目录：手工最小 GeoSite.dat（v2fly geosite protobuf：cn 含 example.invalid），
+        // 测试不联网的离线夹具。
+        let mainCoreDirectory = parent.appendingPathComponent("main-core")
+        try FileManager.default.createDirectory(at: mainCoreDirectory, withIntermediateDirectories: true)
+        try Self.minimalGeoSiteData()
+            .write(to: mainCoreDirectory.appendingPathComponent("GeoSite.dat"))
+        // 空源目录（主核目录无 geodata 形态）。
+        let emptyDirectory = parent.appendingPathComponent("empty-core")
+        try FileManager.default.createDirectory(at: emptyDirectory, withIntermediateDirectories: true)
+
+        // 1) 无 geodata：预检失败，诊断携带内核 level=error 行（下载回环不可达即失败）。
+        let failing = RegionProbeCoreProcess(parentDirectory: parent)
+        do {
+            _ = try await failing.launch(
+                binary: kernelHome, configYAML: configYAML, preflight: true, geodataDirectory: emptyDirectory)
+            XCTFail("无 geodata 时预检应失败（geox-url 不可达）")
+            await failing.terminate()
+        } catch let error as RegionProbeCoreProcessError {
+            guard case let .preflightFailed(coreErrorLines) = error else {
+                return XCTFail("应为携带内核错误行的 preflightFailed，实际 \(error)")
+            }
+            XCTAssertTrue(coreErrorLines.allSatisfy { $0.contains("level=error") })
+            XCTAssertTrue(
+                coreErrorLines.contains { $0.contains("GeoSite.dat") },
+                "须含 geodata 下载失败原因，实际 \(coreErrorLines)")
+        }
+        XCTAssertFalse(failing.isRunning)
+        XCTAssertTrue(
+            (try? FileManager.default.contentsOfDirectory(at: parent, includingPropertiesForKeys: nil))?
+                .filter { $0.lastPathComponent.hasPrefix(RegionProbeCoreProcess.directoryPrefix) }.isEmpty
+                ?? false,
+            "失败路径探测目录应回收")
+
+        // 2) 有 geodata：复制进探测目录，`-t` 通过且不触发下载（geox-url 不可达即证明
+        //    未联网，加载来自复制文件）。
+        let supplied = RegionProbeCoreProcess(parentDirectory: parent)
+        let supply = try await supplied.launch(
+            binary: kernelHome, configYAML: configYAML, preflight: true, geodataDirectory: mainCoreDirectory)
+        XCTAssertEqual(supply.copiedFileNames, ["GeoSite.dat"])
+        let probeDirectory = try XCTUnwrap(
+            (try? FileManager.default.contentsOfDirectory(at: parent, includingPropertiesForKeys: nil))?
+                .first { $0.lastPathComponent.hasPrefix(RegionProbeCoreProcess.directoryPrefix) })
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: probeDirectory.appendingPathComponent("GeoSite.dat").path),
+            "geodata 须复制进探测目录")
+        XCTAssertTrue(supplied.isRunning)
+        await supplied.terminate()
     }
 
     // MARK: - 回环模拟上游
@@ -408,6 +521,16 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
     }
 
     // MARK: - 基础设施
+
+    /// 手工最小 GeoSite.dat（v2fly geosite protobuf：GeoSiteList{ site: [GeoSite{
+    /// country_code: "cn", domains: [Domain{ value: "example.invalid" }] }] }）——离线夹具，
+    /// 供 geodata 供给测试免联网使用。
+    private static func minimalGeoSiteData() -> Data {
+        let value = Array("example.invalid".utf8)
+        let domain = Data([0x12, UInt8(value.count)] + value)
+        let siteList = Data([0x0A, 0x02] + Array("cn".utf8) + [0x12, UInt8(domain.count)]) + domain
+        return Data([0x0A, UInt8(siteList.count)]) + siteList
+    }
 
     /// 读取 zh-Hans 文案表（测试环境 Bundle 定位回退 key，文案断言直接读源文件）。
     private static func loadLocalizationTable() throws -> [String: String] {

@@ -902,7 +902,9 @@ extension AppViewModel {
             expectedCountry: policy.country,
             environment: environment,
             binary: self.workingDirectoryManager.managedMihomoBinaryURL,
-            ipv6Enabled: policy.probeIPv6)
+            ipv6Enabled: policy.probeIPv6,
+            // C1（复验）：主核 -d 目录＝geodata 供给源（与内核同目录约定）。
+            geodataDirectory: context?.workingDirectory)
         self.regionLockProbeTask = Task { [weak self, effects] in
             let result = await effects.probe(request)
             guard let self else { return }
@@ -1129,18 +1131,17 @@ extension AppViewModel {
 
     /// 节点核验启动类诊断留痕（l4-probe-dns）：预检失败记 WARNING（含内核 -t 的
     /// level=error 行，让下次失败时日志里能直接看到内核的拒绝原因），合成配置剔除的
-    /// rule-set: 策略键数记 info（不静默）；同一诊断内容只记一次，无诊断即复位
-    /// （与环境不可证同一口径）。节点级结果不受影响（仍按 startupFailed 归未知）。
+    /// rule-set: 策略键数与缺失的 geodata 记 info（不静默）；同一诊断内容只记一次
+    /// （M1：错误行剥离内核时间戳后比对），无诊断即复位（与环境不可证同一口径）。
+    /// 节点级结果不受影响（仍按 startupFailed 归未知）。
     func regionLockLogProbeStartupDiagnostics(_ diagnostics: RegionProbeStartupDiagnostics?) {
         guard let diagnostics, !diagnostics.isEmpty else {
             self.regionLockLastLoggedProbeStartupDiagnostic = nil
             return
         }
-        let signature =
-            diagnostics.preflightCoreErrorLines.joined(separator: "\u{1F}")
-            + "#\(diagnostics.droppedRuleSetPolicyKeyCount)"
-        guard self.regionLockLastLoggedProbeStartupDiagnostic != signature else { return }
-        self.regionLockLastLoggedProbeStartupDiagnostic = signature
+        guard self.regionLockLastLoggedProbeStartupDiagnostic != diagnostics.logDeduplicationSignature
+        else { return }
+        self.regionLockLastLoggedProbeStartupDiagnostic = diagnostics.logDeduplicationSignature
         if !diagnostics.preflightCoreErrorLines.isEmpty {
             self.appendLog(
                 level: "warning",
@@ -1154,6 +1155,13 @@ extension AppViewModel {
                 message: self.tr(
                     "log.region_lock.probe_ruleset_policy_dropped",
                     diagnostics.droppedRuleSetPolicyKeyCount))
+        }
+        if !diagnostics.missingGeodataFileNames.isEmpty {
+            self.appendLog(
+                level: "info",
+                message: self.tr(
+                    "log.region_lock.probe_geodata_missing",
+                    diagnostics.missingGeodataFileNames.joined(separator: "、")))
         }
     }
 
