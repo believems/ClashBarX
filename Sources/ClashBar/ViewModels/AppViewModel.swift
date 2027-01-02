@@ -722,7 +722,13 @@ final class AppViewModel: ObservableObject {
     /// —— 件L3（上游 Sitoi/ClashBar PR #134 适配）：流量流看门狗 ——
     var trafficWatchdogTask: Task<Void, Never>?
     var lastTrafficStreamWatchdogLogAt: Date?
-    /// 评审 M-1：看门狗路径最近一次拉起网络监视器的时间（注入时钟，唤醒路径不记节流）。
+    /// 评审 M-2（重修，按发起来源）：本次流量流重建尝试是否由看门狗发起（首包到达、
+    /// 错误日志判定或不带参重建时消费清零）。
+    var trafficStreamErrorLogWatchdogAttempt = false
+    /// 评审 M-2：上次记录看门狗来源流量流错误日志的时间（注入时钟，10 分钟窗口）。
+    var lastTrafficStreamWatchdogErrorLogAt: Date?
+    /// 评审 M-1：看门狗路径最近一次拉起网络监视器的时间（注入时钟；唤醒路径不受节流，
+    /// 每次都取新鲜状态，该时间戳仅用于看门狗路径的节流判定）。
     var lastNetworkMonitorReactivationAt: Date?
     var mihomoLogFlushTask: Task<Void, Never>?
     var startupRefreshTask: Task<Void, Never>?

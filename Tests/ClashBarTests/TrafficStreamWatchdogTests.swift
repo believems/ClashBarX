@@ -244,13 +244,14 @@ final class TrafficStreamWatchdogTests: XCTestCase {
 
         XCTAssertEqual(self.monitorFactory.created.count, 2, "唤醒应重建网络可达监视器")
         XCTAssertEqual(first.cancelCallCount, 1)
-        // 重建后原 handler 仍注册：新监视器派发的状态直达模型（有界轮询等待主 actor 消化回调）。
+        // 重建后原 handler 仍注册：新监视器派发的状态直达模型
+        // （有界轮询等待主 actor 消化回调）。
         self.monitorFactory.created[1].simulate(.online)
         for _ in 0..<100 {
             if model.networkReachabilityStatus == .online { break }
             try await Task.sleep(nanoseconds: 10_000_000)
         }
-        XCTAssertEqual(model.networkReachabilityStatus, .online)
+        XCTAssertEqual(model.networkReachabilityStatus, .online, "1 秒内有界轮询未观察到 online")
         // 采集策略已重算：流量流启用时看门狗任务随策略建立。
         XCTAssertNotNil(model.trafficWatchdogTask)
         model.cancelPolling()
@@ -285,7 +286,8 @@ final class TrafficStreamWatchdogTests: XCTestCase {
             if model.streamCoordinator.streamWebSocketTasks["traffic"] != nil { break }
             try await Task.sleep(nanoseconds: 50_000_000)
         }
-        XCTAssertNotNil(model.streamCoordinator.streamWebSocketTasks["traffic"], "看门狗应自动重建缺失的流量流")
+        XCTAssertNotNil(
+            model.streamCoordinator.streamWebSocketTasks["traffic"], "看门狗应自动重建缺失的流量流")
         model.cancelPolling()
     }
 
@@ -324,7 +326,8 @@ final class TrafficStreamWatchdogTests: XCTestCase {
 
         model.handleSystemDidWake()
 
-        XCTAssertTrue(self.monitorFactory.created.isEmpty, "纯远程模式本地监视链按设计挂起，唤醒不得拉起")
+        XCTAssertTrue(
+            self.monitorFactory.created.isEmpty, "纯远程模式本地监视链按设计挂起，唤醒不得拉起")
         XCTAssertFalse(model.isNetworkReachabilityMonitoring)
         model.cancelPolling()
     }
@@ -381,32 +384,46 @@ final class TrafficStreamWatchdogTests: XCTestCase {
 
         self.clock.advance(1)
         model.handleSystemDidWake()
-        XCTAssertEqual(self.monitorFactory.created.count, 3, "唤醒路径不受 60 秒节流，每次都取新鲜状态")
+        XCTAssertEqual(
+            self.monitorFactory.created.count, 3, "唤醒路径不受 60 秒节流，每次都取新鲜状态")
         model.cancelPolling()
     }
 
-    func test_stream_error_logs_are_throttled_within_watchdog_recovery_window() {
+    /// 评审 M-2（重修，按发起来源）：仅看门狗发起的那次重建尝试的错误日志最多每 10 分钟
+    /// 一条（注入时钟推进窗口）；非看门狗路径与非 traffic 流一律照常；标记在错误判定
+    /// 与不带参调用时消费。测试方法保持同步——真 WS 的异步失败在断言后才派发，不污染计数。
+    func test_traffic_stream_error_log_throttling_by_initiation_source() {
         let model = self.makeModel()
         model.configureStreamCoordinator()
 
-        // 看门狗恢复日志刚记过（10 分钟窗口开启）：traffic 流的失败错误日志被抑制。
-        model.lastTrafficStreamWatchdogLogAt = Date()
-        model.streamCoordinator.onStartError("traffic", NSError(domain: "test", code: 1))
-        model.streamCoordinator.onDisconnect("traffic", "connection lost")
-        XCTAssertTrue(model.errorLogs.isEmpty)
+        // 看门狗发起的重建尝试：置标记。
+        model.startTrafficStream(initiatedByWatchdog: true)
+        XCTAssertTrue(model.trafficStreamErrorLogWatchdogAttempt)
 
-        // 非 traffic 流不受窗口影响。
-        model.streamCoordinator.onStartError("logs", NSError(domain: "test", code: 1))
+        // 首条错误照常记录，并开启 10 分钟窗口；标记在首次错误判定后消费。
+        model.streamCoordinator.onStartError("traffic", NSError(domain: "test", code: 1))
+        XCTAssertEqual(model.errorLogs.count, 1)
+        XCTAssertFalse(model.trafficStreamErrorLogWatchdogAttempt)
+
+        // 窗口内后续看门狗尝试的错误不记。
+        model.startTrafficStream(initiatedByWatchdog: true)
+        model.streamCoordinator.onDisconnect("traffic", "connection lost")
         XCTAssertEqual(model.errorLogs.count, 1)
 
-        // 窗口过后可再记。
-        model.lastTrafficStreamWatchdogLogAt = Date(timeIntervalSinceNow: -601)
-        model.streamCoordinator.onStartError("traffic", NSError(domain: "test", code: 1))
+        // 非看门狗路径即使处于窗口内也照常记录（不带参调用即清标记）。
+        model.startTrafficStream()
+        XCTAssertFalse(model.trafficStreamErrorLogWatchdogAttempt)
         model.streamCoordinator.onDisconnect("traffic", "connection lost")
-        XCTAssertEqual(model.errorLogs.count, 3)
+        XCTAssertEqual(model.errorLogs.count, 2)
 
-        // 从未记过恢复日志（非看门狗路径）不抑制。
-        model.lastTrafficStreamWatchdogLogAt = nil
+        // 非 traffic 流不受 traffic 标记影响。
+        model.startTrafficStream(initiatedByWatchdog: true)
+        model.streamCoordinator.onStartError("logs", NSError(domain: "test", code: 1))
+        XCTAssertEqual(model.errorLogs.count, 3)
+        XCTAssertTrue(model.trafficStreamErrorLogWatchdogAttempt, "非 traffic 错误不消费 traffic 标记")
+
+        // 窗口过后（注入时钟推进 10 分钟）看门狗尝试可再记。
+        self.clock.advance(601)
         model.streamCoordinator.onDisconnect("traffic", "connection lost")
         XCTAssertEqual(model.errorLogs.count, 4)
         model.cancelPolling()

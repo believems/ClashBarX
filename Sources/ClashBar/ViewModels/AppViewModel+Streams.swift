@@ -54,9 +54,9 @@ extension AppViewModel {
                     break
                 }
             }
-            // 评审 M-2：看门狗恢复窗口内 traffic 流的重建失败不重复记错误日志（上方
-            // 数据清零等状态处置不受影响）。
-            if key == StreamKind.traffic.key, self.isTrafficStreamErrorLogWithinWatchdogWindow() {
+            // 评审 M-2（重修，按发起来源）：仅看门狗发起的那次重建尝试错误受 10 分钟
+            // 窗口节流（上方数据清零等状态处置不受影响）。
+            if key == StreamKind.traffic.key, self.shouldSuppressTrafficStreamWatchdogErrorLog() {
                 return
             }
             let label = StreamKind.allCases.first(where: { $0.key == key })?.label ?? key
@@ -65,7 +65,7 @@ extension AppViewModel {
         }
         streamCoordinator.onStartError = { [weak self] key, error in
             guard let self else { return }
-            if key == StreamKind.traffic.key, self.isTrafficStreamErrorLogWithinWatchdogWindow() {
+            if key == StreamKind.traffic.key, self.shouldSuppressTrafficStreamWatchdogErrorLog() {
                 return
             }
             let label = StreamKind.allCases.first(where: { $0.key == key })?.label ?? key
@@ -125,12 +125,17 @@ extension AppViewModel {
         streamCoordinator.webSocketTask(for: kind.key)
     }
 
-    func startTrafficStream() {
+    func startTrafficStream(initiatedByWatchdog: Bool = false) {
+        // 评审 M-2（按发起来源）：记录本次重建尝试是否由看门狗发起，供错误日志节流判定；
+        // 不带参调用即清标记，杜绝残留。
+        self.trafficStreamErrorLogWatchdogAttempt = initiatedByWatchdog
         self.startStream(
             kind: .traffic,
             makeWebSocket: { try $0.makeWebSocketTask(for: .traffic) },
             onPayload: { [weak self] payload in
                 guard let self else { return }
+                // 首包＝该次尝试已成功，清看门狗错误日志标记。
+                self.trafficStreamErrorLogWatchdogAttempt = false
                 self.pendingTrafficPayload = payload
                 self.flushPendingTrafficSnapshotIfNeeded()
             })
