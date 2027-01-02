@@ -287,10 +287,25 @@ private final class ProxyHandshakeState: @unchecked Sendable {
 
 /// 探测内核进程错误。
 enum RegionProbeCoreProcessError: Error, Equatable {
-    case preflightFailed
+    /// 预检失败；携带内核 -t 输出中的 `level=error msg=...` 行（末尾若干行，不含凭据）。
+    case preflightFailed(coreErrorLines: [String])
     case preflightTimedOut
     case launchFailed
     case copyCarriesPrivilegeBits
+}
+
+/// 节点核验启动类失败与合成适配的可诊断上下文（l4-probe-dns）：预检失败的内核错误行与
+/// 合成配置剔除的按域策略 rule-set: 键数——节点结果仍按 unknown(startupFailed) 归账，
+/// 诊断只随会话／运行结果外发供编排层留痕，不进账本。
+struct RegionProbeStartupDiagnostics: Equatable, Sendable {
+    /// mihomo -t 输出中的 `level=error msg=...` 行（末尾若干行；不含凭据）。
+    var preflightCoreErrorLines: [String] = []
+    /// 合成探测配置时剔除的按域策略 rule-set: 键数量。
+    var droppedRuleSetPolicyKeyCount = 0
+
+    var isEmpty: Bool {
+        self.preflightCoreErrorLines.isEmpty && self.droppedRuleSetPolicyKeyCount == 0
+    }
 }
 
 /// 无特权内核副本进程：私有临时目录（clashbar-region-probe-*）、副本复制（chmod 700，
@@ -409,15 +424,22 @@ final class RegionProbeCoreProcess: RegionProbeCoreProcessControlling, @unchecke
 
     private static func runPreflightTest(copy: URL, configPath: String, directoryPath: String) throws {
         // -t 预检必须与实际运行使用同一 -d（r11：不同 -d 会假阳性／假阴性）。
+        // l4-probe-dns：输出落目录内 preflight.log 而非 /dev/null（旧实现丢弃输出，真实
+        // 拒绝原因无处可查，界面只看到「已被地区锁定阻断」）——失败时保留内核
+        // level=error 行进诊断；写文件不占管道缓冲，无读端死锁风险。
         let process = Process()
         process.executableURL = copy
         process.currentDirectoryURL = URL(fileURLWithPath: directoryPath)
         process.arguments = ["-t", "-f", configPath, "-d", directoryPath]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
+        let logURL = URL(fileURLWithPath: directoryPath).appendingPathComponent("preflight.log")
+        FileManager.default.createFile(atPath: logURL.path, contents: nil)
+        let logHandle = try? FileHandle(forWritingTo: logURL)
+        process.standardOutput = logHandle ?? FileHandle.nullDevice
+        process.standardError = logHandle ?? FileHandle.nullDevice
         do {
             try process.run()
         } catch {
+            try? logHandle?.close()
             throw RegionProbeCoreProcessError.launchFailed
         }
         let didExit = Self.waitforExit(process, timeout: 30)
@@ -425,12 +447,37 @@ final class RegionProbeCoreProcess: RegionProbeCoreProcessControlling, @unchecke
             process.terminate()
             if process.isRunning { kill(process.processIdentifier, SIGKILL) }
             _ = Self.waitforExit(process, timeout: 1)
+            try? logHandle?.close()
             throw RegionProbeCoreProcessError.preflightTimedOut
         }
+        try? logHandle?.close()
         guard process.terminationStatus == 0 else {
-            throw RegionProbeCoreProcessError.preflightFailed
+            throw RegionProbeCoreProcessError.preflightFailed(
+                coreErrorLines: Self.coreErrorLines(fromLogAt: logURL))
         }
     }
+
+    /// 预检日志里的内核 `level=error msg=...` 行（末尾若干行、逐行封顶）：只保留错误行，
+    /// 不含凭据（配置内只有假地址与本机路径，凭据不进内核错误输出）。
+    private static func coreErrorLines(fromLogAt url: URL) -> [String] {
+        guard let data = try? Data(contentsOf: url),
+              let text = String(data: data, encoding: .utf8)
+        else { return [] }
+        return text
+            .split(separator: "\n", omittingEmptySubsequences: true)
+            .map { String($0).trimmingCharacters(in: .whitespaces) }
+            .filter { $0.contains("level=error") }
+            .suffix(Self.preflightCoreErrorLineLimit)
+            .map { line in
+                line.count > Self.preflightCoreErrorLineCharacterLimit
+                    ? String(line.prefix(Self.preflightCoreErrorLineCharacterLimit))
+                    : line
+            }
+    }
+
+    /// 预检诊断保留的错误行数与单行长度上限（防异常形态下刷屏）。
+    private static let preflightCoreErrorLineLimit = 8
+    private static let preflightCoreErrorLineCharacterLimit = 500
 
     private static func waitforExit(_ process: Process, timeout: TimeInterval) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
@@ -565,6 +612,8 @@ final class RegionExitProbeSession: @unchecked Sendable {
     let controller: any RegionProbeControlling
     /// identity → 实际端口（端口提示回写账本）。
     let portHints: [String: Int]
+    /// 启动类失败与合成适配的诊断上下文（供编排层留痕，不进账本）。
+    let startupDiagnostics: RegionProbeStartupDiagnostics
 
     private let lock = NSLock()
     private nonisolated(unsafe) var currentProcess: (any RegionProbeCoreProcessControlling)?
@@ -573,12 +622,14 @@ final class RegionExitProbeSession: @unchecked Sendable {
         nodeReports: [RegionProbeSessionNodeReport],
         isDialEnvironmentEquivalent: Bool,
         controller: any RegionProbeControlling,
-        currentProcess: (any RegionProbeCoreProcessControlling)?)
+        currentProcess: (any RegionProbeCoreProcessControlling)?,
+        startupDiagnostics: RegionProbeStartupDiagnostics = RegionProbeStartupDiagnostics())
     {
         self.nodeReports = nodeReports
         self.isDialEnvironmentEquivalent = isDialEnvironmentEquivalent
         self.controller = controller
         self.currentProcess = currentProcess
+        self.startupDiagnostics = startupDiagnostics
         var hints: [String: Int] = [:]
         for report in nodeReports {
             if case let .ready(entry) = report.state {
@@ -703,7 +754,8 @@ final class RegionExitProbeSession: @unchecked Sendable {
             nodeReports: Self.orderedReports(nodes: nodes, states: scope.states),
             isDialEnvironmentEquivalent: equivalence.isProven,
             controller: scope.controller,
-            currentProcess: scope.currentProcess)
+            currentProcess: scope.currentProcess,
+            startupDiagnostics: scope.startupDiagnostics)
     }
 
     /// 会话启动作用域：固定输入＋轮间状态（只在单次 start 任务内顺序访问）。
@@ -729,6 +781,8 @@ final class RegionExitProbeSession: @unchecked Sendable {
         var retryNames: Set<String> = []
         var cursor: Int
         var currentProcess: (any RegionProbeCoreProcessControlling)?
+        /// 启动类失败与合成适配的诊断（轮间累积；末次合成的剔除键数＋预检错误行）。
+        var startupDiagnostics = RegionProbeStartupDiagnostics()
 
         init(
             nodes: [RegionProbeTargetNode],
@@ -815,9 +869,10 @@ final class RegionExitProbeSession: @unchecked Sendable {
                     port: scope.portAssignments[node.name] ?? 0,
                     credential: scope.credentials[node.name] ?? RegionProbeCredential(username: "", password: ""))
             })
-        let configYAML = RegionExitProbeConfigComposer.compose(
+        let configComposition = RegionExitProbeConfigComposer.composeWithDiagnostics(
             blueprint: blueprint,
             environment: scope.environment)
+        scope.startupDiagnostics.droppedRuleSetPolicyKeyCount = configComposition.droppedRuleSetPolicyKeyCount
 
         // 换端口重试＝销毁重建进程：重启会撤掉全部监听，因此每轮配置包含**全部**拿到过
         // 端口的节点（已验证者保留端口并逐轮复验，仅被抢端口者换端口），最终状态以
@@ -830,7 +885,7 @@ final class RegionExitProbeSession: @unchecked Sendable {
         do {
             try await process.launch(
                 binary: scope.binary,
-                configYAML: configYAML,
+                configYAML: configComposition.yaml,
                 preflight: scope.options.preflightConfigTest)
             scope.currentProcess = process
         } catch is CancellationError {
@@ -838,6 +893,11 @@ final class RegionExitProbeSession: @unchecked Sendable {
             throw CancellationError()
         } catch {
             await process.terminate()
+            // l4-probe-dns：预检失败的内核错误行进诊断（节点级仍按 startupFailed 归未知，
+            // 不改账本口径），供编排层留痕 WARNING。
+            if case let RegionProbeCoreProcessError.preflightFailed(coreErrorLines) = error {
+                scope.startupDiagnostics.preflightCoreErrorLines = coreErrorLines
+            }
             scope.finalizeStartupFailure(configuredNodes)
             return false
         }

@@ -175,6 +175,10 @@ struct ExitRegionSectionView: TranslatingView {
     @ViewBuilder
     private func reportRows(_ report: ExitRegionCheckReport) -> some View {
         let unknown = self.tr("ui.exit_region.status.unknown")
+        // 检测进行中（l4-probe-dns）：通用出口与 AI 出口两块的行值用占位文案替代旧值
+        // （旧 IP、旧 AI 出口、旧检测时间不得残留），完成后恢复显示新结果；行结构不变。
+        let checking = self.appViewModel.isExitRegionChecking
+        let checkingPlaceholder: String? = checking ? self.tr("ui.exit_region.checking") : nil
         let location = [report.exitInfo.country, report.exitInfo.city]
             .compactMap(\.self)
             .filter { !$0.isEmpty }
@@ -182,20 +186,24 @@ struct ExitRegionSectionView: TranslatingView {
 
         self.valueRow(
             self.tr("ui.exit_region.label.ip"),
-            value: report.exitInfo.ip ?? unknown,
-            route: report.routePaths[report.exitInfoSourceHost ?? ""],
-            monospaced: true)
+            value: checkingPlaceholder ?? (report.exitInfo.ip ?? unknown),
+            route: checking ? nil : report.routePaths[report.exitInfoSourceHost ?? ""],
+            monospaced: !checking,
+            isPlaceholder: checking)
         self.valueRow(
             self.tr("ui.exit_region.label.location"),
-            value: location.isEmpty ? unknown : location)
+            value: checkingPlaceholder ?? (location.isEmpty ? unknown : location),
+            isPlaceholder: checking)
         self.valueRow(
             self.tr("ui.exit_region.label.org"),
-            value: report.exitInfo.org ?? unknown)
+            value: checkingPlaceholder ?? (report.exitInfo.org ?? unknown),
+            isPlaceholder: checking)
         self.valueRow(
             self.tr("ui.exit_region.label.hosting"),
-            value: report.exitInfo.isHosting.map { value in
+            value: checkingPlaceholder ?? (report.exitInfo.isHosting.map { value in
                 self.tr(value ? "ui.exit_region.hosting.yes" : "ui.exit_region.hosting.no")
-            } ?? unknown)
+            } ?? unknown),
+            isPlaceholder: checking)
 
         // BOSS 目检修正：两块之间加发丝分隔，避免堆叠误读。
         HairlineSeparator()
@@ -205,35 +213,44 @@ struct ExitRegionSectionView: TranslatingView {
             .font(.app(size: T.FontSize.body, weight: .semibold))
             .foregroundStyle(nativeSecondaryLabel)
 
-        self.statusRow(
-            self.tr("ui.exit_region.label.chatgpt"),
-            status: report.chatgpt,
-            route: report.routePaths[ExitRegionCheckConfig.chatgptHost ?? ""],
-            regionLocked: self.appViewModel.isExitRegionAIBlockedByRegionLock(
-                status: report.chatgpt, host: ExitRegionCheckConfig.chatgptHost))
-        self.statusRow(
-            self.tr("ui.exit_region.label.claude"),
-            status: report.claude,
-            route: report.routePaths[ExitRegionCheckConfig.claudeHost ?? ""],
-            regionLocked: self.appViewModel.isExitRegionAIBlockedByRegionLock(
-                status: report.claude, host: ExitRegionCheckConfig.claudeHost))
-        self.statusRow(
-            self.tr("ui.exit_region.label.gemini"),
-            status: report.gemini,
-            route: report.routePaths[ExitRegionCheckConfig.geminiHost ?? ""],
-            regionLocked: self.appViewModel.isExitRegionAIBlockedByRegionLock(
-                status: report.gemini, host: ExitRegionCheckConfig.geminiHost))
+        if let checkingPlaceholder {
+            self.valueRow(self.tr("ui.exit_region.label.chatgpt"), value: checkingPlaceholder, isPlaceholder: true)
+            self.valueRow(self.tr("ui.exit_region.label.claude"), value: checkingPlaceholder, isPlaceholder: true)
+            self.valueRow(self.tr("ui.exit_region.label.gemini"), value: checkingPlaceholder, isPlaceholder: true)
+        } else {
+            self.statusRow(
+                self.tr("ui.exit_region.label.chatgpt"),
+                status: report.chatgpt,
+                route: report.routePaths[ExitRegionCheckConfig.chatgptHost ?? ""],
+                regionLocked: self.appViewModel.isExitRegionAIBlockedByRegionLock(
+                    status: report.chatgpt, host: ExitRegionCheckConfig.chatgptHost))
+            self.statusRow(
+                self.tr("ui.exit_region.label.claude"),
+                status: report.claude,
+                route: report.routePaths[ExitRegionCheckConfig.claudeHost ?? ""],
+                regionLocked: self.appViewModel.isExitRegionAIBlockedByRegionLock(
+                    status: report.claude, host: ExitRegionCheckConfig.claudeHost))
+            self.statusRow(
+                self.tr("ui.exit_region.label.gemini"),
+                status: report.gemini,
+                route: report.routePaths[ExitRegionCheckConfig.geminiHost ?? ""],
+                regionLocked: self.appViewModel.isExitRegionAIBlockedByRegionLock(
+                    status: report.gemini, host: ExitRegionCheckConfig.geminiHost))
+        }
 
         ForEach(report.customSiteResults, id: \.urlString) { site in
             self.valueRow(
                 site.host,
-                value: site.ip ?? unknown,
-                route: report.routePaths[site.urlString],
-                monospaced: true)
+                value: checkingPlaceholder ?? (site.ip ?? unknown),
+                route: checking ? nil : report.routePaths[site.urlString],
+                monospaced: !checking,
+                isPlaceholder: checking)
         }
 
-        // 被地区锁定阻断的未知行归因明确，不再叠加人机验证猜测提示。
+        // 被地区锁定阻断的未知行归因明确，不再叠加人机验证猜测提示；检测中不显示
+        // 上一轮的猜测提示（旧结果占位期间不残留旧结论）。
         if report.needsGeminiVerificationHint,
+           !checking,
            !self.appViewModel.isExitRegionAIBlockedByRegionLock(
                status: report.gemini, host: ExitRegionCheckConfig.geminiHost)
         {
@@ -242,7 +259,8 @@ struct ExitRegionSectionView: TranslatingView {
 
         self.valueRow(
             self.tr("ui.exit_region.label.checked_at"),
-            value: ValueFormatter.dateTime(report.checkedAt))
+            value: checkingPlaceholder ?? ValueFormatter.dateTime(report.checkedAt),
+            isPlaceholder: checking)
 
         HStack(spacing: T.space4) {
             if self.appViewModel.rejectedExitCheckHosts.contains(
@@ -273,7 +291,8 @@ struct ExitRegionSectionView: TranslatingView {
         _ title: String,
         value: String,
         route: ExitRouteKind? = nil,
-        monospaced: Bool = false) -> some View
+        monospaced: Bool = false,
+        isPlaceholder: Bool = false) -> some View
     {
         HStack(spacing: T.space6) {
             Text(title)
@@ -285,9 +304,10 @@ struct ExitRegionSectionView: TranslatingView {
             self.routeTag(route)
 
             // 值文本优先于路径标注（M7）：空间不足时截断标注、不截断值。
+            // 占位（检测进行中）用次要以下的三级色，与实际值区分。
             Text(value)
                 .font(.app(size: T.FontSize.body, weight: .regular))
-                .foregroundStyle(nativePrimaryLabel)
+                .foregroundStyle(isPlaceholder ? nativeTertiaryLabel : nativePrimaryLabel)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .monospaced(monospaced)

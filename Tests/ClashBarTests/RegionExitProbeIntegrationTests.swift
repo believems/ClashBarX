@@ -95,23 +95,33 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
 
         // 1b) 「带列表＋按域策略」形态：proxy-server 通道列表＋两个按域策略（合并
         //     主核既有条目与企业代理域名导向 system，值按地址列表形态复刻）＋企业
-        //     代理节点，同样过 `-t`。
+        //     代理节点，同样过 `-t`。l4-probe-dns：按域策略混入 rule-set: 键（BOSS 主核
+        //     配置形态）——探测实例不含 rule-providers，须剔除（geosite: 与普通域名键保留）。
         let policyEnvironment = RegionProbeEnvironmentSummary(
             dns: RegionProbeDNSSummary(
                 isEnabled: true,
                 nameservers: ["192.0.2.53"],
                 proxyServerNameservers: ["198.51.100.53"],
-                nameserverPolicy: ["existing.example": ["198.51.100.53"]],
-                proxyServerNameserverPolicy: ["corp-proxy.test": ["system"]]),
+                nameserverPolicy: [
+                    "existing.example": ["198.51.100.53"],
+                    "rule-set:ai": ["rcode://success"],
+                ],
+                proxyServerNameserverPolicy: [
+                    "corp-proxy.test": ["system"],
+                    "rule-set:download,safe,google,media,proxy-lite": ["192.0.2.53"],
+                ]),
             corpProxy: .active(RegionProbeCorpProxySummary(
                 nodeName: "clashbarx-corp-forward-proxy",
                 host: "corp-proxy.test",
                 port: 8080,
                 username: "u",
                 password: "p")))
-        let policyYAML = try RegionExitProbeConfigComposer.compose(
+        let policyComposition = try RegionExitProbeConfigComposer.composeWithDiagnostics(
             blueprint: makeBlueprint(LoopbackTestSupport.freeLoopbackPorts(from: 18700, count: 1)[0]),
             environment: policyEnvironment)
+        let policyYAML = policyComposition.yaml
+        XCTAssertEqual(policyComposition.droppedRuleSetPolicyKeyCount, 2, "两个 rule-set: 键须剔除")
+        XCTAssertFalse(policyYAML.contains("rule-set:"), "产出配置不得残留 rule-set: 策略键")
         // 形态自检：通道列表与按域策略确实写入（防静默丢弃导致 -t 空转）。
         XCTAssertTrue(policyYAML.contains("  proxy-server-nameserver:\n    - '198.51.100.53'"))
         XCTAssertTrue(policyYAML.contains("  nameserver-policy:"))
@@ -254,6 +264,105 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         await session.close()
     }
 
+    /// l4-probe-dns：预检失败的诊断链（真实内核）——按域策略引用规则集而未剔除的探测
+    /// 配置被 `-t` 拒绝，`RegionProbeCoreProcessError.preflightFailed` 携带内核 `level=error`
+    /// 行（只保留错误行，不含凭据）；WARNING 文案（本地化）含内核拒绝原因；失败路径回收
+    /// 临时目录与进程。
+    func testPreflightFailureCarriesCoreErrorLines() async throws {
+        guard ProcessInfo.processInfo.environment["CLASHBARX_REAL_CORE_TESTS"] == "1" else {
+            throw XCTSkip("Set CLASHBARX_REAL_CORE_TESTS=1 to run the real-core sandbox")
+        }
+        let kernelHome = RealCoreKernelSource.kernelURL()
+        guard let kernelHome else {
+            throw XCTSkip(
+                "No unprivileged mihomo binary (set CLASHBARX_TEST_MIHOMO or provide \(RealCoreKernelSource.defaultUnprivilegedPath))")
+        }
+
+        // 剔除前形态：nameserver-policy 引用规则集（探测实例无 rule-providers → -t 拒载）。
+        let configYAML = """
+        mode: rule
+        log-level: info
+        allow-lan: false
+        ipv6: true
+        external-controller: '127.0.0.1:18999'
+        secret: 'probe-preflight-secret'
+        profile:
+          store-selected: false
+        tun:
+          enable: false
+        dns:
+          enable: true
+          listen: ''
+          enhanced-mode: normal
+          use-hosts: false
+          nameserver-policy:
+            'rule-set:ai':
+              - 'rcode://success'
+          nameserver:
+            - '192.0.2.53'
+        proxy-providers:
+          CBX-RP-snapshot:
+            type: inline
+            payload:
+              - {"name":"SandboxNodeA","type":"http","server":"example.invalid","port":8080}
+        proxy-groups:
+          - name: 'CBX-RP-G0'
+            type: select
+            use: ['CBX-RP-snapshot']
+            filter: '^SandboxNodeA$'
+            empty-fallback: REJECT
+            hidden: true
+        listeners:
+          - name: 'CBX-RP-L0'
+            type: mixed
+            listen: 127.0.0.1
+            port: 18599
+            proxy: 'CBX-RP-G0'
+            users:
+              - username: 'probe-user'
+                password: 'probe-pass'
+        rules:
+          - MATCH,REJECT
+        """
+        let parent = FileManager.default.temporaryDirectory
+            .appendingPathComponent("clashbar-probe-preflight-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let process = RegionProbeCoreProcess(parentDirectory: parent)
+        var capturedLines: [String] = []
+        do {
+            try await process.launch(
+                binary: kernelHome, configYAML: configYAML, preflight: true)
+            XCTFail("预检应拒绝引用规则集的探测配置")
+            await process.terminate()
+        } catch let error as RegionProbeCoreProcessError {
+            guard case let .preflightFailed(coreErrorLines) = error else {
+                return XCTFail("应为携带内核错误行的 preflightFailed，实际 \(error)")
+            }
+            capturedLines = coreErrorLines
+        }
+        XCTAssertFalse(capturedLines.isEmpty, "内核错误行不得为空")
+        XCTAssertTrue(capturedLines.allSatisfy { $0.contains("level=error") }, "只保留 level=error 行")
+        XCTAssertTrue(
+            capturedLines.contains { $0.contains("not found rule-set: ai") },
+            "须含内核拒绝原因，实际 \(capturedLines)")
+        // 不含凭据（配置内只有假地址与本机路径，错误行不得出现凭据字面量）。
+        let joined = capturedLines.joined(separator: "\n")
+        XCTAssertFalse(joined.contains("probe-preflight-secret"))
+        XCTAssertFalse(joined.contains("probe-pass"))
+        // WARNING 文案（zh 本地化格式）须含内核错误行——直接读文案表格式化（测试环境
+        // Bundle 定位回退 key，不经 L10n）。
+        let zhTable = try Self.loadLocalizationTable()
+        let format = try XCTUnwrap(zhTable["log.region_lock.probe_preflight_failed"])
+        let message = String(format: format, joined)
+        XCTAssertTrue(message.contains("not found rule-set: ai"), message)
+        // 失败路径回收：无进程、父目录内探测目录清空。
+        XCTAssertFalse(process.isRunning)
+        let leftover = (try? FileManager.default.contentsOfDirectory(
+            at: parent, includingPropertiesForKeys: nil)) ?? []
+        XCTAssertTrue(leftover.isEmpty, "launch 失败后探测目录应回收，实际 \(leftover)")
+    }
+
     // MARK: - 回环模拟上游
 
     /// 回环回显源：对任意请求返回 `MARK:<marker>`。
@@ -299,6 +408,19 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
     }
 
     // MARK: - 基础设施
+
+    /// 读取 zh-Hans 文案表（测试环境 Bundle 定位回退 key，文案断言直接读源文件）。
+    private static func loadLocalizationTable() throws -> [String: String] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent(
+                "Sources/ClashBar/Resources/Localization/zh-Hans.lproj/Localizable.strings")
+        let data = try Data(contentsOf: url)
+        let plist = try PropertyListSerialization.propertyList(from: data, options: [], format: nil)
+        return try XCTUnwrap(plist as? [String: String])
+    }
 
     private static func runProcess(executable: URL, arguments: [String]) throws -> Int32 {
         let process = Process()

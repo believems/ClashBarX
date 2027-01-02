@@ -50,8 +50,9 @@ struct RegionLockPolicyRecord: Codable, Equatable, Sendable {
     var sticky = true
     /// 严格模式（D17 默认开）。
     var strict = true
-    /// 通用代理出口与 AI 锁定地区同国（D20 默认开）。
-    var alignGeneralExit = true
+    /// 通用代理出口与 AI 锁定地区同国（D20；BOSS 2027-01-02 拍板：默认关——默认只影响
+    /// AI 分组，其他分组保持原有走法，能力保留由用户显式开启）。
+    var alignGeneralExit = false
     /// 通用组在锁定国家无节点时阻断（默认关）。
     var generalBlockWhenEmpty = false
     /// D20 逐组例外（随配置保存，被排除的组不改写）。
@@ -98,7 +99,7 @@ struct RegionLockPolicyRecord: Codable, Equatable, Sendable {
             RegionLockDriftAction.self, forKey: .driftAction) ?? .notifyAndRecheck
         self.sticky = try container.decodeIfPresent(Bool.self, forKey: .sticky) ?? true
         self.strict = try container.decodeIfPresent(Bool.self, forKey: .strict) ?? true
-        self.alignGeneralExit = try container.decodeIfPresent(Bool.self, forKey: .alignGeneralExit) ?? true
+        self.alignGeneralExit = try container.decodeIfPresent(Bool.self, forKey: .alignGeneralExit) ?? false
         self.generalBlockWhenEmpty = try container.decodeIfPresent(
             Bool.self, forKey: .generalBlockWhenEmpty) ?? false
         self.generalExcludedGroups = try container.decodeIfPresent(

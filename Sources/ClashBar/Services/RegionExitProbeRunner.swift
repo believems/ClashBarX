@@ -547,6 +547,9 @@ struct RegionExitProbeRunResult: Equatable, Sendable {
     /// 绝不当合格）。
     let didComplete: Bool
     let interruption: Interruption?
+    /// 启动类失败与合成适配的诊断（l4-probe-dns：预检内核错误行／剔除的 rule-set: 键数；
+    /// 供编排层留痕，不影响节点判定）。
+    var startupDiagnostics: RegionProbeStartupDiagnostics?
 
     enum Interruption: Equatable, Sendable {
         case cancelled
@@ -632,6 +635,7 @@ struct RegionExitProbeRunner: Sendable {
         self.onProgress(0, total)
 
         var remaining = nodes
+        var startupDiagnostics: RegionProbeStartupDiagnostics?
         while !remaining.isEmpty {
             let batch = Array(remaining.prefix(self.options.batchSize))
             remaining = Array(remaining.dropFirst(self.options.batchSize))
@@ -666,6 +670,10 @@ struct RegionExitProbeRunner: Sendable {
                         port: nil))
                 }
                 continue
+            }
+            if !session.startupDiagnostics.isEmpty {
+                startupDiagnostics = Self.merged(
+                    existing: startupDiagnostics, adding: session.startupDiagnostics)
             }
             await self.probeBatch(session: session, rateBudget: rateBudget) { outcome in
                 collector.append(outcome)
@@ -704,7 +712,20 @@ struct RegionExitProbeRunner: Sendable {
         return RegionExitProbeRunResult(
             outcomes: outcomes,
             didComplete: interruption == nil,
-            interruption: interruption)
+            interruption: interruption,
+            startupDiagnostics: startupDiagnostics)
+    }
+
+    /// 跨批合并启动诊断（多批共享同一轮探测的留痕口径：错误行拼接、剔除键数取最大）。
+    private static func merged(
+        existing: RegionProbeStartupDiagnostics?,
+        adding: RegionProbeStartupDiagnostics) -> RegionProbeStartupDiagnostics
+    {
+        guard var existing else { return adding }
+        existing.preflightCoreErrorLines.append(contentsOf: adding.preflightCoreErrorLines)
+        existing.droppedRuleSetPolicyKeyCount = max(
+            existing.droppedRuleSetPolicyKeyCount, adding.droppedRuleSetPolicyKeyCount)
+        return existing
     }
 
     /// 批内核验：等价性不可证 → 全部未知（不发请求）；否则有界并发探测。

@@ -449,6 +449,85 @@ final class RegionLockOrchestrationTests: XCTestCase {
         XCTAssertTrue(policy.enabled, "失联保留意愿，重试入口仍在")
     }
 
+    /// l4-probe-dns（BOSS 2027-01-02 拍板）：默认只影响 AI 分组——首次启用（无既有记录）后
+    /// 策略记录 alignGeneralExit 为 false，受限产物不收窄任何通用组（「代理连接」保持原成员）。
+    func testFirstEnableDefaultsGeneralGroupsUnaligned() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        let policy = try XCTUnwrap(model.regionLockPolicyStore.policy(configID: configID))
+        XCTAssertFalse(policy.alignGeneralExit, "默认只影响 AI 分组（BOSS 2027-01-02）")
+        // 全部提交产物都不收窄通用组（映射无通用组状态）。
+        for launch in recorder.submittedLaunches {
+            XCTAssertTrue(
+                launch.regionLockMapping?.generalGroups.isEmpty ?? true,
+                "默认不收窄通用组，实际 \(launch.regionLockMapping?.generalGroups ?? [])")
+        }
+        // 「代理连接」保持原组名与成员结构（成员指向受限共享副本，组本身不换名、
+        // 不收窄为同国分支）。
+        let content = try XCTUnwrap(recorder.submittedContents.last)
+        let root = try XCTUnwrap(Yams.load(yaml: content) as? [String: Any])
+        let groups: [String: [String: Any]] = (root["proxy-groups"] as? [[String: Any]] ?? [])
+            .reduce(into: [:]) { map, entry in
+                if let name = entry["name"] as? String { map[name] = entry }
+            }
+        let general = try XCTUnwrap(groups["代理连接"], "通用组保持原组名（不换名）")
+        let members = general["proxies"] as? [String] ?? []
+        XCTAssertEqual(members.count, 3, "成员结构不变（未收窄），实际 \(members)")
+        XCTAssertEqual(members.last, "DIRECT")
+        XCTAssertTrue(
+            members.dropLast().allSatisfy { $0.contains("美国AI") || $0.contains("日本AI") },
+            "成员仍指向原选项的受限共享副本，实际 \(members)")
+    }
+
+    /// l4-probe-dns：节点核验启动失败诊断留痕——预检失败的内核错误行与剔除的 rule-set:
+    /// 策略键数经 RunResult 外发，编排层记 WARNING（文案含内核错误行）；同一内容不重复记。
+    func testProbeStartupDiagnosticsLoggedOnceAsWarning() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        let coreErrorLines = [#"time="2027-01-02T15:36:12+08:00" level=error msg="not found rule-set: ai""#]
+        recorder.probeHandler = { request in
+            var result = Recorder.qualifiedResult(for: request, at: recorder.currentNow())
+            result.startupDiagnostics = RegionProbeStartupDiagnostics(
+                preflightCoreErrorLines: coreErrorLines,
+                droppedRuleSetPolicyKeyCount: 2)
+            return result
+        }
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        let warnings = model.errorLogs.filter {
+            $0.level == "warning" && $0.message.contains("log.region_lock.probe_preflight_failed")
+        }
+        XCTAssertEqual(warnings.count, 1, "预检失败须记一次 WARNING，实际 \(model.errorLogs)")
+        // 剔除键数同轮留痕（info 级，非失败）。
+        XCTAssertTrue(model.errorLogs.contains {
+            $0.level == "info" && $0.message.contains("log.region_lock.probe_ruleset_policy_dropped")
+        })
+
+        // 去重口径（直接调用，确定性）：同一内容重复投递不重复记；内容变化再记；
+        // 空诊断复位后同内容可再记（与环境不可证同一口径）。测试环境文案回退为 key，
+        // 以 key 计数。
+        let diagnostics = RegionProbeStartupDiagnostics(
+            preflightCoreErrorLines: coreErrorLines,
+            droppedRuleSetPolicyKeyCount: 2)
+        func warningCount() -> Int {
+            model.errorLogs
+                .filter { $0.message.contains("log.region_lock.probe_preflight_failed") }.count
+        }
+        model.regionLockLogProbeStartupDiagnostics(diagnostics)
+        XCTAssertEqual(warningCount(), 1, "同一诊断内容不重复记")
+        var changed = diagnostics
+        changed.preflightCoreErrorLines.append(#"level=error msg="another failure""#)
+        model.regionLockLogProbeStartupDiagnostics(changed)
+        XCTAssertEqual(warningCount(), 2, "诊断内容变化须再记")
+        model.regionLockLogProbeStartupDiagnostics(nil)
+        model.regionLockLogProbeStartupDiagnostics(diagnostics)
+        XCTAssertEqual(warningCount(), 3, "无诊断复位后同内容可再记")
+    }
+
     // MARK: - 准入完成：产物相同只读回不重载
 
     func testAdmissionUnchangedProductReloadsNothing() async throws {

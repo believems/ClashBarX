@@ -248,15 +248,36 @@ struct RegionExitProbeBlueprint: Equatable, Sendable {
     let nodes: [RegionProbeBlueprintNode]
 }
 
+/// 合成结果（l4-probe-dns）：YAML 文本＋可诊断信息——按域策略剔除的 rule-set: 键数。
+/// 探测实例不含 rule-providers，引用规则集的按域策略键会让 mihomo -t 拒载
+/// （not found rule-set）→ 预检失败 → 全节点未知；剔除不改变等价口径（探测实例只解析
+/// 节点服务器域名与回显服务域名，走 proxy-server-nameserver／nameserver 通道）。
+struct RegionProbeConfigComposition: Equatable, Sendable {
+    /// 探测实例配置 YAML。
+    let yaml: String
+    /// DNS 两个按域策略中被剔除的 rule-set: 键数量（geosite: 与普通域名键保留）。
+    var droppedRuleSetPolicyKeyCount: Int = 0
+}
+
 /// 蓝图 → 探测实例 YAML（纯函数）。固定形态：无 TUN、无局域网、无选择缓存
 /// （profile.store-selected: false）、无默认入站；控制器只绑 127.0.0.1 并带随机 secret；
 /// 每节点单成员组（use＋精确转义 filter＋empty-fallback: REJECT）＋ mixed 监听绑该组
 /// ＋ users 逐监听随机凭据；其他流量 MATCH,REJECT（绑定 proxy 的监听完全绕过规则，
-/// 成员级单成员组才是有效约束，0.6）。
+/// 成员级单成员组才是有效约束，0.6）。DNS 两个按域策略中键以 rule-set: 开头的条目一律
+/// 剔除（l4-probe-dns：探测实例不含 rule-providers，这类键会被 -t 拒载），剔除数量记入
+/// 合成结果（RegionProbeConfigComposition），不静默。
 enum RegionExitProbeConfigComposer {
     static func compose(
         blueprint: RegionExitProbeBlueprint,
         environment: RegionProbeEnvironmentSummary?) -> String
+    {
+        self.composeWithDiagnostics(blueprint: blueprint, environment: environment).yaml
+    }
+
+    /// 合成并携带诊断信息（按域策略剔除的 rule-set: 键数；会话层消费）。
+    static func composeWithDiagnostics(
+        blueprint: RegionExitProbeBlueprint,
+        environment: RegionProbeEnvironmentSummary?) -> RegionProbeConfigComposition
     {
         var lines: [String] = []
         lines.append("mode: rule")
@@ -269,7 +290,7 @@ enum RegionExitProbeConfigComposer {
         lines.append("  store-selected: false")
         lines.append("tun:")
         lines.append("  enable: false")
-        self.appendDNS(into: &lines, environment: environment)
+        let droppedRuleSetPolicyKeyCount = self.appendDNS(into: &lines, environment: environment)
         self.appendCorpProxy(into: &lines, environment: environment)
         lines.append("proxy-providers:")
         lines.append("  \(blueprint.providerName):")
@@ -301,7 +322,9 @@ enum RegionExitProbeConfigComposer {
         }
         lines.append("rules:")
         lines.append("  - MATCH,REJECT")
-        return lines.joined(separator: "\n") + "\n"
+        return RegionProbeConfigComposition(
+            yaml: lines.joined(separator: "\n") + "\n",
+            droppedRuleSetPolicyKeyCount: droppedRuleSetPolicyKeyCount)
     }
 
     /// 精确匹配节点名的 filter 正则：^＋逐字符转义＋$（空串不用来表达空集，空集走
@@ -330,7 +353,7 @@ enum RegionExitProbeConfigComposer {
 
     private static func appendDNS(
         into lines: inout [String],
-        environment: RegionProbeEnvironmentSummary?)
+        environment: RegionProbeEnvironmentSummary?) -> Int
     {
         // 等价环境按主核摘要嵌入（带回环或字段缺失的摘要已在等价性评估中拒绝嵌入）；
         // 拿不到摘要＝系统解析（等价性已判不可证）。
@@ -355,8 +378,16 @@ enum RegionExitProbeConfigComposer {
             // proxy-server-nameserver 独立通道不经 nameserver-policy，两个策略都要写）。
             // mihomo 实测约束：proxy-server-nameserver-policy 非空时必须同时写非空
             // proxy-server-nameserver 列表（否则 -t 拒载），故该策略仅在列表存在时写。
+            // l4-probe-dns：键以 rule-set: 开头的条目剔除（探测实例不含 rule-providers，
+            // mihomo -t 报 not found rule-set 拒载 → 预检失败 → 全节点未知；探测实例只
+            // 解析节点服务器域名与回显服务域名，走 proxy-server-nameserver／nameserver，
+            // 不依赖这些按规则集定向的策略，剔除不改变等价口径）——剔除数量返回合成
+            // 结果留诊断，不静默。geosite: 键与普通域名键保持原样。
+            var droppedRuleSetPolicyKeyCount = 0
             var nameserverPolicy = dns.nameserverPolicy ?? [:]
+            droppedRuleSetPolicyKeyCount += self.dropRuleSetPolicyKeys(&nameserverPolicy)
             var proxyServerNameserverPolicy = dns.proxyServerNameserverPolicy ?? [:]
+            droppedRuleSetPolicyKeyCount += self.dropRuleSetPolicyKeys(&proxyServerNameserverPolicy)
             if case let .active(corp)? = environment?.corpProxy, isDNSName(corp.host) {
                 nameserverPolicy[corp.host] = ["system"]
                 if carriesProxyServerChannel {
@@ -372,10 +403,21 @@ enum RegionExitProbeConfigComposer {
             for server in dns.nameservers {
                 lines.append("    - \(self.yamlSingleQuoted(server))")
             }
-        } else {
-            lines.append("dns:")
-            lines.append("  enable: false")
+            return droppedRuleSetPolicyKeyCount
         }
+        lines.append("dns:")
+        lines.append("  enable: false")
+        return 0
+    }
+
+    /// 剔除键以 rule-set: 开头的按域策略条目，返回剔除数量。
+    private static func dropRuleSetPolicyKeys(_ policy: inout [String: [String]]) -> Int {
+        let ruleSetKeys = policy.keys.filter { $0.hasPrefix("rule-set:") }
+        guard !ruleSetKeys.isEmpty else { return 0 }
+        for key in ruleSetKeys {
+            policy.removeValue(forKey: key)
+        }
+        return ruleSetKeys.count
     }
 
     private static func appendDomainPolicy(

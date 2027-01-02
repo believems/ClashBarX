@@ -906,6 +906,7 @@ extension AppViewModel {
         self.regionLockProbeTask = Task { [weak self, effects] in
             let result = await effects.probe(request)
             guard let self else { return }
+            self.regionLockLogProbeStartupDiagnostics(result.startupDiagnostics)
             await self.regionLockHandle(
                 .probeSettled(generation: generation, result: result),
                 effects: effects)
@@ -1124,6 +1125,36 @@ extension AppViewModel {
                     failure.reasonText(t: { key, args in L10n.t(key, language: self.uiLanguage, args: args) })))
         }
         return sample
+    }
+
+    /// 节点核验启动类诊断留痕（l4-probe-dns）：预检失败记 WARNING（含内核 -t 的
+    /// level=error 行，让下次失败时日志里能直接看到内核的拒绝原因），合成配置剔除的
+    /// rule-set: 策略键数记 info（不静默）；同一诊断内容只记一次，无诊断即复位
+    /// （与环境不可证同一口径）。节点级结果不受影响（仍按 startupFailed 归未知）。
+    func regionLockLogProbeStartupDiagnostics(_ diagnostics: RegionProbeStartupDiagnostics?) {
+        guard let diagnostics, !diagnostics.isEmpty else {
+            self.regionLockLastLoggedProbeStartupDiagnostic = nil
+            return
+        }
+        let signature =
+            diagnostics.preflightCoreErrorLines.joined(separator: "\u{1F}")
+            + "#\(diagnostics.droppedRuleSetPolicyKeyCount)"
+        guard self.regionLockLastLoggedProbeStartupDiagnostic != signature else { return }
+        self.regionLockLastLoggedProbeStartupDiagnostic = signature
+        if !diagnostics.preflightCoreErrorLines.isEmpty {
+            self.appendLog(
+                level: "warning",
+                message: self.tr(
+                    "log.region_lock.probe_preflight_failed",
+                    diagnostics.preflightCoreErrorLines.joined(separator: "；")))
+        }
+        if diagnostics.droppedRuleSetPolicyKeyCount > 0 {
+            self.appendLog(
+                level: "info",
+                message: self.tr(
+                    "log.region_lock.probe_ruleset_policy_dropped",
+                    diagnostics.droppedRuleSetPolicyKeyCount))
+        }
     }
 
     /// 当前运行产物内容（有确认运行记录用记录内容；否则退回选中配置原文）。

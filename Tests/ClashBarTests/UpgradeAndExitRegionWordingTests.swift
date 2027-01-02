@@ -82,4 +82,51 @@ final class UpgradeAndExitRegionWordingTests: XCTestCase {
             window[nextStyle.lowerBound...].hasPrefix(".foregroundStyle(nativeSecondaryLabel)"),
             "AI 小标题颜色须沿用次要文字色")
     }
+
+    /// l4-probe-dns（BOSS 2027-01-02 反馈）：检测进行中占位——`isExitRegionChecking` 为真时
+    /// 检测块行值用 `ui.exit_region.checking` 占位旧值（旧 IP／AI 出口／检测时间不得残留），
+    /// 完成后恢复显示新结果；新增 key 须 zh-Hans／en 成对。
+    func testExitRegionCheckingPlaceholderWhileCheckRunning() throws {
+        let zh = try self.loadTable("zh-Hans")
+        let en = try self.loadTable("en")
+        XCTAssertEqual(zh["ui.exit_region.checking"], "正在检测中…")
+        XCTAssertFalse(en["ui.exit_region.checking"]?.isEmpty ?? true)
+        // 预检失败 WARNING 与剔除键数 info 的文案格式：占位符携带内核错误行／键数。
+        let preflightFormat = try XCTUnwrap(zh["log.region_lock.probe_preflight_failed"])
+        XCTAssertTrue(preflightFormat.contains("%@"), "预检失败文案须携带内核错误行占位符")
+        let sampleErrorLine = #"level=error msg="not found rule-set: ai""#
+        XCTAssertTrue(
+            String(format: preflightFormat, sampleErrorLine).contains(sampleErrorLine),
+            "WARNING 文案格式化后须含内核错误行")
+        XCTAssertTrue(zh["log.region_lock.probe_ruleset_policy_dropped"]?.contains("%d") == true)
+        XCTAssertFalse(en["log.region_lock.probe_preflight_failed"]?.isEmpty ?? true)
+        XCTAssertFalse(en["log.region_lock.probe_ruleset_policy_dropped"]?.isEmpty ?? true)
+
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let source = repoRoot
+            .appendingPathComponent("Sources/ClashBar/Views/MenuBar/ExitRegionSectionView.swift")
+        let text = try String(contentsOf: source, encoding: .utf8)
+
+        // reportRows 函数体：占位由 isExitRegionChecking 驱动，key 在其后被使用。
+        guard let bodyStart = text.range(of: "private func reportRows(")?.lowerBound,
+              let bodyEnd = text.range(of: "private func valueRow(")?.lowerBound,
+              bodyStart < bodyEnd
+        else {
+            return XCTFail("ExitRegionSectionView 须有 reportRows 与 valueRow")
+        }
+        let body = text[bodyStart..<bodyEnd]
+        guard let checkingFlag = body.range(of: "isExitRegionChecking"),
+              let placeholderKey = body.range(of: "ui.exit_region.checking"),
+              checkingFlag.lowerBound < placeholderKey.lowerBound
+        else {
+            return XCTFail("reportRows 须以 isExitRegionChecking 驱动 ui.exit_region.checking 占位")
+        }
+        // 通用出口与 AI 出口两块的值行都吃占位：占位 key 至少覆盖 IP 行与三个 AI 行。
+        XCTAssertEqual(body.components(separatedBy: "ui.exit_region.checking").count - 1, 1, "占位 key 读取一次、按行复用")
+        XCTAssertTrue(body.contains("ui.exit_region.label.ip"), "通用出口行在占位范围内")
+        XCTAssertTrue(body.contains("ui.exit_region.label.gemini"), "AI 出口行在占位范围内")
+    }
 }

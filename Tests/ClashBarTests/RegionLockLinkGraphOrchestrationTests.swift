@@ -529,7 +529,7 @@ final class RegionLockLinkGraphOrchestrationTests: XCTestCase {
     // MARK: - 复制报告（仅用户点击、脱敏）
 
     func testReportCopyIsUserTriggeredAndSanitized() async throws {
-        let (model, _) = try self.preparedModel()
+        let (model, configID) = try self.preparedModel()
         let recorder = Recorder()
         let catalog = try XCTUnwrap(model.regionLockCurrentCatalog())
         let candidates = Fixture.subtreeTargets(catalog)
@@ -540,6 +540,12 @@ final class RegionLockLinkGraphOrchestrationTests: XCTestCase {
                 reason: .timedOut,
                 at: recorder.now)
         }
+        // 本用例验证 D20 开启形态的报告（通用组状态入报告）；默认值已改关
+        // （BOSS 2027-01-02：默认只影响 AI 分组），预置显式开启（enable 沿用既有记录字段）。
+        var prealignPolicy = RegionLockPolicyRecord.defaults()
+        prealignPolicy.enabled = false
+        prealignPolicy.alignGeneralExit = true
+        XCTAssertTrue(model.regionLockPolicyStore.replacePolicy(configID: configID, prealignPolicy))
         await self.enableUntilLocked(model, recorder: recorder)
         let table = try Fixture.zhLocalizationTable()
         let t = Fixture.fileBackedT(table)
