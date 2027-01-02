@@ -26,9 +26,10 @@ extension AppViewModel {
         }
         let workingDirectory = launch.workingDirectory
             ?? MihomoProcessManager.resolveWorkingDirectoryURL(configPath: sourceConfigPath)
-        let providers = RegionProviderContentLoader.load(yaml: content, workingDirectory: workingDirectory)
+        let providers = RegionProviderContentLoader.load(
+            yaml: content, workingDirectory: workingDirectory, language: self.uiLanguage)
         let catalog = RegionCandidateResolver.resolve(
-            configID: configID, yaml: content, providers: providers)
+            configID: configID, yaml: content, providers: providers, language: self.uiLanguage)
 
         // 账本读取走长生命周期实例（作用域＝配置稳定 ID＋锁定组）；加载损伤经 store 的
         // onDiagnostic 出口告警（init 装配，含每进程一次守卫），链尾不再重复落日志。

@@ -1194,3 +1194,21 @@
 "log.region_lock.enable_rejected_undeterminable" = "Enable rejected: cannot determine node candidates for region \"%@\" (provider content unavailable or catalog undeterminable).";
 "log.region_lock.catalog_issues" = "Region lock candidate catalog issues: %@";
 "ui.proxy.region_lock_country_change_confirm" = "Change the expected country of locked region `%1$@` from `%2$@` to `%3$@`.";
+
+"region_lock.provider.file_missing_path" = "File provider is missing path";
+"region_lock.provider.remote_missing_path" = "Remote provider has no local cache path declared (path)";
+"region_lock.provider.type_no_local_content" = "Provider type \"%@\" has no local content";
+"region_lock.provider.working_directory_unavailable" = "Working directory unavailable, cannot resolve provider relative path: %@";
+"region_lock.provider.path_escapes_working_directory" = "Provider path escapes the working directory: %@";
+"region_lock.provider.file_read_or_parse_failed" = "File provider read or parse failed: %@";
+"region_lock.provider.remote_cache_missing" = "Remote provider has no local cache yet: %@";
+"region_lock.provider.type_local_content_missing" = "Provider type \"%@\" local content does not exist: %@";
+"region_lock.provider.remote_cache_read_or_parse_failed" = "Remote provider cache read or parse failed: %@";
+"region_lock.provider.type_local_content_read_or_parse_failed" = "Provider type \"%@\" local content read or parse failed: %@";
+"region_lock.provider.remote_cache_unrecognized_links" = "Remote provider cache is in a non-canonical form (links or base64) and no node was recognized: %@";
+"region_lock.provider.file_unrecognized_links" = "File provider is in a non-canonical form (links or base64) and no node was recognized: %@";
+"region_lock.provider.type_local_content_unrecognized_links" = "Provider type \"%@\" local content is in a non-canonical form (links or base64) and no node was recognized: %@";
+"region_lock.provider.cache_over_size_limit" = "Provider cache exceeds the size limit: %@";
+"region_lock.provider.link_decode_partial" = "Link-form cache: %d nodes recognized, %d unrecognized lines skipped (%@)";
+"region_lock.provider.link_decode_note" = "Link-form cache: %d nodes recognized (%@)";
+"region_lock.provider.issue_link_decode" = "Provider \"%@\": %@";

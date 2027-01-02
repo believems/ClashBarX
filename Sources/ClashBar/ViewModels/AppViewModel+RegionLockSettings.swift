@@ -423,7 +423,8 @@ extension AppViewModel {
             configID: self.manualSelectionConfigID ?? "",
             yaml: context.yaml,
             providers: RegionProviderContentLoader.load(
-                yaml: context.yaml, workingDirectory: context.workingDirectory))
+                yaml: context.yaml, workingDirectory: context.workingDirectory, language: self.uiLanguage),
+            language: self.uiLanguage)
         let selectGroups = order.filter {
             RegionCandidateResolver.normalizedGroupType(catalog.groups[$0]?.type) == "select"
         }

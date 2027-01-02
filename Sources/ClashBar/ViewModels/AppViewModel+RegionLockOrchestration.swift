@@ -266,7 +266,8 @@ extension AppViewModel {
             configID: self.manualSelectionConfigID ?? "",
             yaml: context.yaml,
             providers: RegionProviderContentLoader.load(
-                yaml: context.yaml, workingDirectory: context.workingDirectory))
+                yaml: context.yaml, workingDirectory: context.workingDirectory, language: self.uiLanguage),
+            language: self.uiLanguage)
         let selectGroups = groupOrder.filter {
             RegionCandidateResolver.normalizedGroupType(catalog.groups[$0]?.type) == "select"
         }
@@ -648,8 +649,10 @@ extension AppViewModel {
             }
             let workingDirectory = launch.workingDirectory
                 ?? MihomoProcessManager.resolveWorkingDirectoryURL(configPath: configPath)
-            let providers = RegionProviderContentLoader.load(yaml: content, workingDirectory: workingDirectory)
-            let catalog = RegionCandidateResolver.resolve(configID: configID, yaml: content, providers: providers)
+            let providers = RegionProviderContentLoader.load(
+                yaml: content, workingDirectory: workingDirectory, language: self.uiLanguage)
+            let catalog = RegionCandidateResolver.resolve(
+                configID: configID, yaml: content, providers: providers, language: self.uiLanguage)
             let manualSelections = self.manualSelectionStore.records(configID: configID)
                 .filter { $0.value.origin == .user }
                 .mapValues { $0.target }
@@ -879,10 +882,12 @@ extension AppViewModel {
         let identityFilter = active.identities
         let context = self.regionLockCatalogContext()
         let providers = context.map {
-            RegionProviderContentLoader.load(yaml: $0.yaml, workingDirectory: $0.workingDirectory)
+            RegionProviderContentLoader.load(
+                yaml: $0.yaml, workingDirectory: $0.workingDirectory, language: self.uiLanguage)
         } ?? [:]
         let catalog = context.map {
-            RegionCandidateResolver.resolve(configID: configID, yaml: $0.yaml, providers: providers)
+            RegionCandidateResolver.resolve(
+                configID: configID, yaml: $0.yaml, providers: providers, language: self.uiLanguage)
         } ?? RegionCandidateCatalog.empty()
         let targets = RegionLockProbeTargetCollector.collect(
             option: policy.option,
@@ -1058,8 +1063,9 @@ extension AppViewModel {
               let context = self.regionLockCatalogContext()
         else { return nil }
         let providers = RegionProviderContentLoader.load(
-            yaml: context.yaml, workingDirectory: context.workingDirectory)
-        let catalog = RegionCandidateResolver.resolve(configID: configID, yaml: context.yaml, providers: providers)
+            yaml: context.yaml, workingDirectory: context.workingDirectory, language: self.uiLanguage)
+        let catalog = RegionCandidateResolver.resolve(
+            configID: configID, yaml: context.yaml, providers: providers, language: self.uiLanguage)
         self.logRegionLockCatalogIssues(catalog.issues, configID: configID)
         return catalog
     }

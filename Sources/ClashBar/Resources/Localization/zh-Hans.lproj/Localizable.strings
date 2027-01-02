@@ -1194,3 +1194,21 @@
 "log.region_lock.enable_rejected_undeterminable" = "启用被拒绝：无法判定地区「%@」的节点候选（提供者内容不可得或候选目录不可判定）。";
 "log.region_lock.catalog_issues" = "地区锁定候选目录检出问题：%@";
 "ui.proxy.region_lock_country_change_confirm" = "将锁定地区 `%1$@` 的期望国家由 `%2$@` 改为 `%3$@`。";
+
+"region_lock.provider.file_missing_path" = "file 提供者缺少 path";
+"region_lock.provider.remote_missing_path" = "远程提供者未声明本地缓存路径（path）";
+"region_lock.provider.type_no_local_content" = "提供者类型「%@」无本地内容";
+"region_lock.provider.working_directory_unavailable" = "工作目录不可用，无法解析提供者相对路径：%@";
+"region_lock.provider.path_escapes_working_directory" = "提供者路径越出工作目录：%@";
+"region_lock.provider.file_read_or_parse_failed" = "file 提供者读取或解析失败：%@";
+"region_lock.provider.remote_cache_missing" = "远程提供者尚无本地缓存：%@";
+"region_lock.provider.type_local_content_missing" = "提供者类型「%@」本地内容不存在：%@";
+"region_lock.provider.remote_cache_read_or_parse_failed" = "远程提供者缓存读取或解析失败：%@";
+"region_lock.provider.type_local_content_read_or_parse_failed" = "提供者类型「%@」本地内容读取或解析失败：%@";
+"region_lock.provider.remote_cache_unrecognized_links" = "远程提供者缓存为非规范形态（链接或 base64），未识别出节点：%@";
+"region_lock.provider.file_unrecognized_links" = "file 提供者为非规范形态（链接或 base64），未识别出节点：%@";
+"region_lock.provider.type_local_content_unrecognized_links" = "提供者类型「%@」本地内容为非规范形态（链接或 base64），未识别出节点：%@";
+"region_lock.provider.cache_over_size_limit" = "缓存超过大小上限：%@";
+"region_lock.provider.link_decode_partial" = "链接形态缓存：识别 %d 个节点，%d 行未识别已跳过（%@）";
+"region_lock.provider.link_decode_note" = "链接形态缓存：识别 %d 个节点（%@）";
+"region_lock.provider.issue_link_decode" = "提供者「%@」%@";
