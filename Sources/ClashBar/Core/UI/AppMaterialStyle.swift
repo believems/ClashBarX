@@ -16,6 +16,9 @@ enum SheetSurfacePolicy {
     static let strokeWidth: CGFloat = MenuBarLayoutTokens.stroke
     /// Fallback A (SHEET_SURFACE_SPEC §2): flip to true to force material on every system.
     static let forceMaterial = false
+    /// Fallback B1 (SHEET_SURFACE_SPEC §2): true hosts 26+ sheets in an `NSGlassEffectView`
+    /// container (the main panel's structure); flip to false to return to SwiftUI `glassEffect`.
+    static let useGlassContainer = true
 
     static func resolve(
         for version: OperatingSystemVersion,
@@ -78,9 +81,12 @@ extension View {
         }
     }
 
-    /// Unified sheet surface, matching the main panel: Liquid Glass on macOS 26+, translucent
-    /// material before that. The window probe makes the sheet window transparent; the presentation
-    /// modifiers clear SwiftUI's own presentation background and request the panel corner radius.
+    /// Unified sheet surface, matching the main panel. On macOS 26+ the content is hosted in an
+    /// AppKit glass container (B1, the main panel's container structure) with the sheets'
+    /// environment re-injected; `SheetSurfacePolicy.useGlassContainer = false` returns to the
+    /// SwiftUI `glassEffect` chain. Older systems use translucent material. The window probe makes
+    /// the sheet window transparent; the presentation modifiers clear SwiftUI's own presentation
+    /// background and request the panel corner radius.
     @ViewBuilder
     func sheetSurface(
         cornerRadius: CGFloat = SheetSurfacePolicy.defaultCornerRadius,
@@ -90,11 +96,15 @@ extension View {
         let style = SheetSurfacePolicy.resolve(for: ProcessInfo.processInfo.operatingSystemVersion)
 
         if #available(macOS 26.0, *), style == .glass {
-            self
-                .background(SheetWindowConfigurator().frame(width: 0, height: 0))
-                .presentationBackground(.clear)
-                .presentationCornerRadius(cornerRadius)
-                .glassEffect(.regular, in: shape)
+            if SheetSurfacePolicy.useGlassContainer {
+                SheetGlassSurface(cornerRadius: cornerRadius, content: self)
+            } else {
+                self
+                    .background(SheetWindowConfigurator().frame(width: 0, height: 0))
+                    .presentationBackground(.clear)
+                    .presentationCornerRadius(cornerRadius)
+                    .glassEffect(.regular, in: shape)
+            }
         } else if #available(macOS 13.3, *) {
             self
                 .background(SheetWindowConfigurator().frame(width: 0, height: 0))
