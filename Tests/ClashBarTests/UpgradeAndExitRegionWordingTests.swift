@@ -41,12 +41,13 @@ final class UpgradeAndExitRegionWordingTests: XCTestCase {
 
     /// BOSS 2027-01-02 真机目检修正的样式契约：AI 出口小标题字号与行标签一致（body）；
     /// 字重沿用卡内小标题惯例 semibold；颜色为次要色不变。通用出口块与 AI 块之间有发丝分隔
-    /// （沿用 RulesTabView hairline 写法）。
+    /// （公共组件 HairlineSeparator：默认色与 nativeSeparator 同源、高度与 T.stroke 同值）。
     func testExitRegionAISubtitleStyleAndBlockSeparation() throws {
-        let source = URL(fileURLWithPath: #filePath)
+        let repoRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
+        let source = repoRoot
             .appendingPathComponent("Sources/ClashBar/Views/MenuBar/ExitRegionSectionView.swift")
         let text = try String(contentsOf: source, encoding: .utf8)
 
@@ -58,9 +59,13 @@ final class UpgradeAndExitRegionWordingTests: XCTestCase {
         }
 
         let between = text[hostingRange.upperBound..<subtitleRange.lowerBound]
-        XCTAssertTrue(between.contains("Rectangle()"), "通用出口块与 AI 块之间须有发丝分隔")
-        XCTAssertTrue(between.contains(".fill(nativeSeparator)"), "分隔须用 nativeSeparator 发丝线")
-        XCTAssertTrue(between.contains(".frame(height: T.stroke)"), "分隔高度须为 T.stroke")
+        XCTAssertTrue(between.contains("HairlineSeparator()"), "通用出口块与 AI 块之间须有发丝分隔")
+
+        let component = repoRoot
+            .appendingPathComponent("Sources/ClashBar/Core/UI/Components/HairlineSeparator.swift")
+        let componentText = try String(contentsOf: component, encoding: .utf8)
+        XCTAssertTrue(componentText.contains(".separatorColor"), "分隔须用 nativeSeparator 同源发丝线")
+        XCTAssertTrue(componentText.contains(".frame(height: MenuBarLayoutTokens.stroke)"), "分隔高度须为 T.stroke")
 
         // 只在小标题调用后的有限窗口内找修饰符，避免命中远处代码造成误报。
         let window = text[subtitleRange.upperBound...].prefix(256)

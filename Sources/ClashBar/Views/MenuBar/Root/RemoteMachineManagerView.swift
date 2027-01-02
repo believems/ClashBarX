@@ -91,7 +91,6 @@ struct RemoteMachineManagerView: TranslatingView {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(self.nativeControlFill)
         .frame(width: T.panelWidth, height: panelHeight)
         .animation(
             .spring(response: T.AnimationDuration.standard, dampingFraction: 1),
@@ -177,9 +176,14 @@ struct RemoteMachineManagerView: TranslatingView {
                 }
             }
             .padding(rowPadding)
-            .background(
-                self.nativeRowFill(active: isActive, hovered: self.isHoveringLocalRow && !isActive),
-                in: .rect(cornerRadius: rowCornerRadius))
+            .background {
+                if isActive || self.isHoveringLocalRow {
+                    RoundedRectangle(cornerRadius: rowCornerRadius, style: .continuous)
+                        .fill(self.nativeRowFill(active: isActive, hovered: self.isHoveringLocalRow && !isActive))
+                } else {
+                    GroupedSectionBackground(cornerRadius: rowCornerRadius)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -274,9 +278,14 @@ private struct RemoteMachineRowView: View {
             }
         }
         .padding(rowPadding)
-        .background(
-            self.nativeRowFill(active: isActive, hovered: self.isHoveringRow && !isActive),
-            in: .rect(cornerRadius: rowCornerRadius))
+        .background {
+            if isActive || self.isHoveringRow {
+                RoundedRectangle(cornerRadius: rowCornerRadius, style: .continuous)
+                    .fill(self.nativeRowFill(active: isActive, hovered: self.isHoveringRow && !isActive))
+            } else {
+                GroupedSectionBackground(cornerRadius: rowCornerRadius)
+            }
+        }
         .contentShape(Rectangle())
         .onHover { hovering in
             withAnimation(.easeOut(duration: T.AnimationDuration.quick)) {

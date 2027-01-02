@@ -593,9 +593,7 @@ struct ProxyTabView: TranslatingView {
     }
 
     var quickRowSeparator: some View {
-        Rectangle()
-            .fill(nativeSeparator.opacity(0.6))
-            .frame(height: T.stroke)
+        HairlineSeparator(color: self.nativeSeparator.opacity(0.6))
             .padding(.leading, T.space8 + 18 + T.space8)
             .padding(.trailing, T.space8)
     }
