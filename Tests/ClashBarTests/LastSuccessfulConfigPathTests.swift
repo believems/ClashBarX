@@ -6,7 +6,7 @@ import XCTest
 /// 内核升级后重启不再切换到其他配置文件：「上次成功配置」只记源配置路径
 /// （升级提交不得把 state/runtime 合成产物路径落盘），启动恢复先按持久化所选
 /// 恢复用户选择、持久化的上次成功无法匹配任何源配置时不得改变恢复结果。
-/// 请求经 URLProtocol 桩驱动；不读写真实用户偏好与目录。
+/// 请求经 URLProtocol 桩驱动；不读写真实配置目录，用户偏好在 tearDown 中点状还原。
 @MainActor
 final class LastSuccessfulConfigPathTests: XCTestCase {
     private nonisolated(unsafe) var home: URL!
