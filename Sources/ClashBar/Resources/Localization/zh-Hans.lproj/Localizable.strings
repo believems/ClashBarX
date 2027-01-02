@@ -1117,7 +1117,7 @@
 "ui.settings.region_lock_general_block_when_empty.help" = "关闭时保留通用组原选择与路径并持续提醒；开启时无同国节点即阻断。";
 "ui.settings.region_lock_general_exclude.help" = "开＝参与同国收窄；关＝排除该组（不改写）。";
 "ui.settings.region_lock_account_region" = "账号所属地区（可选）";
-"ui.settings.region_lock_account_region.none" = "未填写";
+"ui.settings.region_lock_account_region.none" = "不设置";
 "ui.settings.region_lock_account_region.help" = "仅本地比较：与实测出口不一致时提醒；不采集账号、不自动改锁，可清空。";
 "ui.settings.region_lock_empty_pool" = "当前无节点";
 "ui.settings.region_lock_undeterminable" = "无法判定候选";
