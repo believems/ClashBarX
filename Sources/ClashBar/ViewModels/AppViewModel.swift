@@ -721,6 +721,17 @@ final class AppViewModel: ObservableObject {
     var dashboardUIUpgradeFeedbackClearTask: Task<Void, Never>?
     var configDirectoryMonitor: ConfigDirectoryMonitor?
     var trafficDecodeTask: Task<Void, Never>?
+    /// —— 件L3（上游 Sitoi/ClashBar PR #134 适配）：流量流看门狗 ——
+    var trafficWatchdogTask: Task<Void, Never>?
+    var lastTrafficStreamWatchdogLogAt: Date?
+    /// 评审 M-2（重修，按发起来源）：本次流量流重建尝试是否由看门狗发起（首包到达、
+    /// 错误日志判定或不带参重建时消费清零）。
+    var trafficStreamErrorLogWatchdogAttempt = false
+    /// 评审 M-2：上次记录看门狗来源流量流错误日志的时间（注入时钟，10 分钟窗口）。
+    var lastTrafficStreamWatchdogErrorLogAt: Date?
+    /// 评审 M-1：看门狗路径最近一次拉起网络监视器的时间（注入时钟；唤醒路径不受节流，
+    /// 每次都取新鲜状态，该时间戳仅用于看门狗路径的节流判定）。
+    var lastNetworkMonitorReactivationAt: Date?
     var mihomoLogFlushTask: Task<Void, Never>?
     var startupRefreshTask: Task<Void, Never>?
     var autoStartTask: Task<Void, Never>?
@@ -806,6 +817,12 @@ final class AppViewModel: ObservableObject {
     let foregroundLowFrequencyOtherTabsIntervalNanoseconds: UInt64 = 45_000_000_000
     let backgroundLowFrequencyIntervalNanoseconds: UInt64 = 120_000_000_000
     let trafficPublishIntervalNanoseconds: UInt64 = 500_000_000
+    /// 件L3：流量流看门狗周期、静默判定最小无数据间隔与恢复日志节流窗口。
+    var trafficWatchdogIntervalNanoseconds: UInt64 = 5_000_000_000
+    var trafficStreamStalenessInterval: TimeInterval = 15
+    var trafficWatchdogLogThrottleInterval: TimeInterval = 600
+    /// 评审 M-1：看门狗路径重建网络监视器的节流间隔（重建对流量恢复无直接帮助）。
+    var networkMonitorReactivationThrottleInterval: TimeInterval = 60
 
     let defaultHealthcheckURL = "https://www.gstatic.com/generate_204"
     let defaultHealthcheckTimeoutMilliseconds = 5000

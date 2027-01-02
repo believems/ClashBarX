@@ -54,12 +54,20 @@ extension AppViewModel {
                     break
                 }
             }
+            // 评审 M-2（重修，按发起来源）：仅看门狗发起的那次重建尝试错误受 10 分钟
+            // 窗口节流（上方数据清零等状态处置不受影响）。
+            if key == StreamKind.traffic.key, self.consumeTrafficStreamWatchdogErrorLogSuppression() {
+                return
+            }
             let label = StreamKind.allCases.first(where: { $0.key == key })?.label ?? key
             self.appendLog(
                 level: "error", message: tr("log.stream.disconnected", tr(label), message))
         }
         streamCoordinator.onStartError = { [weak self] key, error in
             guard let self else { return }
+            if key == StreamKind.traffic.key, self.consumeTrafficStreamWatchdogErrorLogSuppression() {
+                return
+            }
             let label = StreamKind.allCases.first(where: { $0.key == key })?.label ?? key
             self.appendLog(
                 level: "error",
@@ -117,15 +125,24 @@ extension AppViewModel {
         streamCoordinator.webSocketTask(for: kind.key)
     }
 
-    func startTrafficStream() {
+    func startTrafficStream(initiatedByWatchdog: Bool = false) {
+        // 评审 M-2（按发起来源）：记录本次重建尝试是否由看门狗发起，供错误日志节流判定；
+        // 不带参调用即清标记，杜绝残留。
+        self.trafficStreamErrorLogWatchdogAttempt = initiatedByWatchdog
         self.startStream(
             kind: .traffic,
             makeWebSocket: { try $0.makeWebSocketTask(for: .traffic) },
             onPayload: { [weak self] payload in
-                guard let self else { return }
-                self.pendingTrafficPayload = payload
-                self.flushPendingTrafficSnapshotIfNeeded()
+                self?.handleTrafficStreamPayload(payload)
             })
+    }
+
+    /// traffic 流收包处理——首包＝该次尝试已成功，清看门狗错误日志标记；
+    /// 暂存速率快照并按节拍冲刷（闭包仅转调本方法，抽出使首包路径可测）。
+    func handleTrafficStreamPayload(_ payload: Data) {
+        self.trafficStreamErrorLogWatchdogAttempt = false
+        self.pendingTrafficPayload = payload
+        self.flushPendingTrafficSnapshotIfNeeded()
     }
 
     func flushPendingTrafficSnapshotIfNeeded(immediately: Bool = false) {
