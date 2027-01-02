@@ -51,6 +51,9 @@ struct SettingsMenuRow<Options: View>: View {
     let valueText: String
     let controlWidth: CGFloat?
     let popoverWidth: CGFloat?
+    let allowsKeyFocus: Bool
+    let scrollsContent: Bool
+    let maxHeight: CGFloat?
     let help: String?
     let options: (_ dismiss: @escaping () -> Void) -> Options
 
@@ -60,6 +63,9 @@ struct SettingsMenuRow<Options: View>: View {
         valueText: String,
         controlWidth: CGFloat? = nil,
         popoverWidth: CGFloat? = nil,
+        allowsKeyFocus: Bool = false,
+        scrollsContent: Bool = true,
+        maxHeight: CGFloat? = nil,
         help: String? = nil,
         @ViewBuilder options: @escaping (_ dismiss: @escaping () -> Void) -> Options)
     {
@@ -68,6 +74,9 @@ struct SettingsMenuRow<Options: View>: View {
         self.valueText = valueText
         self.controlWidth = controlWidth
         self.popoverWidth = popoverWidth
+        self.allowsKeyFocus = allowsKeyFocus
+        self.scrollsContent = scrollsContent
+        self.maxHeight = maxHeight
         self.help = help
         self.options = options
     }
@@ -79,7 +88,12 @@ struct SettingsMenuRow<Options: View>: View {
             SettingsRowLabel(symbol: self.symbol, title: self.title)
                 .layoutPriority(1)
             Spacer(minLength: 0)
-            AttachedPopoverMenu(width: self.popoverWidth ?? resolvedControlWidth) { _ in
+            AttachedPopoverMenu(
+                width: self.popoverWidth ?? resolvedControlWidth,
+                maxHeight: self.maxHeight,
+                allowsKeyFocus: self.allowsKeyFocus,
+                scrollsContent: self.scrollsContent)
+            { _ in
                 HStack(spacing: T.space2) {
                     Text(self.valueText)
                         .foregroundStyle(self.nativeSecondaryLabel)
@@ -97,52 +111,6 @@ struct SettingsMenuRow<Options: View>: View {
             .frame(width: resolvedControlWidth, alignment: .trailing)
             .appBorderedButtonStyle()
             .controlSize(.small)
-        }
-        .settingsHelp(self.help)
-        .menuRowPadding(vertical: T.space4)
-    }
-}
-
-/// 只读值行（件L 追加D：期望国家推导态）——图标标签左＋值文本右，值样式取
-/// 设置页持续状态区 valueRow 先例（body regular 主色、单行截断）。
-struct SettingsValueRow: View {
-    let symbol: String
-    let title: String
-    let value: String
-
-    var body: some View {
-        HStack(spacing: T.space8) {
-            SettingsRowLabel(symbol: self.symbol, title: self.title)
-                .layoutPriority(1)
-            Spacer(minLength: 0)
-            Text(self.value)
-                .font(.app(size: T.FontSize.body, weight: .regular))
-                .foregroundStyle(self.nativePrimaryLabel)
-                .lineLimit(1)
-                .truncationMode(.tail)
-        }
-        .menuRowPadding(vertical: T.space4)
-    }
-}
-
-struct SettingsTextFieldRow: View {
-    let symbol: String
-    let title: String
-    let placeholder: String
-    @Binding var text: String
-    let fieldWidth: CGFloat
-    var help: String?
-    var onSubmit: (() -> Void)?
-
-    var body: some View {
-        HStack(spacing: T.space8) {
-            SettingsRowLabel(symbol: self.symbol, title: self.title)
-                .layoutPriority(1)
-            Spacer(minLength: 0)
-            TextField(self.placeholder, text: self.$text)
-                .appTextField()
-                .frame(width: self.fieldWidth, alignment: .trailing)
-                .onSubmit { self.onSubmit?() }
         }
         .settingsHelp(self.help)
         .menuRowPadding(vertical: T.space4)

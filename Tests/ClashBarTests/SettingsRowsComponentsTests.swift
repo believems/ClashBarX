@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import XCTest
 @testable import ClashBar
 
@@ -12,5 +13,14 @@ final class SettingsRowsComponentsTests: XCTestCase {
         XCTAssertEqual(SettingsRowMetrics.menuControlWidth, expected)
         XCTAssertEqual(SystemTabView(scope: .appSettings).settingsMenuControlWidth, expected)
         XCTAssertEqual(SystemTabView(scope: .network).settingsMenuControlWidth, expected)
+    }
+
+    /// 弹层透传参数缺省值（国家选择器设计稿 §1.1）：既有调用点行为不变——不接键盘
+    /// 焦点、自带滚动、无高度上限。
+    func testMenuRowPopoverDefaults() {
+        let row = SettingsMenuRow(title: "t", symbol: "flag", valueText: "v") { _ in EmptyView() }
+        XCTAssertFalse(row.allowsKeyFocus)
+        XCTAssertTrue(row.scrollsContent)
+        XCTAssertNil(row.maxHeight)
     }
 }

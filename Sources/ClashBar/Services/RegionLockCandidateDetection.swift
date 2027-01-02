@@ -48,14 +48,43 @@ struct AIExitGroupPatternTable: Equatable, Sendable {
 
 // MARK: - 地区名→国家码建议表
 
+/// 期望国家推导三态（国家选择器设计稿 §2.1）：组名优先、节点名兜底的推导结果。
+enum RegionLockCountrySuggestion: Equatable, Sendable {
+    /// 推导成功：唯一国家。
+    case derived(code: String)
+    /// 有歧义：识别出多个国家且无一个达到采纳条件。
+    case ambiguous(codes: [String])
+    /// 推导不出。
+    case unresolved
+
+    /// derived 投影（有歧义／推导不出为 nil）。
+    var derivedCode: String? {
+        if case let .derived(code) = self { return code }
+        return nil
+    }
+}
+
 /// 地区名→国家码建议表（键为归一化形式：小写、去空白；值为两位国家码大写）。
 /// 仅作建议：无匹配或有歧义必须手选，名称变化不改锁。
 struct RegionCountryTable: Equatable, Sendable {
     let regions: [String: String]
+    /// 节点名推导采纳门槛（计入候选中最高票占比）；随包数据文件可选字段，缺省 0.8。
+    let nodeCountryAdoptionRatio: Double
+
+    init(regions: [String: String], nodeCountryAdoptionRatio: Double = 0.8) {
+        self.regions = regions
+        self.nodeCountryAdoptionRatio = nodeCountryAdoptionRatio
+    }
+
+    /// 采纳门槛整数百分比（四舍五入避免浮点表示误差被截断）；判定全程用整数乘法。
+    var thresholdPercent: Int {
+        Int((self.nodeCountryAdoptionRatio * 100).rounded())
+    }
 
     struct LoadedFile: Decodable {
         let schemaVersion: Int
         let regions: [String: String]
+        let nodeCountryAdoptionRatio: Double?
     }
 
     /// 评审 I3：建议表静态缓存（数据文件随包不变，首次装载后复用，避免视图热路径
@@ -66,16 +95,27 @@ struct RegionCountryTable: Equatable, Sendable {
     static func load() -> RegionCountryTable? {
         if let cached = cachedTable { return cached }
         guard let data = RegionLockDataTables.loadData(name: "region-country-codes"),
-              let file = try? JSONDecoder().decode(LoadedFile.self, from: data),
+              let table = Self.loaded(from: data)
+        else { return nil }
+        Self.cachedTable = table
+        return table
+    }
+
+    /// 数据解码（纯函数，供装载与测试共用）：schemaVersion 须为 1 且 regions 非空；
+    /// nodeCountryAdoptionRatio 为增量可选字段，缺省或不在 (0, 1] 区间按缺省 0.8 处理。
+    static func loaded(from data: Data) -> RegionCountryTable? {
+        guard let file = try? JSONDecoder().decode(LoadedFile.self, from: data),
               file.schemaVersion == 1, !file.regions.isEmpty
         else { return nil }
         var normalized: [String: String] = [:]
         for (name, code) in file.regions {
             normalized[Self.normalize(name)] = code.uppercased()
         }
-        let table = RegionCountryTable(regions: normalized)
-        Self.cachedTable = table
-        return table
+        var ratio = 0.8
+        if let raw = file.nodeCountryAdoptionRatio, raw > 0, raw <= 1 {
+            ratio = raw
+        }
+        return RegionCountryTable(regions: normalized, nodeCountryAdoptionRatio: ratio)
     }
 
     /// 建议国家码（无匹配返回 nil，须手选）。
@@ -83,30 +123,39 @@ struct RegionCountryTable: Equatable, Sendable {
         self.regions[Self.normalize(option)]
     }
 
-    /// 选项名推导国家码建议（供代理组选项名自动推导「期望国家」；组名常带后缀或
-    /// 装饰——「美国AI」「🇺🇸 美国 01」「US-ChatGPT」——不做完全相等比对，按优先级
-    /// 推导：旗帜表情 → 精确匹配（命中即短路）→ 词边界与包含匹配合并去重；任一层
-    /// 得到多于一个不同国家即有歧义返回 nil（须手选）。用户手输解析仍走
-    /// countryCode(for:) 的每段精确匹配语义。
-    func suggestedCountryCode(forOption option: String) -> String? {
-        let flagCountries = Self.flagEmojiCountryCodes(in: option)
-        if !flagCountries.isEmpty { return Self.uniqueCountry(flagCountries) }
-        if let exact = self.regions[Self.normalize(option)] { return exact }
-        var candidates = Self.wordBoundaryCountryCodes(in: option, regions: self.regions)
-        candidates += Self.containedCJKCountryCodes(in: option, regions: self.regions)
-        return candidates.isEmpty ? nil : Self.uniqueCountry(candidates)
+    /// 选项名推导国家码建议（三态）：旗帜表情 → 精确匹配（命中即短路）→ 英文与代码类
+    /// 键词边界 ＋ 中文类键包含两层合并去重；唯一国家 derived、多国 ambiguous、皆无
+    /// unresolved。组名常带后缀或装饰（「美国AI」「🇺🇸 美国 01」「US-ChatGPT」），不做
+    /// 完全相等比对。
+    func countrySuggestion(forOption option: String) -> RegionLockCountrySuggestion {
+        let unique = Array(Set(self.candidateCountries(forName: option)))
+        if unique.count == 1 { return .derived(code: unique[0]) }
+        if unique.count > 1 { return .ambiguous(codes: unique.sorted()) }
+        return .unresolved
     }
 
-    /// 多候选去歧义：去重后唯一返回该国家，多于一个不同国家返回 nil。
-    private static func uniqueCountry(_ countries: [String]) -> String? {
-        guard Set(countries).count == 1 else { return nil }
-        return countries[0]
+    /// 建议国家码（无匹配或有歧义返回 nil，须手选）——三态推导的 derived 投影。
+    func suggestedCountryCode(forOption option: String) -> String? {
+        self.countrySuggestion(forOption: option).derivedCode
+    }
+
+    /// 保留候选的变体（供节点名推导，internal）：旗帜层非空返回旗帜候选（去重）；
+    /// 整名精确命中返回单元素；否则返回词边界层与包含层合并去重后的候选（两层合并后
+    /// 再判，不被词边界层短路而丢失跨层候选——「US 日本」合并为 [US, JP]）；四层皆空
+    /// 返回空数组。分层匹配规则与 suggestedCountryCode(forOption:) 完全一致。
+    func candidateCountries(forName name: String) -> [String] {
+        let flagCountries = Self.flagEmojiCountryCodes(in: name)
+        if !flagCountries.isEmpty { return Array(Set(flagCountries)) }
+        if let exact = self.regions[Self.normalize(name)] { return [exact] }
+        var candidates = Self.wordBoundaryCountryCodes(in: name, regions: self.regions)
+        candidates += Self.containedCJKCountryCodes(in: name, regions: self.regions)
+        return Array(Set(candidates))
     }
 
     /// 旗帜表情推导：区域指示符（U+1F1E6～U+1F1FF）连续游程两两成对映射 ISO 两位
     /// 码（仅采信登记码，孤立不成对指示符忽略）；返回全部旗帜国家（可能多个，
     /// 由调用方判歧义）。
-    private static func flagEmojiCountryCodes(in option: String) -> [String] {
+    static func flagEmojiCountryCodes(in option: String) -> [String] {
         var countries: [String] = []
         var run: [Unicode.Scalar] = []
         func flushRun() {
@@ -144,7 +193,7 @@ struct RegionCountryTable: Equatable, Sendable {
     /// 原文全大写（US、IN、U.S. 的 US），或窗口 token 所在原始词为字母数字混写
     /// （us01、US01 切出的段与数字连写）；其余形态一律拒绝——宁漏勿错，推导不出
     /// 的退回用户手选，不可认错国家。返回全部命中国家（由调用方判歧义）。
-    private static func wordBoundaryCountryCodes(in option: String, regions: [String: String]) -> [String] {
+    static func wordBoundaryCountryCodes(in option: String, regions: [String: String]) -> [String] {
         struct Token {
             let text: String
             let gluedToNumber: Bool
@@ -199,7 +248,7 @@ struct RegionCountryTable: Equatable, Sendable {
     /// 子串出现即候选；短命中区间被更长命中区间完全覆盖时按最长匹配吸收（「印度」
     /// 在「印度尼西亚」中不误报歧义）。返回吸收后的命中国家，与词边界层命中合并
     /// 去重后统一判歧义（分层短路会掩盖「美国AI 日本」这类跨层歧义）。
-    private static func containedCJKCountryCodes(in option: String, regions: [String: String]) -> [String] {
+    static func containedCJKCountryCodes(in option: String, regions: [String: String]) -> [String] {
         struct Hit {
             let range: Range<String.Index>
             let length: Int
@@ -300,6 +349,14 @@ extension RegionCountryTable {
     private static let registeredTwoLetterCodes: Set<String> =
         Set(Locale.Region.isoRegions.map { $0.identifier.lowercased() })
         .subtracting(exceptionallyReservedCodes)
+
+    /// 登记国家码白名单（两位 ASCII 字母码转大写；三位数字区域串在定义处过滤）——
+    /// 选择器列表过滤与确认／请求入口防御校验共用的单一定义（本机 251 项，数量随系统
+    /// CLDR 数据而定，不写死）。
+    static let countryCodes: Set<String> = Set(
+        Self.registeredTwoLetterCodes
+            .filter { $0.count == 2 && $0.allSatisfy { $0.isASCII && $0.isLetter } }
+            .map { $0.uppercased() })
 
     /// 两位字母码回退（大小写不敏感，沿用 normalize 口径）：仅登记码按大写放行。
     private static func fallbackTwoLetterCode(_ segment: String) -> String? {
