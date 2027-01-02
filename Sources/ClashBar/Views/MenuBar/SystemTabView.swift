@@ -26,6 +26,8 @@ struct SystemTabView: TranslatingView {
     let scope: ContentScope
     @AppStorage("clashbar.proxy.traffic_overview.visible") var showTrafficOverview: Bool = true
     @State private var isExceptionsExpanded = false
+    /// 件L L4：AI 出口高级设置折叠状态记忆（默认收起）。
+    @AppStorage(RegionLockUIStateKeys.advancedExpanded) var isRegionLockAdvancedExpanded: Bool = false
     /// 件H：进程覆写管理面板切换。
     @State private var managingProcesses = false
 
@@ -730,11 +732,11 @@ struct SystemTabView: TranslatingView {
 
                 ServiceChecksSectionView()
 
-                // 件E（CORE_UPGRADE_SPEC r6）：出口 IP 与 AI 地区检测，与服务连通性区块并列。
-                ExitRegionSectionView()
-
-                // v1.5 件L L2.3c1：AI 出口地区锁定（启用确认、设置、持续状态与能力边界）。
+                // v1.5 件L L4（D-2）：AI 出口设置卡在上（状态摘要），检测块在下（核验明细）。
                 self.regionLockSection
+
+                // 件E（CORE_UPGRADE_SPEC r6）：出口 IP 与 AI 地区检测（吸收锁定核验子块）。
+                ExitRegionSectionView()
             }
 
             if self.scope == .appSettings {

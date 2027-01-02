@@ -785,29 +785,6 @@ final class RegionLockSettingsUITests: XCTestCase {
             "ui.proxy.region_lock_conflict")
     }
 
-    /// 状态区阻断原因提示 key：环境不一致优先（带字段级原因），其次尚无核验记录，
-    /// 其余阻断原因不在状态区展开。
-    func testBlockedReasonHintKeyMapping() {
-        let environmentFailure = RegionLockEnvironmentSampleFailure.dnsField(
-            field: "dns.nameserver-policy", shape: .notAddressOrAddressList)
-        XCTAssertEqual(
-            AppViewModel.regionLockBlockedReasonHintKey(
-                blockedReason: .unknown, environmentUnequivalenceReason: environmentFailure),
-            "ui.settings.region_lock_blocked_reason.environment")
-        XCTAssertEqual(
-            AppViewModel.regionLockBlockedReasonHintKey(
-                blockedReason: .unverified, environmentUnequivalenceReason: environmentFailure),
-            "ui.settings.region_lock_blocked_reason.environment")
-        XCTAssertEqual(
-            AppViewModel.regionLockBlockedReasonHintKey(
-                blockedReason: .unverified, environmentUnequivalenceReason: nil),
-            "ui.settings.region_lock_blocked_reason.pending")
-        for reason in [RegionLockBlockedReason.unknown, .deviated, .unavailable, .optionInvalid] {
-            XCTAssertNil(AppViewModel.regionLockBlockedReasonHintKey(
-                blockedReason: reason, environmentUnequivalenceReason: nil))
-        }
-    }
-
     /// 出口面板 AI 行的「已被地区锁定阻断」归因：仅未知行、锁定生效且满足拒绝产物
     /// 或该主机请求被锁定拒绝之一时成立。
     func testExitRegionAIBlockedByRegionLockJudgment() throws {
@@ -1558,13 +1535,41 @@ final class RegionLockSettingsUITests: XCTestCase {
             "ui.settings.region_lock_account_region.help",
             "ui.settings.region_lock_empty_pool",
             "ui.settings.region_lock_expected_country",
-            "ui.settings.region_lock_measured_country",
             "ui.settings.region_lock_last_verified",
             "ui.settings.region_lock_next_recheck",
-            "ui.settings.region_lock_progress",
             "ui.settings.region_lock_drift_pending",
             "ui.settings.region_lock_blocked_reason.environment",
             "ui.settings.region_lock_blocked_reason.pending",
+            "ui.settings.region_lock_advanced_title",
+            "ui.settings.region_lock_advanced_modified",
+            "ui.settings.region_lock_probe_interval.explain",
+            "ui.settings.region_lock_probe_ipv6.explain",
+            "ui.settings.region_lock_drift_action.explain",
+            "ui.settings.region_lock_sticky.explain",
+            "ui.settings.region_lock_strict.explain",
+            "ui.settings.region_lock_align_general_exit.explain",
+            "ui.settings.region_lock_general_groups_header",
+            "ui.settings.region_lock_general_groups_hint",
+            "ui.settings.region_lock_general_groups_empty",
+            "ui.settings.region_lock_general_groups_all_on",
+            "ui.settings.region_lock_general_groups_all_off",
+            "ui.settings.region_lock_general_block_when_empty.explain",
+            "ui.settings.region_lock_general_block_when_empty.disabled",
+            "ui.settings.region_lock_account_region.explain",
+            "ui.settings.region_lock_verify_subtitle",
+            "ui.settings.region_lock_never_verified",
+            "ui.proxy.region_lock_pending_progress",
+            "ui.settings.region_lock_blocked_reason.unknown",
+            "ui.settings.region_lock_blocked_reason.deviated",
+            "ui.settings.region_lock_blocked_reason.unavailable",
+            "ui.settings.region_lock_blocked_reason.option_invalid",
+            "ui.settings.region_lock_status_apply_failed_hint",
+            "ui.settings.region_lock_status_unconfirmed_hint",
+            "ui.settings.region_lock_preflight_block_title",
+            "ui.settings.region_lock_preflight_env_body",
+            "ui.settings.region_lock_preflight_binary_body",
+            "ui.settings.region_lock_preflight_continue_hint",
+            "ui.settings.region_lock_enable_confirm_despite_block",
             "ui.settings.region_lock_boundary_title",
             "ui.settings.region_lock_boundary",
             "ui.settings.region_lock_enable_notice",
@@ -1642,6 +1647,8 @@ final class RegionLockSettingsUITests: XCTestCase {
             "ui.settings.region_lock_country_placeholder",
             "ui.settings.region_lock_country_unrecognized",
             "ui.settings.region_lock_country_multiple",
+            "ui.settings.region_lock_measured_country",
+            "ui.settings.region_lock_progress",
         ] {
             XCTAssertNil(zh[removed], "zh-Hans 残留旧 key：\(removed)")
             XCTAssertNil(en[removed], "en 残留旧 key：\(removed)")

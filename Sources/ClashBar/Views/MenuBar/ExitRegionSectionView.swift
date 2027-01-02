@@ -8,8 +8,8 @@ private typealias T = MenuBarLayoutTokens
 /// 经代理／未知）、首次检测前过隐私确认、站点可配与配置变化静态提示。
 struct ExitRegionSectionView: TranslatingView {
     @EnvironmentObject var appViewModel: AppViewModel
-    /// 件L 追加B：检测面板可折叠（默认展开保持现状）；收起时只留标题行与一键检测按钮。
-    @State private var isExpanded = true
+    /// 件L 追加B／L4：检测面板可折叠（默认展开，状态记忆）；收起时只留标题行与立即检测按钮。
+    @AppStorage(RegionLockUIStateKeys.exitCheckExpanded) private var isExpanded: Bool = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: T.space2) {
@@ -35,9 +35,10 @@ struct ExitRegionSectionView: TranslatingView {
 
     private var header: some View {
         HStack(spacing: T.space4) {
-            // 标题行点击折叠（沿用件L 能力边界折叠形态）；一键检测按钮不受折叠影响。
+            // 标题行点击折叠（沿用件L 能力边界折叠形态）；立即检测按钮不受折叠影响。
             Button {
                 self.isExpanded.toggle()
+                self.appViewModel.regionLockNoteFoldToggle()
             } label: {
                 HStack(spacing: T.space2) {
                     Text(self.tr("ui.section.exit_region"))
@@ -101,8 +102,74 @@ struct ExitRegionSectionView: TranslatingView {
                     .font(.app(size: T.FontSize.body, weight: .regular))
                     .foregroundStyle(nativeSecondaryLabel)
             }
+
+            // 锁定核验子块：在报告分支之后同层独立渲染（有无检测报告都显示；远程不显示）。
+            self.regionLockVerificationBlock
         }
         .menuRowPadding(vertical: T.space4)
+    }
+
+    /// 锁定核验子块（仅已启用且本地）：节点上次核验／下次自动核验＋重新核验节点／链路图＋
+    /// 通用分组提示。不依赖检测报告——开启锁定不产出报告，入口须始终在位。
+    @ViewBuilder
+    private var regionLockVerificationBlock: some View {
+        if self.appViewModel.regionLockPolicy?.enabled == true, !self.appViewModel.isRemoteTarget {
+            let state = self.appViewModel.regionLockState
+            HairlineSeparator()
+            Text(self.tr("ui.settings.region_lock_verify_subtitle"))
+                .font(.app(size: T.FontSize.body, weight: .semibold))
+                .foregroundStyle(nativeSecondaryLabel)
+            self.valueRow(
+                self.tr("ui.settings.region_lock_last_verified"),
+                value: state.lastVerifiedAt.map { ValueFormatter.dateTime($0) }
+                    ?? self.tr("ui.settings.region_lock_never_verified"))
+            if let policy = self.appViewModel.regionLockPolicy, policy.probeIntervalHours > 0 {
+                self.valueRow(
+                    self.tr("ui.settings.region_lock_next_recheck"),
+                    value: state.nextRecheckAt.map { ValueFormatter.dateTime($0) } ?? self.tr("ui.common.unknown"))
+            }
+            HStack(spacing: T.space4) {
+                Button {
+                    Task { await self.appViewModel.regionLockRequestManualProbe() }
+                } label: {
+                    Label(self.tr("ui.proxy.region_lock_recheck"), systemImage: "arrow.clockwise")
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+                .disabled(self.regionLockProbeInFlight)
+
+                Button {
+                    self.appViewModel.presentRegionLockLinkGraph()
+                } label: {
+                    Label(
+                        self.tr("ui.proxy.region_lock_link_graph"),
+                        systemImage: "point.3.connected.trianglepath.dotted")
+                }
+                .appBorderedButtonStyle()
+                .controlSize(.small)
+            }
+            // 通用分组提示（收窄／未同国／阻断／排除）：核验结果对通用分组的影响，归明细。
+            ForEach(Array(state.hints.enumerated()), id: \.offset) { _, hint in
+                if Self.isGeneralGroupHint(hint.kind) {
+                    self.hintRow(self.appViewModel.regionLockHintText(hint), symbol: "info.circle")
+                }
+            }
+        }
+    }
+
+    private static func isGeneralGroupHint(_ kind: RegionLockHint.Kind) -> Bool {
+        switch kind {
+        case .generalGroupNarrowed, .generalGroupNotSameCountry, .generalGroupBlocked, .generalGroupExcluded:
+            true
+        case .manualConflict, .manualTargetUnavailable:
+            false
+        }
+    }
+
+    /// 核验在途（activeProbe 非发布）：读取探测活动发布代次驱动刷新，重测按钮在途禁用。
+    private var regionLockProbeInFlight: Bool {
+        _ = self.appViewModel.regionLockProbeActivityTick
+        return self.appViewModel.regionLockControl.activeProbe != nil
     }
 
     @ViewBuilder
