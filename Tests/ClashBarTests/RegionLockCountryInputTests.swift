@@ -120,6 +120,15 @@ final class RegionLockCountryInputTests: XCTestCase {
         XCTAssertEqual(self.resolve("xk"), .resolved(country: "XK"))
     }
 
+    /// ISO 3166-1 异常保留码（UN／EU／EZ／QO）在系统登记集合内但不是国家：
+    /// 按无法识别报告，不得静默入策略。
+    func testExceptionallyReservedCodesRejected() {
+        XCTAssertEqual(self.resolve("UN"), .unrecognized(segments: ["UN"]))
+        XCTAssertEqual(self.resolve("EU"), .unrecognized(segments: ["EU"]))
+        XCTAssertEqual(self.resolve("EZ"), .unrecognized(segments: ["EZ"]))
+        XCTAssertEqual(self.resolve("QO"), .unrecognized(segments: ["QO"]))
+    }
+
     // MARK: - 表缺失退化（仅两位码）
 
     func testMissingTableDegradesToCodeOnly() {

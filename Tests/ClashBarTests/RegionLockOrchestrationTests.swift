@@ -1452,7 +1452,7 @@ final class RegionLockOrchestrationTests: XCTestCase {
         let suggestion = model.detectRegionLockCandidates()
         XCTAssertEqual(suggestion.group, "国外AI")
         XCTAssertEqual(suggestion.option, "美国AI")
-        XCTAssertNil(suggestion.suggestedCountry, "「美国AI」不在建议表内，必须手选")
+        XCTAssertEqual(suggestion.suggestedCountry, "US", "「美国AI」经选项名推导建议 US")
     }
 
     func testDetectRegionLockCandidatesSuggestsCountryForRegionMember() throws {
@@ -1468,6 +1468,63 @@ final class RegionLockOrchestrationTests: XCTestCase {
         XCTAssertEqual(suggestion.group, "AI")
         XCTAssertEqual(suggestion.option, "美国")
         XCTAssertEqual(suggestion.suggestedCountry, "US")
+    }
+
+    /// 选项名推导（suggestedCountryCode）：代理组选项名带后缀／装饰的降级推导与
+    /// 歧义口径——旗帜表情优先，其次精确、词边界、包含匹配；任一步多国即歧义。
+    func testSuggestedCountryCodeDerivesFromDecoratedOptionNames() throws {
+        let table = try XCTUnwrap(RegionCountryTable.load())
+        let cases: [(option: String, expected: String?)] = [
+            // 中文后缀与装饰（包含匹配层）
+            ("美国AI", "US"),
+            ("美国 01", "US"),
+            ("新加坡 02", "SG"),
+            ("日本|故障转移", "JP"),
+            // 旗帜表情（最高优先级）
+            ("🇺🇸 美国 01", "US"),
+            ("🇯🇵 东京", "JP"),
+            ("🇺🇸 US", "US"),
+            ("🇺🇸 日本", "US"),
+            ("🇪🇺 德国", "DE"),
+            ("🇺🇳", nil),
+            // 英文与代码类词边界
+            ("US-ChatGPT", "US"),
+            ("US01", "US"),
+            ("united states", "US"),
+            ("United States 2", "US"),
+            ("United Kingdom 3", "GB"),
+            // 最长匹配吸收（印度 ⊂ 印度尼西亚）
+            ("印度", "IN"),
+            ("印度尼西亚", "ID"),
+            // 精确名仍命中
+            ("俄罗斯", "RU"),
+            // 歧义与不命中
+            ("香港/日本", nil),
+            ("美国/日本", nil),
+            ("AI-Pool", nil),
+            ("RUS", nil),
+            ("rus", nil),
+            ("Plus", nil),
+            ("🇺🇸🇯🇵", nil),
+            ("阿拉伯联合酋长国", nil),
+            ("火星", nil),
+        ]
+        for testCase in cases {
+            XCTAssertEqual(
+                table.suggestedCountryCode(forOption: testCase.option), testCase.expected,
+                "选项「\(testCase.option)」推导期望 \(testCase.expected ?? "nil")")
+        }
+    }
+
+    /// 包含匹配层的最长匹配吸收：短键命中区间被长键覆盖时不再独立计歧义
+    /// （「中国」⊂「中国台湾」不误报）；吸收后多国仍歧义。
+    func testSuggestedCountryCodeAbsorbsOverlappingContainedKeys() {
+        let table = RegionCountryTable(
+            regions: ["中国": "CN", "台湾": "TW", "中国台湾": "TW", "美国": "US"])
+        XCTAssertEqual(table.suggestedCountryCode(forOption: "中国台湾延迟"), "TW")
+        XCTAssertEqual(table.suggestedCountryCode(forOption: "中国 02"), "CN")
+        XCTAssertNil(table.suggestedCountryCode(forOption: "中国/台湾"), "两地区并列歧义")
+        XCTAssertNil(table.suggestedCountryCode(forOption: "中国美国"), "互不覆盖的两命中歧义")
     }
 
     func testDetectRegionLockCandidatesEmptyWithoutMatch() throws {

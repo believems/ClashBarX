@@ -503,9 +503,10 @@ extension AppViewModel {
         }
     }
 
-    /// 地区名→国家码建议（仅建议；无匹配必须手选）。
+    /// 地区名→国家码建议（供期望国家自动推导；带后缀／装饰的组名按旗帜、词边界、
+    /// 包含降级推导，多国歧义或无匹配返回 nil 须手选）。
     func regionLockSuggestedCountry(for option: String) -> String? {
-        RegionCountryTable.load()?.countryCode(for: option)
+        RegionCountryTable.load()?.suggestedCountryCode(forOption: option)
     }
 
     // MARK: - 界面判定（纯逻辑）
