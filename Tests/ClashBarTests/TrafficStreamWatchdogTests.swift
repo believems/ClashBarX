@@ -282,7 +282,8 @@ final class TrafficStreamWatchdogTests: XCTestCase {
         model.cancelStream(.traffic)
         XCTAssertNil(model.streamCoordinator.streamWebSocketTasks["traffic"])
 
-        for _ in 0..<100 {
+        // 看门狗 5 秒巡检一轮；上限取三倍周期，高负载下不让调度延迟误判为未重建。
+        for _ in 0..<300 {
             if model.streamCoordinator.streamWebSocketTasks["traffic"] != nil { break }
             try await Task.sleep(nanoseconds: 50_000_000)
         }
