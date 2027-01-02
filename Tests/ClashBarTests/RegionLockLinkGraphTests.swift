@@ -251,7 +251,11 @@ final class RegionLockLinkGraphTests: XCTestCase {
 
     /// 选项级不可判定：提供者本地缓存缺失的地区（目录在）候选数 nil，label 标注
     /// 目录不可判定、不冒充空池——与「目录整体不可得」的 nil 同一口径。
-    func testChangeLockOptionsUndeterminableProviderGroupCountsNil() {
+    func testChangeLockOptionsUndeterminableProviderGroupCountsNil() throws {
+        let workingDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: workingDirectory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: workingDirectory) }
         let yaml = """
         proxy-providers:
           link1:
@@ -272,7 +276,7 @@ final class RegionLockLinkGraphTests: XCTestCase {
         let catalog = RegionCandidateResolver.resolve(
             configID: "cfg-linkgraph-remote-miss",
             yaml: yaml,
-            providers: RegionProviderContentLoader.load(yaml: yaml, workingDirectory: nil))
+            providers: RegionProviderContentLoader.load(yaml: yaml, workingDirectory: workingDirectory))
         let options = RegionLockLinkGraphAssembler.changeLockOptions(
             originalOptions: ["缓存缺失地区", "空池地区"],
             catalog: catalog,

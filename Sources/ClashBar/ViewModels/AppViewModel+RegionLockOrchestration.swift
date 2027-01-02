@@ -1001,7 +1001,7 @@ extension AppViewModel {
             for (name, info) in catalog.groups
                 where RegionCandidateResolver.normalizedGroupType(info.type) == "select"
             {
-                var counts: [String: Int] = [:]
+                var counts: [String: Int?] = [:]
                 for member in info.members {
                     counts[member.displayName] = RegionLockProbeTargetCollector.candidateCount(
                         option: member.displayName, catalog: catalog)

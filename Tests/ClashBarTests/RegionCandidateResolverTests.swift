@@ -573,6 +573,52 @@ final class RegionCandidateResolverTests: XCTestCase {
             snapshots["esc"]?.unavailableReason?.contains("越出工作目录") ?? false, "如实记越界原因")
         XCTAssertEqual(snapshots["abs-out"]?.nodes?.count, 3, "绝对路径保留（与内核同口径）")
     }
+
+    /// 符号链接绕道：工作目录内的链接指向目录外＝越界；指向目录内照常读。
+    func testProviderSymlinkEscapeWorkingDirectoryUnavailable() throws {
+        try self.write(self.providerP1, to: "esc.yaml", in: self.home)
+        try self.write(self.providerP2, to: "esc-in.yaml")
+        try FileManager.default.createSymbolicLink(
+            atPath: self.workingDirectory.appendingPathComponent("esc-link.yaml").path,
+            withDestinationPath: "../esc.yaml")
+        try FileManager.default.createSymbolicLink(
+            atPath: self.workingDirectory.appendingPathComponent("in-link.yaml").path,
+            withDestinationPath: "esc-in.yaml")
+        let yaml = """
+        proxy-providers:
+          esc:
+            type: http
+            url: https://provider.example.invalid/sub.yaml
+            path: esc-link.yaml
+          inside:
+            type: http
+            url: https://provider.example.invalid/sub.yaml
+            path: in-link.yaml
+        """
+
+        let snapshots = RegionProviderContentLoader.load(yaml: yaml, workingDirectory: self.workingDirectory)
+
+        XCTAssertNil(snapshots["esc"]?.nodes, "链接目标越出工作目录＝越界不读")
+        XCTAssertTrue(
+            snapshots["esc"]?.unavailableReason?.contains("越出工作目录") ?? false, "如实记越界原因")
+        XCTAssertEqual(snapshots["inside"]?.nodes?.count, 2, "链接目标仍在工作目录内照常读")
+    }
+
+    /// 工作目录不可用时相对路径一律不可用（不相对进程当前目录猜读）。
+    func testLoaderRelativePathWithoutWorkingDirectoryUnavailable() {
+        let yaml = """
+        proxy-providers:
+          rel:
+            type: file
+            path: no-such-dir/missing.yaml
+        """
+
+        let snapshots = RegionProviderContentLoader.load(yaml: yaml, workingDirectory: nil)
+
+        XCTAssertNil(snapshots["rel"]?.nodes, "无工作目录不读相对路径")
+        XCTAssertTrue(
+            snapshots["rel"]?.unavailableReason?.contains("工作目录不可用") ?? false, "如实记工作目录不可用")
+    }
 }
 
 /// 成员显示名（断言用）。

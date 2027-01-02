@@ -188,8 +188,9 @@ extension AppViewModel {
     /// 发起改锁确认：新选项须在原始目录内且非空池；同目标无变化不弹。
     /// proposedCountry 供期望国家编辑入口传入草稿；缺省取国家码建议表（无匹配为空须手选）。
     /// v1.5 件L L2.3c1 评审 M1：已锁地区变空仍可仅改期望国家（:330）——同选项且
-    /// 国家草稿非空、异于现值时豁免空池守卫。评审 M2：目录不可解析（候选数 nil）
-    /// 在此拦截并提示，不送协调器静默拒绝。
+    /// 国家草稿非空、异于现值时豁免空池守卫，不可判定守卫同此豁免（状态机两类拒绝
+    /// 均带换选项条件）。评审 M2：候选数 nil（目录不可判定）的非同选项请求在此
+    /// 拦截并提示，不送协调器静默拒绝。
     func requestRegionLockChange(option: String, proposedCountry: String? = nil) {
         guard let policy = self.regionLockPolicy, policy.enabled, !policy.group.isEmpty,
               !self.isRemoteTarget, !self.isRemoteOnly
@@ -202,11 +203,11 @@ extension AppViewModel {
             && trimmedProposed.uppercased() != policy.country
         if !countryOnlyChange {
             guard !target.isEmptyPool else { return }
+            guard target.candidateCount != nil else {
+                self.regionLockSettingsNotice = self.tr("ui.settings.region_lock_change_undeterminable", option)
+                return
+            }
             if option == policy.option { return }
-        }
-        guard target.candidateCount != nil else {
-            self.regionLockSettingsNotice = self.tr("ui.settings.region_lock_change_undeterminable", option)
-            return
         }
         let country = proposedCountry ?? self.regionLockSuggestedCountry(for: option) ?? ""
         self.regionLockSettingsNotice = nil

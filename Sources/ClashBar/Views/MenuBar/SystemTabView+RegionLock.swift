@@ -664,7 +664,7 @@ struct RegionLockEnableConsentView: TranslatingView {
         self.group = name
         self.regionOptions = self.appViewModel.regionLockRegionOptions(group: name)
         if !self.regionOptions.contains(where: { $0.name == self.option }) {
-            self.option = self.regionOptions.first(where: { !$0.isEmptyPool })?.name ?? ""
+            self.option = self.regionOptions.first(where: { $0.isSelectable })?.name ?? ""
         }
         self.country = self.appViewModel.regionLockSuggestedCountry(for: self.option) ?? ""
     }

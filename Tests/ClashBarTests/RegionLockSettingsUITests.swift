@@ -1161,6 +1161,28 @@ final class RegionLockSettingsUITests: XCTestCase {
         model.configService.selectConfig(url)
     }
 
+    /// 已锁地区候选不可判定时，同选项仅改期望国家的请求照常可发（与空池守卫同豁免）。
+    func testCountryOnlyChangeAllowedWhenLockedOptionUndeterminable() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        let providersDir = self.directories.rootDirectoryURL.appendingPathComponent("providers")
+        try FileManager.default.createDirectory(at: providersDir, withIntermediateDirectories: true)
+        try self.providerYAML.data(using: .utf8)?
+            .write(to: providersDir.appendingPathComponent("link1.yaml"), options: .atomic)
+        try self.selectRemoteMissConfig(model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        try FileManager.default.removeItem(at: providersDir.appendingPathComponent("link1.yaml"))
+
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "JP")
+
+        let request = try XCTUnwrap(model.regionLockChangeRequest, "同选项仅改期望国家不被不可判定拦截")
+        XCTAssertEqual(request.newOption, "美国AI")
+        XCTAssertEqual(request.proposedCountry, "JP")
+        XCTAssertEqual(request.oldOption, "美国AI")
+    }
+
     func testChangeRequestUndeterminableCatalogShowsNotice() async throws {
         let (model, configID) = try self.preparedModel()
         let recorder = Recorder()

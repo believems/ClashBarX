@@ -82,9 +82,17 @@ enum RegionProviderContentLoader {
             return RegionProviderSnapshot(name: name, nodes: nil, unavailableReason: reason)
         }
         let url = Self.resolveFileProviderURL(path: path, workingDirectory: workingDirectory)
-        if !path.hasPrefix("/"), Self.escapesWorkingDirectory(url: url, base: workingDirectory) {
-            return RegionProviderSnapshot(
-                name: name, nodes: nil, unavailableReason: "提供者路径越出工作目录：\(path)")
+        if !path.hasPrefix("/") {
+            guard let base = workingDirectory else {
+                return RegionProviderSnapshot(
+                    name: name,
+                    nodes: nil,
+                    unavailableReason: "工作目录不可用，无法解析提供者相对路径：\(path)")
+            }
+            if Self.escapesWorkingDirectory(url: url, base: base) {
+                return RegionProviderSnapshot(
+                    name: name, nodes: nil, unavailableReason: "提供者路径越出工作目录：\(path)")
+            }
         }
         if let nodes = Self.readFileProviderNodes(at: url) {
             return RegionProviderSnapshot(name: name, nodes: nodes, unavailableReason: nil)
@@ -100,12 +108,12 @@ enum RegionProviderContentLoader {
         return RegionProviderSnapshot(name: name, nodes: nil, unavailableReason: reason)
     }
 
-    /// 相对路径越界判定：解析并标准化后目标须落在工作目录内（含本目录）；绝对路径
-    /// 不做该判定（与内核对绝对 path 的处理口径一致，保留直读）。
-    private static func escapesWorkingDirectory(url: URL, base: URL?) -> Bool {
-        guard let base else { return false }
-        let target = url.standardizedFileURL.path
-        let root = base.standardizedFileURL.path
+    /// 相对路径越界判定：目标与基准先解析符号链接再标准化，目标须落在工作目录内
+    /// （含本目录）——工作目录内的符号链接指向目录外同样算越界；绝对路径不做该判定
+    /// （与内核对绝对 path 的处理口径一致，保留直读）。
+    private static func escapesWorkingDirectory(url: URL, base: URL) -> Bool {
+        let target = url.resolvingSymlinksInPath().standardizedFileURL.path
+        let root = base.resolvingSymlinksInPath().standardizedFileURL.path
         return target != root && !target.hasPrefix(root + "/")
     }
 
