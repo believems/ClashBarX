@@ -144,6 +144,26 @@ struct RegionLockLinkGraphView: TranslatingView {
                     self.tr("ui.regionlock.linkgraph.next_recheck"),
                     value: ValueFormatter.dateTime(nextRecheckAt))
             }
+            // r19 D35：零证据提示行（与设置区同口径；实测证据、手动轮、解除或改锁时撤下）。
+            switch model.zeroEvidencePrompt {
+            case let .retryScheduled(at, attempt):
+                self.hintRow(
+                    self.tr("ui.settings.region_lock_retry_scheduled", ValueFormatter.dateTime(at), attempt, 5),
+                    symbol: "arrow.triangle.2.circlepath",
+                    color: nativeWarning.opacity(T.Opacity.solid))
+            case .retryExhausted:
+                self.hintRow(
+                    self.tr("ui.settings.region_lock_retry_exhausted"),
+                    symbol: "exclamationmark.circle",
+                    color: nativeWarning.opacity(T.Opacity.solid))
+            case .manualOnly:
+                self.hintRow(
+                    self.tr("ui.settings.region_lock_zero_evidence_manual"),
+                    symbol: "info.circle",
+                    color: nativeTertiaryLabel)
+            case nil:
+                EmptyView()
+            }
             if let blockedReason = model.blockedReason {
                 self.hintRow(
                     RegionLockLinkGraphText.blockedReasonText(blockedReason, t: { self.tr($0) }),

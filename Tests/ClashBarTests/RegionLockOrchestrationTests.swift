@@ -344,6 +344,31 @@ final class RegionLockOrchestrationTests: XCTestCase {
             }
             return RegionExitProbeRunResult(outcomes: outcomes, didComplete: true, interruption: nil)
         }
+
+        /// 全员未知（零实测证据；D35 阶梯登记口径）。
+        nonisolated static func zeroEvidenceResult(
+            for request: RegionLockProbeRequest,
+            at sampledAt: Date,
+            interruption: RegionExitProbeRunResult.Interruption? = nil) -> RegionExitProbeRunResult
+        {
+            let outcomes = request.nodes.map { node in
+                RegionNodeProber.unknownOutcome(
+                    entry: RegionProbeNodeEntry(
+                        nodeName: node.name,
+                        identity: node.identity,
+                        groupName: "",
+                        listenerName: "",
+                        port: 0,
+                        credential: RegionProbeCredential(username: "", password: "")),
+                    reason: .noResponse,
+                    ipv6Enabled: request.ipv6Enabled,
+                    port: nil)
+            }
+            return RegionExitProbeRunResult(
+                outcomes: outcomes,
+                didComplete: interruption == nil,
+                interruption: interruption)
+        }
     }
 
     /// 完整启用并核验到已锁定（默认全员同国合格）。
@@ -962,6 +987,88 @@ final class RegionLockOrchestrationTests: XCTestCase {
         await self.waitUntil("切回应触发核对应用") {
             recorder.readbackExpectations.count > 1 || recorder.submittedLaunches.count > submitCount
         }
+    }
+
+    // MARK: - D35 零证据退避重试（端到端）
+
+    /// 启用后首轮零证据→登记 30 秒档；到期 .periodicDue 以 zeroEvidenceRetry 发轮；
+    /// 再零证据→第 2 档；后续任一轮取得实测证据→结束阶梯并撤提示。
+    func testZeroEvidenceRetryLadderThroughOrchestration() async throws {
+        let (model, _) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        recorder.probeHandler = { request in
+            Recorder.zeroEvidenceResult(for: request, at: recorder.currentNow())
+        }
+        await model.enableRegionLock(group: "国外AI", option: "美国AI", country: "US")
+        await self.waitUntil("首轮零证据应登记 30 秒档") {
+            model.regionLockState.zeroEvidenceRetryCount == 1
+        }
+        let base = recorder.currentNow()
+        XCTAssertEqual(
+            (model.regionLockState.pendingZeroEvidenceRetryAt?.timeIntervalSince(base) ?? -1),
+            30,
+            accuracy: 1.5)
+        XCTAssertEqual(model.regionLockState.nextRecheckAt, model.regionLockState.pendingZeroEvidenceRetryAt)
+        // 提示行派生：已排程自动重试（第 1/5 次）。
+        XCTAssertEqual(
+            AppViewModel.regionLockZeroEvidencePrompt(state: model.regionLockState),
+            try .retryScheduled(at: XCTUnwrap(model.regionLockState.pendingZeroEvidenceRetryAt), attempt: 1))
+
+        // 推进时钟越过重试时刻：.periodicDue 以 zeroEvidenceRetry 发轮（不清计数）。
+        recorder.clockAdvance = 31
+        await model.regionLockHandle(.periodicDue, effects: recorder.effects(for: model))
+        await self.waitUntil("重试轮应已发出") {
+            model.regionLockControl.activeProbe?.reason == .zeroEvidenceRetry
+        }
+        await self.waitUntil("重试轮零证据应登记第 2 档") {
+            model.regionLockState.zeroEvidenceRetryCount == 2
+        }
+        XCTAssertEqual(
+            (model.regionLockState.pendingZeroEvidenceRetryAt?.timeIntervalSince(recorder.currentNow()) ?? -1),
+            120,
+            accuracy: 1.5)
+
+        // 后续任一轮取得实测证据：结束阶梯、撤提示。
+        recorder.probeHandler = { request in
+            Recorder.qualifiedResult(for: request, at: Date())
+        }
+        recorder.clockAdvance += 130
+        await model.regionLockHandle(.periodicDue, effects: recorder.effects(for: model))
+        await self.waitUntil("证据轮收尾应结束阶梯") {
+            model.regionLockState.zeroEvidenceRetryCount == 0
+        }
+        XCTAssertNil(model.regionLockState.pendingZeroEvidenceRetryAt)
+        XCTAssertNil(AppViewModel.regionLockZeroEvidencePrompt(state: model.regionLockState))
+        XCTAssertEqual(model.regionLockState.phase, .locked)
+    }
+
+    /// 仅手动模式零证据：不排程、提示「可手动重新核验」。
+    func testZeroEvidenceManualOnlyModePromptsWithoutScheduling() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国AI"
+        policy.country = "US"
+        policy.probeIntervalHours = 0
+        model.regionLockPolicyStore.replacePolicy(configID: configID, policy)
+        recorder.probeHandler = { request in
+            Recorder.zeroEvidenceResult(for: request, at: recorder.currentNow())
+        }
+        // 仅手动模式：周期为 0 不自动发轮；用户手动轮零证据→提示可手动重验。
+        await model.regionLockRequestManualProbe()
+        await self.waitUntil("仅手动零证据轮应完成") {
+            model.regionLockState.zeroEvidenceManualOnly
+        }
+        XCTAssertEqual(model.regionLockState.zeroEvidenceRetryCount, 0, "不自动重试")
+        XCTAssertNil(model.regionLockState.pendingZeroEvidenceRetryAt)
+        XCTAssertNil(model.regionLockState.nextRecheckAt)
+        XCTAssertEqual(
+            AppViewModel.regionLockZeroEvidencePrompt(state: model.regionLockState),
+            .manualOnly)
     }
 
     // MARK: - 保护未确认
@@ -2140,6 +2247,10 @@ final class RegionLockOrchestrationTests: XCTestCase {
                 ["dns.nameserver"]),
             (.productUnreadable, "app.regionlock.environment_product_unreadable", []),
             (.yamlUnparsable, "app.regionlock.environment_yaml_unparsable", []),
+            (
+                .dnsRoutingViaNonDirectGroup(group: "代理DNS"),
+                "app.regionlock.environment_dns_via_non_direct_group",
+                ["代理DNS"]),
             (.corpProxyNodeMissing, "app.regionlock.environment_corp_node_missing", []),
             (.corpProxyNodeIncomplete, "app.regionlock.environment_corp_node_incomplete", []),
         ]

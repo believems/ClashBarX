@@ -124,6 +124,8 @@ enum RegionLockProbeReason: Equatable, Sendable {
     case lockChange
     /// 切回本地后的核对。
     case switchBack
+    /// r19 D35：零证据退避重试到期（经 .periodicDue 分流发起，不清零阶梯）。
+    case zeroEvidenceRetry
 }
 
 // MARK: - 意图
@@ -504,6 +506,8 @@ enum RegionLockCoordinator {
         runtime.lastVerifiedAt = nil
         runtime.nextRecheckAt = nil
         runtime.phase = .pendingVerification
+        // r19 D35：改锁即撤下零证据提示并结束阶梯（lockChange 轮开始时也清零）。
+        self.clearZeroEvidenceLadder(runtime: &runtime)
         // 作废在途探测（停核／运行两路都要：旧回包不得覆盖新目标；连带清进度，B41）。
         self.invalidateActiveProbe(control: &control, runtime: &runtime)
         control.pendingDriftRecheck = false
@@ -597,43 +601,6 @@ enum RegionLockCoordinator {
         // 显式 0＝仅手动：更新或失效仍撤销旧准入并提示重测，不静默发请求。
         return [.invalidateAdmissionScope, .applyRestricted(reason: .admissionUpdate)]
             + Self.recheckPromptIntents()
-    }
-
-    // MARK: 周期与唤醒
-
-    private static func handlePeriodicDue(
-        control: inout RegionLockControlState,
-        runtime: inout RegionLockRuntimeState,
-        world: RegionLockWorld) -> [RegionLockIntent]
-    {
-        guard let policy = world.policy, policy.enabled, !policy.group.isEmpty, world.configID != nil,
-              !world.isRemoteTarget, !world.isRemoteOnly, world.isCoreRunning, policy.probeIntervalHours > 0,
-              isDue(runtime: runtime, world: world) else { return [] }
-        return self.beginProbe(control: &control, runtime: &runtime, world: world, reason: .periodic)
-    }
-
-    private static func handleWake(
-        control: inout RegionLockControlState,
-        runtime: inout RegionLockRuntimeState,
-        world: RegionLockWorld) -> [RegionLockIntent]
-    {
-        guard let policy = world.policy, policy.enabled, !policy.group.isEmpty, world.configID != nil,
-              !world.isRemoteTarget, !world.isRemoteOnly, world.isCoreRunning
-        else { return [] }
-        if policy.probeIntervalHours > 0 {
-            // 唤醒补到期检查。
-            guard Self.isDue(runtime: runtime, world: world) else { return [] }
-            return self.beginProbe(control: &control, runtime: &runtime, world: world, reason: .wakeDue)
-        }
-        // 仅手动模式：唤醒只补「失效撤销 + 提示」，不发请求。
-        guard world.evidence.hasEvidence, world.evidence.qualified == 0 else { return [] }
-        return [.invalidateAdmissionScope, .applyRestricted(reason: .admissionUpdate)]
-            + Self.recheckPromptIntents()
-    }
-
-    private static func isDue(runtime: RegionLockRuntimeState, world: RegionLockWorld) -> Bool {
-        guard let next = runtime.nextRecheckAt else { return runtime.lastVerifiedAt == nil }
-        return next <= world.now
     }
 
     // MARK: 远程
@@ -967,7 +934,8 @@ enum RegionLockCoordinator {
                     recheckIntervalHours: policy.probeIntervalHours),
                 portHint: outcome.port,
                 policyFingerprint: policy.judgmentFingerprint,
-                unknownReason: outcome.unknownReasonRawValue))
+                unknownReason: outcome.unknownReasonRawValue,
+                unknownReasonDetail: outcome.unknownReasonDetail))
             if outcome.status == .unqualified,
                world.evidence.previouslyQualifiedIdentities.contains(outcome.identity)
             {
@@ -979,6 +947,32 @@ enum RegionLockCoordinator {
             }
         }
         var intents: [RegionLockIntent] = [.recordAdmissions(entries)]
+
+        // r19 D35：任一轮取得实测证据即结束阶梯（计数归零、清 pending、撤两类提示；
+        // 不改 nextRecheckAt、不取消已排程任务——常规收尾按既有规则重写与重排）。
+        // 整组轮零证据且非取消→登记退避重试（改写 nextRecheckAt 与
+        // pendingZeroEvidenceRetryAt 并经 .scheduleCheck 排程；限流耗尽从 15 分档起）。
+        // 单节点重测轮（identities 非 nil）不登记；被取消的整轮不登记；偏离重测轮
+        // 零证据同样登记（置于 drift-confirmation 早退之前，早退分支同样生效）。
+        let hasMeasuredEvidence = result.outcomes.contains { outcome in
+            outcome.status == .qualified || outcome.status == .unqualified
+        }
+        if hasMeasuredEvidence {
+            self.clearZeroEvidenceLadder(runtime: &runtime)
+        }
+        let zeroEvidenceRound = active.identities == nil && !hasMeasuredEvidence
+            && result.interruption != .cancelled
+        var didRegisterZeroEvidence = false
+        if zeroEvidenceRound {
+            intents.append(contentsOf: self.registerZeroEvidenceRetry(
+                runtime: &runtime,
+                policy: policy,
+                world: world,
+                interruption: result.interruption))
+            didRegisterZeroEvidence = runtime.pendingZeroEvidenceRetryAt != nil
+                || runtime.zeroEvidenceManualOnly
+                || runtime.zeroEvidenceRetryExhausted
+        }
 
         if control.awaitingDriftConfirmation {
             // 提示＋重测并保持阻断至确认：重测通过也须手工确认（D14 第三档）；
@@ -1011,7 +1005,12 @@ enum RegionLockCoordinator {
             }
         }
 
-        if policy.probeIntervalHours > 0 {
+        if didRegisterZeroEvidence, policy.probeIntervalHours > 0 {
+            // 登记已改写 nextRecheckAt／pending 并排程（或封顶回常规周期），此处不重写。
+        } else if zeroEvidenceRound, policy.probeIntervalHours == 0 {
+            // 仅手动模式：不自动重试、不排程（提示已在登记路径置位）。
+            runtime.nextRecheckAt = nil
+        } else if policy.probeIntervalHours > 0 {
             runtime.nextRecheckAt = world.now.addingTimeInterval(Double(policy.probeIntervalHours) * 3600)
             intents.append(.scheduleCheck(at: runtime.nextRecheckAt!))
         } else {
@@ -1047,6 +1046,16 @@ enum RegionLockCoordinator {
             policyFingerprint: policy.judgmentFingerprint,
             submitBaseline: world.submitSequence,
             identities: identities)
+        // r19 D35：按发轮原因清零阶梯（合并轮按在途轮 reason 判定——在途时新请求
+        // 被「每代单任务」合并，不会走到这里）。manual／externalChange／lockChange／
+        // switchBack 清零；startup／enablement／periodic／wakeDue／driftRecheck／
+        // zeroEvidenceRetry 不清（zeroEvidenceRetry 只消费 pending，不清计数）。
+        switch reason {
+        case .manual, .externalChange, .lockChange, .switchBack:
+            self.clearZeroEvidenceLadder(runtime: &runtime)
+        case .startup, .enablement, .periodic, .wakeDue, .driftRecheck, .zeroEvidenceRetry:
+            break
+        }
         if !(control.awaitingDriftConfirmation && reason == .driftRecheck) {
             runtime.phase = .pendingVerification
         }
@@ -1489,5 +1498,117 @@ extension RegionLockCoordinator {
         runtime.nextRecheckAt = next
         intents.append(.scheduleCheck(at: next))
         return intents
+    }
+}
+
+// MARK: - 零证据退避重试（r19 D35；按声明体分计迁入扩展，语义不变）
+
+extension RegionLockCoordinator {
+    /// 阶梯档位（秒）：计数 1～5 → 30 秒／2 分／5 分／15 分／30 分。
+    static let zeroEvidenceLadder: [Int: TimeInterval] = [1: 30, 2: 120, 3: 300, 4: 900, 5: 1800]
+
+    /// 阶梯容量（第 5 次重试仍零证据即封顶）。
+    static let zeroEvidenceMaxAttempts = 5
+
+    /// 结束阶梯：计数归零、清 pending、撤「已停止」与「仅手动」提示（不动 nextRecheckAt）。
+    fileprivate static func clearZeroEvidenceLadder(runtime: inout RegionLockRuntimeState) {
+        runtime.zeroEvidenceRetryCount = 0
+        runtime.pendingZeroEvidenceRetryAt = nil
+        runtime.zeroEvidenceRetryExhausted = false
+        runtime.zeroEvidenceManualOnly = false
+    }
+
+    /// 登记一次零证据重试：计数加一取档排程；第 5 次重试后仍零证据（计数已达上限）
+    /// 封顶——计数归零、清 pending、回常规周期并提示「自动重试已停止」；仅手动模式
+    /// （频率 0）不自动重试，只提示可手动重验。限流耗尽中断的整轮跳过 30 秒／2 分／
+    /// 5 分，从 15 分档起；后续仍限流取 30 分档。
+    private static func registerZeroEvidenceRetry(
+        runtime: inout RegionLockRuntimeState,
+        policy: RegionLockPolicyRecord,
+        world: RegionLockWorld,
+        interruption: RegionExitProbeRunResult.Interruption?) -> [RegionLockIntent]
+    {
+        // 仅手动模式（频率 0）：不自动重试，只提示「可手动重新核验」。
+        guard policy.probeIntervalHours > 0 else {
+            runtime.pendingZeroEvidenceRetryAt = nil
+            runtime.zeroEvidenceRetryCount = 0
+            runtime.zeroEvidenceRetryExhausted = false
+            runtime.zeroEvidenceManualOnly = true
+            return []
+        }
+        let rateLimited = interruption == .rateBudgetExhausted
+        if runtime.zeroEvidenceRetryCount >= Self.zeroEvidenceMaxAttempts {
+            // 第 5 次重试仍零证据：结束本阶梯——计数归零、清 pending、nextRecheckAt
+            // 回常规周期并提示；封顶后常规周期轮再零证据按新一轮阶梯从 30 秒档起。
+            runtime.zeroEvidenceRetryCount = 0
+            runtime.pendingZeroEvidenceRetryAt = nil
+            runtime.zeroEvidenceRetryExhausted = true
+            runtime.zeroEvidenceManualOnly = false
+            runtime.nextRecheckAt = world.now.addingTimeInterval(Double(policy.probeIntervalHours) * 3600)
+            return [.scheduleCheck(at: runtime.nextRecheckAt!)]
+        }
+        runtime.zeroEvidenceRetryCount += 1
+        let attempt = runtime.zeroEvidenceRetryCount
+        let ladderTier = Self.zeroEvidenceLadder[attempt] ?? 1800
+        let delay: TimeInterval = if rateLimited {
+            // 限流档位：首次（本阶梯首个登记）从 15 分档起、后续取 30 分档；
+            // 不短于正常阶梯档位（只跳高不调低）。
+            max(ladderTier, attempt == 1 ? 15 * 60 : 30 * 60)
+        } else {
+            ladderTier
+        }
+        runtime.zeroEvidenceRetryExhausted = false
+        runtime.zeroEvidenceManualOnly = false
+        let retryAt = world.now.addingTimeInterval(delay)
+        runtime.pendingZeroEvidenceRetryAt = retryAt
+        runtime.nextRecheckAt = retryAt
+        return [.scheduleCheck(at: retryAt)]
+    }
+}
+
+// MARK: 周期与唤醒（按声明体分计迁入扩展，语义不变）
+
+extension RegionLockCoordinator {
+    // MARK: 周期与唤醒
+
+    private static func handlePeriodicDue(
+        control: inout RegionLockControlState,
+        runtime: inout RegionLockRuntimeState,
+        world: RegionLockWorld) -> [RegionLockIntent]
+    {
+        guard let policy = world.policy, policy.enabled, !policy.group.isEmpty, world.configID != nil,
+              !world.isRemoteTarget, !world.isRemoteOnly, world.isCoreRunning, policy.probeIntervalHours > 0,
+              isDue(runtime: runtime, world: world) else { return [] }
+        // r19 D35：待发的零证据重试已到期→以 .zeroEvidenceRetry 发轮（并消费 pending，
+        // 重试轮仍在途；计数保留供下一次登记）；否则按常规 .periodic。
+        if let pending = runtime.pendingZeroEvidenceRetryAt, pending <= world.now {
+            runtime.pendingZeroEvidenceRetryAt = nil
+            return self.beginProbe(control: &control, runtime: &runtime, world: world, reason: .zeroEvidenceRetry)
+        }
+        return self.beginProbe(control: &control, runtime: &runtime, world: world, reason: .periodic)
+    }
+
+    private static func handleWake(
+        control: inout RegionLockControlState,
+        runtime: inout RegionLockRuntimeState,
+        world: RegionLockWorld) -> [RegionLockIntent]
+    {
+        guard let policy = world.policy, policy.enabled, !policy.group.isEmpty, world.configID != nil,
+              !world.isRemoteTarget, !world.isRemoteOnly, world.isCoreRunning
+        else { return [] }
+        if policy.probeIntervalHours > 0 {
+            // 唤醒补到期检查。
+            guard Self.isDue(runtime: runtime, world: world) else { return [] }
+            return self.beginProbe(control: &control, runtime: &runtime, world: world, reason: .wakeDue)
+        }
+        // 仅手动模式：唤醒只补「失效撤销 + 提示」，不发请求。
+        guard world.evidence.hasEvidence, world.evidence.qualified == 0 else { return [] }
+        return [.invalidateAdmissionScope, .applyRestricted(reason: .admissionUpdate)]
+            + Self.recheckPromptIntents()
+    }
+
+    private static func isDue(runtime: RegionLockRuntimeState, world: RegionLockWorld) -> Bool {
+        guard let next = runtime.nextRecheckAt else { return runtime.lastVerifiedAt == nil }
+        return next <= world.now
     }
 }

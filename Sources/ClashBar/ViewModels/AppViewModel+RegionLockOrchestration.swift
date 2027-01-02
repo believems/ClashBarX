@@ -104,6 +104,14 @@ struct RegionLockRuntimeState: Equatable, Sendable {
     var environmentUnequivalenceReason: RegionLockEnvironmentSampleFailure?
     /// D14 第三档：重测通过仍保持阻断，等待手工确认。
     var driftPendingConfirmation = false
+    /// r19 D35：零证据退避重试阶梯计数（0～5，不持久化；0＝无待重试）。
+    var zeroEvidenceRetryCount = 0
+    /// r19 D35：待发的零证据重试时刻（nil＝无待重试；与 nextRecheckAt 同值）。
+    var pendingZeroEvidenceRetryAt: Date?
+    /// r19 D35：重试封顶提示在位（后续任一轮取得实测证据／手动轮／解除／改锁撤下）。
+    var zeroEvidenceRetryExhausted = false
+    /// r19 D35：仅手动模式零证据提示在位（撤下条件同上）。
+    var zeroEvidenceManualOnly = false
 
     init() {}
 
@@ -136,6 +144,10 @@ struct RegionLockRuntimeState: Equatable, Sendable {
         self.blockedReason = nil
         self.environmentUnequivalenceReason = nil
         self.driftPendingConfirmation = false
+        self.zeroEvidenceRetryCount = 0
+        self.pendingZeroEvidenceRetryAt = nil
+        self.zeroEvidenceRetryExhausted = false
+        self.zeroEvidenceManualOnly = false
     }
 
     /// 追加偏离记录（封顶保留最近若干条）并合并实测国家。
@@ -154,6 +166,107 @@ struct RegionLockRuntimeState: Equatable, Sendable {
                 self.measuredCountries.insert(country.uppercased())
             }
         }
+    }
+}
+
+// MARK: - 零证据提示（r19 D35；设置区状态行与链路图摘要共用）
+
+/// 零证据提示三态：已排程自动重试（时刻＋第 k/5 次）／自动重试已停止／仅手动。
+/// 两种提示在后续任一轮取得实测证据、用户手动轮开始、解除或改锁时撤下。
+enum RegionLockZeroEvidencePrompt: Equatable, Sendable {
+    case retryScheduled(at: Date, attempt: Int)
+    case retryExhausted
+    case manualOnly
+}
+
+extension AppViewModel {
+    /// 零证据提示行派生（nil＝无提示）：pending 优先，其次封顶提示，再次仅手动提示。
+    nonisolated static func regionLockZeroEvidencePrompt(state: RegionLockRuntimeState)
+    -> RegionLockZeroEvidencePrompt? {
+        if let pending = state.pendingZeroEvidenceRetryAt {
+            return .retryScheduled(at: pending, attempt: state.zeroEvidenceRetryCount)
+        }
+        if state.zeroEvidenceRetryExhausted { return .retryExhausted }
+        if state.zeroEvidenceManualOnly { return .manualOnly }
+        return nil
+    }
+
+    /// r19 B39④：未知节点按原因分列（reason[细分]×数，键序稳定）。
+    nonisolated static func regionLockProbeUnknownBreakdown(_ outcomes: [RegionNodeProbeOutcome]) -> String {
+        var counts: [String: Int] = [:]
+        for outcome in outcomes where outcome.status == .unknown {
+            let reason = outcome.unknownReasonRawValue ?? "?"
+            let key = outcome.unknownReasonDetail.map { "\(reason)[\($0)]" } ?? reason
+            counts[key, default: 0] += 1
+        }
+        return counts.keys.sorted().map { "\($0)×\(counts[$0]!)" }.joined(separator: "、")
+    }
+
+    /// r19 B39④：每轮一条摘要行（出站网卡或「未绑定」／节点数／合格／不合格／
+    /// 未知按原因分列／耗时／重试序号）。t 注入文案（测试可替换）。
+    nonisolated static func regionLockProbeSummaryMessage(
+        interfaceName: String?,
+        outcomes: [RegionNodeProbeOutcome],
+        duration: TimeInterval,
+        retryOrdinal: Int,
+        t: (String, [CVarArg]) -> String) -> String
+    {
+        let qualified = outcomes.filter { $0.status == .qualified }.count
+        let unqualified = outcomes.filter { $0.status == .unqualified }.count
+        let unknown = outcomes.filter { $0.status == .unknown }.count
+        let interfaceText = interfaceName ?? t("log.region_lock.probe_interface_unbound", [])
+        return t(
+            "log.region_lock.probe_summary",
+            [
+                interfaceText,
+                outcomes.count,
+                qualified,
+                unqualified,
+                unknown,
+                Self.regionLockProbeUnknownBreakdown(outcomes),
+                duration,
+                retryOrdinal,
+            ])
+    }
+
+    /// r19 B39③：保留／删除最近一轮探测核日志（脱敏后落盘 0600；存在未知节点且
+    /// 有 warning／error 行才写，否则删——仅最近一轮，全实测即删）。
+    nonisolated static func regionLockPersistProbeCoreLog(
+        outcomes: [RegionNodeProbeOutcome],
+        lines: [String],
+        to logsDirectory: URL,
+        fileManager: FileManager = .default)
+    {
+        let url = logsDirectory.appendingPathComponent("region-probe-last.log", isDirectory: false)
+        let hasUnknownNodes = outcomes.contains { $0.status == .unknown }
+        guard hasUnknownNodes, !lines.isEmpty else {
+            try? fileManager.removeItem(at: url)
+            return
+        }
+        let sanitized = RegionProbeLogSanitizer.sanitize(lines)
+        do {
+            try fileManager.createDirectory(at: logsDirectory, withIntermediateDirectories: true)
+            try sanitized.joined(separator: "\n").appending("\n").data(using: .utf8)?
+                .write(to: url, options: .atomic)
+            try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        } catch {
+            // 落盘失败不影响探测结论（诊断辅助文件，静默跳过）。
+        }
+    }
+
+    /// r19 D36：节点服务器全为 IP 字面量时无需 DNS（摘要留痕判定；payload JSON 的
+    /// server 字段全部为 v4／v6 字面量）。
+    nonisolated static func regionLockAllNodeServersAreIPLiterals(_ nodes: [RegionProbeTargetNode]) -> Bool {
+        guard !nodes.isEmpty else { return false }
+        for node in nodes {
+            guard let data = node.nodeJSON.data(using: .utf8),
+                  let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let server = payload["server"] as? String,
+                  RegionProbeAddressValidator.isIPv4Literal(server)
+                  || RegionProbeAddressValidator.isIPv6Literal(server)
+            else { return false }
+        }
+        return true
     }
 }
 
@@ -385,6 +498,7 @@ extension AppViewModel {
             if phaseBefore != .idle, self.regionLockState.phase == .idle {
                 self.regionLockLastLoggedEnvironmentFailure = nil
                 self.regionLockLastLoggedCatalogIssues = nil
+                self.regionLockLastLoggedDNSFragmentStrips = nil
             }
             for (index, intent) in intents.enumerated() {
                 let followUps = await self.executeRegionLockIntent(intent, effects: effects)
@@ -906,10 +1020,25 @@ extension AppViewModel {
             ipv6Enabled: policy.probeIPv6,
             // C1（复验）：主核 -d 目录＝geodata 供给源（与内核同目录约定）。
             geodataDirectory: context?.workingDirectory)
+        // r19 D36：节点服务器全为 IP 字面量时无需 DNS，摘要留痕。
+        if Self.regionLockAllNodeServersAreIPLiterals(request.nodes) {
+            self.appendLog(level: "info", message: self.tr("log.region_lock.probe_nodes_ip_only"))
+        }
+        // r19 B39④：本轮重试序号（发轮时刻的阶梯计数；证据轮／手动轮清零后恒 0）。
+        let retryOrdinal = self.regionLockState.zeroEvidenceRetryCount
         self.regionLockProbeTask = Task { [weak self, effects] in
+            let probeStartedAt = Date()
             let result = await effects.probe(request, generation)
+            let duration = Date().timeIntervalSince(probeStartedAt)
             guard let self else { return }
             self.regionLockLogProbeStartupDiagnostics(result.startupDiagnostics)
+            self.regionLockLogProbeSummary(
+                result: result, duration: duration, retryOrdinal: retryOrdinal)
+            // r19 B39③：存在未知节点时保留脱敏后的探测核 warning／error 行（仅最近一轮）。
+            Self.regionLockPersistProbeCoreLog(
+                outcomes: result.outcomes,
+                lines: result.probeCoreLogLines,
+                to: self.workingDirectoryManager.logsDirectoryURL)
             await self.regionLockHandle(
                 .probeSettled(generation: generation, result: result),
                 effects: effects)
@@ -1106,7 +1235,8 @@ extension AppViewModel {
     }
 
     /// 环境采样（纯读，无副作用）：取运行产物内容→采样；取不到内容＝产物不可读。
-    /// 启用前检查只用本版本，不改写运行态、不记日志。
+    /// 启用前检查只用本版本，不改写运行态、不记日志。r19 D36：从 /proxies 轮询数据
+    /// 带上代理快照（出站名单与分组成员，归一化直连等价判定用）。
     func regionLockEnvironmentSample() -> RegionLockEnvironmentSample {
         guard let content = self.regionLockRunningProductContent() else {
             return RegionLockEnvironmentSample(summary: nil, failure: .productUnreadable)
@@ -1115,14 +1245,17 @@ extension AppViewModel {
         return RegionLockEnvironmentSampler.sample(
             yaml: content,
             corpProxyNodeName: CorpProxyInjector.proxyName,
-            corpProxyExpected: corpInjected)
+            corpProxyExpected: corpInjected,
+            proxySnapshot: RegionProbeProxySnapshot.from(proxyGroups: self.proxyGroups))
     }
 
     /// 环境采样（带不可证原因）：先纯读采样，失败时如实把字段级原因写进运行态（状态区
-    /// 阻断提示行消费）并记 WARNING 日志（同一原因只记一次，成功即复位）。
+    /// 阻断提示行消费）并记 WARNING 日志（同一原因只记一次，成功即复位）；r19 D36：
+    /// 剥离的 DNS 出口片段按 info 留痕（只含通道名与片段名，同一集合只记一次）。
     func regionLockProbeEnvironmentSample() -> RegionLockEnvironmentSample {
         let sample = self.regionLockEnvironmentSample()
         self.regionLockState.environmentUnequivalenceReason = sample.failure
+        self.logRegionLockDNSFragmentStrips(sample.dnsFragmentStrips)
         guard let failure = sample.failure else {
             self.regionLockLastLoggedEnvironmentFailure = nil
             return sample
@@ -1136,6 +1269,37 @@ extension AppViewModel {
                     failure.reasonText(t: { key, args in L10n.t(key, language: self.uiLanguage, args: args) })))
         }
         return sample
+    }
+
+    /// r19 D36②：剥离登记 info 留痕（只含通道名与片段名，不含地址值；同一集合只记
+    /// 一次，无剥离即复位）。
+    private func logRegionLockDNSFragmentStrips(_ strips: [RegionProbeDNSFragmentStrip]) {
+        guard !strips.isEmpty else {
+            self.regionLockLastLoggedDNSFragmentStrips = nil
+            return
+        }
+        let signature = strips.map { "\($0.channel)#\($0.fragmentName)" }.sorted().joined(separator: "、")
+        guard self.regionLockLastLoggedDNSFragmentStrips != signature else { return }
+        self.regionLockLastLoggedDNSFragmentStrips = signature
+        self.appendLog(
+            level: "info",
+            message: self.tr("log.region_lock.probe_dns_fragment_stripped", signature))
+    }
+
+    /// r19 B39④：探测每轮一条摘要（出站网卡或「未绑定」／节点数／合格／不合格／
+    /// 未知按原因分列／耗时／重试序号）。
+    private func regionLockLogProbeSummary(
+        result: RegionExitProbeRunResult,
+        duration: TimeInterval,
+        retryOrdinal: Int)
+    {
+        let message = Self.regionLockProbeSummaryMessage(
+            interfaceName: result.egressInterfaceName,
+            outcomes: result.outcomes,
+            duration: duration,
+            retryOrdinal: retryOrdinal,
+            t: { key, args in L10n.t(key, language: self.uiLanguage, args: args) })
+        self.appendLog(level: "info", message: message)
     }
 
     /// 节点核验启动类诊断留痕（l4-probe-dns）：预检失败记 WARNING（含内核 -t 的

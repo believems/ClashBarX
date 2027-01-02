@@ -38,29 +38,41 @@ struct RegionProbeTargetNode: Equatable, Sendable {
 /// 「主核已禁用 DNS」用 isEnabled: false 显式表达，不用 nil。按域策略值为地址列表
 /// 形态（mihomo 允许「单个地址」或「地址列表」两种写法，采集时单地址归一为单元素
 /// 列表）；既非地址字符串也非地址列表的条目无法如实摘要，由调用方判不可证。
+/// r19 D36：nameserver／proxy-server-nameserver／default-nameserver／两个按域策略值
+/// 均为归一化后的串（采样层剥离 #出口片段）；defaultNameservers 与主核出站名单
+/// （proxyNames）／分组成员（groupMembers）随摘要传递。
 struct RegionProbeDNSSummary: Equatable, Sendable {
     var isEnabled: Bool
     var nameservers: [String]
     /// 主核 proxy-server-nameserver 有效值（前置代理与节点服务器域名的解析通道；
-    /// nil＝主核未设置该字段）。
+    /// nil＝主核未设置该字段；归一化后）。
     var proxyServerNameservers: [String]?
     /// 主核既有 nameserver-policy（nil＝未设置；值为归一后的地址列表）。
     var nameserverPolicy: [String: [String]]?
     /// 主核既有 proxy-server-nameserver-policy（nil＝未设置；值为归一后的地址列表）。
     var proxyServerNameserverPolicy: [String: [String]]?
+    /// r19 D36：主核 default-nameserver（归一化后；nil＝未设置），探测配置照写。
+    var defaultNameservers: [String]?
+    /// r19 D36：分组名 → 运行时 /proxies 快照 all 字段展开成员（直连等价判定输入，
+    /// 随摘要传递）。
+    var groupMembers: [String: [String]] = [:]
 
     init(
         isEnabled: Bool,
         nameservers: [String],
         proxyServerNameservers: [String]? = nil,
         nameserverPolicy: [String: [String]]? = nil,
-        proxyServerNameserverPolicy: [String: [String]]? = nil)
+        proxyServerNameserverPolicy: [String: [String]]? = nil,
+        defaultNameservers: [String]? = nil,
+        groupMembers: [String: [String]] = [:])
     {
         self.isEnabled = isEnabled
         self.nameservers = nameservers
         self.proxyServerNameservers = proxyServerNameservers
         self.nameserverPolicy = nameserverPolicy
         self.proxyServerNameserverPolicy = proxyServerNameserverPolicy
+        self.defaultNameservers = defaultNameservers
+        self.groupMembers = groupMembers
     }
 
     /// mihomo 实测约束：`proxy-server-nameserver-policy` 非空时必须同时存在非空
@@ -156,6 +168,107 @@ enum RegionProbeEquivalence {
     }
 }
 
+// MARK: - DNS 地址后缀归一化（r19 D36）
+
+/// DNS 地址通道（归一化与直连等价判定按通道区分；rawValue 即日志通道名）。
+enum RegionProbeDNSChannel: String, Equatable, Sendable {
+    case nameserver
+    case proxyServerNameserver = "proxy-server-nameserver"
+    case defaultNameserver = "default-nameserver"
+    case nameserverPolicy = "nameserver-policy"
+    case proxyServerNameserverPolicy = "proxy-server-nameserver-policy"
+
+    /// proxy-server 通道（含其按域策略值）：片段名须直连等价，否则判不可证。
+    var isProxyServerChannel: Bool {
+        self == .proxyServerNameserver || self == .proxyServerNameserverPolicy
+    }
+}
+
+/// 剥离登记（D36②：info 日志用）：通道名＋片段名，不含任何地址值。
+struct RegionProbeDNSFragmentStrip: Equatable, Sendable {
+    let channel: String
+    let fragmentName: String
+}
+
+/// DNS 地址 `#` 片段归一化（纯函数）：片段首段（首个 `&` 之前）是 DIRECT 或现存
+/// 网卡名→原样保留；否则剥离整个片段（含 `&h3=true` 等参数）按直连写入。
+/// proxy-server 通道的片段名须直连等价（经 groupMembers 递归展开后只含内置
+/// DIRECT）；展开结果含 REJECT、任何代理节点，或环引用／超深／成员缺失均为
+/// 非直连等价（fail-closed），产出组名供采样层判不可证。
+enum RegionProbeDNSAddressNormalizer {
+    /// 单通道归一化结果。
+    struct Outcome: Equatable, Sendable {
+        var normalized: [String] = []
+        /// 剥离的片段首段（登记用，不含地址值）。
+        var strippedFragments: [String] = []
+        /// 首个非直连等价的片段名（仅 proxy-server 通道；nil＝无）。
+        var nonDirectGroup: String?
+    }
+
+    /// 归一化一列地址（D36②）。
+    static func normalize(
+        addresses: [String],
+        channel: RegionProbeDNSChannel,
+        groupMembers: [String: [String]],
+        isInterfaceName: (String) -> Bool) -> Outcome
+    {
+        var outcome = Outcome()
+        for address in addresses {
+            guard let fragmentStart = address.firstIndex(of: "#") else {
+                outcome.normalized.append(address)
+                continue
+            }
+            let base = String(address[..<fragmentStart])
+            let fragment = String(address[fragmentStart...].dropFirst())
+            let firstSegment = fragment
+                .split(separator: "&", maxSplits: 1, omittingEmptySubsequences: false)
+                .first.map(String.init) ?? ""
+            if firstSegment.isEmpty {
+                outcome.normalized.append(base)
+                continue
+            }
+            if firstSegment == "DIRECT" || isInterfaceName(firstSegment) {
+                outcome.normalized.append(address)
+                continue
+            }
+            outcome.normalized.append(base)
+            outcome.strippedFragments.append(firstSegment)
+            if channel.isProxyServerChannel, outcome.nonDirectGroup == nil,
+               !self.isDirectEquivalent(firstSegment, groupMembers: groupMembers)
+            {
+                outcome.nonDirectGroup = firstSegment
+            }
+        }
+        return outcome
+    }
+
+    /// 直连等价（D36③）：经 groupMembers 递归展开（环守卫、深度上限）后只含内置
+    /// DIRECT；含 REJECT、任何代理节点，或环／超深／成员缺失（含空分组）均非直连。
+    static func isDirectEquivalent(_ name: String, groupMembers: [String: [String]]) -> Bool {
+        var path: Set<String> = []
+        return self.expandsToDirectOnly(name, groupMembers: groupMembers, path: &path)
+    }
+
+    /// 展开深度上限（防异常深嵌套；正常分组嵌套远低于此）。
+    static let maxExpansionDepth = 16
+
+    private static func expandsToDirectOnly(
+        _ name: String,
+        groupMembers: [String: [String]],
+        path: inout Set<String>) -> Bool
+    {
+        if name == "DIRECT" { return true }
+        guard let members = groupMembers[name], !members.isEmpty else {
+            // 非分组＝代理节点或成员缺失，均非直连（fail-closed，不猜）。
+            return false
+        }
+        guard !path.contains(name), path.count < Self.maxExpansionDepth else { return false }
+        path.insert(name)
+        defer { path.remove(name) }
+        return members.allSatisfy { self.expandsToDirectOnly($0, groupMembers: groupMembers, path: &path) }
+    }
+}
+
 // MARK: - 凭据
 
 /// 单监听随机凭据（0.6：无凭据 407、错误凭据 403、正确凭据 200）。
@@ -241,11 +354,28 @@ struct RegionProbeBlueprintNode: Equatable, Sendable {
 }
 
 /// 一次启动的蓝图：控制器（回环＋随机 secret）与逐节点组／监听／端口／凭据。
+/// r19 D34：interfaceName＝探测核出站绑定的硬件默认口网卡名（nil＝未绑定，
+/// 探测不到硬件口时不绑定并留痕）。
 struct RegionExitProbeBlueprint: Equatable, Sendable {
     let controllerPort: Int
     let controllerSecret: String
     let providerName: String
+    var interfaceName: String?
     let nodes: [RegionProbeBlueprintNode]
+
+    init(
+        controllerPort: Int,
+        controllerSecret: String,
+        providerName: String,
+        interfaceName: String? = nil,
+        nodes: [RegionProbeBlueprintNode])
+    {
+        self.controllerPort = controllerPort
+        self.controllerSecret = controllerSecret
+        self.providerName = providerName
+        self.interfaceName = interfaceName
+        self.nodes = nodes
+    }
 }
 
 /// 合成结果（l4-probe-dns）：YAML 文本＋可诊断信息——按域策略剔除的 rule-set: 键数。
@@ -294,6 +424,10 @@ enum RegionExitProbeConfigComposer {
         lines.append("  store-selected: false")
         lines.append("tun:")
         lines.append("  enable: false")
+        // r19 D34：探测核出站绑定硬件默认口（取到网卡名才绑定；nil＝不绑定）。
+        if let interfaceName = blueprint.interfaceName, !interfaceName.isEmpty {
+            lines.append("interface-name: \(self.yamlSingleQuoted(interfaceName))")
+        }
         let dnsDiagnostics = self.appendDNS(into: &lines, environment: environment)
         self.appendCorpProxy(into: &lines, environment: environment)
         lines.append("proxy-providers:")
@@ -369,6 +503,14 @@ enum RegionExitProbeConfigComposer {
             lines.append("  listen: ''")
             lines.append("  enhanced-mode: normal")
             lines.append("  use-hosts: false")
+            // r19 D36：主核 default-nameserver（归一化后）照写——DoH 上游主机名的
+            // 解析通道；主核未设置（nil）时探测实例同样不设置。
+            if let defaultNameservers = dns.defaultNameservers, !defaultNameservers.isEmpty {
+                lines.append("  default-nameserver:")
+                for server in defaultNameservers {
+                    lines.append("    - \(self.yamlSingleQuoted(server))")
+                }
+            }
             // 前置代理与节点服务器域名的解析通道（proxy-server-nameserver）：与主核
             // 有效值一致；主核未设置（nil）时探测实例同样不设置。
             let carriesProxyServerChannel = !(dns.proxyServerNameservers ?? []).isEmpty
@@ -565,7 +707,9 @@ enum RegionProbeListenerVerificationJudge {
 // MARK: - 未知原因
 
 /// 未知原因（L2.2.5：超时、无响应、重定向异常、限流、认证失败、错误地址族、服务冲突
-/// 均为未知；另有会话层原因）。合格证据之外的一切不可证状态都用未知，不用不合格。
+/// 均为未知；另有会话层原因）。r19 B39①：connectionFailed＝连接类失败（无法连接／
+/// 连接中断／解析失败／TLS 失败等 URLError 或拨号错误），noResponse 只表示空响应体。
+/// 合格证据之外的一切不可证状态都用未知，不用不合格。
 enum RegionProbeUnknownReason: String, Equatable, Sendable {
     case portExhausted
     case portConflict
@@ -573,6 +717,7 @@ enum RegionProbeUnknownReason: String, Equatable, Sendable {
     case cancelled
     case timedOut
     case noResponse
+    case connectionFailed
     case redirectAnomaly
     case rateLimited
     case authFailed

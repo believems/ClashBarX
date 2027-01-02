@@ -68,6 +68,8 @@ final class FakeProbeProcess: RegionProbeCoreProcessControlling, @unchecked Send
     private(set) var terminatedCount = 0
     private(set) var launchedConfigs: [String] = []
     private(set) var geodataDirectories: [URL?] = []
+    /// r19 B39②③：运行日志 warning／error 行应答（拨号错误归类与落盘脱敏测试注入）。
+    var warningErrorLogLines: [String] = []
 
     init() {
         self.pid = Self.nextPID
@@ -98,6 +100,10 @@ final class FakeProbeProcess: RegionProbeCoreProcessControlling, @unchecked Send
         self.lock.withLock { self.running }
     }
 
+    func readWarningErrorLogLines() -> [String] {
+        self.lock.withLock { self.warningErrorLogLines }
+    }
+
     func terminate() async {
         self.lock.withLock {
             self.terminatedCount += 1
@@ -113,6 +119,8 @@ final class FakeProcessLog: @unchecked Sendable {
     var launchError: Error?
     /// geodata 供给应答（缺省空＝主核目录无 geodata）。
     var geodataSupply = RegionProbeGeodataSupply()
+    /// r19 B39②③：注入运行日志 warning／error 行（每个新假进程都携带）。
+    var warningErrorLogLines: [String] = []
 
     /// 从第 N 个进程（0 基）起注入启动失败（I-1：重试轮起核失败）。
     var failFromProcessIndex: Int?
@@ -128,6 +136,7 @@ final class FakeProcessLog: @unchecked Sendable {
     func make() -> FakeProbeProcess {
         self.lock.withLock {
             let process = FakeProbeProcess()
+            process.warningErrorLogLines = self.warningErrorLogLines
             if let launchError = self.launchError {
                 process.launchError = launchError
             } else if let failFrom = self.failFromProcessIndex, self.items.count >= failFrom {

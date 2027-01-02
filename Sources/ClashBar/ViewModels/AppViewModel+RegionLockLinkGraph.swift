@@ -109,6 +109,8 @@ struct RegionLockLinkGraphModel: Equatable, Sendable {
     let isRemoteTarget: Bool
     /// 评审 I2：探测在途（activeProbe 非 nil）——重测按钮在途禁用，避免静默被拒。
     let isProbeInFlight: Bool
+    /// r19 D35：零证据提示（重试已排程／封顶停止／仅手动；摘要区与设置区同口径）。
+    var zeroEvidencePrompt: RegionLockZeroEvidencePrompt?
 
     /// 未启用＝空态（紧凑提示＋关闭）。
     var isEmpty: Bool {
@@ -360,6 +362,8 @@ enum RegionLockLinkGraphText {
             "ui.regionlock.linkgraph.unknown_reason.timed_out"
         case .noResponse:
             "ui.regionlock.linkgraph.unknown_reason.no_response"
+        case .connectionFailed:
+            "ui.regionlock.linkgraph.unknown_reason.connection_failed"
         case .redirectAnomaly:
             "ui.regionlock.linkgraph.unknown_reason.redirect_anomaly"
         case .rateLimited:
@@ -610,7 +614,8 @@ extension AppViewModel {
             generalGroups: generalGroups,
             options: options,
             isRemoteTarget: self.isRemoteTarget,
-            isProbeInFlight: self.regionLockControl.activeProbe != nil)
+            isProbeInFlight: self.regionLockControl.activeProbe != nil,
+            zeroEvidencePrompt: AppViewModel.regionLockZeroEvidencePrompt(state: runtime))
     }
 
     // MARK: 复制报告（仅用户点击）

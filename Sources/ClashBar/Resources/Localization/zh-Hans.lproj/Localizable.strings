@@ -786,6 +786,10 @@
 "app.region_lock.protection_unconfirmed_notice_body" = "保护未确认（%@）：控制器失联或产物无法验证，持续告警中，可重试或手动停止核验。";
 "log.region_lock.group_lookup_unavailable" = "组「%@」当前选择回查失败（传输错误），跳过该组清理（宁可漏关不误关）。";
 "log.region_lock.environment_unprovable" = "地区锁定检测环境无法与主核一致，等价性不可证：%@。";
+"log.region_lock.probe_summary" = "地区锁定核验完成：出站网卡 %@，节点 %d，合格 %d，不合格 %d，未知 %d（%@），耗时 %.1f 秒，重试第 %d/5 次";
+"log.region_lock.probe_dns_fragment_stripped" = "地区锁定探测已剥离 DNS 地址出口片段（按直连写入）：%@";
+"log.region_lock.probe_interface_unbound" = "未绑定";
+"log.region_lock.probe_nodes_ip_only" = "本轮探测的节点服务器均为 IP 字面量，无需 DNS 解析";
 "log.region_lock.replay_round_started" = "地区锁定：开始回放 %d 组手选记录";
 "log.region_lock.replay_group_restored" = "地区锁定：已回放「%@」的手选";
 "log.region_lock.replay_group_confirmed" = "地区锁定：「%@」回放后的选择已确认";
@@ -1080,6 +1084,7 @@
 "ui.regionlock.linkgraph.unknown_reason.cancelled" = "检测被取消";
 "ui.regionlock.linkgraph.unknown_reason.timed_out" = "检测超时";
 "ui.regionlock.linkgraph.unknown_reason.no_response" = "回显服务无响应";
+"ui.regionlock.linkgraph.unknown_reason.connection_failed" = "连接失败";
 "ui.regionlock.linkgraph.unknown_reason.redirect_anomaly" = "重定向异常";
 "ui.regionlock.linkgraph.unknown_reason.rate_limited" = "被限流";
 "ui.regionlock.linkgraph.unknown_reason.auth_failed" = "认证失败";
@@ -1130,6 +1135,9 @@
 "ui.settings.region_lock_expected_country" = "期望国家";
 "ui.settings.region_lock_last_verified" = "节点上次核验";
 "ui.settings.region_lock_next_recheck" = "下次自动核验";
+"ui.settings.region_lock_retry_scheduled" = "未取得任何节点证据，%@ 后自动重试（第 %d/%d 次）";
+"ui.settings.region_lock_retry_exhausted" = "自动重试已停止，可手动重新核验";
+"ui.settings.region_lock_zero_evidence_manual" = "未取得任何节点证据，可手动重新核验";
 "ui.settings.region_lock_drift_pending" = "重测已通过，保持阻断至确认。";
 "ui.settings.region_lock_blocked_reason.environment" = "检测环境无法与主核一致：%@。";
 "ui.settings.region_lock_blocked_reason.pending" = "还没有核验过节点；核验通过前 AI 分组保持阻断。";
@@ -1207,6 +1215,7 @@
 "app.regionlock.environment_field_not_address_or_list" = "%@ 的值无法摘要为地址或地址列表";
 "app.regionlock.environment_corp_node_missing" = "预期注入的企业代理节点缺失";
 "app.regionlock.environment_corp_node_incomplete" = "企业代理节点定义不完整";
+"app.regionlock.environment_dns_via_non_direct_group" = "节点域名解析经代理分组「%@」出境，探测实例无法复刻该解析路径";
 "app.regionlock.manual_conflict" = "组「%1$@」的手选「%2$@」与锁定目标冲突，请核对。";
 "app.regionlock.manual_target_unavailable" = "组「%1$@」的手选目标「%2$@」已被准入剔除。";
 "app.regionlock.locked" = "AI 出口地区已锁定：%@。";

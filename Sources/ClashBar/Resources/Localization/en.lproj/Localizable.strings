@@ -786,6 +786,10 @@
 "app.region_lock.protection_unconfirmed_notice_body" = "Protection unconfirmed (%@): controller unreachable or the product cannot be verified; alarming continues — retry or stop verification manually.";
 "log.region_lock.group_lookup_unavailable" = "Group \"%@\" selection lookup failed (transport error); cleanup for this group was skipped (prefer missing a close over mistaking a live one).";
 "log.region_lock.environment_unprovable" = "Region-lock probe environment cannot be proven equivalent to the main core: %@.";
+"log.region_lock.probe_summary" = "Region-lock verification finished: egress interface %@, nodes %d, qualified %d, unqualified %d, unknown %d (%@), %.1f s, retry %d/5";
+"log.region_lock.probe_dns_fragment_stripped" = "Region-lock probe stripped DNS egress fragments (written as direct): %@";
+"log.region_lock.probe_interface_unbound" = "unbound";
+"log.region_lock.probe_nodes_ip_only" = "All node servers are IP literals; no DNS resolution needed for this probe round";
 "log.region_lock.replay_round_started" = "Region lock: replaying %d manual selections";
 "log.region_lock.replay_group_restored" = "Region lock: replayed the manual selection for \"%@\"";
 "log.region_lock.replay_group_confirmed" = "Region lock: replayed selection for \"%@\" confirmed";
@@ -1080,6 +1084,7 @@
 "ui.regionlock.linkgraph.unknown_reason.cancelled" = "Check cancelled";
 "ui.regionlock.linkgraph.unknown_reason.timed_out" = "Check timed out";
 "ui.regionlock.linkgraph.unknown_reason.no_response" = "Echo service did not respond";
+"ui.regionlock.linkgraph.unknown_reason.connection_failed" = "Connection failed";
 "ui.regionlock.linkgraph.unknown_reason.redirect_anomaly" = "Redirect anomaly";
 "ui.regionlock.linkgraph.unknown_reason.rate_limited" = "Rate limited";
 "ui.regionlock.linkgraph.unknown_reason.auth_failed" = "Authentication failed";
@@ -1130,6 +1135,9 @@
 "ui.settings.region_lock_expected_country" = "Expected country";
 "ui.settings.region_lock_last_verified" = "Nodes last verified";
 "ui.settings.region_lock_next_recheck" = "Next auto-verify";
+"ui.settings.region_lock_retry_scheduled" = "No node evidence yet; retrying automatically at %@ (attempt %d of %d)";
+"ui.settings.region_lock_retry_exhausted" = "Automatic retries stopped; re-verify manually";
+"ui.settings.region_lock_zero_evidence_manual" = "No node evidence yet; re-verify manually";
 "ui.settings.region_lock_drift_pending" = "Recheck passed; blocked until you confirm.";
 "ui.settings.region_lock_blocked_reason.environment" = "The probe environment cannot be made equivalent to the main core: %@.";
 "ui.settings.region_lock_blocked_reason.pending" = "Nodes have not been verified yet; AI groups stay blocked until verification passes.";
@@ -1207,6 +1215,7 @@
 "app.regionlock.environment_field_not_address_or_list" = "The value of %@ cannot be summarized as an address or a list of addresses";
 "app.regionlock.environment_corp_node_missing" = "The expected corporate proxy node is missing from the running product";
 "app.regionlock.environment_corp_node_incomplete" = "The corporate proxy node definition is incomplete";
+"app.regionlock.environment_dns_via_non_direct_group" = "Node-name resolution leaves via proxy group \"%@\"; the probe cannot reproduce that path";
 "app.regionlock.manual_conflict" = "Manual selection \"%2$@\" in \"%1$@\" conflicts with the lock target; review required.";
 "app.regionlock.manual_target_unavailable" = "Manual target \"%2$@\" in \"%1$@\" was removed by admission.";
 "app.regionlock.locked" = "AI exit region locked: %@.";

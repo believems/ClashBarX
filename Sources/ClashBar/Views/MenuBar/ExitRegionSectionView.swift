@@ -133,6 +133,24 @@ struct ExitRegionSectionView: TranslatingView {
                     self.tr("ui.settings.region_lock_next_recheck"),
                     value: state.nextRecheckAt.map { ValueFormatter.dateTime($0) } ?? self.tr("ui.common.unknown"))
             }
+            // r19 D35：零证据提示行（重试已排程／封顶停止／仅手动；实测证据、手动轮、
+            // 解除或改锁时撤下）。
+            switch AppViewModel.regionLockZeroEvidencePrompt(state: state) {
+            case let .retryScheduled(at, attempt):
+                self.hintRow(
+                    self.tr("ui.settings.region_lock_retry_scheduled", ValueFormatter.dateTime(at), attempt, 5),
+                    symbol: "arrow.triangle.2.circlepath")
+            case .retryExhausted:
+                self.hintRow(
+                    self.tr("ui.settings.region_lock_retry_exhausted"),
+                    symbol: "exclamationmark.circle")
+            case .manualOnly:
+                self.hintRow(
+                    self.tr("ui.settings.region_lock_zero_evidence_manual"),
+                    symbol: "info.circle")
+            case nil:
+                EmptyView()
+            }
             HStack(spacing: T.space4) {
                 Button {
                     Task { await self.appViewModel.regionLockRequestManualProbe() }
