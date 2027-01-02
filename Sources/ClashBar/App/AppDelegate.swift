@@ -36,6 +36,10 @@ final class ClashBarAppDelegate: NSObject, NSApplicationDelegate {
                 self?.appViewModel.scheduleRuleOverrideRecoveryAfterWake()
                 // 件L L2.3a：唤醒补地区锁定到期检查。
                 self?.appViewModel.regionLockNoteSystemWake()
+                // 件L3（上游 Sitoi/ClashBar PR #134 适配）：重建网络可达监视器取
+                // 新鲜状态（睡眠后 NWPathMonitor 不再派发、重连循环被陈旧 offline 卡死），
+                // 重算数据采集策略并立即刷出挂起的流量快照。
+                self?.appViewModel.handleSystemDidWake()
             }
         }
         self.statusItemController = StatusItemController(appViewModel: self.appViewModel)

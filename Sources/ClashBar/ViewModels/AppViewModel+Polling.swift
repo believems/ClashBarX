@@ -25,6 +25,7 @@ extension AppViewModel {
         mediumFrequencyTask = nil
         lowFrequencyTask = nil
         currentConnectionsStreamIntervalMilliseconds = nil
+        self.stopTrafficStreamWatchdog()
         self.stopFailoverMonitor()
     }
 
@@ -77,6 +78,57 @@ extension AppViewModel {
         if includeSlowCalls {
             await self.refreshLowFrequency()
         }
+    }
+
+    // MARK: - 件L3（上游 Sitoi/ClashBar PR #134 适配）：流量流看门狗
+
+    /// 连接静默死亡（收不到 RST、receive 无超时）时错误路径不触发，状态栏网速
+    /// 冻结在最后一个快照——看门狗兜底：流量 WS 缺失或 15 秒无新数据即强制重建
+    /// 并刷新网络监视器。生命周期与流量流一致（updateDataAcquisitionPolicy），
+    /// 面板收起且纯图标时不留守。
+    func startTrafficStreamWatchdogIfNeeded() {
+        guard self.trafficWatchdogTask == nil else { return }
+        let watchdogInterval = self.trafficWatchdogIntervalNanoseconds
+        self.trafficWatchdogTask = Task { [weak self] in
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(nanoseconds: watchdogInterval)
+                } catch {
+                    return
+                }
+                self?.enforceTrafficStreamFreshnessIfNeeded()
+            }
+        }
+    }
+
+    func stopTrafficStreamWatchdog() {
+        self.trafficWatchdogTask?.cancel()
+        self.trafficWatchdogTask = nil
+    }
+
+    func enforceTrafficStreamFreshnessIfNeeded() {
+        guard self.isRemoteTarget || self.processManager.isRunning,
+              self.statusBarDisplayMode != .iconOnly || self.isPanelPresented,
+              self.webSocketTask(for: .traffic) == nil
+              || self.streamCoordinator.isStreamStale(
+                  key: StreamKind.traffic.key,
+                  minimumIdleInterval: self.trafficStreamStalenessInterval)
+        else { return }
+
+        self.reactivateNetworkReachabilityMonitoringIfStale()
+        self.logTrafficStreamRecoveryThrottled()
+        self.startTrafficStream()
+    }
+
+    func logTrafficStreamRecoveryThrottled() {
+        let now = Date()
+        if let lastLoggedAt = self.lastTrafficStreamWatchdogLogAt,
+           now.timeIntervalSince(lastLoggedAt) < self.trafficWatchdogLogThrottleInterval
+        {
+            return
+        }
+        self.lastTrafficStreamWatchdogLogAt = now
+        self.appendLog(level: "info", message: tr("log.stream.traffic_recovered"))
     }
 
     private func refreshHighFrequency() async {
@@ -173,11 +225,15 @@ extension AppViewModel {
     }
 
     func updateDataAcquisitionPolicy() {
-        guard !self.needsRemoteMachine else { return }
+        guard !self.needsRemoteMachine else {
+            self.stopTrafficStreamWatchdog()
+            return
+        }
         guard self.isRemoteTarget || self.processManager.isRunning else {
             self.ensurePeriodicTasksForCurrentVisibility()
             mediumFrequencyIntervalNanoseconds = foregroundMediumFrequencyIntervalNanoseconds
             lowFrequencyIntervalNanoseconds = foregroundLowFrequencyPrimaryTabsIntervalNanoseconds
+            self.stopTrafficStreamWatchdog()
             return
         }
 
@@ -189,6 +245,12 @@ extension AppViewModel {
         lowFrequencyIntervalNanoseconds = policy.lowFrequencyIntervalNanoseconds
         self.ensurePeriodicTasksForCurrentVisibility()
         self.applyStreamPolicy(policy)
+        // 看门狗随流量流生命周期启停：流在（或应在）时守护静默死亡，流确定停时不留守。
+        if policy.enableTrafficStream {
+            self.startTrafficStreamWatchdogIfNeeded()
+        } else {
+            self.stopTrafficStreamWatchdog()
+        }
     }
 
     func refreshForActivatedTab(_ tab: RootTab, generation: Int? = nil) async {

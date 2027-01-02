@@ -719,6 +719,9 @@ final class AppViewModel: ObservableObject {
     var dashboardUIUpgradeFeedbackClearTask: Task<Void, Never>?
     var configDirectoryMonitor: ConfigDirectoryMonitor?
     var trafficDecodeTask: Task<Void, Never>?
+    /// —— 件L3（上游 Sitoi/ClashBar PR #134 适配）：流量流看门狗 ——
+    var trafficWatchdogTask: Task<Void, Never>?
+    var lastTrafficStreamWatchdogLogAt: Date?
     var mihomoLogFlushTask: Task<Void, Never>?
     var startupRefreshTask: Task<Void, Never>?
     var autoStartTask: Task<Void, Never>?
@@ -804,6 +807,10 @@ final class AppViewModel: ObservableObject {
     let foregroundLowFrequencyOtherTabsIntervalNanoseconds: UInt64 = 45_000_000_000
     let backgroundLowFrequencyIntervalNanoseconds: UInt64 = 120_000_000_000
     let trafficPublishIntervalNanoseconds: UInt64 = 500_000_000
+    /// 件L3：流量流看门狗周期、静默判定最小无数据间隔与恢复日志节流窗口。
+    var trafficWatchdogIntervalNanoseconds: UInt64 = 5_000_000_000
+    var trafficStreamStalenessInterval: TimeInterval = 15
+    var trafficWatchdogLogThrottleInterval: TimeInterval = 600
 
     let defaultHealthcheckURL = "https://www.gstatic.com/generate_204"
     let defaultHealthcheckTimeoutMilliseconds = 5000

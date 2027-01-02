@@ -7,6 +7,10 @@ final class StreamCoordinator {
     var streamReconnectAttempts: [String: Int] = [:]
     var streamLastDisconnectLogAt: [String: Date] = [:]
     var streamLastDisconnectLogMessage: [String: String] = [:]
+    var streamStartedAt: [String: Date] = [:]
+    var streamLastPayloadAt: [String: Date] = [:]
+    /// 测试注入时钟：staleness 判定与两项时间戳的「现在」。
+    var now: () -> Date = { Date() }
 
     let baseDelayNanoseconds: UInt64
     let maxDelayNanoseconds: UInt64
@@ -37,6 +41,7 @@ final class StreamCoordinator {
         do {
             let ws = try makeWebSocket()
             self.streamWebSocketTasks[key] = ws
+            self.streamStartedAt[key] = self.now()
             ws.resume()
 
             let task = Task { @MainActor [weak self] in
@@ -162,6 +167,20 @@ final class StreamCoordinator {
 
     private func markPayloadReceived(for key: String) {
         self.streamReconnectAttempts[key] = 0
+        self.streamLastPayloadAt[key] = self.now()
+    }
+
+    /// 连接对象存活但数据停更的判定（件L3，上游 PR #134 适配）：
+    /// 启动已满 `minimumIdleInterval` 且期间无任何收包（静默死亡），或距最后一包
+    /// 已满该间隔。未启动过的流返回 false（缺失由调用方按任务不存在判定）。
+    func isStreamStale(key: String, minimumIdleInterval: TimeInterval) -> Bool {
+        guard let startedAt = self.streamStartedAt[key] else { return false }
+
+        let now = self.now()
+        guard now.timeIntervalSince(startedAt) >= minimumIdleInterval else { return false }
+
+        guard let lastPayloadAt = self.streamLastPayloadAt[key] else { return true }
+        return now.timeIntervalSince(lastPayloadAt) >= minimumIdleInterval
     }
 
     private func shouldLogDisconnect(key: String, message: String) -> Bool {
@@ -188,5 +207,7 @@ final class StreamCoordinator {
         self.streamReconnectAttempts.removeValue(forKey: key)
         self.streamLastDisconnectLogAt.removeValue(forKey: key)
         self.streamLastDisconnectLogMessage.removeValue(forKey: key)
+        self.streamStartedAt.removeValue(forKey: key)
+        self.streamLastPayloadAt.removeValue(forKey: key)
     }
 }

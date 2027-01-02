@@ -24,6 +24,26 @@ extension AppViewModel {
         }
     }
 
+    /// 件L3（上游 Sitoi/ClashBar PR #134 适配）：重建监视器取新鲜可达状态。
+    /// 已在监控则带原 handler 重建（睡眠后 NWPathMonitor 可能不再派发事件，
+    /// 状态停在陈旧 offline，重连循环静默等待）；未在监控则按既有入口启动。
+    func reactivateNetworkReachabilityMonitoringIfStale() {
+        guard self.isNetworkReachabilityMonitoring else {
+            self.updateNetworkReachabilityMonitoringState()
+            return
+        }
+        self.networkReachabilityMonitor.restartIfNeeded()
+    }
+
+    /// 系统唤醒（含 DarkWake）路径：重建监视器取新鲜状态，按当前可达结果
+    /// 重放网络托管内核策略、重算数据采集策略，并把睡眠前挂起的流量快照立即刷出。
+    func handleSystemDidWake() {
+        self.reactivateNetworkReachabilityMonitoringIfStale()
+        self.enforceNetworkManagedCorePolicyIfNeeded()
+        self.updateDataAcquisitionPolicy()
+        self.flushPendingTrafficSnapshotIfNeeded(immediately: true)
+    }
+
     func stopNetworkReachabilityMonitoring() {
         self.networkAutoStopTask?.cancel()
         self.networkAutoStopTask = nil
