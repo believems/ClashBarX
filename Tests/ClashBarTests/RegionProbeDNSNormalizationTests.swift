@@ -9,7 +9,6 @@ import XCTest
 /// 只剥离不判不可证。
 final class RegionProbeDNSNormalizationTests: XCTestCase {
     private let directGroupSnapshot = RegionProbeProxySnapshot(
-        proxyNames: ["直接连接", "代理DNS", "GLOBAL", "DIRECT", "REJECT", "PROXY-A"],
         groupMembers: [
             "直接连接": ["DIRECT"],
             "代理DNS": ["PROXY-A"],
@@ -218,7 +217,6 @@ final class RegionProbeDNSNormalizationTests: XCTestCase {
         XCTAssertEqual(dns.defaultNameservers, ["192.0.2.20"])
         XCTAssertEqual(dns.nameserverPolicy?["a.example.invalid"], ["192.0.2.30"])
         XCTAssertEqual(dns.proxyServerNameserverPolicy?["b.example.invalid"], ["192.0.2.40"])
-        XCTAssertEqual(dns.proxyNames, self.directGroupSnapshot.proxyNames, "出站名单随摘要传递")
         XCTAssertEqual(dns.groupMembers["直接连接"], ["DIRECT"], "分组成员随摘要传递")
         // 剥离登记：通道名＋片段名（不含地址值）。
         XCTAssertEqual(

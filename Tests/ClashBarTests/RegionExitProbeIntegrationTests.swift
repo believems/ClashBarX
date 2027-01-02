@@ -558,7 +558,6 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
             - '192.0.2.20#代理DNS'
         """
         let snapshot = RegionProbeProxySnapshot(
-            proxyNames: ["直接连接", "代理DNS", "DIRECT", "GLOBAL"],
             groupMembers: ["直接连接": ["DIRECT"], "代理DNS": ["PROXY-A"]])
         let sample = RegionLockEnvironmentSampler.sample(
             yaml: mainYAML,

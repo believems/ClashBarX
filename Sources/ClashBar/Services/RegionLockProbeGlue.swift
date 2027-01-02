@@ -165,24 +165,20 @@ enum RegionLockProbeTargetCollector {
 
 // MARK: - 环境摘要采集
 
-/// 主核 /proxies 快照的最小采集面（r19 D36）：全量名单（节点＋分组＋内置）与
-/// 分组成员（`all` 字段已展开：use／include-all*／filter 均为具体节点名；
-/// 不回追运行配置 YAML 的 use 引用做二次展开）。
+/// 主核 /proxies 快照的最小采集面（r19 D36）：只采集分组名与成员表，用于直连等价
+/// 判定（`all` 字段已展开：use／include-all*／filter 均为具体节点名；不回追运行
+/// 配置 YAML 的 use 引用做二次展开——归一化判定不需要节点名单：凡不是 DIRECT／
+/// 网卡名的片段一律剥离，仅 proxy-server 通道的片段名须经成员表展开）。
 struct RegionProbeProxySnapshot: Equatable, Sendable {
-    var proxyNames: Set<String> = []
     var groupMembers: [String: [String]] = [:]
 
-    /// 从轮询的 /proxies 数据装配（空 all＝普通节点，不进 groupMembers）。
+    /// 从轮询的 /proxies 数据装配（空 all＝普通节点，不进成员表）。
     static func from(proxyGroups: [ProxyGroup]) -> RegionProbeProxySnapshot {
-        var names: Set<String> = []
         var members: [String: [String]] = [:]
-        for group in proxyGroups {
-            names.insert(group.name)
-            if !group.all.isEmpty {
-                members[group.name] = group.all
-            }
+        for group in proxyGroups where !group.all.isEmpty {
+            members[group.name] = group.all
         }
-        return RegionProbeProxySnapshot(proxyNames: names, groupMembers: members)
+        return RegionProbeProxySnapshot(groupMembers: members)
     }
 }
 
@@ -377,7 +373,6 @@ enum RegionLockEnvironmentSampler {
         if !normalizedProxyPolicy.isEmpty {
             summary.proxyServerNameserverPolicy = normalizedProxyPolicy
         }
-        summary.proxyNames = proxySnapshot?.proxyNames ?? []
         summary.groupMembers = groupMembers
         return .summary(summary, strips)
     }

@@ -171,6 +171,31 @@ final class RegionProbeDiagnosticsTests: XCTestCase {
         XCTAssertTrue(joined.contains("<credentials>"))
     }
 
+    func testSanitizerReplacesCompressedIPv6Literals() {
+        let lines = [
+            #"time="2027-01-02 17:31:06.1" level=warning msg="[TCP] dial CBX-RP-G5 127.0.0.1:52350 --> 2001:db8::1:443 error: connect error: dial tcp 2001:db8::1:443: connect: connection refused""#,
+            #"time="2027-01-02 17:31:07.2" level=warning msg="dns resolve failed: lookup ::1 i/o timeout (link-local fe80::1%en0)""#,
+            #"time="2027-01-02 17:31:08.3" level=error msg="connect localhost:443 error: dial tcp 127.0.0.1:443: connect: connection refused""#,
+        ]
+        let sanitized = RegionProbeLogSanitizer.sanitize(lines)
+        let joined = sanitized.joined(separator: "\n")
+        // 压缩形 IPv6 一律替换为占位符（含 `::` 的十六进制冒号串、zone 与尾端口）。
+        XCTAssertFalse(joined.contains("2001:db8::1"), "压缩形 IPv6 不得残留")
+        XCTAssertFalse(joined.contains("::1"), "压缩形 IPv6 不得残留")
+        XCTAssertFalse(joined.contains("fe80::1"), "含 zone 的链路本地地址不得残留")
+        XCTAssertTrue(joined.contains("<address>"))
+        // 不误伤普通日志词（无 `::` 的词不受影响）。
+        XCTAssertTrue(joined.contains("level=warning"))
+        XCTAssertTrue(joined.contains("level=error"))
+        XCTAssertTrue(joined.contains("time="))
+        XCTAssertTrue(joined.contains("error:"))
+        XCTAssertTrue(sanitized[0].contains("CBX-RP-G5"))
+        XCTAssertTrue(sanitized[0].contains("connection refused"))
+        // 单标签主机名不在覆盖范围（Go 日志对 IPv6 目的采用方括号形态，压缩形裸串
+        // 由本规则兜底；单标签按域名规则不命中——无点）。
+        XCTAssertTrue(sanitized[2].contains("localhost:443"))
+    }
+
     func testPersistProbeCoreLogWritesSanitizedFileWithOwnerOnlyPermissions() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("cbx-probe-log-\(UUID().uuidString)")

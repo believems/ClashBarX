@@ -53,9 +53,8 @@ struct RegionProbeDNSSummary: Equatable, Sendable {
     var proxyServerNameserverPolicy: [String: [String]]?
     /// r19 D36：主核 default-nameserver（归一化后；nil＝未设置），探测配置照写。
     var defaultNameservers: [String]?
-    /// r19 D36：主核出站名单（运行时 /proxies 快照全量名字，节点＋分组＋内置）。
-    var proxyNames: Set<String> = []
-    /// r19 D36：分组名 → 运行时 /proxies 快照 all 字段展开成员。
+    /// r19 D36：分组名 → 运行时 /proxies 快照 all 字段展开成员（直连等价判定输入，
+    /// 随摘要传递）。
     var groupMembers: [String: [String]] = [:]
 
     init(
@@ -65,7 +64,6 @@ struct RegionProbeDNSSummary: Equatable, Sendable {
         nameserverPolicy: [String: [String]]? = nil,
         proxyServerNameserverPolicy: [String: [String]]? = nil,
         defaultNameservers: [String]? = nil,
-        proxyNames: Set<String> = [],
         groupMembers: [String: [String]] = [:])
     {
         self.isEnabled = isEnabled
@@ -74,7 +72,6 @@ struct RegionProbeDNSSummary: Equatable, Sendable {
         self.nameserverPolicy = nameserverPolicy
         self.proxyServerNameserverPolicy = proxyServerNameserverPolicy
         self.defaultNameservers = defaultNameservers
-        self.proxyNames = proxyNames
         self.groupMembers = groupMembers
     }
 

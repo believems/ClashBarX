@@ -356,6 +356,14 @@ enum RegionProbeLogSanitizer {
             pattern: #"(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}(?::\d+)?"#,
             text: text,
             replacement: "<address>")
+        // 压缩形 IPv6（含 `::`、zone 后缀与尾随冒号端口；如 2001:db8::1、::1、
+        // fe80::1%en0）。依赖：Go 日志对 IPv6 目的采用方括号形态，裸压缩形由本规则
+        // 兜底；单标签主机名（如 localhost:443）不含 `::` 且带非十六进制字母，
+        // 不在本规则覆盖范围。
+        text = Self.replace(
+            pattern: #"[0-9A-Fa-f:]*::[0-9A-Fa-f:]*(?:%[0-9A-Za-z]+)?"#,
+            text: text,
+            replacement: "<address>")
         // IPv4 字面量（含 :port；四段点分数字不与版本号混淆）。
         text = Self.replace(pattern: #"(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?"#, text: text, replacement: "<address>")
         // 域名（含 :port；至少一个点且 TLD 为字母，不含无点单词与组名）。
