@@ -28,7 +28,7 @@ struct ExitRegionSectionView: TranslatingView {
             .opacity(self.isExpanded ? 1 : 0)
         }
         .animation(.spring(response: 0.30, dampingFraction: 0.80), value: self.isExpanded)
-        .sheet(isPresented: self.$appViewModel.isExitRegionPrivacySheetVisible) {
+        .appSheet(isPresented: self.$appViewModel.isExitRegionPrivacySheetVisible) {
             ExitRegionPrivacyConsentView()
         }
     }

@@ -104,7 +104,7 @@ struct MenuBarHeaderView: TranslatingView {
             }
         }
         .padding(.vertical, T.space8)
-        .sheet(isPresented: self.$showRemoteMachineManager) {
+        .appSheet(isPresented: self.$showRemoteMachineManager) {
             RemoteMachineManagerView(
                 store: self.remoteMachineStore,
                 localControllerDisplay: self.appViewModel.localExternalControllerDisplay)

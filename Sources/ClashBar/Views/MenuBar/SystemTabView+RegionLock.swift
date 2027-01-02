@@ -50,7 +50,7 @@ extension SystemTabView {
                 self.regionLockNotifyOnlyArea(notifyOnly)
             }
         }
-        .sheet(isPresented: self.$appViewModel.isRegionLockLinkGraphSheetVisible) {
+        .appSheet(isPresented: self.$appViewModel.isRegionLockLinkGraphSheetVisible) {
             RegionLockLinkGraphView()
         }
     }
