@@ -106,6 +106,16 @@ final class ExitRegionDecisionTests: XCTestCase {
         XCTAssertFalse(outcome.challengeRequired)
     }
 
+    /// r20 修正批：受限页判定先于状态码（403 也判受限，不因状态码归未知）。
+    func testClaudeRestrictedLandingWith403IsRestricted() {
+        let outcome = ExitRegionCheckService.claudeStatus(
+            landingURL: "https://www.anthropic.com/app-unavailable-in-region",
+            statusCode: 403,
+            body: "cf-chl")
+        XCTAssertEqual(outcome.status, .restricted(region: nil))
+        XCTAssertFalse(outcome.challengeRequired)
+    }
+
     /// 其他域名落点（即便 2xx）与无响应归「未知」，不判成受限。
     func testClaudeOtherDomainOrMissingResponseIsUnknown() {
         let otherDomain = ExitRegionCheckService.claudeStatus(
@@ -130,6 +140,14 @@ final class ExitRegionDecisionTests: XCTestCase {
         XCTAssertFalse(outcome.challengeRequired)
     }
 
+    /// r20 修正批：claude.ai 之外的子域落点（即便 2xx）归未知（锁主机精确匹配口径）。
+    func testClaudeSubdomainLandingIsUnknown() {
+        let outcome = ExitRegionCheckService.claudeStatus(
+            landingURL: "https://www.claude.ai/", statusCode: 200, body: nil)
+        XCTAssertEqual(outcome.status, .unknown)
+        XCTAssertFalse(outcome.challengeRequired)
+    }
+
     // MARK: Gemini（r20 修订 C：三字码归一为两字码）
 
     /// 三字码归一：已知对照归一两字码；未知三字码与非三字码原样返回。
@@ -138,12 +156,17 @@ final class ExitRegionDecisionTests: XCTestCase {
         XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "GBR"), "GB")
         XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "TWN"), "TW")
         XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "XYZ"), "XYZ", "未知三字码原样保留")
-        XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "CHN"), "CHN", "未入对照表的三字码原样保留")
+        let blockedNote = "blocked 清单三字码也入对照表"
+        XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "CHN"), "CN", blockedNote)
+        XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "RUS"), "RU")
+        XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "CUB"), "CU")
         XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: "US"), "US", "非三字码原样返回")
         XCTAssertEqual(ExitRegionCheckService.geminiAlpha2Code(from: ""), "")
     }
 
-    /// 页面三字码返回前归一为两字码（可用与受限行都归一；blocked 判定用原始三字码）。
+    /// 页面三字码返回前归一为两字码（可用与受限行都归一）；
+    /// blocked 判定用原始三字码。r20 修正批：对照表已覆盖 blocked
+    /// 清单全部三字码（CHN→CN 等 8 项）。
     func testGeminiRegionFlagIsAlpha2() {
         XCTAssertEqual(
             ExitRegionCheckService.geminiStatus(statusCode: 200, html: #"data=[,2,1,200,"USA",45631641,null,true,]"#),
@@ -163,11 +186,26 @@ final class ExitRegionDecisionTests: XCTestCase {
             .restricted(region: nil))
     }
 
+    /// r20 修正批：denial 文案分支同样走归一（页面三字码随受限返回两字码）。
+    func testGeminiDenialTextWithRegionFlagIsRestrictedWithAlpha2() {
+        let html = #"<div>Gemini isn't currently supported in your country</div>"#
+            + #"data=[,2,1,200,"USA",45631641,null,true,]"#
+        XCTAssertEqual(
+            ExitRegionCheckService.geminiStatus(statusCode: 200, html: html),
+            .restricted(region: "US"))
+    }
+
     func testGeminiBlockedThreeLetterRegionIsRestricted() {
         let html = #"data=[,2,1,200,"CHN",45631641,null,true,]"#
         XCTAssertEqual(
             ExitRegionCheckService.geminiStatus(statusCode: 200, html: html),
-            .restricted(region: "CHN"))
+            .restricted(region: "CN"))
+        // blocked 判定用原始三字码、显示用两字码：RUS 命中 blocked 清单判受限，
+        // 返回值归一为 RU（若实现误把归一后的两字码拿去判 blocked 会漏判受限）。
+        let rusHTML = #"data=[,2,1,200,"RUS",45631641,null,true,]"#
+        XCTAssertEqual(
+            ExitRegionCheckService.geminiStatus(statusCode: 200, html: rusHTML),
+            .restricted(region: "RU"))
     }
 
     /// 取不到页面标志（空页、非 200）归「未知」，由视图层提示可能触发了 Google 验证。
@@ -352,7 +390,8 @@ final class ExitRegionCheckServiceTests: XCTestCase {
             "仅未入集合的 gemini 行保持未知文案")
     }
 
-    /// r20 修订 B：challenge 行的复制文本用「可用（需人机验证）」文案（与面板同源 key）。
+    /// r20 修订 B：challenge 行的复制文本用「可用（需人机验证）」文案
+    /// （与面板同源 key）。
     func testCopyableTextUsesChallengeWordingForClaude() {
         let report = ExitRegionCheckReport(
             exitInfo: .empty,

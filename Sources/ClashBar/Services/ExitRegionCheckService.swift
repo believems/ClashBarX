@@ -38,7 +38,8 @@ struct ExitRegionCheckReport: Equatable, Sendable {
     var requestRecords: [ExitCheckRequestRecord] = []
     /// 自持连接期间 /connections 命中的 chains（辅助交叉印证；键同 routePaths）。
     var routeChainsEvidence: [String: [String]] = [:]
-    /// r20 修订 B：Claude 落点为 claude.ai 且 403 且正文含 Cloudflare 验证标志（仅此场景置 true）。
+    /// r20 修订 B：Claude 落点为 claude.ai 且 403 且正文含 Cloudflare 验证标志
+    /// （仅此场景置 true）。
     var claudeChallengeRequired: Bool = false
 
     /// 不发起任何请求时的整项未知（无可用本地代理端口等情形）。
@@ -677,7 +678,8 @@ enum ExitRegionCheckService {
         let regionPattern = #/,\s*2\s*,\s*1\s*,\s*200\s*,\s*"([A-Z]{3})"/#
         let regions = Set(unescaped.matches(of: regionPattern).map { String($0.output.1) })
         let region = regions.count == 1 ? regions.first : nil
-        // r20 修订 C：返回前把三字码归一为两字码（blocked 清单与哨兵码判定仍用原始三字码）。
+        // r20 修订 C：返回前把三字码归一为两字码（blocked 清单与哨兵码判定
+        // 仍用原始三字码）。
         let normalizedRegion = region.map { Self.geminiAlpha2Code(from: $0) }
 
         let denial = "(?i)Gemini\\s*(?:(?:currently\\s+)?is(?:n't| (?:currently )?not)\\s+"
@@ -699,7 +701,8 @@ enum ExitRegionCheckService {
     }
 
     /// ISO 3166-1 alpha-3 → alpha-2 对照（r20 修订 C；官方表 2027-01 快照，覆盖 AI
-    /// 服务常用国家与地区约 45 项；查不到则原样保留三字码）。
+    /// 服务常用国家与地区约 53 项，含 `geminiBlockedRegions` 全部三字码；查不到则
+    /// 原样保留三字码）。
     static let geminiAlpha3ToAlpha2: [String: String] = [
         "USA": "US", "GBR": "GB", "JPN": "JP", "KOR": "KR", "TWN": "TW", "SGP": "SG",
         "DEU": "DE", "FRA": "FR", "NLD": "NL", "CAN": "CA", "AUS": "AU", "HKG": "HK",
@@ -708,7 +711,8 @@ enum ExitRegionCheckService {
         "POL": "PL", "PRT": "PT", "CZE": "CZ", "GRC": "GR", "HUN": "HU", "ROU": "RO",
         "ISR": "IL", "ARE": "AE", "SAU": "SA", "TUR": "TR", "MEX": "MX", "ARG": "AR",
         "CHL": "CL", "COL": "CO", "IDN": "ID", "MYS": "MY", "PHL": "PH", "THA": "TH",
-        "VNM": "VN", "NZL": "NZ", "ZAF": "ZA",
+        "VNM": "VN", "NZL": "NZ", "ZAF": "ZA", "CHN": "CN", "RUS": "RU", "BLR": "BY",
+        "MAC": "MO", "IRN": "IR", "PRK": "KP", "SYR": "SY", "CUB": "CU",
     ]
 
     /// 三字码归一为两字码（纯函数）：非三字码与查不到的三字码原样返回。
@@ -831,7 +835,8 @@ enum ExitRegionCheckService {
         guard let response = await self.gatedFetch(
             fetcher, context: context, siteKey: host, host: host, request: request)
         else { return (status: .unknown, challengeRequired: false) }
-        // 只把状态码、正文与最终落点交给判定函数；落点地址与正文片段不进入报告与日志。
+        // 只把状态码、正文与最终落点交给判定函数；落点地址与正文片段
+        // 不进入报告与日志。
         let body = String(data: response.body, encoding: .utf8)
         return self.claudeStatus(
             landingURL: response.finalURL.absoluteString,

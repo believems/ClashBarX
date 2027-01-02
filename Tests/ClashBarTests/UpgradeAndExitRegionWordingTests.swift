@@ -83,19 +83,26 @@ final class UpgradeAndExitRegionWordingTests: XCTestCase {
             "AI 小标题颜色须沿用次要文字色")
     }
 
-    /// r20 修订 B：Claude 验证状态文案与提示行成对新增（zh-Hans／en），面板与复制报告同源。
+    /// r20 修订 B：Claude 验证状态文案与提示行成对新增（zh-Hans／en），
+    /// 面板与复制报告同源。
     func testExitRegionClaudeChallengeWording() throws {
         let zh = try self.loadTable("zh-Hans")
         let en = try self.loadTable("en")
         XCTAssertEqual(zh["ui.exit_region.status.available_challenge"], "可用（需人机验证）")
-        XCTAssertFalse(en["ui.exit_region.status.available_challenge"]?.isEmpty ?? true)
+        XCTAssertEqual(
+            en["ui.exit_region.status.available_challenge"],
+            "Available (human verification required)")
         XCTAssertTrue(
             zh["ui.exit_region.claude.challenge_hint"]?.contains("人机验证") == true,
             "提示行须说明人机验证")
         XCTAssertTrue(
             zh["ui.exit_region.claude.challenge_hint"]?.contains("换节点") == true,
             "提示行须给出换节点建议")
-        XCTAssertFalse(en["ui.exit_region.claude.challenge_hint"]?.isEmpty ?? true)
+        XCTAssertEqual(
+            en["ui.exit_region.claude.challenge_hint"],
+            "The AI exit is being challenged with a human verification page when reaching Claude "
+                + "(an exit IP reputation signal). The region verdict is unaffected; "
+                + "consider switching nodes within the locked region.")
 
         // 面板与复制报告同源：视图与服务层的状态文案引用同一 key，提示行由视图渲染。
         let repoRoot = URL(fileURLWithPath: #filePath)
