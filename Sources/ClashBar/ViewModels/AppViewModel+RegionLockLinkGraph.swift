@@ -183,7 +183,7 @@ enum RegionLockLinkGraphAssembler {
     }
 
     /// 改锁选项（原始目录顺序；空池计数 0／目录不可判定 nil 均不可新选；国家取
-    /// 建议表的选项名推导）。
+    /// 三态推导的 derived 投影——组名优先、节点名兜底，与弹层／代理页同口径）。
     static func changeLockOptions(
         originalOptions: [String],
         catalog: RegionCandidateCatalog?,
@@ -192,14 +192,16 @@ enum RegionLockLinkGraphAssembler {
         displayName: (String) -> String = { $0 }) -> [RegionLockLinkGraphOption]
     {
         originalOptions.map { option in
-            let count = catalog.flatMap {
-                RegionLockProbeTargetCollector.candidateCount(option: option, catalog: $0)
+            let subtree = catalog.map {
+                RegionLockProbeTargetCollector.subtreeCandidates(option: option, catalog: $0)
             }
+            let suggestion = RegionLockCountryDerivation.suggest(
+                option: option, nodeNames: subtree?.nodeNames ?? [], table: countryTable)
             return RegionLockLinkGraphOption(
                 option: option,
                 displayName: displayName(option),
-                country: countryTable?.suggestedCountryCode(forOption: option),
-                candidateCount: count,
+                country: suggestion.derivedCode,
+                candidateCount: subtree?.candidateCount,
                 isCurrent: option == lockedOption)
         }
     }

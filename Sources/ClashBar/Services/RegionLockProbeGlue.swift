@@ -49,6 +49,14 @@ struct RegionExitProbeRunnerAdapter: RegionExitProbeRunning {
 
 // MARK: - 目标节点装配
 
+/// 子树候选摘要（候选计数与按 identity 去重的候选名同一遍遍历产出；国家选择器
+/// 设计稿 §3.5）。candidateCount 为空池判定口径（按名累加、含目录缺失引用 +1），
+/// nodeNames 为节点名推导口径（去重集合，同名不同 identity 各计一次）。
+struct RegionSubtreeCandidates: Equatable, Sendable {
+    let candidateCount: Int?
+    let nodeNames: [String]
+}
+
 /// 锁定选项子树 → 探测目标节点（纯逻辑；目录驱动）。
 enum RegionLockProbeTargetCollector {
     /// 子树遍历的累积器（纯值；目录与端口提示只读，遍历去重与结果可变）。
@@ -65,6 +73,9 @@ enum RegionLockProbeTargetCollector {
         var nodes: [RegionProbeTargetNode] = []
         /// 候选计数（改锁空池判定：0＝空池地区不可新选）。
         var candidateCount = 0
+        /// 按 identity 去重的候选名（节点名推导用；与探测目标同一去重集合，不受
+        /// identities 过滤与 nodeJSON 有效性守卫影响）。
+        var nodeNames: [String] = []
         /// 子树内出现过不可判定组（组级 isDeterminable 不向父组传播，计数遍历中就地判定）。
         var sawUndeterminableGroup = false
 
@@ -72,6 +83,7 @@ enum RegionLockProbeTargetCollector {
             if let candidates = self.catalog.nodes[name] {
                 self.candidateCount += candidates.count
                 for candidate in candidates where self.seenIdentities.insert(candidate.identity).inserted {
+                    self.nodeNames.append(candidate.name)
                     if let identities = self.identities, !identities.contains(candidate.identity) { continue }
                     guard let nodeJSON = RegionLockProbeTargetCollector.nodeJSON(candidate.payload) else { continue }
                     self.nodes.append(RegionProbeTargetNode(
@@ -116,13 +128,20 @@ enum RegionLockProbeTargetCollector {
         return walker.nodes
     }
 
-    /// 子树候选数（改锁空池判定：0＝空池地区不可新选；nil＝子树含不可判定组且证明
-    /// 不出任何候选——目录不可判定，不冒充空池）。
-    static func candidateCount(option: String, catalog: RegionCandidateCatalog) -> Int? {
+    /// 子树候选摘要（一次遍历同时取候选计数与去重候选名）：candidateCount 0＝空池、
+    /// nil＝子树含不可判定组且证明不出任何候选（目录不可判定，不冒充空池）；nodeNames
+    /// 按 identity 去重（与探测目标装配同一套去重，不受 identities 过滤与 nodeJSON 守卫影响）。
+    static func subtreeCandidates(option: String, catalog: RegionCandidateCatalog) -> RegionSubtreeCandidates {
         var walker = SubtreeWalker(catalog: catalog, portHints: [:])
         walker.walk(option)
-        if walker.candidateCount == 0, walker.sawUndeterminableGroup { return nil }
-        return walker.candidateCount
+        let count: Int? = (walker.candidateCount == 0 && walker.sawUndeterminableGroup) ? nil : walker.candidateCount
+        return RegionSubtreeCandidates(candidateCount: count, nodeNames: walker.nodeNames)
+    }
+
+    /// 子树候选数（改锁空池判定：0＝空池地区不可新选；nil＝目录不可判定）——委托
+    /// subtreeCandidates 只取计数（签名与既有调用方不变）。
+    static func candidateCount(option: String, catalog: RegionCandidateCatalog) -> Int? {
+        self.subtreeCandidates(option: option, catalog: catalog).candidateCount
     }
 
     /// 节点内容 → inline 快照 JSON（JSON 是 YAML 子集，嵌入 payload 不被节点字段值

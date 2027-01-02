@@ -1470,6 +1470,73 @@ final class RegionLockOrchestrationTests: XCTestCase {
         XCTAssertEqual(suggestion.suggestedCountry, "US")
     }
 
+    /// 节点名兜底（设计稿 §3.5）：组名不命中或有歧义、组内节点名一致时，代理页
+    /// 候选建议同样给出该国家（与弹层／链路图同口径）。
+    func testDetectRegionLockCandidatesNodeNameFallback() throws {
+        _ = try self.makeEnvironment()
+        let unresolvedYAML = """
+        proxies:
+          - {name: 🇯🇵 东京A, type: socks5, server: 10.0.0.1, port: 1080}
+          - {name: 🇯🇵 东京B, type: socks5, server: 10.0.0.2, port: 1080}
+        proxy-groups:
+          - name: AI
+            type: select
+            proxies: [专线, 代理连接]
+          - name: 专线
+            type: select
+            proxies: [🇯🇵 东京A, 🇯🇵 东京B]
+          - name: 代理连接
+            type: select
+            proxies: [专线, DIRECT]
+        rules:
+          - MATCH,AI
+        """
+        try unresolvedYAML.data(using: .utf8)?
+            .write(
+                to: self.directories.configDirectoryURL.appendingPathComponent("nodefallback.yaml"),
+                options: .atomic)
+        let model = self.makeModel()
+        model.configService.setConfigDirectory(self.directories.configDirectoryURL)
+        _ = model.configService.reloadConfigs()
+        model.configService.selectConfig(
+            self.directories.configDirectoryURL.appendingPathComponent("nodefallback.yaml"))
+        let suggestion = model.detectRegionLockCandidates()
+        XCTAssertEqual(suggestion.group, "AI")
+        XCTAssertEqual(suggestion.option, "专线")
+        XCTAssertEqual(suggestion.suggestedCountry, "JP", "组名不中、节点名一致建议 JP")
+
+        // 组名歧义、节点名一致：同样给出该值。
+        let ambiguousYAML = """
+        proxies:
+          - {name: 🇯🇵 东京A, type: socks5, server: 10.0.0.1, port: 1080}
+          - {name: 🇯🇵 东京B, type: socks5, server: 10.0.0.2, port: 1080}
+        proxy-groups:
+          - name: AI
+            type: select
+            proxies: [美国/日本, 代理连接]
+          - name: 美国/日本
+            type: select
+            proxies: [🇯🇵 东京A, 🇯🇵 东京B]
+          - name: 代理连接
+            type: select
+            proxies: [美国/日本, DIRECT]
+        rules:
+          - MATCH,AI
+        """
+        try ambiguousYAML.data(using: .utf8)?
+            .write(
+                to: self.directories.configDirectoryURL.appendingPathComponent("nodefallback2.yaml"),
+                options: .atomic)
+        let model2 = self.makeModel()
+        model2.configService.setConfigDirectory(self.directories.configDirectoryURL)
+        _ = model2.configService.reloadConfigs()
+        model2.configService.selectConfig(
+            self.directories.configDirectoryURL.appendingPathComponent("nodefallback2.yaml"))
+        let suggestion2 = model2.detectRegionLockCandidates()
+        XCTAssertEqual(suggestion2.option, "美国/日本")
+        XCTAssertEqual(suggestion2.suggestedCountry, "JP", "组名歧义、节点名一致建议 JP")
+    }
+
     /// 选项名推导（suggestedCountryCode）：代理组选项名带后缀／装饰的降级推导与
     /// 歧义口径——旗帜表情优先，其次精确，词边界与包含匹配合并判歧义。
     func testSuggestedCountryCodeDerivesFromDecoratedOptionNames() throws {
@@ -1522,7 +1589,8 @@ final class RegionLockOrchestrationTests: XCTestCase {
             ("rus", nil),
             ("Plus", nil),
             ("🇺🇸🇯🇵", nil),
-            ("阿拉伯联合酋长国", nil),
+            // 随包表补入阿联酋键后整名精确命中 AE（原 nil 期望绑定补键前的数据缺口）。
+            ("阿拉伯联合酋长国", "AE"),
             ("火星", nil),
         ]
         for testCase in cases {

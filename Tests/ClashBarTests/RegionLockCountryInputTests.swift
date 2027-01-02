@@ -2,11 +2,12 @@ import Foundation
 import XCTest
 @testable import ClashBar
 
-/// v1.5 件L 易用性改进（BOSS 真机目检拍板）：期望国家输入「一个国家的多种写法」归一
-/// 纯函数——单写法（两位码／中文名／英文名／大小写混合）、多写法同国（逗号／顿号／
-/// 分号／斜杠／竖线／换行分隔）、多写法异国被拒、含无法识别段被拒（优先于多国报告）、
-/// 含空格英文名不被切坏、空输入、表外两位码（ISO 登记码放行／未登记串被拒）、表缺失
-/// 退化。另含随包数据表的抽验（含本批补齐的繁体写法与表内码白名单守卫）。
+/// 期望国家「一个国家的多种写法」归一纯函数——单写法（两位码／中文名／英文名／
+/// 大小写混合）、多写法同国（逗号／顿号／分号／斜杠／竖线／换行分隔）、多写法异国被拒、
+/// 含无法识别段被拒（优先于多国报告）、含空格英文名不被切坏、空输入、表外两位码
+/// （ISO 登记码放行／未登记串被拒）、表缺失退化。自由文本入口随国家选择器移除后，
+/// resolveCountryInput 的调用方只剩搜索精确命中层（设计稿 §3.4），归一契约不变。
+/// 另含随包数据表的抽验（繁体写法、表内码白名单守卫与本批补键）。
 @MainActor
 final class RegionLockCountryInputTests: XCTestCase {
     private let table = RegionCountryTable(regions: [
@@ -173,5 +174,36 @@ final class RegionLockCountryInputTests: XCTestCase {
                 RegionCountryTable.resolveCountryInput(code.lowercased(), table: nil),
                 .resolved(country: code), "表内码应可经回退归一：\(code)")
         }
+    }
+
+    /// 随包表补键（国家选择器设计稿 §5.1）：中国／阿联酋／乌克兰整体补入，英国／韩国／
+    /// 俄罗斯补常用别名；补入键同时服务精确归一与选项名推导。
+    func testBundledTableSupplementedKeys() throws {
+        let live = try XCTUnwrap(RegionCountryTable.load())
+        for input in ["china", "中国", "cn", "中国大陆", "prc"] {
+            XCTAssertEqual(
+                RegionCountryTable.resolveCountryInput(input, table: live),
+                .resolved(country: "CN"), "输入：\(input)")
+        }
+        for input in ["uae", "united arab emirates", "阿联酋", "阿拉伯联合酋长国"] {
+            XCTAssertEqual(
+                RegionCountryTable.resolveCountryInput(input, table: live),
+                .resolved(country: "AE"), "输入：\(input)")
+        }
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("england", table: live), .resolved(country: "GB"))
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("greatbritain", table: live), .resolved(country: "GB"))
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("republicofkorea", table: live), .resolved(country: "KR"))
+        XCTAssertEqual(
+            RegionCountryTable.resolveCountryInput("russianfederation", table: live), .resolved(country: "RU"))
+        for input in ["ukraine", "乌克兰", "ua"] {
+            XCTAssertEqual(
+                RegionCountryTable.resolveCountryInput(input, table: live),
+                .resolved(country: "UA"), "输入：\(input)")
+        }
+        XCTAssertEqual(live.suggestedCountryCode(forOption: "china 01"), "CN")
+        XCTAssertEqual(live.suggestedCountryCode(forOption: "United Arab Emirates"), "AE")
     }
 }
