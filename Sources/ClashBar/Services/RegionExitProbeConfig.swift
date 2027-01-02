@@ -39,8 +39,8 @@ struct RegionProbeTargetNode: Equatable, Sendable {
 /// 形态（mihomo 允许「单个地址」或「地址列表」两种写法，采集时单地址归一为单元素
 /// 列表）；既非地址字符串也非地址列表的条目无法如实摘要，由调用方判不可证。
 /// r19 D36：nameserver／proxy-server-nameserver／default-nameserver／两个按域策略值
-/// 均为归一化后的串（采样层剥离 #出口片段）；defaultNameservers 与主核出站名单
-/// （proxyNames）／分组成员（groupMembers）随摘要传递。
+/// 均为归一化后的串（采样层剥离 #出口片段）；defaultNameservers 与分组成员
+/// （groupMembers）随摘要传递。
 struct RegionProbeDNSSummary: Equatable, Sendable {
     var isEnabled: Bool
     var nameservers: [String]
