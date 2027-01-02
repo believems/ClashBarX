@@ -36,18 +36,29 @@ enum RegionNodeIdentity {
 
 /// 提供者内容快照：已解析的平铺节点列表；不可用（未声明缓存路径、尚无本地缓存或
 /// 读取／解析失败等）时无内容并给出原因——不可用与空列表（真空池）语义不同。
+/// 链接形态解码成功时附解码说明（全部行识别成功也非 nil；仅在部分识别时转为目录 issue）。
 struct RegionProviderSnapshot {
     let name: String
     let nodes: [[String: Any]]?
     let unavailableReason: String?
+    var linkDecodeNote: String?
+    var linkDecodeSkippedLineCount: Int = 0
 }
 
 /// 提供者内容装载：inline 提供者取配置内 payload；其余类型（file／http／https 与未知类型）
 /// 在声明了 path 时按同一套路径解析（相对路径以 -d 工作目录为基准）读取本地内容——file 即
 /// 声明文件本身，远程类型是内核缓存在该路径的本地副本；读到且可解析出 proxies 列表即视为
-/// 有内容，读不到如实记不可用，不回退为空列表冒充「提供者为空」。
+/// 有内容，读不到如实记不可用，不回退为空列表冒充「提供者为空」。本地内容解码顺序与内核
+/// 同口径（设计稿 §2.1）：YAML 成功且根为映射按既有语义取 proxies（不回退）；否则 JSON
+/// 回退（去前导空白与 BOM 后以 { 或 [ 开头）；再否则链接／整段 base64 形态解码。
+/// 不可用原因与解码说明经 L10n 按当前界面语言本地化（key 前缀 region_lock.provider.*）。
 enum RegionProviderContentLoader {
-    static func load(yaml: String, workingDirectory: URL?) -> [String: RegionProviderSnapshot] {
+    static func load(
+        yaml: String,
+        workingDirectory: URL?,
+        language: AppLanguage = .zhHans,
+        limits: RegionProviderDecodeLimits = .standard) -> [String: RegionProviderSnapshot]
+    {
         guard let root = parse(yaml),
               let providerDefs = root["proxy-providers"] as? [String: [String: Any]]
         else { return [:] }
@@ -60,7 +71,11 @@ enum RegionProviderContentLoader {
                 continue
             }
             snapshots[name] = Self.loadLocalContent(
-                name: name, type: type, def: def, workingDirectory: workingDirectory)
+                name: name,
+                def: def,
+                workingDirectory: workingDirectory,
+                language: language,
+                limits: limits)
         }
         return snapshots
     }
@@ -69,15 +84,43 @@ enum RegionProviderContentLoader {
         try? Yams.load(yaml: yaml) as? [String: Any]
     }
 
+    /// JSON 回退（§2.1 ②a，正式路径）：去掉 UTF-8 BOM 与前导空白后以 { 或 [ 开头的文本
+    /// 按 JSON 解析为映射；解析失败或根不是映射返回 nil（上层继续链接解码）。
+    static func parseJSONCacheFallback(_ text: String) -> [String: Any]? {
+        var content = Substring(text)
+        if content.hasPrefix("\u{FEFF}") {
+            content = content.dropFirst()
+        }
+        while let first = content.unicodeScalars.first,
+              first == " " || first == "\t" || first == "\r" || first == "\n"
+        {
+            content = content.dropFirst()
+        }
+        guard let first = content.unicodeScalars.first, first == "{" || first == "[",
+              let data = String(content).data(using: .utf8),
+              let object = (try? JSONSerialization.jsonObject(with: data)),
+              let root = object as? [String: Any]
+        else { return nil }
+        return root
+    }
+
     /// 声明 path 的提供者统一按本地内容装载：文件不存在与读取／解析失败分别如实记因。
     private static func loadLocalContent(
-        name: String, type: String, def: [String: Any], workingDirectory: URL?) -> RegionProviderSnapshot
+        name: String,
+        def: [String: Any],
+        workingDirectory: URL?,
+        language: AppLanguage,
+        limits: RegionProviderDecodeLimits) -> RegionProviderSnapshot
     {
+        let type = def["type"] as? String ?? ""
         guard let path = def["path"] as? String, !path.isEmpty else {
             let reason = switch type {
-            case "file": "file 提供者缺少 path"
-            case "http", "https": "远程提供者未声明本地缓存路径（path）"
-            default: "提供者类型「\(type)」无本地内容"
+            case "file":
+                L10n.t("region_lock.provider.file_missing_path", language: language)
+            case "http", "https":
+                L10n.t("region_lock.provider.remote_missing_path", language: language)
+            default:
+                L10n.t("region_lock.provider.type_no_local_content", language: language, type)
             }
             return RegionProviderSnapshot(name: name, nodes: nil, unavailableReason: reason)
         }
@@ -87,25 +130,128 @@ enum RegionProviderContentLoader {
                 return RegionProviderSnapshot(
                     name: name,
                     nodes: nil,
-                    unavailableReason: "工作目录不可用，无法解析提供者相对路径：\(path)")
+                    unavailableReason: L10n.t(
+                        "region_lock.provider.working_directory_unavailable", language: language, path))
             }
             if Self.escapesWorkingDirectory(url: url, base: base) {
                 return RegionProviderSnapshot(
-                    name: name, nodes: nil, unavailableReason: "提供者路径越出工作目录：\(path)")
+                    name: name,
+                    nodes: nil,
+                    unavailableReason: L10n.t(
+                        "region_lock.provider.path_escapes_working_directory", language: language, path))
             }
         }
-        if let nodes = Self.readFileProviderNodes(at: url) {
-            return RegionProviderSnapshot(name: name, nodes: nodes, unavailableReason: nil)
+        switch Self.readLocalContent(at: url, language: language, limits: limits) {
+        case let .nodes(nodes, note, skipped):
+            var snapshot = RegionProviderSnapshot(name: name, nodes: nodes, unavailableReason: nil)
+            snapshot.linkDecodeNote = note
+            snapshot.linkDecodeSkippedLineCount = skipped
+            return snapshot
+        case .overSizeLimit:
+            return RegionProviderSnapshot(
+                name: name,
+                nodes: nil,
+                unavailableReason: L10n.t(
+                    "region_lock.provider.cache_over_size_limit", language: language, path))
+        case .unrecognizedLinks:
+            let reason = if type == "file" {
+                L10n.t("region_lock.provider.file_unrecognized_links", language: language, path)
+            } else if type == "http" || type == "https" {
+                L10n.t("region_lock.provider.remote_cache_unrecognized_links", language: language, path)
+            } else {
+                L10n.t(
+                    "region_lock.provider.type_local_content_unrecognized_links",
+                    language: language,
+                    type,
+                    path)
+            }
+            return RegionProviderSnapshot(name: name, nodes: nil, unavailableReason: reason)
+        case .readOrParseFailed:
+            let reason = Self.readOrParseFailedReason(
+                type: type, path: path, url: url, language: language)
+            return RegionProviderSnapshot(name: name, nodes: nil, unavailableReason: reason)
+        }
+    }
+
+    /// 读取／解析失败的按类型文案（file ／远程类型本地缓存缺失与失败／未知类型）。
+    private static func readOrParseFailedReason(
+        type: String, path: String, url: URL, language: AppLanguage) -> String
+    {
+        if type == "file" {
+            return L10n.t("region_lock.provider.file_read_or_parse_failed", language: language, path)
         }
         let isRemote = type == "http" || type == "https"
-        let reason = if type == "file" {
-            "file 提供者读取或解析失败：\(path)"
-        } else if !FileManager.default.fileExists(atPath: url.path) {
-            isRemote ? "远程提供者尚无本地缓存：\(path)" : "提供者类型「\(type)」本地内容不存在：\(path)"
-        } else {
-            isRemote ? "远程提供者缓存读取或解析失败：\(path)" : "提供者类型「\(type)」本地内容读取或解析失败：\(path)"
+        if !FileManager.default.fileExists(atPath: url.path) {
+            return isRemote
+                ? L10n.t("region_lock.provider.remote_cache_missing", language: language, path)
+                : L10n.t(
+                    "region_lock.provider.type_local_content_missing",
+                    language: language,
+                    type,
+                    path)
         }
-        return RegionProviderSnapshot(name: name, nodes: nil, unavailableReason: reason)
+        return isRemote
+            ? L10n.t("region_lock.provider.remote_cache_read_or_parse_failed", language: language, path)
+            : L10n.t(
+                "region_lock.provider.type_local_content_read_or_parse_failed",
+                language: language,
+                type,
+                path)
+    }
+
+    /// 本地内容解码结果：成功（节点、链接解码说明、跳过行数）／超过大小上限／
+    /// 非规范形态零节点／读取或解析失败。
+    private enum LocalContentOutcome {
+        case nodes([[String: Any]], String?, Int)
+        case overSizeLimit
+        case unrecognizedLinks
+        case readOrParseFailed
+    }
+
+    private static func readLocalContent(
+        at url: URL, language: AppLanguage, limits: RegionProviderDecodeLimits) -> LocalContentOutcome
+    {
+        guard let data = try? Data(contentsOf: url) else { return .readOrParseFailed }
+        if data.count > limits.fileByteLimit {
+            return .overSizeLimit
+        }
+        guard let text = String(data: data, encoding: .utf8) else { return .readOrParseFailed }
+        // ① YAML：解析成功且根为映射时按既有语义处理 proxies（proxies 缺失或不是节点
+        // 数组＝不可用，不回退链接解码——内核对同样内容也是提供者初始化失败，E16）。
+        if let root = try? Yams.load(yaml: text) as? [String: Any] {
+            if let nodes = root["proxies"] as? [[String: Any]] {
+                return .nodes(nodes, nil, 0)
+            }
+            return .readOrParseFailed
+        }
+        // ②a JSON 回退：成功且为映射时同 ① 口径处理 proxies。
+        if let root = Self.parseJSONCacheFallback(text) {
+            if let nodes = root["proxies"] as? [[String: Any]] {
+                return .nodes(nodes, nil, 0)
+            }
+            return .readOrParseFailed
+        }
+        // ②b 链接形态解码（整段 base64 先解码后按行识别，与内核 ConvertsV2Ray 同口径）。
+        let decoded = RegionProviderLinkDecoder.decode(text, limits: limits)
+        if decoded.decodedTextExceedsLimit {
+            return .overSizeLimit
+        }
+        if !decoded.nodes.isEmpty {
+            let note: String = decoded.skippedLineCount > 0
+                ? L10n.t(
+                    "region_lock.provider.link_decode_partial",
+                    language: language,
+                    decoded.nodes.count,
+                    decoded.skippedLineCount,
+                    url.path)
+                : L10n.t(
+                    "region_lock.provider.link_decode_note",
+                    language: language,
+                    decoded.nodes.count,
+                    url.path)
+            return .nodes(decoded.nodes, note, decoded.skippedLineCount)
+        }
+        return decoded.sawLinkLine ? .unrecognizedLinks : .readOrParseFailed
     }
 
     /// 相对路径越界判定：目标与基准先解析符号链接再标准化，目标须落在工作目录内
@@ -126,14 +272,6 @@ enum RegionProviderContentLoader {
         }
         guard let base = workingDirectory else { return url }
         return base.appendingPathComponent(path)
-    }
-
-    private static func readFileProviderNodes(at url: URL) -> [[String: Any]]? {
-        guard let text = try? String(contentsOf: url, encoding: .utf8),
-              let root = try? Yams.load(yaml: text) as? [String: Any],
-              let nodes = root["proxies"] as? [[String: Any]]
-        else { return nil }
-        return nodes
     }
 }
 
@@ -204,7 +342,10 @@ enum RegionCandidateResolver {
     static let determinableGroupTypes: Set<String> = ["select", "urltest", "fallback", "loadbalance", "smart"]
 
     static func resolve(
-        configID: String, yaml: String, providers: [String: RegionProviderSnapshot]) -> RegionCandidateCatalog
+        configID: String,
+        yaml: String,
+        providers: [String: RegionProviderSnapshot],
+        language: AppLanguage = .zhHans) -> RegionCandidateCatalog
     {
         guard let root = RegionProviderContentLoader.parse(yaml) else {
             return RegionCandidateCatalog(groups: [:], nodes: [:], issues: ["配置不可语义解析"])
@@ -232,26 +373,11 @@ enum RegionCandidateResolver {
         }
         var providerCandidates: [String: [RegionNodeCandidate]] = [:]
         for name in providerDefs.keys.sorted() {
-            guard let snapshot = providers[name], let payloadList = snapshot.nodes else {
-                let reason = providers[name]?.unavailableReason ?? "提供者内容未装载"
-                issues.append("提供者内容不可得「\(name)」：\(reason)")
-                continue
-            }
-            var list: [RegionNodeCandidate] = []
-            for payload in payloadList {
-                guard let nodeName = payload["name"] as? String else {
-                    issues.append("提供者「\(name)」内节点缺少 name")
-                    continue
-                }
-                let candidate = RegionNodeCandidate(
-                    name: nodeName,
-                    identity: RegionNodeIdentity.mark(configID: configID, provider: name, node: payload),
-                    provider: name,
-                    payload: payload)
-                list.append(candidate)
-                nodes[nodeName, default: []].append(candidate)
-            }
+            let snapshot = providers[name]
+            let (list, providerIssues) = Self.providerCandidatesAndIssues(
+                snapshot: snapshot, name: name, configID: configID, language: language, nodes: &nodes)
             providerCandidates[name] = list
+            issues += providerIssues
         }
 
         // 组名索引与重名检测。
@@ -312,6 +438,42 @@ enum RegionCandidateResolver {
         }
 
         return RegionCandidateCatalog(groups: resolutions, nodes: nodes, issues: issues)
+    }
+
+    // MARK: - 提供者快照 → 候选与目录 issue
+
+    /// 单个提供者快照展开为候选（同名节点一并收入 nodes）；不可用如实转 issue，
+    /// 部分识别的链接形态缓存另转一条目录 issue（全部行识别成功不记——不是问题）。
+    private static func providerCandidatesAndIssues(
+        snapshot: RegionProviderSnapshot?,
+        name: String,
+        configID: String,
+        language: AppLanguage,
+        nodes: inout [String: [RegionNodeCandidate]]) -> ([RegionNodeCandidate], [String])
+    {
+        guard let snapshot, let payloadList = snapshot.nodes else {
+            let reason = snapshot?.unavailableReason ?? "提供者内容未装载"
+            return ([], ["提供者内容不可得「\(name)」：\(reason)"])
+        }
+        var list: [RegionNodeCandidate] = []
+        var issues: [String] = []
+        for payload in payloadList {
+            guard let nodeName = payload["name"] as? String else {
+                issues.append("提供者「\(name)」内节点缺少 name")
+                continue
+            }
+            let candidate = RegionNodeCandidate(
+                name: nodeName,
+                identity: RegionNodeIdentity.mark(configID: configID, provider: name, node: payload),
+                provider: name,
+                payload: payload)
+            list.append(candidate)
+            nodes[nodeName, default: []].append(candidate)
+        }
+        if let note = snapshot.linkDecodeNote, snapshot.linkDecodeSkippedLineCount > 0 {
+            issues.append(L10n.t("region_lock.provider.issue_link_decode", language: language, name, note))
+        }
+        return (list, issues)
     }
 
     // MARK: - Group resolution
