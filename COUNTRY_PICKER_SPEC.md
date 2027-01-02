@@ -32,7 +32,7 @@
 | 设置页期望国家行是文本输入行，提交调 `requestRegionLockChange(option:proposedCountry:)` | 同文件 :471-491（:478 组件，:485-487 提交） |
 | 只读／输入双态模型 `RegionLockCountryResolution`（`displayedCountry`／`draft`／`isReadOnly`／`effectiveCountry`／`isCountryFilled`） | `ViewModels/AppViewModel+RegionLockSettings.swift:69-89` |
 | 确认入口接收自由文本并归一，失败置 `regionLockSettingsNotice` | 同文件 `confirmRegionLockEnable` :169-186、`confirmRegionLockChange` :306-314、`resolveRegionLockCountryInput` :328-346 |
-| 组名推导 `func suggestedCountryCode(forOption option: String) -> String?`：旗帜表情 → 精确匹配（命中即短路）→ 英文与代码类键词边界 ＋ 中文类键包含两层合并去重；任一层得到多于一个不同国家即返回 nil。两位码键命中须满足形态约束之一：窗口原文全大写，或所在原始词为字母数字混写（宁漏勿错）。分层匹配函数为该类型的 `private static` 辅助函数 | `Services/RegionLockCandidateDetection.swift:91-98`（辅助函数 :101-230；形态约束实现 :187-190，约束说明见注释 :143-146） |
+| 组名推导 `func suggestedCountryCode(forOption option: String) -> String?`：旗帜表情 → 精确匹配（命中即短路）→ 英文与代码类键词边界 ＋ 中文类键包含两层合并去重；任一层得到多于一个不同国家即返回 nil。两位码键命中须满足形态约束之一：窗口原文全大写，或所在原始词为字母数字混写（宁漏勿错）。分层匹配函数为该类型的 `private static` 辅助函数 | `Services/RegionLockCandidateDetection.swift:91-98`（辅助函数族 :101-104、:109-136、:147-196、:202-229；形态约束实现 :187-190，约束说明见注释 :143-146） |
 | 组名推导的三个调用点（均已切换到 `suggestedCountryCode(forOption:)`） | `AppViewModel+RegionLockSettings.swift:508-510`、`AppViewModel+RegionLockOrchestration.swift:281`、`AppViewModel+RegionLockLinkGraph.swift:201` |
 | 两位码白名单已剔除十个异常保留码 UN／EU／EZ／QO／AC／CP／DG／EA／IC／TA | `RegionLockCandidateDetection.swift:296-302` |
 | 候选计数遍历 `SubtreeWalker`（可拿到子树全部候选的 `name`；探测目标按 identity 去重，计数按名累加） | `Services/RegionLockProbeGlue.swift:54-125` |
@@ -338,7 +338,7 @@ XK（科索沃）等用户自分配码：系统给出名称（本机 zh「科索
 **采纳门槛是数据不是代码**：`region-country-codes.json` 增加可选顶层字段
 `nodeCountryAdoptionRatio`（数值，缺省 0.8；出现时须在 (0, 1] 区间，否则按缺省处理并由随包数据表
 测试报错；`schemaVersion` 不变，字段为增量可选）。数据装载时先算
-`thresholdPercent = Int((ratio × 100).rounded())`（四舍五入避免 0.85 一类浮点表示误差被截断；本机缺省即 80），
+`thresholdPercent = Int((ratio × 100).rounded())`（四舍五入避免 0.29 一类浮点表示误差被截断为 28；本机缺省即 80），
 判定全程用整数：`最高票 × 100 ≥ 计入候选总数 × thresholdPercent`，不在判定时做浮点乘法。
 
 **数据来源与去重口径**：节点名与候选计数共用同一遍遍历。`RegionLockProbeTargetCollector` 新增
@@ -520,7 +520,7 @@ Windows 端目前**没有地区锁定功能**（`windows/` 下 284 个 `.cs`／`
 | 补 1 | 节点名推导应使用保留候选的变体，不能直接用歧义时返回 nil 的 `suggestedCountryCode(forOption:)` | **成立**。`suggestedCountryCode(forOption:)` 经 `uniqueCountry`（`RegionLockCandidateDetection.swift:103-106`）在多国时返回 nil，候选集合丢失。§3.5 新增 `candidateCountries(forName:) -> [String]`（取第一个非空层的去重候选；分层匹配内部函数改 `internal`），占比统计按「候选唯一才计入某国，多国候选或无候选不计入」；`countrySuggestion(forOption:)` 与 `suggestedCountryCode(forOption:)` 均建立在它之上。§5.2 补「多国候选不计入」「保留候选的变体」用例 | 已修 |
 | 补 2 | 随包对照表缺 `china`、`uae`／`unitedarabemirates`，须补主要节点地区的英文名与缩写并补测试 | **成立，且缺口更大**：实查随包表，中国（CN）与阿联酋（AE）中英文键整体缺失，英国缺 `england`，韩国缺 `republicofkorea`，俄罗斯缺 `russianfederation`，乌克兰（UA）缺失。§0.4 记录缺口；§3.1 与 §5.1 列出补键清单（CN／AE／UA 整体补入，GB／KR／RU 补键）；§5.2 在 `RegionLockCountryInputTests` 与 `RegionCountryCatalogTests` 补断言；补入键同时服务推导与别名搜索 | 已修 |
 | 补 3 | 推导函数第二笔修正（两位码大小写形态、两层合并判歧义、异常保留码补齐 10 个），设计稿按修正后口径引用 | **采纳**。修正当时尚未落地，§0.4 曾标注「未实读」；§3.5 组名推导规则按修正后口径描述（宁漏勿错），并注明补入的小写两位码键只用于整名精确匹配与搜索别名；§3.1 异常保留码集合改以其 `exceptionallyReservedCodes` 为单一来源（10 个）；§5.2 补「宁漏勿错」用例；§7 合并顺序行同步。该修正现已合入 `integration`（`27a1c0b5`，经 `39577248`），全文改为按 `01545829` 实读（见 N1） | 已修 |
-| N1 | 国家数量事实错误（五处写成 257） | **成立**。独立脚本复测：`Locale.Region.isoRegions` 292 项中十个异常保留码 `EU／EZ／QO／UN／AC／CP／DG／EA／IC／TA` 全部出现，两位字母码 261−10＝251；此前的 257 是已废弃 API `Locale.isoRegionCodes` 的数量（含其中 6 个异常保留码），被误当成国家数。§0.4、§3.1、§4 D-d、§7、§9 C1 全部更正为 251，算式改为 292−31−10＝251，并在 §0.4 单列一行说明 `isoRegionCodes` 不能作为依据；推导增强第二笔 `27a1c0b5` 已合入 `integration`（`39577248`），头部基准改为 `01545829`，§0.2／§0.4 中「未实读」的部分改为已实读并更新行号（`suggestedCountryCode` :91-98、辅助函数 :101-230、`exceptionallyReservedCodes` :296-299（与 `registeredTwoLetterCodes` 合计 :296-302）、`normalize` :231-237、`resolveCountryInput` :267-287） | 已修 |
+| N1 | 国家数量事实错误（五处写成 257） | **成立**。独立脚本复测：`Locale.Region.isoRegions` 292 项中十个异常保留码 `EU／EZ／QO／UN／AC／CP／DG／EA／IC／TA` 全部出现，两位字母码 261−10＝251；此前的 257 是已废弃 API `Locale.isoRegionCodes` 的数量（含其中 6 个异常保留码），被误当成国家数。§0.4、§3.1、§4 D-d、§7、§9 C1 全部更正为 251，算式改为 292−31−10＝251，并在 §0.4 单列一行说明 `isoRegionCodes` 不能作为依据；推导增强第二笔 `27a1c0b5` 已合入 `integration`（`39577248`），头部基准改为 `01545829`，§0.2／§0.4 中「未实读」的部分改为已实读并更新行号（`suggestedCountryCode` :91-98、辅助函数 :101-229、`exceptionallyReservedCodes` :296-298（与 `registeredTwoLetterCodes` :300-302 合计区间 :296-302）、`normalize` :231-237、`resolveCountryInput` :267-287） | 已修 |
 | N2 | `SettingsMenuRow` 未透传 `maxHeight`，按 §5.1 实施会漏掉高度收敛 | **成立**。`AttachedPopoverMenu` 在 `SettingsMenuRow` 内部构建（`SettingsRows.swift:82`），原稿只给了 `allowsKeyFocus`／`scrollsContent` 两个透传参数。§1.1 末段与 §5.1 补「`SettingsMenuRow` 增加 `maxHeight`（默认 `nil`）并透传，既有调用点行为不变」；§5.2 默认参数用例补 `maxHeight == nil` | 已修 |
 | N3 | `candidateCountries(forName:)`「取第一个非空层」与「两层合并判歧义」矛盾 | **成立**。按前者实现时「US 日本」会被词边界层短路为只有 US，与 `suggestedCountryCode(forOption:)` 第 95-97 行的合并口径不一致。§3.5 接口段改为：旗帜层非空则返回旗帜候选；整名精确命中返回单元素；否则返回词边界层与包含层合并去重后的候选；§5.2「保留候选的变体」用例补「US 日本 → [US, JP]」 | 已修 |
 | n1 | §2.3 步骤 2 按行号删 key 会错位 | **采纳**。改为「删除这三个 key 所在行（当前行号 1522／1524／1525，自上而下删除时后续行号随之减一；以 key 名定位，不按行号定位）」 | 已修 |
@@ -529,8 +529,9 @@ Windows 端目前**没有地区锁定功能**（`windows/` 下 284 个 `.cs`／`
 | n4 | 台账 I2 的分母表述与正文不一致 | **采纳**。统一为「分母＝计入的候选数（候选唯一者）」 | 已修 |
 | n5 | 占比判定的浮点风险 | **采纳**。§3.5 改为「数据装载时先算 `thresholdPercent = Int(ratio × 100)`，判定用 最高票 × 100 ≥ 计入候选总数 × thresholdPercent」；§5.1 同步 | 已修 |
 | n6 | m3 台账表述与 §0.4 基线说明 | **采纳**。台账 m3 改为「debug 日志界面按 INFO 归一显示，不按错误显示」；§0.4 日志等级行注明「三级日志」是本稿实施前的基线事实 | 已修 |
-| P1 | 对 `3bfd7867` 复验新提：§0.2「形态约束 :143-146」指向的是文档注释，实现代码在 :187-190 | **成立**（协调席实读 143-146 为注释、187-190 为实现）。改为「形态约束实现 :187-190，约束说明见注释 :143-146」，辅助函数范围更正为 :101-230 | 已修 |
+| P1 | 对 `3bfd7867` 复验新提：§0.2「形态约束 :143-146」指向的是文档注释，实现代码在 :187-190 | **成立**（协调席实读 143-146 为注释、187-190 为实现）。改为「形态约束实现 :187-190，约束说明见注释 :143-146」；辅助函数改为逐个列出 :101-104、:109-136、:147-196、:202-229（上一轮「差一行应为 :101-230」的意见本身有误，:229 即闭合括号，第四轮复验已纠正） | 已修 |
 | p1 | §5.2「目录缺失」用例缺前提，与 §3.5「组名推导返回 derived 即结束」有歧义 | **成立**。用例注明须为组名不可推导的选项（如「AI-Pool」）；组名可推导的选项不读目录 | 已修 |
 | p2 | `countryCodes` 口径模糊：白名单另含 31 个三位数字串，直接暴露全集会使 §5.2「条目集 == countryCodes」失败 | **成立**。§0.4 与 §3.4 明确 `countryCodes` 在定义处只取两位 ASCII 字母码并转大写（251 项），数字串由该过滤承担 | 已修 |
-| p3 | 台账 N1 行号（:296-298）与正文（:296-302）不一致 | **成立**。统一为 `exceptionallyReservedCodes` :296-299（与 `registeredTwoLetterCodes` 合计 :296-302） | 已修 |
-| p4 | 复验附带观察：`Int(ratio × 100)` 对 0.85 一类浮点表示误差会截断为 84 | **采纳**。§3.5 改为 `Int((ratio × 100).rounded())` | 已修 |
+| p3 | 台账 N1 行号（:296-298）与正文（:296-302）不一致 | **不成立**（第四轮复验纠正：台账原写的 :296-298 精确指向该常量，正文的 :296-302 是两个常量的合计区间，二者引用对象不同）。台账恢复为 `exceptionallyReservedCodes` :296-298，并注明与 `registeredTwoLetterCodes` :300-302 合计区间 :296-302 | 已修 |
+| p4 | 复验附带观察：`Int(ratio × 100)` 对部分小数会因浮点表示误差截断（原举例 0.85 不准确，实为 0.29 → 28.999… → 28） | **采纳**。§3.5 改为 `Int((ratio × 100).rounded())` | 已修 |
+| q1 | 对 `eff5fc25` 复验新提：辅助函数范围与台账行号各多含一个空行、取整举例不准 | **成立**（协调席实读：:229 为闭合括号、:230 空行；:296-298 为常量、:299 空行；0.85×100 精确得 85，0.29×100 得 28.999…）。已按本表 P1／p3／p4 更新后的表述修正 | 已修 |
