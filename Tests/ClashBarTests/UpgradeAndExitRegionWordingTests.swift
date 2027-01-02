@@ -3,6 +3,7 @@ import XCTest
 
 /// BOSS 2027-01-02 真机目检拍板的文案契约：升级入口重排（升级内核／更新面板）与
 /// 出口检测面板标注（通用出口 IP、AI 出口小标题）。key 名不变只改值；新增 key 须成对。
+/// 另含出口面板 AI 小标题样式契约（源码扫描式回归锁）。
 final class UpgradeAndExitRegionWordingTests: XCTestCase {
     private static let localizationRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
@@ -36,5 +37,44 @@ final class UpgradeAndExitRegionWordingTests: XCTestCase {
         XCTAssertFalse(zh["ui.exit_region.ai_subtitle"]?.isEmpty ?? true)
         XCTAssertFalse(en["ui.exit_region.ai_subtitle"]?.isEmpty ?? true)
         XCTAssertTrue(zh["ui.exit_region.ai_subtitle"]?.contains("AI") == true)
+    }
+
+    /// BOSS 2027-01-02 真机目检修正的样式契约：AI 出口小标题字号与行标签一致（body）；
+    /// 字重沿用卡内小标题惯例 semibold；颜色为次要色不变。通用出口块与 AI 块之间有发丝分隔
+    /// （沿用 RulesTabView hairline 写法）。
+    func testExitRegionAISubtitleStyleAndBlockSeparation() throws {
+        let source = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/ClashBar/Views/MenuBar/ExitRegionSectionView.swift")
+        let text = try String(contentsOf: source, encoding: .utf8)
+
+        guard let hostingRange = text.range(of: "ui.exit_region.label.hosting"),
+              let subtitleRange = text.range(of: "ui.exit_region.ai_subtitle"),
+              hostingRange.upperBound < subtitleRange.lowerBound
+        else {
+            return XCTFail("hosting row must precede AI subtitle")
+        }
+
+        let between = text[hostingRange.upperBound..<subtitleRange.lowerBound]
+        XCTAssertTrue(between.contains("Rectangle()"), "通用出口块与 AI 块之间须有发丝分隔")
+        XCTAssertTrue(between.contains(".fill(nativeSeparator)"), "分隔须用 nativeSeparator 发丝线")
+        XCTAssertTrue(between.contains(".frame(height: T.stroke)"), "分隔高度须为 T.stroke")
+
+        // 只在小标题调用后的有限窗口内找修饰符，避免命中远处代码造成误报。
+        let window = text[subtitleRange.upperBound...].prefix(256)
+        guard let nextFont = window.range(of: ".font(") else {
+            return XCTFail("AI subtitle must declare a font")
+        }
+        XCTAssertTrue(
+            window[nextFont.lowerBound...].hasPrefix(".font(.app(size: T.FontSize.body, weight: .semibold))"),
+            "AI 小标题字号须与行标签一致（body），字重沿用小标题惯例 semibold")
+        guard let nextStyle = window.range(of: ".foregroundStyle(") else {
+            return XCTFail("AI subtitle must declare a foreground style")
+        }
+        XCTAssertTrue(
+            window[nextStyle.lowerBound...].hasPrefix(".foregroundStyle(nativeSecondaryLabel)"),
+            "AI 小标题颜色须沿用次要文字色")
     }
 }
