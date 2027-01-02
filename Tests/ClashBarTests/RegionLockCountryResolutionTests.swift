@@ -103,6 +103,7 @@ final class RegionLockCountryResolutionTests: XCTestCase {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("Sources/ClashBar/Resources/Localization", isDirectory: true)
+        var tables: [String: [String: String]] = [:]
         for language in ["zh-Hans", "en"] {
             let url = root
                 .appendingPathComponent("\(language).lproj", isDirectory: true)
@@ -113,6 +114,14 @@ final class RegionLockCountryResolutionTests: XCTestCase {
             XCTAssertFalse(
                 table["ui.settings.region_lock_expected_country.help"]?.isEmpty ?? true,
                 "\(language) 缺期望国家 help key")
+            // 评审 M5：manual 占位 key 已删除，两份语言包不得残留。
+            XCTAssertNil(
+                table["ui.settings.region_lock_country_manual_placeholder"],
+                "\(language) 残留 manual 占位 key")
+            tables[language] = table
         }
+        // 评审 M5：zh 占位为短句（长句说明挂 help）；en 值合并时以并行席为准，不做精确断言。
+        let zhPlaceholder = try XCTUnwrap(tables["zh-Hans"]?["ui.settings.region_lock_country_placeholder"])
+        XCTAssertFalse(zhPlaceholder.contains("无法自动识别"), "zh 占位应为短句，长句说明在 help")
     }
 }

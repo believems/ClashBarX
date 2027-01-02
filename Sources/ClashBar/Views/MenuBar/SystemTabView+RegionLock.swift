@@ -483,6 +483,7 @@ private struct RegionLockCountryRow: TranslatingView {
             placeholder: self.tr("ui.settings.region_lock_country_placeholder"),
             text: self.$draft,
             fieldWidth: 96,
+            help: self.tr("ui.settings.region_lock_expected_country.help"),
             onSubmit: {
                 self.appViewModel.requestRegionLockChange(option: self.option, proposedCountry: self.draft)
             })
@@ -559,19 +560,23 @@ struct RegionLockEnableConsentView: TranslatingView {
 
     var body: some View {
         VStack(alignment: .leading, spacing: T.space4) {
+            // 评审 M3：文本行与组件行同起点（先例件E 弹层单一起点口径；组件行自带 6pt 不动）。
             Text(self.tr("ui.settings.region_lock_enabled"))
                 .font(.app(size: T.FontSize.body, weight: .semibold))
                 .foregroundStyle(nativePrimaryLabel)
+                .padding(.horizontal, T.space6)
 
             Text(self.tr("ui.settings.region_lock_enable_notice"))
                 .font(.app(size: T.FontSize.caption, weight: .regular))
                 .foregroundStyle(nativeSecondaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, T.space6)
 
             Text(self.tr("ui.settings.region_lock_probe_notice"))
                 .font(.app(size: T.FontSize.caption, weight: .regular))
                 .foregroundStyle(nativeSecondaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, T.space6)
 
             SettingsMenuRow(
                 title: self.tr("ui.settings.region_lock_group"),
@@ -626,6 +631,7 @@ struct RegionLockEnableConsentView: TranslatingView {
                     .font(.app(size: T.FontSize.caption, weight: .regular))
                     .foregroundStyle(nativeSecondaryLabel)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, T.space6)
             }
 
             HStack(spacing: T.space4) {
@@ -649,6 +655,7 @@ struct RegionLockEnableConsentView: TranslatingView {
                 .controlSize(.small)
                 .disabled(!self.canConfirm)
             }
+            .padding(.horizontal, T.space6)
             .padding(.top, T.space2)
         }
         .padding(T.space8)
@@ -729,6 +736,7 @@ struct RegionLockChangeConfirmView: TranslatingView {
                 .font(.app(size: T.FontSize.body, weight: .semibold))
                 .foregroundStyle(nativePrimaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, T.space6)
 
             if let displayed = self.countryResolution.displayedCountry {
                 SettingsValueRow(
@@ -751,6 +759,7 @@ struct RegionLockChangeConfirmView: TranslatingView {
                     .font(.app(size: T.FontSize.caption, weight: .regular))
                     .foregroundStyle(nativeSecondaryLabel)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, T.space6)
             }
 
             HStack(spacing: T.space4) {
@@ -774,6 +783,7 @@ struct RegionLockChangeConfirmView: TranslatingView {
                 .controlSize(.small)
                 .disabled(!self.canConfirm)
             }
+            .padding(.horizontal, T.space6)
             .padding(.top, T.space2)
         }
         .padding(T.space8)
