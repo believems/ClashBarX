@@ -1147,7 +1147,7 @@
 "ui.settings.region_lock_account_region.explain" = "填写 AI 账号注册地的国家或地区后，当前出口与它不一致时会提醒；只作比较，不会自动改锁。";
 "ui.settings.region_lock_verify_subtitle" = "锁定核验";
 "ui.settings.region_lock_never_verified" = "尚未核验";
-"ui.proxy.region_lock_pending_progress" = "正在核验出口 %d/%d";
+"ui.proxy.region_lock_pending_progress" = "正在核验出口 %@/%@";
 "ui.settings.region_lock_blocked_reason.unknown" = "上次核验没有得到可信结果（查询服务异常或超时），节点暂不采信；点「重新核验节点」再试。";
 "ui.settings.region_lock_blocked_reason.deviated" = "有节点实测落在其他国家（期望 %1$@，实测 %2$@），已被移出锁定范围；锁定不会改走其他国家。";
 "ui.settings.region_lock_blocked_reason.unavailable" = "锁定地区「%1$@」目前没有落地在 %2$@ 的节点；锁定保持，不会改走其他国家。";

@@ -966,8 +966,9 @@ final class AppViewModel: ObservableObject {
     /// 兜底 a 冻结上报总开关（一行开关）：目检项 7 出现往返抖动时改 true 启用冻结；
     /// false＝主路径（折叠动画期间正常上报）。 // v1.5 件L L4
     static let regionLockFoldHeightFreezeEnabled = false
-    /// 折叠动画冻结标记（兜底 a；总开关关闭时恒 false）。 // v1.5 件L L4
-    var regionLockFoldAnimating = false
+    /// 折叠动画冻结标记（兜底 a；总开关关闭时恒 false）。@Published 使复位（true→false）
+    /// 触发根视图 onChange 补报，不依赖视图因其它原因碰巧重估。 // v1.5 件L L4
+    @Published var regionLockFoldAnimating = false
     /// 冻结期间被忽略的最后一次内容高度测量（复位处显式补报）。 // v1.5 件L L4
     var regionLockFoldLastMeasuredHeight: CGFloat = 0
     /// 折叠冻结复位任务句柄（连点时取消上一轮，保证冻结覆盖最后一次动画）。 // v1.5 件L L4

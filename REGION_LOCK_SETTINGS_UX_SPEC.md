@@ -172,7 +172,7 @@ content
 
 | 方案 | 做法 | 对本稿的影响 |
 |---|---|---|
-| a 冻结上报 | 折叠头点击时置 `appViewModel.regionLockFoldAnimating = true`，0.5 秒后复位（`Task.sleep`，覆盖 spring 的 0.30 秒响应）。冻结期间 `MenuBarRoot+Layout.updateCurrentTabContentHeight` 不采纳测量值，但把每个被忽略的测量值缓存为最后值 `appViewModel.regionLockFoldLastMeasuredHeight`。**复位处显式补报**：`HeightReportingModifier` 的 `.task(id: height)` 只在高度变化时回调，动画结束后复位不会再触发回调，因此复位处必须直接调用 `updateCurrentTabContentHeight(regionLockFoldLastMeasuredHeight, for: .network)`（非 network 页复位时跳过，不改其它页的高度） | §6.1 增加「冻结标记的置位与复位」「缓存最后测量值并在复位处上报」两条断言；`PopoverLayoutModel` 不改 |
+| a 冻结上报 | 折叠头点击时置 `appViewModel.regionLockFoldAnimating = true`，0.5 秒后复位（`Task.sleep`，覆盖 spring 的 0.30 秒响应）。`regionLockFoldAnimating` 为 `@Published var`——复位（true→false）经 `objectWillChange` 触发根视图 `.onChange` 补报，不依赖视图因其它原因碰巧重估（复验 Important-1）。冻结期间 `MenuBarRoot+Layout.updateCurrentTabContentHeight` 不采纳测量值，但把每个被忽略的测量值缓存为最后值 `appViewModel.regionLockFoldLastMeasuredHeight`。**复位处显式补报**：`HeightReportingModifier` 的 `.task(id: height)` 只在高度变化时回调，动画结束后复位不会再触发回调，因此复位处必须直接调用 `updateCurrentTabContentHeight(regionLockFoldLastMeasuredHeight, for: .network)`（非 network 页复位时跳过，不改其它页的高度） | §6.1 增加「冻结标记的置位与复位」「缓存最后测量值并在复位处上报」两条断言；`PopoverLayoutModel` 不改 |
 | b 去掉高度动画 | 折叠容器的 `.animation(.spring…)` 只作用于折叠头的 `chevron` 旋转，内容高度一步到位（单次上报） | §6.1「折叠隐藏写法」断言中的 `.animation(.spring…)` 改为只允许出现在折叠头 |
 
 **状态记忆**：三处折叠状态都用 `@AppStorage` 持久化，键名沿用仓库先例
@@ -270,8 +270,9 @@ static func regionLockSettingsStatusLine(
 
 **函数只覆盖 S3～S9**（已启用且本地目标下，五种相位 `pendingVerification`／`locked`／`blocked`／
 `applyFailed`／`protectionUnconfirmed` 的七个状态形态）：`.idle` 返回 nil（S0）；`pendingVerification`
-且 `progress != nil` 时主文案 key 取 `ui.proxy.region_lock_pending_progress`；`locked` 的主文案 key 恒为
-`ui.proxy.region_lock_badge`（见上）。S1（仅提醒）与 S2（远程目标）没有相位语义，不由该函数产出：
+且 `progress != nil` 时主文案 key 取 `ui.proxy.region_lock_pending_progress`（参数为 `[String]`，文案占位符
+用 `%@/%@`，与 `region_lock_badge` 同口径——`%d` 配 `[String]` 会读 String 指针低位输出乱码，复验 Critical-1）；
+`locked` 的主文案 key 恒为 `ui.proxy.region_lock_badge`（见上）。S1（仅提醒）与 S2（远程目标）没有相位语义，不由该函数产出：
 S1 由 D11 仅提醒区的第一行承担（`ui.settings.region_lock_notify_only`，`regionLockNotifyOnlyArea`，
 `SystemTabView+RegionLock.swift:59-63`），S2 由 D2 远程提示行承担（`ui.settings.region_lock_remote_unavailable`，
 同文件 :36-40）。下表列出全部十种状态是为了对照完整，S0～S2 行的「文案 key」只说明其来源行。
@@ -460,7 +461,7 @@ static func regionLockEnablePreflight(
 | `ViewModels/AppViewModel+RegionLockSettings.swift` | ① 新增 `RegionLockStatusLine` 与 `regionLockSettingsStatusLine(…)`（相位→文案 key＋参数＋后缀，含 ipv4Only 后缀与进度；locked 主 key 恒为 badge）；② 新增 `RegionLockBlockedReasonLine` 与 `regionLockBlockedReasonLine(…)`（扩展并替代 `regionLockBlockedReasonHintKey` :513-523）；③ 新增 `regionLockAdvancedModifiedCount`；④ 新增 `RegionLockEnablePreflight`／`RegionLockEnableBlockReason`／`regionLockEnablePreflight(sample:probeBinaryAvailable:)`；⑤ `requestRegionLockEnable` 计算并保存判定；⑥ 新增 `setRegionLockGeneralGroupsAll(_ included: Bool)` | `requestRegionLockEnable` :144-151；`updateRegionLockSettings` :108-138；`regionLockSettingsRequireResynthesis` :93-103；`applyRegionLockStrictToggle` :316-325；`regionLockGroupBadgeKey` :489-509（不改）；`regionLockAccountRegionMismatch` :527-533；`regionLockHintText` :542-557 |
 | `ViewModels/AppViewModel+RegionLockOrchestration.swift` | 抽出无副作用的 `regionLockEnvironmentSample()`；`regionLockProbeEnvironmentSample()` 改为先调它再留痕 | `regionLockProbeEnvironmentSample()` :1090-1115（采样 :1092-1100，留痕 :1101-1113，:1114 `return sample`）；`regionLockProbeEnvironmentSummary()` :1084-1086；`regionLockRunningProductContent()` :1118-1125；`environmentUnequivalenceReason` :104 |
 | `Services/RegionLockProbeGlue.swift` | 无改动；本稿引用 `RegionLockEnvironmentSample`／`RegionLockEnvironmentSampleFailure.reasonText(t:)` | :162-165／:168-202（`reasonText` :188-201） |
-| `ViewModels/AppViewModel.swift` | 新增 `var regionLockEnablePreflight: RegionLockEnablePreflight = .ok`；兜底 a 启用时另加 `var regionLockFoldAnimating = false` 与 `var regionLockFoldLastMeasuredHeight: CGFloat = 0`（§3.4） | `regionLockState` :357 附近；`regionLockProbeActivityTick` :928 |
+| `ViewModels/AppViewModel.swift` | 新增 `var regionLockEnablePreflight: RegionLockEnablePreflight = .ok`；兜底 a 启用时另加 `@Published var regionLockFoldAnimating = false` 与 `var regionLockFoldLastMeasuredHeight: CGFloat = 0`（§3.4） | `regionLockState` :357 附近；`regionLockProbeActivityTick` :928 |
 | `Views/MenuBar/ProxyTabView+RegionLock.swift` | 无代码改动；右键菜单「重新检测」随 key 改值显示为「重新核验节点」 | :159-161 |
 | `Resources/Localization/{zh-Hans,en}.lproj/Localizable.strings` | 新增 30 个 key、改值 17 个、删除 2 个（§9） | zh :845-901（exit_region）、:1095-1196（region_lock）；en 同 key |
 | `Tests/ClashBarTests/RegionLockSettingsUITests.swift` | key 数组增删 | :1529-1635（`measured_country` :1561，`progress` :1564） |
@@ -508,7 +509,7 @@ integration ← 环境摘要修复（wt/l4-envsummary，已合入 5f77682b）
 | 用例 | 断言 |
 |---|---|
 | 折叠隐藏写法 | 对 `SystemTabView+RegionLock.swift` 与 `ExitRegionSectionView.swift` 两个文件中每个折叠容器（修饰链以 `.frame(maxHeight:` 起）断言：其后依次含 `.clipped()`、`.opacity(`；容器所在 `VStack` 带 `.animation(.spring(response: 0.30, dampingFraction: 0.80), value:`；**容器自身的修饰链上不出现 `fixedSize(`**；内容行 `Text` 允许 `fixedSize(horizontal: false, vertical: true)`（现有先例）。若启用 §3.4 兜底 b，则 `.animation(.spring…` 只允许出现在折叠头的 `chevron` 上 |
-| 兜底 a 的冻结标记（仅启用 a 时） | 折叠头点击处理内同时存在置真与 0.5 秒后复位的写法；`MenuBarRoot+Layout.swift` 的 `updateCurrentTabContentHeight` 在标记为真时把测量值写入 `regionLockFoldLastMeasuredHeight` 后返回（不采纳）；复位处显式调用 `updateCurrentTabContentHeight(regionLockFoldLastMeasuredHeight, for: .network)`（缓存最后测量值并在复位处上报） |
+| 兜底 a 的冻结标记（仅启用 a 时） | 折叠头点击处理内同时存在置真与 0.5 秒后复位的写法；`AppViewModel.swift` 的 `regionLockFoldAnimating` 为 `@Published var`（复位经 objectWillChange 触发补报，不依赖视图碰巧重估）；`MenuBarRoot+Layout.swift` 的 `updateCurrentTabContentHeight` 在标记为真时把测量值写入 `regionLockFoldLastMeasuredHeight` 后返回（不采纳）；复位处显式调用 `updateCurrentTabContentHeight(regionLockFoldLastMeasuredHeight, for: .network)`（缓存最后测量值并在复位处上报） |
 | 无蓝色突出按钮 | 两个视图文件中 `.appBorderedButtonStyle(` 出现次数 ≥ 现状，且不含 `prominent: true` 与 `.borderedProminent` |
 | 分组开关只在 A6 开时渲染 | `regionLockConfigRows` 窗口内 `ForEach(generalGroups` 之前存在 `if policy.alignGeneralExit`（或等价守卫） |
 | 锁定核验子块不依赖检测报告 | `ExitRegionSectionView.swift` 中 `ui.settings.region_lock_verify_subtitle` **不得出现在 `reportRows` 函数体内**（从 `private func reportRows` 起到其闭合括号为止的区间），且其前 600 字符内存在 `isRemoteTarget` 判定；子块写在 `content` 内或抽成独立私有函数均可 |
@@ -516,14 +517,14 @@ integration ← 环境摘要修复（wt/l4-envsummary，已合入 5f77682b）
 | 发丝分隔用公共组件 | `SystemTabView+RegionLock.swift` 与 `ExitRegionSectionView.swift` 中新增的分隔一律为 `HairlineSeparator()`；两文件不再出现 `Rectangle()` 紧跟 `.fill(nativeSeparator)` 的旧写法（`ExitRegionSectionView.swift` 自 `b4fd7631` 起已无该写法） |
 | 折叠状态持久化 | 三个 `@AppStorage(` 声明的键与 `RegionLockUIStateKeys` 常量逐字相等，默认值分别为 `false`／`false`／`true` |
 | 卡片顺序 | `SystemTabView.swift` 网络分支中 `self.regionLockSection` 出现在 `ExitRegionSectionView()` 之前 |
-| 旧按钮名不残留 | 语言包中不再有值为「一键检测」「重新检测」「上次核验（本机）」「下次复核」的条目 |
+| 旧按钮名不残留 | 语言包中不再有值为「一键检测」「重新检测」「上次核验（本机）」「下次复核」的条目；排除 `ui.regionlock.linkgraph.*`（链路图内部用词不在本稿范围，§0；其 `next_recheck` 键值「下次复核」不改） |
 
 ### 6.2 状态枚举到文案的映射测试
 
 | 用例 | 输入 | 断言 |
 |---|---|---|
 | S3 无进度 | `.pendingVerification`，progress nil | `ui.proxy.region_lock_pending` |
-| S3 有进度 | progress (12, 64) | 主文案 key 为 `ui.proxy.region_lock_pending_progress`，参数 `["12", "64"]` |
+| S3 有进度 | progress (12, 64) | 主文案 key 为 `ui.proxy.region_lock_pending_progress`，参数 `["12", "64"]`；并断言 zh／en 最终文案含「12/64」（占位符 `%@` 配 `[String]`，防 `%d` 读指针回归）。`swift test` 进程 `Bundle.main` 为 xctest 工具目录、`L10n.t` 不解析资源 bundle（返回 key），故取源语言包格式串经与 `L10n.t` 内部一致的 `String(format:locale:arguments:)` 断言 |
 | S4 | `.locked`，ipv4Only false，`expectedCountry = "US"` | 「已锁定 %@」，参数 `["US"]`，`suffixKey == nil`，tint `.positive` |
 | S4 仅 IPv4 | `.locked`，ipv4Only true，`expectedCountry = "US"` | **主文案 key 仍为 `ui.proxy.region_lock_badge`**（有意偏离 `regionLockGroupBadgeKey` 的 `ui.proxy.region_lock_ipv4_only`），参数 `["US"]`，`suffixKey == "ui.proxy.region_lock_ipv4_only"`，tint `.positive` |
 | S5 | `.locked`＋冲突 | `ui.proxy.region_lock_conflict`，tint `.warning` |
@@ -617,7 +618,7 @@ integration ← 环境摘要修复（wt/l4-envsummary，已合入 5f77682b）
 | `ui.settings.region_lock_account_region.explain` | 填写 AI 账号注册地的国家或地区后，当前出口与它不一致时会提醒；只作比较，不会自动改锁。 | Enter the country or region of your AI account; you are warned when the current exit differs. Comparison only; the lock never changes on its own. |
 | `ui.settings.region_lock_verify_subtitle` | 锁定核验 | Lock verification |
 | `ui.settings.region_lock_never_verified` | 尚未核验 | Not yet |
-| `ui.proxy.region_lock_pending_progress` | 正在核验出口 %d/%d | Verifying exits %d/%d |
+| `ui.proxy.region_lock_pending_progress` | 正在核验出口 %@/%@ | Verifying exits %@/%@ |
 | `ui.settings.region_lock_blocked_reason.unknown` | 上次核验没有得到可信结果（查询服务异常或超时），节点暂不采信；点「重新核验节点」再试。 | The last verification returned no trustworthy result (query service error or timeout); nodes are not trusted yet. Click Re-verify nodes to try again. |
 | `ui.settings.region_lock_blocked_reason.deviated` | 有节点实测落在其他国家（期望 `%1$@`，实测 `%2$@`），已被移出锁定范围；锁定不会改走其他国家。 | Some nodes exit from another country (expected %1$@, measured %2$@) and were removed from the lock; the lock never switches to another country. |
 | `ui.settings.region_lock_blocked_reason.unavailable` | 锁定地区「`%1$@`」目前没有落地在 `%2$@` 的节点；锁定保持，不会改走其他国家。 | Region "%1$@" currently has no node exiting in %2$@; the lock stays and never switches to another country. |

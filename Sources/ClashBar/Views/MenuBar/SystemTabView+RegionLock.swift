@@ -289,9 +289,10 @@ extension SystemTabView {
             let generalGroups = self.appViewModel.runningLaunch?.launch.regionLockMapping?.generalGroups ?? []
             let participating = generalGroups.count { !policy.generalExcludedGroups.contains($0.group) }
             self.regionLockGeneralGroupsHeader(count: participating, showsButtons: !generalGroups.isEmpty)
-            self.regionLockExplainRow(self.tr("ui.settings.region_lock_general_groups_hint"))
             if generalGroups.isEmpty {
                 self.regionLockExplainRow(self.tr("ui.settings.region_lock_general_groups_empty"))
+            } else {
+                self.regionLockExplainRow(self.tr("ui.settings.region_lock_general_groups_hint"))
             }
             ForEach(generalGroups, id: \.group) { status in
                 self.regionLockGeneralGroupRow(status.group, policy: policy)

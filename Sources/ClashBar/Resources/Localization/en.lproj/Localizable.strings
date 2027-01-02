@@ -1147,7 +1147,7 @@
 "ui.settings.region_lock_account_region.explain" = "Enter the country or region of your AI account; you are warned when the current exit differs. Comparison only; the lock never changes on its own.";
 "ui.settings.region_lock_verify_subtitle" = "Lock verification";
 "ui.settings.region_lock_never_verified" = "Not yet";
-"ui.proxy.region_lock_pending_progress" = "Verifying exits %d/%d";
+"ui.proxy.region_lock_pending_progress" = "Verifying exits %@/%@";
 "ui.settings.region_lock_blocked_reason.unknown" = "The last verification returned no trustworthy result (query service error or timeout); nodes are not trusted yet. Click Re-verify nodes to try again.";
 "ui.settings.region_lock_blocked_reason.deviated" = "Some nodes exit from another country (expected %1$@, measured %2$@) and were removed from the lock; the lock never switches to another country.";
 "ui.settings.region_lock_blocked_reason.unavailable" = "Region \"%1$@\" currently has no node exiting in %2$@; the lock stays and never switches to another country.";

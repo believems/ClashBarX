@@ -255,7 +255,9 @@ final class RegionLockSettingsUXTests: XCTestCase {
     /// 复位处显式补报缓存高度（非 network 页跳过）。
     func testFoldFreezeMechanism() throws {
         let model = try self.source("Sources/ClashBar/ViewModels/AppViewModel.swift")
-        XCTAssertTrue(model.contains("regionLockFoldAnimating"), "须有折叠冻结标记")
+        XCTAssertTrue(
+            model.contains("@Published var regionLockFoldAnimating"),
+            "冻结标记须为 @Published——复位（true→false）触发根视图 onChange 补报，不依赖视图碰巧重估")
         XCTAssertTrue(model.contains("regionLockFoldLastMeasuredHeight"), "须有最后测量值缓存")
         XCTAssertTrue(model.contains("regionLockFoldHeightFreezeEnabled"), "须有冻结总开关")
 
@@ -382,6 +384,21 @@ final class RegionLockSettingsUXTests: XCTestCase {
             self.statusLine(phase: .pendingVerification, progress: RegionLockProgress(completed: 12, total: 64)))
         XCTAssertEqual(progressing.key, "ui.proxy.region_lock_pending_progress")
         XCTAssertEqual(progressing.arguments, ["12", "64"])
+        // 最终文案须含「12/64」：占位符 %@ 配 [String] 参数（防 %d 读 String 指针回归）。
+        // L10n.t 在 swift test 进程不解析资源 bundle（Bundle.main 为 xctest 工具目录、moduleBundle 为 nil，
+        // 返回 key 本身），故取源语言包格式串，经与 L10n.t 内部一致的 String(format:locale:arguments:) 断言。
+        let zhFormat = try XCTUnwrap(self.table("zh-Hans")[progressing.key])
+        let zhProgress = String(
+            format: zhFormat,
+            locale: Locale(identifier: AppLanguage.zhHans.localeIdentifier),
+            arguments: progressing.arguments)
+        XCTAssertTrue(zhProgress.contains("12/64"), "zh 进度文案格式化错误：\(zhProgress)")
+        let enFormat = try XCTUnwrap(self.table("en")[progressing.key])
+        let enProgress = String(
+            format: enFormat,
+            locale: Locale(identifier: AppLanguage.en.localeIdentifier),
+            arguments: progressing.arguments)
+        XCTAssertTrue(enProgress.contains("12/64"), "en 进度文案格式化错误：\(enProgress)")
 
         // S4：已锁定（主 key 恒为 badge）；仅 IPv4 只追加后缀。
         let locked = try XCTUnwrap(self.statusLine(phase: .locked))
