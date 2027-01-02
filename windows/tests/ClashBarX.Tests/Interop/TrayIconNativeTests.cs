@@ -73,6 +73,35 @@ public class TrayIconNativeTests
         }
     }
 
+    [Fact]
+    public void 嵌入的四枚ico均为BMP双帧且掩码全零()
+    {
+        foreach (var (_, file) in Icons)
+        {
+            byte[] ico = ReadEmbeddedIcon(file);
+            Assert.Equal(new[] { 16, 32 }, FrameWidths(ico));
+            int count = BitConverter.ToUInt16(ico, 4);
+            for (int i = 0; i < count; i++)
+            {
+                int entry = 6 + 16 * i;
+                int size = BitConverter.ToInt32(ico, entry + 8);
+                int offset = BitConverter.ToInt32(ico, entry + 12);
+                int width = ico[entry];
+                int xor = width * width * 4;
+                int mask = (width + 31) / 32 * 4 * width;
+
+                // CreateIconFromResourceEx 只认 BMP 帧：40 字节头、高 = 像素×2（含掩码）、32bpp、未压缩
+                Assert.Equal(40, BitConverter.ToInt32(ico, offset));
+                Assert.Equal(width, BitConverter.ToInt32(ico, offset + 4));
+                Assert.Equal(width * 2, BitConverter.ToInt32(ico, offset + 8));
+                Assert.Equal(32, BitConverter.ToUInt16(ico, offset + 14));
+                Assert.Equal(0, BitConverter.ToInt32(ico, offset + 16));
+                Assert.Equal(40 + xor + mask, size);
+                Assert.All(ico.AsSpan(offset + 40 + xor, mask).ToArray(), b => Assert.Equal(0, b));
+            }
+        }
+    }
+
     private static byte[] ReadEmbeddedIcon(string file)
     {
         Stream? stream = typeof(TrayIconNative).Assembly.GetManifestResourceStream($"ClashBarX.Assets.{file}");
