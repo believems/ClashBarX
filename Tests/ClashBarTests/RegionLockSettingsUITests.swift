@@ -1098,6 +1098,41 @@ final class RegionLockSettingsUITests: XCTestCase {
         XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "JP")
     }
 
+    /// 请求层草稿归一：同国家别名＝幂等无变化不弹；别名草稿弹确认且携带规范码；
+    /// 异国／无法识别草稿在请求层提示且不弹。
+    func testChangeRequestNormalizesDraftCountry() async throws {
+        let (model, configID) = try self.preparedModel()
+        let recorder = Recorder()
+        model.regionLockEffectsOverride = recorder.effects(for: model)
+        await self.enableUntilLocked(model, recorder: recorder)
+
+        // 现值 US、草稿「美国」：归一后同国＝无变化，沿用「同目标无变化不弹」。
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "美国")
+        XCTAssertNil(model.regionLockChangeRequest, "同国家别名草稿视为无变化不弹")
+        XCTAssertNil(model.regionLockSettingsNotice)
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "US")
+
+        // 草稿「JP」：弹确认且 proposedCountry 携带归一后的两位码。
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "JP")
+        let request = try XCTUnwrap(model.regionLockChangeRequest)
+        XCTAssertEqual(request.proposedCountry, "JP")
+        model.cancelRegionLockChange()
+
+        // 草稿「日本」（中文名）：归一为 JP，确认弹层只读展示规范码。
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "日本")
+        let aliasRequest = try XCTUnwrap(model.regionLockChangeRequest)
+        XCTAssertEqual(aliasRequest.proposedCountry, "JP")
+        model.cancelRegionLockChange()
+
+        // 草稿「US, JP」：指向多个国家，请求层提示且不弹。
+        model.requestRegionLockChange(option: "美国AI", proposedCountry: "US, JP")
+        XCTAssertNil(model.regionLockChangeRequest)
+        XCTAssertEqual(
+            model.regionLockSettingsNotice,
+            model.tr("ui.settings.region_lock_country_multiple", "US, JP"))
+        XCTAssertEqual(model.regionLockPolicyStore.policy(configID: configID)?.country, "US")
+    }
+
     func testNotifyOnlyRestoreSkippedWhenRevisionChanged() async throws {
         let (model, configID) = try self.preparedModel()
         let recorder = Recorder()

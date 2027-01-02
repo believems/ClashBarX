@@ -174,10 +174,12 @@ extension AppViewModel {
     // MARK: - 改锁确认（D16）
 
     /// 发起改锁确认：新选项须在原始目录内且非空池；同目标无变化不弹。
-    /// proposedCountry 供期望国家编辑入口传入草稿；缺省取国家码建议表（无匹配为空须手选）。
+    /// proposedCountry 供期望国家编辑入口传入草稿，按多写法口径归一（v1.5 件L 易用性
+    /// 改进）——归一失败在请求层置持续提示且不弹；成功以两位码与现值比较，请求携带
+    /// 规范码供确认弹层只读展示。缺省取国家码建议表（无匹配为空须手选）。
     /// v1.5 件L L2.3c1 评审 M1：已锁地区变空仍可仅改期望国家（:330）——同选项且
-    /// 国家草稿非空、异于现值时豁免空池守卫。评审 M2：目录不可解析（候选数 nil）
-    /// 在此拦截并提示，不送协调器静默拒绝。
+    /// 国家草稿归一后异于现值时豁免空池守卫（别名归一同国＝幂等无变化不弹）。
+    /// 评审 M2：目录不可解析（候选数 nil）在此拦截并提示，不送协调器静默拒绝。
     func requestRegionLockChange(option: String, proposedCountry: String? = nil) {
         guard let policy = self.regionLockPolicy, policy.enabled, !policy.group.isEmpty,
               !self.isRemoteTarget, !self.isRemoteOnly
@@ -185,9 +187,17 @@ extension AppViewModel {
         let options = self.regionLockLockedRegionOptions()
         guard let target = options.first(where: { $0.name == option }) else { return }
         let trimmedProposed = proposedCountry?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let resolvedDraft: String?
+        if trimmedProposed.isEmpty {
+            resolvedDraft = nil
+        } else if let country = self.resolveRegionLockCountryInput(trimmedProposed) {
+            resolvedDraft = country
+        } else {
+            return
+        }
         let countryOnlyChange = option == policy.option
-            && !trimmedProposed.isEmpty
-            && trimmedProposed.uppercased() != policy.country
+            && resolvedDraft != nil
+            && resolvedDraft != policy.country
         if !countryOnlyChange {
             guard !target.isEmptyPool else { return }
             if option == policy.option { return }
@@ -196,7 +206,7 @@ extension AppViewModel {
             self.regionLockSettingsNotice = self.tr("ui.settings.region_lock_change_undeterminable", option)
             return
         }
-        let country = proposedCountry ?? self.regionLockSuggestedCountry(for: option) ?? ""
+        let country = resolvedDraft ?? self.regionLockSuggestedCountry(for: option) ?? ""
         self.regionLockSettingsNotice = nil
         self.regionLockChangeRequest = RegionLockChangeRequest(
             group: policy.group,
