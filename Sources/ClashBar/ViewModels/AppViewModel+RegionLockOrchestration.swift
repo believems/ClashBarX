@@ -368,11 +368,19 @@ extension AppViewModel {
             let world = self.regionLockWorld(
                 now: effects.now(), includeEnableCandidateCounts: includeEnableCounts)
             let probeActivityBefore = self.regionLockControl.activeProbe.map(\.generation)
+            let phaseBefore = self.regionLockState.phase
             let intents = RegionLockCoordinator.step(
                 event: current,
                 control: &self.regionLockControl,
                 runtime: &self.regionLockState,
                 world: world)
+            // 回 idle：一并清「同一问题只记一次」的去重记忆——去重字段在 VM 本体
+            // （resetScopedFields 只能清运行态字段），回到 idle 后重新激活时同一
+            // 原因应能再次留痕。
+            if phaseBefore != .idle, self.regionLockState.phase == .idle {
+                self.regionLockLastLoggedEnvironmentFailure = nil
+                self.regionLockLastLoggedCatalogIssues = nil
+            }
             for (index, intent) in intents.enumerated() {
                 let followUps = await self.executeRegionLockIntent(intent, effects: effects)
                 if followUps.contains(.policyWriteFailed) {

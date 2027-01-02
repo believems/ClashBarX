@@ -126,7 +126,7 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         XCTAssertEqual(policyExit, 0, "mihomo -t should accept the policy-form probe config")
 
         // 1c) 「按域策略值为地址列表」形态（l4-envsummary：主核列表写法如实复刻）：
-        //     单元素列表与多元素列表并存的两个策略，同样过 `-t`。
+        //     单元素列表、多元素列表与空列表（显式流式空序列）并存的两个策略，同样过 `-t`。
         let listPolicyEnvironment = RegionProbeEnvironmentSummary(
             dns: RegionProbeDNSSummary(
                 isEnabled: true,
@@ -135,6 +135,7 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
                 nameserverPolicy: [
                     "scalar.example": ["198.51.100.53"],
                     "pool.example": ["198.51.100.53", "203.0.113.53"],
+                    "empty.example": [],
                 ],
                 proxyServerNameserverPolicy: ["pool.example": ["198.51.100.53", "203.0.113.53"]]),
             corpProxy: .absent)
@@ -143,6 +144,7 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
             environment: listPolicyEnvironment)
         XCTAssertTrue(listPolicyYAML.contains("    'scalar.example':\n      - '198.51.100.53'"))
         XCTAssertTrue(listPolicyYAML.contains("    'pool.example':\n      - '198.51.100.53'\n      - '203.0.113.53'"))
+        XCTAssertTrue(listPolicyYAML.contains("    'empty.example': []"))
         let listPolicyURL = testDirectory.appendingPathComponent("config-policy-list.yaml")
         try listPolicyYAML.data(using: .utf8)?.write(to: listPolicyURL)
         let listPolicyExit = try Self.runProcess(

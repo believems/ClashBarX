@@ -97,6 +97,7 @@ final class RegionExitProbeSessionTests: XCTestCase {
                 nameserverPolicy: [
                     "scalar.example": ["8.8.4.4"],
                     "pool.example": ["198.51.100.53", "203.0.113.53"],
+                    "empty.example": [],
                 ],
                 proxyServerNameserverPolicy: ["pool.example": ["198.51.100.53", "203.0.113.53"]]),
             corpProxy: .absent)
@@ -104,9 +105,11 @@ final class RegionExitProbeSessionTests: XCTestCase {
         XCTAssertTrue(yaml.contains("  nameserver-policy:"))
         XCTAssertTrue(yaml.contains("    'scalar.example':\n      - '8.8.4.4'"))
         XCTAssertTrue(yaml.contains("    'pool.example':\n      - '198.51.100.53'\n      - '203.0.113.53'"))
+        // 空地址列表显式写流式空序列（裸键名行会被解析为 null 值，不是空列表）。
+        XCTAssertTrue(yaml.contains("    'empty.example': []"))
         XCTAssertTrue(yaml.contains("  proxy-server-nameserver-policy:"))
         XCTAssertTrue(yaml.contains("    'pool.example':\n      - '198.51.100.53'\n      - '203.0.113.53'"))
-        // 复刻后经 Yams 回读：按域策略与主核摘要逐值一致（列表形态）。
+        // 复刻后经 Yams 回读：按域策略与主核摘要逐值一致（列表形态，含空列表）。
         let dnsSection = (try? Yams.load(yaml: yaml) as? [String: Any])?["dns"] as? [String: Any]
         let reparsed = RegionLockEnvironmentSampler.addressListPolicy(
             dnsSection?["nameserver-policy"] as? [String: Any] ?? [:])

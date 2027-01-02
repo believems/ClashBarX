@@ -386,8 +386,14 @@ enum RegionExitProbeConfigComposer {
         guard !policy.isEmpty else { return }
         lines.append("  \(key):")
         for domain in policy.keys.sorted() {
+            // 空地址列表显式写流式空序列（裸键名行会被解析为 null 值，不是空列表）。
+            let addresses = policy[domain] ?? []
+            if addresses.isEmpty {
+                lines.append("    \(self.yamlSingleQuoted(domain)): []")
+                continue
+            }
             lines.append("    \(self.yamlSingleQuoted(domain)):")
-            for address in policy[domain] ?? [] {
+            for address in addresses {
                 lines.append("      - \(self.yamlSingleQuoted(address))")
             }
         }

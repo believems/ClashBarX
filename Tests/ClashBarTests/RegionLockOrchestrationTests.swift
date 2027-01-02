@@ -1806,6 +1806,53 @@ final class RegionLockOrchestrationTests: XCTestCase {
         XCTAssertEqual(model.errorLogs.filter { $0.level == "warning" }.count, 1)
     }
 
+    /// 回 idle 清「同一原因只记一次」的去重记忆（VM 本体的两个去重字段）：
+    /// 解除锁定后重新激活，同一失败原因应能再次留痕，不被上一锁定期的去重吞掉。
+    func testDisableResetsEnvironmentFailureLogDedup() async throws {
+        let (model, _) = try self.preparedModel(coreRunning: false)
+        let badPolicyYAML = """
+        dns:
+          enable: true
+          nameserver: [192.0.2.53]
+          nameserver-policy:
+            "geosite:cn": [system, 53]
+        proxies:
+          - {name: n, type: socks5, server: 127.0.0.1, port: 1080}
+        """
+        let badURL = self.directories.configDirectoryURL.appendingPathComponent("bad-policy-dedup.yaml")
+        try badPolicyYAML.data(using: .utf8)?.write(to: badURL, options: .atomic)
+        model.configService.reloadConfigs()
+        model.configService.selectConfig(badURL)
+        let activeConfigID = try XCTUnwrap(model.manualSelectionConfigID)
+
+        var policy = RegionLockPolicyRecord.defaults()
+        policy.enabled = true
+        policy.group = "国外AI"
+        policy.option = "美国AI"
+        policy.country = "US"
+        model.regionLockPolicyStore.replacePolicy(configID: activeConfigID, policy)
+        // 模拟已启用的运行态（直接写策略不经 enable，须手动置相位）。
+        model.regionLockState.phase = .blocked
+
+        _ = model.regionLockProbeEnvironmentSample()
+        XCTAssertEqual(model.errorLogs.filter { $0.level == "warning" }.count, 1)
+        XCTAssertNotNil(model.regionLockLastLoggedEnvironmentFailure)
+        model.regionLockLastLoggedCatalogIssues = "signature-for-reset"
+
+        await model.disableRegionLock()
+        XCTAssertEqual(model.regionLockState.phase, .idle)
+        XCTAssertNil(model.regionLockLastLoggedEnvironmentFailure, "回 idle 应清环境失败去重记忆")
+        XCTAssertNil(model.regionLockLastLoggedCatalogIssues, "回 idle 应清目录 issues 去重记忆")
+
+        // 重新激活后同一原因能再次留痕。
+        model.regionLockState.phase = .blocked
+        model.regionLockPolicyStore.replacePolicy(configID: activeConfigID, policy)
+        _ = model.regionLockProbeEnvironmentSample()
+        XCTAssertEqual(
+            model.errorLogs.filter { $0.level == "warning" }.count, 2,
+            "重新激活后同一原因应再记一条 WARNING")
+    }
+
     /// 不可证原因的字段级文案渲染：字段名作为参数进入文案（不含地址值），
     /// 形态各自走独立 key。
     func testEnvironmentFailureReasonTextCarriesFieldName() {
