@@ -491,6 +491,55 @@ final class RegionProbeDNSNormalizationTests: XCTestCase {
         XCTAssertEqual(verdict.changedFragment, "外层")
     }
 
+    func testDirectEquivalenceBuiltinDirectNameIsDirect() {
+        // 归一化路径对 firstSegment == "DIRECT" 早退，此处直测判定函数边界：
+        // 名字本身即内置 DIRECT → 直连等价（无需快照内有同名分组）。
+        XCTAssertTrue(RegionProbeDNSAddressNormalizer.isDirectEquivalent(
+            "DIRECT", snapshot: RegionProbeProxySnapshot()))
+    }
+
+    func testRoundSealInvalidateClearsDetailAndIpv6ButKeepsIdentityFields() throws {
+        // Minor-2：封口改写清空 unknownReasonDetail 与 ipv6Evidence（被作废轮的
+        // 拨号细分／v6 证据无意义），其余字段原样保留（落账与中断语义不变）。
+        let sampledAt = Date()
+        var startupDiagnostics = RegionProbeStartupDiagnostics()
+        startupDiagnostics.preflightCoreErrorLines = ["level=error msg=fixture"]
+        var outcome = RegionNodeProbeOutcome(
+            nodeName: "SandboxNodeA",
+            identity: "sandbox-id-a",
+            status: .qualified,
+            ipv4Only: true,
+            ipv4Evidence: RegionNodeFamilyEvidence(family: .ipv4, state: .sameCountry(country: "US")),
+            ipv6Evidence: RegionNodeFamilyEvidence(family: .ipv6, state: .sameCountry(country: "US")),
+            sampledAt: sampledAt,
+            port: 18510)
+        outcome.unknownReasonDetail = "dial:refused"
+        let result = RegionExitProbeRunResult(
+            outcomes: [outcome],
+            didComplete: false,
+            interruption: .rateBudgetExhausted,
+            startupDiagnostics: startupDiagnostics,
+            egressInterfaceName: "en0",
+            probeCoreLogLines: ["[TCP] dial fixture line"])
+        let sealed = RegionProbeDNSRoundSeal.invalidate(result)
+        let sealedOutcome = try XCTUnwrap(sealed.outcomes.first)
+        XCTAssertEqual(sealedOutcome.nodeName, "SandboxNodeA")
+        XCTAssertEqual(sealedOutcome.identity, "sandbox-id-a")
+        XCTAssertEqual(sealedOutcome.status, .unknown)
+        XCTAssertEqual(sealedOutcome.unknownReasonRawValue, RegionProbeUnknownReason.environmentUnequivalent.rawValue)
+        XCTAssertNil(sealedOutcome.unknownReasonDetail, "被作废轮的拨号细分清空")
+        XCTAssertNil(sealedOutcome.ipv6Evidence, "v6 证据置空（封口轮只带 v4 不可证证据）")
+        XCTAssertEqual(sealedOutcome.ipv4Evidence?.family, .ipv4)
+        XCTAssertEqual(sealedOutcome.sampledAt, sampledAt, "采样时刻保留")
+        XCTAssertEqual(sealedOutcome.port, 18510, "端口提示保留")
+        XCTAssertEqual(sealedOutcome.ipv4Only, true)
+        XCTAssertFalse(sealed.didComplete, "中断语义保留")
+        XCTAssertEqual(sealed.interruption, .rateBudgetExhausted)
+        XCTAssertEqual(sealed.startupDiagnostics, startupDiagnostics, "启动诊断保留")
+        XCTAssertEqual(sealed.egressInterfaceName, "en0")
+        XCTAssertEqual(sealed.probeCoreLogLines, ["[TCP] dial fixture line"])
+    }
+
     private static func qualifiedResult() -> RegionExitProbeRunResult {
         RegionExitProbeRunResult(
             outcomes: [

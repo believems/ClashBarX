@@ -325,6 +325,10 @@ struct RegionLockEffects {
     var retractRegionLockNotice: @MainActor () async -> Void
     /// 查询组当前选择（清连前重查「选择是否已被撤销」，区分组不存在与传输错误）。
     var groupSelection: @MainActor (String) async -> RegionLockGroupSelectionLookup
+    /// 轮收尾复采样（r19 D36③ 真机更正修正批）：经本机控制器读 /proxies 装配代理
+    /// 快照；nil＝复采样失败（控制器不可达等）。缺省 fail-closed（恒 nil）——生产由
+    /// regionLockLiveEffects 装配 live 实现；测试注入计数替身。
+    var resampleProxySnapshot: @MainActor () async -> RegionProbeProxySnapshot? = { nil }
     /// 时钟注入。
     var now: @MainActor () -> Date
 }
@@ -1043,8 +1047,9 @@ extension AppViewModel {
             let duration = Date().timeIntervalSince(probeStartedAt)
             guard let self else { return }
             // r19 D36③ 真机更正：轮收尾复采样收口（先封口再留痕——摘要与落账用
-            // 封口后的结果）。
-            let sealedResult = await self.regionLockSealProbeRound(result, watchedFragments: watchedFragments)
+            // 封口后的结果；作废／取消轮跳过封口）。
+            let sealedResult = await self.regionLockSealProbeRound(
+                result, watchedFragments: watchedFragments, generation: generation, effects: effects)
             self.regionLockLogProbeStartupDiagnostics(sealedResult.startupDiagnostics)
             self.regionLockLogProbeSummary(
                 result: sealedResult, duration: duration, retryOrdinal: retryOrdinal)
@@ -1094,13 +1099,20 @@ extension AppViewModel {
     /// 所在分组按复采样的 now 重判；任一不再直连等价，或复采样失败（控制器不可达
     /// 等）→ 本轮全部节点结果改 unknown（environmentUnequivalent），不据此放行任何
     /// 节点，并留痕（warning，只含片段名，不含地址值）。无受监片段＝无需收口
-    /// （不发起复采样）。
+    /// （不发起复采样）。作废／取消轮不封口（复采样无意义，且取消中的控制器请求
+    /// 只会产出误导性的「复采样失败」留痕）——结果由 probeSettled 的代次守卫按既有
+    /// 作废路径丢弃。复采样经效果边界注入（生产 live／测试计数替身）。
     private func regionLockSealProbeRound(
         _ result: RegionExitProbeRunResult,
-        watchedFragments: [String]) async -> RegionExitProbeRunResult
+        watchedFragments: [String],
+        generation: Int,
+        effects: RegionLockEffects) async -> RegionExitProbeRunResult
     {
-        guard !watchedFragments.isEmpty else { return result }
-        let endSnapshot = await self.regionLockResampleProxySnapshot()
+        // 对照进度回投的代次绑定守卫（B41）：任务已取消或代次已过（activeProbe 为
+        // nil 或已换新代）即跳过封口。
+        guard !Task.isCancelled, self.regionLockControl.activeProbe?.generation == generation,
+              !watchedFragments.isEmpty else { return result }
+        let endSnapshot = await effects.resampleProxySnapshot()
         let verdict = RegionProbeDNSRoundSeal.verify(
             watchedFragments: watchedFragments, endSnapshot: endSnapshot)
         guard !verdict.isStable else { return result }
@@ -1401,7 +1413,7 @@ extension AppViewModel {
     // MARK: 生产效果装配
 
     func regionLockLiveEffects() -> RegionLockEffects {
-        RegionLockEffects(
+        var effects = RegionLockEffects(
             synthesize: { [weak self] in
                 guard let self, let configPath = self.configService.selectedConfig?.path else {
                     throw RegionLockApplicationError.productUnreadable("")
@@ -1512,6 +1524,11 @@ extension AppViewModel {
                 }
             },
             now: { Date() })
+        // D36③ 修正批：轮收尾复采样（生产 live 实现；效果边界注入）。
+        effects.resampleProxySnapshot = { [weak self] in
+            await self?.regionLockResampleProxySnapshot()
+        }
+        return effects
     }
 
     /// 控制器失联判定（连接类网络错误；超时按结果不明由读回兜底，此处不细分）。
