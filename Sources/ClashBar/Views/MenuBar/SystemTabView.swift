@@ -779,15 +779,19 @@ struct SystemTabView: TranslatingView {
                             },
                             help: self.coreReleaseChannelHelp))
                     }
-
-                    // 件K（POST /upgrade/ui）归位：与「内核通道」并列，远端入口保留、独立反馈。
-                    self.coreReleaseChannelDashboardUpgradeRow
                 }
 
                 self.settingsSection(
                     self.tr("ui.section.maintenance"))
                 {
                     VStack(alignment: .leading, spacing: T.space4) {
+                        // 件L 追加A（BOSS 拍板）：升级入口重排——升级内核与更新面板并列首行，
+                        // 原四个维护按钮顺延下方；底部小图标入口保留。
+                        HStack(spacing: T.space6) {
+                            self.coreUpgradeMaintenanceButton
+                            self.dashboardUIMaintenanceButton
+                        }
+
                         HStack(spacing: T.space6) {
                             ForEach(maintenanceActions, id: \.titleKey) { item in
                                 self.maintenanceActionButton(self.tr(item.titleKey), symbol: item.symbol) {
@@ -880,35 +884,65 @@ extension SystemTabView {
         }
     }
 
-    /// 件K 归位：升级面板按钮与内核通道并列（本地与远端共用入口，独立反馈）。
-    var coreReleaseChannelDashboardUpgradeRow: some View {
-        HStack(spacing: T.space6) {
-            Button {
-                Task { await self.appViewModel.upgradeDashboardUI() }
-            } label: {
-                HStack(spacing: T.space4) {
-                    Group {
-                        if self.appViewModel.isDashboardUIUpgradeInFlight {
-                            ProgressView()
-                                .controlSize(.mini)
-                        } else if let symbol = self.dashboardUIUpgradeFeedbackSymbol {
-                            Image(systemName: symbol)
-                                .foregroundStyle(self.dashboardUIUpgradeFeedbackColor)
-                        } else {
-                            Image(systemName: "square.and.arrow.down.on.square")
-                        }
+    /// 件L 追加A：升级内核维护按钮——复用底部小图标的状态机（可用条件、在途进度、
+    /// 结果反馈与帮助），形态与其余维护按钮一致；下载取消入口仍在底部小图标旁。
+    var coreUpgradeMaintenanceButton: some View {
+        Button {
+            Task { await self.appViewModel.upgradeCore() }
+        } label: {
+            HStack(spacing: T.space4) {
+                Group {
+                    if self.appViewModel.isCoreUpgradeInFlight {
+                        ProgressView()
+                            .controlSize(.mini)
+                    } else if let symbol = self.coreUpgradeButtonSymbolName {
+                        Image(systemName: symbol)
+                            .foregroundStyle(self.coreUpgradeButtonTint ?? nativeSecondaryLabel)
+                    } else {
+                        Image(systemName: "arrow.down.circle")
                     }
-                    .frame(width: 16, height: 16)
-                    Text(self.tr("ui.action.upgrade_dashboard_ui"))
                 }
-                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(width: 16, height: 16)
+                Text(self.coreUpgradeButtonTitle)
+                    .lineLimit(1)
             }
-            .appBorderedButtonStyle()
-            .controlSize(.small)
-            .disabled(!self.dashboardUIUpgradeActionEnabled)
-            .opacity(self.dashboardUIUpgradeActionEnabled ? 1 : 0.62)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
-        .menuRowPadding(vertical: T.space4)
+        .appBorderedButtonStyle()
+        .controlSize(.small)
+        .disabled(!self.isCoreUpgradeActionEnabled)
+        .opacity(self.isCoreUpgradeActionEnabled ? 1 : 0.62)
+        .help(self.coreUpgradeButtonHelp)
+    }
+
+    /// 件L 追加A：更新面板维护按钮（原「升级面板」，从内核设置区移入系统维护区，
+    /// 本地与远端共用入口、独立反馈不变）。
+    var dashboardUIMaintenanceButton: some View {
+        Button {
+            Task { await self.appViewModel.upgradeDashboardUI() }
+        } label: {
+            HStack(spacing: T.space4) {
+                Group {
+                    if self.appViewModel.isDashboardUIUpgradeInFlight {
+                        ProgressView()
+                            .controlSize(.mini)
+                    } else if let symbol = self.dashboardUIUpgradeFeedbackSymbol {
+                        Image(systemName: symbol)
+                            .foregroundStyle(self.dashboardUIUpgradeFeedbackColor)
+                    } else {
+                        Image(systemName: "square.and.arrow.down.on.square")
+                    }
+                }
+                .frame(width: 16, height: 16)
+                Text(self.tr("ui.action.upgrade_dashboard_ui"))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .appBorderedButtonStyle()
+        .controlSize(.small)
+        .disabled(!self.dashboardUIUpgradeActionEnabled)
+        .opacity(self.dashboardUIUpgradeActionEnabled ? 1 : 0.62)
     }
 
     var dashboardUIUpgradeFeedbackSymbol: String? {

@@ -61,11 +61,11 @@
 "ui.action.open_core_directory" = "打开内核目录";
 "ui.action.enable_tun" = "开启 TUN 模式";
 "ui.action.disable_tun" = "关闭 TUN 模式";
-"ui.action.upgrade_core" = "升级 Core";
+"ui.action.upgrade_core" = "升级内核";
 "ui.action.download_and_install_core" = "下载并安装";
 "ui.action.pause_refresh" = "暂停刷新";
 "ui.action.resume_refresh" = "继续刷新";
-"ui.action.upgrade_dashboard_ui" = "升级面板";
+"ui.action.upgrade_dashboard_ui" = "更新面板";
 
 "ui.mode.rule" = "规则";
 "ui.mode.global" = "全局";
@@ -846,10 +846,11 @@
 "ui.exit_region.remote_hint" = "出口检测针对本机代理端口发起，远程目标下不可用。";
 "ui.exit_region.no_port" = "无可用本地代理端口（混合端口与端口设置均未生效），整项置为「未知」，未发起检测。";
 "ui.exit_region.empty" = "尚未检测，点击「一键检测」发起。";
-"ui.exit_region.label.ip" = "出口 IP";
+"ui.exit_region.label.ip" = "通用出口 IP";
 "ui.exit_region.label.location" = "位置";
 "ui.exit_region.label.org" = "运营商";
 "ui.exit_region.label.hosting" = "机房 IP";
+"ui.exit_region.ai_subtitle" = "AI 出口（经 AI 分流）";
 "ui.exit_region.label.chatgpt" = "ChatGPT";
 "ui.exit_region.label.claude" = "Claude";
 "ui.exit_region.label.gemini" = "Gemini";
