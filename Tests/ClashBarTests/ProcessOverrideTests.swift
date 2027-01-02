@@ -527,7 +527,8 @@ final class ProcessOverrideWiringTests: XCTestCase {
         // 条件＋时间上限等待：闭包经主 actor 调度后才执行，固定次数 yield 与真实时间无关，
         // 高负载下主 actor 延迟即可耗尽预算；闭包首行递增 NSLock 计数即「已开始」信号。
         let clock = ContinuousClock()
-        let deadline = clock.now + .seconds(5)
+        // 上限 30 秒：高负载下避免假失败
+        let deadline = clock.now + .seconds(30)
         while attempts.value < 2, clock.now < deadline {
             try? await Task.sleep(for: .milliseconds(10))
         }

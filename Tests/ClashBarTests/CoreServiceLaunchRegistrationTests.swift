@@ -80,7 +80,8 @@ final class CoreServiceLaunchRegistrationTests: XCTestCase {
         // 通道：回调早于发布核对 → start() 抛 MihomoProcessLaunchError 且不触发
         // 退出上报（启动抛错是唯一通知方，件G D8）；已发布 running 后死亡 →
         // 恰好一次正常退出上报。两条通道并存＝用户会看到两个提示。
-        let deadline = ContinuousClock.now + .seconds(5)
+        // 上限 30 秒：高负载下避免假失败
+        let deadline = ContinuousClock.now + .seconds(30)
         while fixture.manager.status != .stopped
             || (thrown == nil && recorder.count == 0)
         {

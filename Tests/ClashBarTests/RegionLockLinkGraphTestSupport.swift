@@ -325,13 +325,17 @@ enum RegionLockLinkGraphFixture {
         }
     }
 
-    /// 探测门（@MainActor 替身内部用；挂起首轮探测模拟在途）。
+    /// 探测门（@MainActor 替身内部用；挂起探测模拟在途。open 记忆化：先开闸后
+    /// wait 不丢开闸，避免高负载下 wait 任务调度晚于 open 的永久挂起。
+    /// 一次性闸门：open 之后不可复位，如需再次拦截请另建实例）。
     @MainActor
     final class ProbeGate {
         private var waiters: [CheckedContinuation<Void, Never>] = []
+        private var isOpen = false
         private(set) var isWaiting = false
 
         func wait() async {
+            if self.isOpen { return }
             await withCheckedContinuation { continuation in
                 self.waiters.append(continuation)
                 self.isWaiting = true
@@ -339,6 +343,7 @@ enum RegionLockLinkGraphFixture {
         }
 
         func open() {
+            self.isOpen = true
             self.isWaiting = false
             let pending = self.waiters
             self.waiters = []

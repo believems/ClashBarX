@@ -50,7 +50,7 @@ final class ExitRegionCheckFlowTests: XCTestCase {
 
     private func waitFor(
         _ condition: @MainActor () -> Bool,
-        timeout: TimeInterval = 5) async
+        timeout: TimeInterval = 30) async
     {
         let deadline = Date().addingTimeInterval(timeout)
         while !condition(), Date() < deadline {

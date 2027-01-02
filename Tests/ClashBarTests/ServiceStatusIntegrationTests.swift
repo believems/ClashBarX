@@ -152,7 +152,8 @@ final class ServiceStatusIntegrationTests: XCTestCase {
                 client: nil,
                 forcedDirect: true)
         }
-        for _ in 0..<100 {
+        // 上限 30 秒：高负载下避免假失败
+        for _ in 0..<1500 {
             if FileManager.default.fileExists(atPath: server.requests.path) { break }
             try await Task.sleep(for: .milliseconds(20))
         }
@@ -218,7 +219,8 @@ private final class ServiceCoreFixture: @unchecked Sendable {
             log: log)
         do {
             try process.run()
-            for _ in 0..<40 {
+            // 上限 30 秒：高负载下避免假失败
+            for _ in 0..<1000 {
                 if let _: VersionInfo = try? await client.request(.version) { return owned }
                 try await Task.sleep(for: .milliseconds(30))
             }
@@ -270,7 +272,8 @@ private final class ServiceHTTPFixture: @unchecked Sendable {
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         try process.run()
-        for _ in 0..<100 {
+        // 上限 30 秒：高负载下避免假失败
+        for _ in 0..<1500 {
             if let value = try? String(contentsOf: directory.appendingPathComponent("port"), encoding: .utf8),
                let port = Int(value)
             {

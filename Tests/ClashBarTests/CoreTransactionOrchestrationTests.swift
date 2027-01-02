@@ -388,7 +388,8 @@ final class CoreTransactionOrchestrationTests: XCTestCase {
 
     /// 轮询等待事务到达终态（避免 coreTransactionTask 赋值前的竞态）。
     private static func waitForTerminalUpgradeState(_ model: AppViewModel) async throws {
-        for _ in 0..<100 {
+        // 上限 30 秒：高负载下避免假失败
+        for _ in 0..<600 {
             switch model.coreUpgradeState {
             case .failed, .succeeded, .alreadyLatest, .cancelled, .rolledBack, .recoveryFailed:
                 return

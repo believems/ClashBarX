@@ -116,7 +116,7 @@ final class ServiceCheckStoreTests: XCTestCase {
 
     @MainActor
     private func waitUntil(
-        timeout: TimeInterval = 2,
+        timeout: TimeInterval = 30,
         _ condition: @MainActor () -> Bool) async -> Bool
     {
         let deadline = Date().addingTimeInterval(timeout)

@@ -135,7 +135,7 @@ final class RegionLockSettingsUITests: XCTestCase {
 
     private func waitUntil(
         _ message: String = "condition not met",
-        timeout: TimeInterval = 5,
+        timeout: TimeInterval = 30,
         condition: @MainActor () -> Bool) async
     {
         let deadline = Date().addingTimeInterval(timeout)

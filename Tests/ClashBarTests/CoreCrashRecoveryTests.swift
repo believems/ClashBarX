@@ -139,7 +139,7 @@ final class CoreCrashRecoveryTests: XCTestCase {
 
     @MainActor
     private func waitUntil(
-        timeout: TimeInterval = 5,
+        timeout: TimeInterval = 30,
         _ condition: () -> Bool) async -> Bool
     {
         let deadline = Date().addingTimeInterval(timeout)
@@ -324,7 +324,7 @@ final class CoreCrashRecoveryTests: XCTestCase {
 
         self.crashManagedCore(model: model, pid: 99, generation: 1)
 
-        let stopped = await self.waitUntil(timeout: 8) {
+        let stopped = await self.waitUntil(timeout: 30) {
             self.core.startCalls == 3
                 && model.lastCoreFailureAlertKey == "core-crash-recovery-stopped"
         }

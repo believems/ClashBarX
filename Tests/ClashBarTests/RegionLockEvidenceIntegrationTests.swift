@@ -228,7 +228,7 @@ final class RegionLockEvidenceIntegrationTests: XCTestCase {
 
     /// 有界等待取证监听连接出现在 /connections（注册延迟实测 ~300ms；隧道保持期间轮询）。
     private static func waitForListenerConnection(
-        controller: MihomoAPIService, timeout: TimeInterval = 5) async throws -> ConnectionRoutesSnapshot
+        controller: MihomoAPIService, timeout: TimeInterval = 30) async throws -> ConnectionRoutesSnapshot
     {
         let deadline = Date().addingTimeInterval(timeout)
         var last = ConnectionRoutesSnapshot(connections: [])
@@ -240,7 +240,7 @@ final class RegionLockEvidenceIntegrationTests: XCTestCase {
         return last
     }
 
-    private static func waitUntilControllerReady(client: MihomoAPIService, timeout: TimeInterval = 20) async throws {
+    private static func waitUntilControllerReady(client: MihomoAPIService, timeout: TimeInterval = 30) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if await (try? client.request(.version) as VersionInfo) != nil {
@@ -251,7 +251,7 @@ final class RegionLockEvidenceIntegrationTests: XCTestCase {
         throw URLError(.timedOut)
     }
 
-    private static func waitUntilProcessExits(pid: Int32, timeout: TimeInterval = 10) async throws {
+    private static func waitUntilProcessExits(pid: Int32, timeout: TimeInterval = 30) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             var status: Int32 = 0
