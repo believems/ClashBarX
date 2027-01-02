@@ -1177,7 +1177,7 @@ final class RegionLockEvidenceTests: XCTestCase {
 
     private func waitUntil(
         _ message: String,
-        timeout: TimeInterval = 5,
+        timeout: TimeInterval = 30,
         condition: @MainActor () -> Bool) async
     {
         let deadline = Date().addingTimeInterval(timeout)

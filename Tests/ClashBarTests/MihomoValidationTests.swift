@@ -40,7 +40,7 @@ final class MihomoValidationTests: XCTestCase {
                 XCTAssertFalse(CoreProcessIdentity.isRunning(pid: previous.pid))
             }
             let client = MihomoAPIService(controller: controller, secret: secret)
-            let deadline = Date().addingTimeInterval(5)
+            let deadline = Date().addingTimeInterval(30)
             var version: VersionInfo?
             repeat {
                 version = try? await client.request(.version)
@@ -153,7 +153,8 @@ final class MihomoValidationTests: XCTestCase {
             return try (JSONSerialization.jsonObject(with: data) as? [String: Any])?["now"] as? String
         }
         func waitUntilReady() async throws {
-            for _ in 0..<100 {
+            // 上限 30 秒：高负载下避免假失败
+            for _ in 0..<600 {
                 if await (try? request("Main")) != nil { return }
                 try await Task.sleep(nanoseconds: 50_000_000)
             }

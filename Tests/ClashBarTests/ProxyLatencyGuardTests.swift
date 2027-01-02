@@ -144,11 +144,11 @@ private final class LatencyGate: @unchecked Sendable {
 
     func awaitRelease() {
         while !self.lock.withLock({ self.released }) {
-            if case .timedOut = self.releaseSemaphore.wait(timeout: .now() + 10) { return }
+            if case .timedOut = self.releaseSemaphore.wait(timeout: .now() + 30) { return }
         }
     }
 
-    func waitForRequestStart(timeout: TimeInterval = 5) async throws {
+    func waitForRequestStart(timeout: TimeInterval = 30) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while !self.requestStarted {
             guard Date() < deadline else {

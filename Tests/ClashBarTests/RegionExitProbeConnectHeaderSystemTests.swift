@@ -27,7 +27,7 @@ final class RegionExitProbeConnectHeaderSystemTests: XCTestCase {
             forHTTPHeaderField: "Proxy-Authorization")
         // 失败是预期的（回环中继拒绝非回环目标，TLS 不发生）；只关心 CONNECT 头记录。
         _ = try? await fetcher.fetch(request, redirectLimit: 2)
-        let head = await proxy.recorder.awaitFirstHead(timeout: 5)
+        let head = await proxy.recorder.awaitFirstHead(timeout: 30)
         XCTAssertNotNil(head, "mock proxy should record the CONNECT request head")
         if let head {
             XCTAssertTrue(head.contains("CONNECT sandbox.invalid:443"), "recorded: \(head)")

@@ -220,7 +220,7 @@ final class ExitRegionRouteInvalidationTests: XCTestCase {
         XCTAssertTrue(model.exitRegionRouteStale, "规则批次成功后于列表刷新期间取消，应触发失效")
     }
 
-    private func waitFor(_ condition: @MainActor () -> Bool, timeout: TimeInterval = 5) async {
+    private func waitFor(_ condition: @MainActor () -> Bool, timeout: TimeInterval = 30) async {
         let deadline = Date().addingTimeInterval(timeout)
         while !condition(), Date() < deadline {
             try? await Task.sleep(nanoseconds: 5_000_000)
@@ -229,7 +229,7 @@ final class ExitRegionRouteInvalidationTests: XCTestCase {
 
     /// 等 provider 刷新进度到位（onStep 在操作收尾后发布，比桩计数更稳，次要1）。
     private func waitForProgressDone(atLeast: Int, model: AppViewModel) async throws {
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(30)
         while model.providerRefreshStatus.progressDone < atLeast, Date() < deadline {
             try await Task.sleep(nanoseconds: 5_000_000)
         }

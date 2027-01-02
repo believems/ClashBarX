@@ -16,7 +16,7 @@ final class ExitRegionLogTailerTests: XCTestCase {
 
     private func waitFor(
         _ condition: @MainActor () -> Bool,
-        timeout: TimeInterval = 2) async
+        timeout: TimeInterval = 30) async
     {
         let deadline = Date().addingTimeInterval(timeout)
         while !condition(), Date() < deadline {

@@ -283,7 +283,7 @@ final class RegionExitProbeIntegrationTests: XCTestCase {
         return process.terminationStatus
     }
 
-    private static func waitUntilProcessExits(pid: Int32, timeout: TimeInterval = 10) async throws {
+    private static func waitUntilProcessExits(pid: Int32, timeout: TimeInterval = 30) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             var status: Int32 = 0

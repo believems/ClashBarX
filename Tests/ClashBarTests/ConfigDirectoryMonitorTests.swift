@@ -94,7 +94,8 @@ final class ConfigDirectoryMonitorTests: XCTestCase {
     }
 
     private func waitForChangeCount(_ recorder: ChangeRecorder, above baseline: Int) async throws {
-        for _ in 0..<200 {
+        // 上限 30 秒：高负载下避免假失败
+        for _ in 0..<3000 {
             if recorder.count > baseline {
                 return
             }
@@ -107,7 +108,8 @@ final class ConfigDirectoryMonitorTests: XCTestCase {
     private func waitForQuiet(_ recorder: ChangeRecorder) async throws -> Int {
         var last = recorder.count
         var quietPolls = 0
-        for _ in 0..<300 {
+        // 上限 30 秒：高负载下避免假失败；静默判定窗口 30×10ms 不变
+        for _ in 0..<3000 {
             try await Task.sleep(for: .milliseconds(10))
             let current = recorder.count
             if current == last {

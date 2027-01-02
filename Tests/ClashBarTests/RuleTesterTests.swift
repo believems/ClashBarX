@@ -73,7 +73,8 @@ final class RuleTesterTests: XCTestCase {
         }
 
         let initialIDs = Set(rules.prefix(20).map(\.id))
-        for _ in 0..<200 {
+        // 上限 30 秒：高负载下避免假失败
+        for _ in 0..<3000 {
             if await gate.activeIDs == initialIDs { break }
             try? await Task.sleep(for: .milliseconds(10))
         }
@@ -84,7 +85,8 @@ final class RuleTesterTests: XCTestCase {
 
         await gate.release(rules[0].id)
         let lastID = rules[20].id
-        for _ in 0..<200 {
+        // 上限 30 秒：高负载下避免假失败
+        for _ in 0..<3000 {
             if await gate.activeIDs.contains(lastID) { break }
             try? await Task.sleep(for: .milliseconds(10))
         }

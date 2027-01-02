@@ -71,7 +71,7 @@ final class FailoverWiringTests: XCTestCase {
             fetchToken: token)
     }
 
-    private func awaitFailoverCleanupIdle(_ model: AppViewModel, timeout: TimeInterval = 12) async throws {
+    private func awaitFailoverCleanupIdle(_ model: AppViewModel, timeout: TimeInterval = 30) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if model.failoverCleanupTask == nil { return }

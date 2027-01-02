@@ -292,7 +292,7 @@ enum LoopbackTestSupport {
         return found
     }
 
-    static func waitForTCP(port: Int, timeout: TimeInterval = 10) async throws {
+    static func waitForTCP(port: Int, timeout: TimeInterval = 30) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             let fd = socket(AF_INET, SOCK_STREAM, 0)

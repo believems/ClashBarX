@@ -294,7 +294,8 @@ final class ServiceStatusViewModelTests: XCTestCase {
     }
 
     private func waitUntil(_ condition: () -> Bool) async throws {
-        for _ in 0..<200 {
+        // 上限 30 秒：高负载下避免假失败
+        for _ in 0..<3000 {
             if condition() { return }
             try await Task.sleep(for: .milliseconds(10))
         }

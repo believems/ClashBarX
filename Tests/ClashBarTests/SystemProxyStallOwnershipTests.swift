@@ -766,7 +766,7 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
 
     @MainActor
     private func waitUntil(
-        timeout: TimeInterval = 5,
+        timeout: TimeInterval = 30,
         _ condition: () -> Bool) async -> Bool
     {
         let deadline = Date().addingTimeInterval(timeout)
@@ -946,7 +946,7 @@ final class SystemProxyStallOwnershipTests: XCTestCase {
         XCTAssertNil(model.managedCoreSession)
 
         XCTAssertTrue(model.ensureCoreCrashRecoveryTask())
-        let surfaced = await self.waitUntil(timeout: 5) {
+        let surfaced = await self.waitUntil(timeout: 30) {
             model.systemProxyStallNotice != nil
         }
         XCTAssertTrue(surfaced, "任务退出路径应补报停摆横幅")

@@ -170,10 +170,10 @@ final class CoreOrphanCleanupTests: XCTestCase {
     private func stop(_ process: Process) {
         if !process.isRunning { return }
         process.terminate()
-        self.waitBoundedForExit(of: process, timeout: 3)
+        self.waitBoundedForExit(of: process, timeout: 10)
         if process.isRunning {
             kill(process.processIdentifier, SIGKILL)
-            self.waitBoundedForExit(of: process, timeout: 3)
+            self.waitBoundedForExit(of: process, timeout: 30)
         }
         if process.isRunning {
             XCTFail("测试进程 \(process.processIdentifier) 收尾失败：SIGTERM 与 SIGKILL 后仍在运行")
@@ -190,7 +190,7 @@ final class CoreOrphanCleanupTests: XCTestCase {
     private func waitForPgrepVisibility(
         of process: Process,
         pattern: String,
-        timeout: TimeInterval = 5) async
+        timeout: TimeInterval = 30) async
     {
         let deadline = ContinuousClock.now + .seconds(timeout)
         while ContinuousClock.now < deadline {

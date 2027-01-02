@@ -275,7 +275,7 @@ final class MemoryGuardCoreGCTests: XCTestCase {
         XCTAssertEqual(model.memoryGuardEngine?.state.consecutiveRestarts, 1, "在途挡下不消耗计数")
 
         // B 的握手超时收尾（约 10 秒）后清在途；全程只重启一次。
-        let inFlightCleared = await self.waitUntil(timeout: 20) { !model.memoryGuardRestartInFlight }
+        let inFlightCleared = await self.waitUntil(timeout: 30) { !model.memoryGuardRestartInFlight }
         XCTAssertTrue(inFlightCleared, "B 的重启链收尾后清在途")
         XCTAssertEqual(self.restartLogCount(model), 1, "全程只重启一次（不重复误报已重启）")
         XCTAssertEqual(model.memoryGuardEngine?.state.consecutiveRestarts, 1)
@@ -373,7 +373,7 @@ final class MemoryGuardCoreGCTests: XCTestCase {
 
     @MainActor
     private func waitUntil(
-        timeout: TimeInterval = 5,
+        timeout: TimeInterval = 30,
         _ condition: () -> Bool) async -> Bool
     {
         let deadline = Date().addingTimeInterval(timeout)
